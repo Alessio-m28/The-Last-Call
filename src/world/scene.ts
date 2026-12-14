@@ -40,7 +40,8 @@ const GAME_W = 26 * TILE;
 const GAME_H = 15 * TILE;
 /** Art design unit: 16 design units per tile. */
 const U = TILE / 16;
-const SPEED = 52 * U;
+const SPEED = 54 * U;
+const RUN_SPEED = 88 * U;
 const LIGHT_STEPS = [18, 24, 30, 36, 42, 52, 62, 74, 90, 110];
 
 interface WalkPath {
@@ -60,10 +61,11 @@ export class WorldScene extends Phaser.Scene {
   private path: WalkPath | null = null;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
-  private moving = false;
+  private walking = false;
   private walkClock = 0;
   private walkFrame = 0;
   private idleClock = 0;
+  private moveMarker: Phaser.GameObjects.Container | null = null;
   private darkness: Phaser.GameObjects.RenderTexture | null = null;
   private night = 1;
   private hotspots: { def: HotspotDef; x: number; y: number; w: number; h: number }[] = [];
@@ -112,7 +114,11 @@ export class WorldScene extends Phaser.Scene {
     this.night = WorldBridge.state?.night ?? 1;
     this.room = ROOMS[WorldBridge.roomId] ?? ROOMS.salle;
     this.path = null;
-    this.moving = false;
+    this.walking = false;
+    this.walkClock = 0;
+    this.walkFrame = 0;
+    this.idleClock = 0;
+    this.moveMarker = null;
     this.hotspots = [];
     this.doors = [];
     this.markers = [];
@@ -841,10 +847,11 @@ export class WorldScene extends Phaser.Scene {
     const kb = this.input.keyboard;
     if (!kb) return;
     this.cursors = kb.createCursorKeys();
-    this.keys = kb.addKeys('W,A,S,D,E,SPACE') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('W,A,S,D,E,SPACE,SHIFT') as Record<string, Phaser.Input.Keyboard.Key>;
     this.input.gamepad?.on('connected', () => WorldBridge.callbacks.onMessage('Manette connectée.'));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.transitioning) return;
+      this.clearMoveMarker();
       const wx = p.worldX;
       const wy = p.worldY;
       // hotspots first
@@ -949,8 +956,9 @@ export class WorldScene extends Phaser.Scene {
     const target = this.nearestWalkable(tx, ty);
     if (!target) return;
     const pts = this.findPath(this.px, this.py, target.x, target.y);
-    if (!pts) return;
-    this.path = { points: pts };
+    if (!pts || !pts.length) return;
+    this.path = { points: this.smoothPath(pts) };
+    this.showMoveMarker(target.x * TILE + TILE / 2, target.y * TILE + TILE / 2);
   }
 
   private walkToHotspot(def: HotspotDef): void {
@@ -981,7 +989,76 @@ export class WorldScene extends Phaser.Scene {
       WorldBridge.callbacks.onMessage('Vous ne pouvez pas vous approcher.');
       return;
     }
-    this.path = { points: pts, action: def.action, hotspot: def };
+    this.path = { points: this.smoothPath(pts), action: def.action, hotspot: def };
+    this.showMoveMarker(best.tx * TILE + TILE / 2, best.ty * TILE + TILE / 2);
+  }
+
+  /** Cut the grid zigzags when the straight line is clear. */
+  private smoothPath(points: { x: number; y: number }[]): { x: number; y: number }[] {
+    if (points.length < 2) return points;
+    const out: { x: number; y: number }[] = [];
+    let anchorX = this.px;
+    let anchorY = this.py;
+    let i = 0;
+    while (i < points.length) {
+      let far = i;
+      for (let j = points.length - 1; j > i; j--) {
+        if (this.canWalkLine(anchorX, anchorY, points[j].x, points[j].y)) {
+          far = j;
+          break;
+        }
+      }
+      out.push(points[far]);
+      anchorX = points[far].x;
+      anchorY = points[far].y;
+      i = far + 1;
+    }
+    return out;
+  }
+
+  private canWalkLine(x1: number, y1: number, x2: number, y2: number): boolean {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.max(1, Math.ceil(dist / (TILE * 0.3)));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      if (!this.canStand(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false;
+    }
+    return true;
+  }
+
+  private showMoveMarker(x: number, y: number): void {
+    this.clearMoveMarker();
+    const ring = this.add.graphics();
+    ring.lineStyle(2 * U, 0xe0ac69, 0.95);
+    ring.strokeCircle(0, 0, 9 * U);
+    ring.lineStyle(1 * U, 0xe0ac69, 0.45);
+    ring.strokeCircle(0, 0, 13 * U);
+    const dot = this.add.graphics();
+    dot.fillStyle(0xe0ac69, 1);
+    dot.fillCircle(0, 0, 2 * U);
+    dot.lineStyle(1.5 * U, 0xe0ac69, 0.8);
+    dot.beginPath();
+    dot.moveTo(0, -4 * U);
+    dot.lineTo(0, -10 * U);
+    dot.strokePath();
+    const marker = this.add.container(x, y, [ring, dot]).setDepth(3400).setAlpha(0.95);
+    this.moveMarker = marker;
+    this.tweens.add({
+      targets: marker,
+      scale: { from: 1, to: 1.16 },
+      alpha: { from: 0.95, to: 0.55 },
+      duration: 720,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+  }
+
+  private clearMoveMarker(): void {
+    if (!this.moveMarker) return;
+    this.tweens.killTweensOf(this.moveMarker);
+    this.moveMarker.destroy();
+    this.moveMarker = null;
   }
 
   private useDoor(d: { to: string; label: string; sealed: boolean; spawnX: number; spawnY: number }): void {
@@ -991,6 +1068,7 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     if (this.transitioning) return;
+    this.clearMoveMarker();
     this.transitioning = true;
     Audio.sfx('door');
     this.shake(0.0015, 180);
@@ -1042,20 +1120,30 @@ export class WorldScene extends Phaser.Scene {
       this.padA = !!pad.A;
     }
 
+    const sprint = !!this.keys?.SHIFT?.isDown;
+    const speed = sprint ? RUN_SPEED : SPEED;
     if (vx !== 0 || vy !== 0) {
-      this.path = null;
-      moved = this.tryMove(vx * SPEED * dt, vy * SPEED * dt);
+      if (this.path) {
+        this.path = null;
+        this.clearMoveMarker();
+      }
+      // Normalise diagonals: without this, diagonal movement is 41 % faster.
+      const len = Math.hypot(vx, vy);
+      vx /= len;
+      vy /= len;
+      moved = this.tryMove(vx * speed * dt, vy * speed * dt);
       this.dir = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'right' : 'left') : vy > 0 ? 'down' : 'up';
     } else if (this.path && this.path.points.length) {
       const pt = this.path.points[0];
       const dx = pt.x - this.px;
       const dy = pt.y - this.py;
       const dist = Math.hypot(dx, dy);
-      if (dist < 1.6) {
+      if (dist < 2.5) {
         this.path.points.shift();
         if (!this.path.points.length) {
           const finished = this.path;
           this.path = null;
+          this.clearMoveMarker();
           if (finished.action) {
             WorldBridge.callbacks.onAction(finished.action);
           }
@@ -1080,29 +1168,40 @@ export class WorldScene extends Phaser.Scene {
     } else this.justPressedE = false;
 
     if (moved) {
+      this.idleClock = 0;
+      if (!this.walking) {
+        this.walking = true;
+        this.walkClock = 0;
+        this.walkFrame = 0;
+      }
       this.walkClock += dt;
-      if (this.walkClock > 0.14) {
+      const stepInterval = sprint ? 0.095 : 0.145;
+      if (this.walkClock > stepInterval) {
         this.walkClock = 0;
         this.walkFrame = (this.walkFrame + 1) % 4;
         const frame = [1, 0, 3, 0][this.walkFrame];
         this.setSkin(`ch_leo_${this.dir}_${frame}`);
         if (this.walkFrame === 1 || this.walkFrame === 3) {
           Audio.sfx(`step_${this.room.floor}`);
-          this.spawnStepDust();
+          this.spawnStepDust(sprint);
         }
       }
     } else {
       this.idleClock += dt;
-      this.setSkin(`ch_leo_${this.dir}_0`);
+      if (this.walking) {
+        this.walking = false;
+        this.setSkin(`ch_leo_${this.dir}_0`);
+      }
       if (this.idleClock > 4.2) {
         this.idleClock = 0;
         this.setSkin(`ch_leo_${this.dir}_2`);
-        this.time.delayedCall(180, () => {
-          if (this.player.active) this.setSkin(`ch_leo_${this.dir}_0`);
+        this.time.delayedCall(220, () => {
+          if (this.player.active && !this.walking) this.setSkin(`ch_leo_${this.dir}_0`);
         });
       }
     }
-    this.player.setPosition(Math.round(this.px), Math.round(this.py));
+    const bob = moved ? (this.walkFrame === 1 ? -1 : this.walkFrame === 3 ? 0.5 : 0) : 0;
+    this.player.setPosition(Math.round(this.px), Math.round(this.py + bob));
     this.player.setDepth(Math.round(this.py));
     if (this.prompt && this.prompt.alpha > 0) this.prompt.setPosition(Math.round(this.px), Math.round(this.py - 46 * U));
     for (const r of this.rainLayers) r.tilePositionY -= dt * 90;
@@ -1150,13 +1249,13 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.shake(duration, strength);
   }
 
-  private spawnStepDust(): void {
+  private spawnStepDust(running = false): void {
     if (WorldBridge.state?.flags.quality === 'low') return;
     const d = this.add
       .image(this.px + Phaser.Math.Between(-3, 3) * U, this.py - 1 * U, 'dust')
       .setDepth(Math.round(this.py) - 1)
-      .setAlpha(0.3)
-      .setScale(1.4);
+      .setAlpha(running ? 0.4 : 0.28)
+      .setScale(running ? 1.8 : 1.35);
     this.tweens.add({
       targets: d,
       y: d.y - 5 * U,
@@ -1182,8 +1281,8 @@ export class WorldScene extends Phaser.Scene {
     const pts = [
       [x - r, y - 2 * U],
       [x + r, y - 2 * U],
-      [x - r, y - 2 * U],
-      [x, y - 2 * U],
+      [x - r, y - 0.5 * U],
+      [x + r, y - 0.5 * U],
     ];
     for (const [px, py] of pts) {
       const tx = Math.floor(px / TILE);

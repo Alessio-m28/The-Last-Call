@@ -34,7 +34,7 @@ interface CallSession {
   def: CallDef;
   nodeId: string;
   history: CallLine[];
-  phase: 'ringing' | 'answering' | 'active' | 'hold' | 'ended';
+  phase: 'ringing' | 'active' | 'hold' | 'ended';
   startedAt: number;
   held: number;
   choices: Choice[] | null;
@@ -42,6 +42,12 @@ interface CallSession {
   transferred: boolean;
   node: CallNode | null;
   ending: boolean;
+  /** Lines are being read one by one. */
+  revealing: boolean;
+  /** Next line to reveal in the current node. */
+  lineCursor: number;
+  /** Node to load after a short beat, if the player does not interrupt. */
+  pendingNext: string | null;
 }
 
 export class DeskScreen {
@@ -55,10 +61,11 @@ export class DeskScreen {
   private session: CallSession | null = null;
   private callTimer: number | null = null;
   private timeoutTimer: number | null = null;
-  private choiceTimer: number | null = null;
+  private callLineTimer: number | null = null;
+  private callLineToken = 0;
+  private ambientTimer: number | null = null;
   private elapsed = 0;
   private scriptCallPending: string | null = null;
-  private ambientDone = new Set<string>();
   private computerApp: AppKey = 'dossiers';
   private selectedDoc: string | null = null;
   private selectedRec: string | null = null;
@@ -100,7 +107,9 @@ export class DeskScreen {
     this.renderTabs();
     this.render();
     this.startClock();
-    this.autoAnswerScripted();
+    // A story call arrives as a real ring. The player must pick it up.
+    if (this.scriptCallPending) this.startRinging(this.scriptCallPending, true);
+    else this.scheduleAmbientRing();
   }
 
   mount(parent: HTMLElement): void {
@@ -112,9 +121,11 @@ export class DeskScreen {
     if (this.tick) window.clearInterval(this.tick);
     if (this.callTimer) window.clearInterval(this.callTimer);
     if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
-    if (this.choiceTimer) window.clearTimeout(this.choiceTimer);
     if (this.recTimer) window.clearInterval(this.recTimer);
     if (this.lineTimer) window.clearInterval(this.lineTimer);
+    this.clearCallLineTimer();
+    if (this.ambientTimer) window.clearTimeout(this.ambientTimer);
+    this.ambientTimer = null;
     Audio.stopRing();
     this.el.remove();
   }
@@ -167,6 +178,12 @@ export class DeskScreen {
     if (tab === this.tab) return;
     Audio.sfx('switch');
     this.tab = tab;
+    if (tab === 'appels') {
+      this.scheduleAmbientRing();
+    } else if (this.ambientTimer) {
+      window.clearTimeout(this.ambientTimer);
+      this.ambientTimer = null;
+    }
     this.renderTabs();
     this.render();
   }
@@ -200,18 +217,30 @@ export class DeskScreen {
     return !!this.scriptCallPending || !!this.rt.nextAmbientCall();
   }
 
-  private autoAnswerScripted(): void {
-    const id = this.scriptCallPending;
+  /** An optional call may ring after a silence. It never interrupts a story call. */
+  private scheduleAmbientRing(): void {
+    if (this.destroyed || this.session || this.scriptCallPending || this.tab !== 'appels') return;
+    const id = this.rt.nextAmbientCall();
     if (!id) return;
-    this.answerCall(id, true);
+    if (this.ambientTimer) window.clearTimeout(this.ambientTimer);
+    this.ambientTimer = window.setTimeout(() => {
+      this.ambientTimer = null;
+      if (this.destroyed || this.session || this.scriptCallPending || this.tab !== 'appels') return;
+      this.startRinging(id);
+    }, 9000 + Math.random() * 6000);
   }
 
-  private answerCall(id: string, silent = false): void {
+  private answerCall(id: string): void {
     const def = CALLS[id];
     if (!def) return;
-    this.scriptCallPending = null;
+    if (this.ambientTimer) {
+      window.clearTimeout(this.ambientTimer);
+      this.ambientTimer = null;
+    }
+    if (this.scriptCallPending === id) this.scriptCallPending = null;
     Audio.stopRing();
     Audio.sfx('pickup');
+    this.clearCallLineTimer();
     this.session = {
       def,
       nodeId: def.start,
@@ -224,6 +253,9 @@ export class DeskScreen {
       transferred: false,
       node: null,
       ending: false,
+      revealing: false,
+      lineCursor: 0,
+      pendingNext: null,
     };
     this.elapsed = 0;
     this.log = [];
@@ -235,7 +267,7 @@ export class DeskScreen {
         if (timerEl) timerEl.textContent = this.formatTime(this.elapsed);
       }
     }, 1000);
-    if (!silent) this.renderTabs();
+    this.renderTabs();
     this.loadNode(def.start);
   }
 
@@ -243,10 +275,18 @@ export class DeskScreen {
     return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
   }
 
-  private startRinging(id: string): void {
+  private startRinging(id: string, scripted = false): void {
     const def = CALLS[id];
     if (!def) return;
-    Audio.startRing();
+    if (this.session?.phase === 'active') return;
+    if (this.ambientTimer) {
+      window.clearTimeout(this.ambientTimer);
+      this.ambientTimer = null;
+    }
+    if (scripted) this.scriptCallPending = id;
+    if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
+    this.timeoutTimer = null;
+    this.clearCallLineTimer();
     this.session = {
       def,
       nodeId: def.start,
@@ -259,9 +299,24 @@ export class DeskScreen {
       transferred: false,
       node: null,
       ending: false,
+      revealing: false,
+      lineCursor: 0,
+      pendingNext: null,
     };
+    Audio.startRing(def.tone === 'urgent' || def.tone === 'impossible');
     this.renderTabs();
     this.render();
+  }
+
+  private refuseCall(): void {
+    const s = this.session;
+    if (!s || s.phase !== 'ringing') return;
+    Audio.stopRing();
+    Audio.sfx('hangup');
+    this.session = null;
+    this.renderTabs();
+    this.render();
+    this.scheduleAmbientRing();
   }
 
   private renderCalls(panel: HTMLElement): void {
@@ -295,15 +350,15 @@ export class DeskScreen {
           h('div', { class: 'call__sub red', text: 'APPEL ENTRANT' }),
         ]),
       ]),
+      this.phaseStrip(this.session!),
       h('div', { class: 'callwait' }, [
         h('div', { class: 'mono', text: 'LIGNE 1 — SONNERIE' }),
         h('div', { class: 'big', text: def.from }),
         h('div', { class: 'small dim', text: def.label ?? '' }),
-        h(
-          'button',
-          { class: 'ringbtn', type: 'button', text: 'DÉCROCHER' },
-          [],
-        ),
+        h('div', { class: 'ring-actions' }, [
+          h('button', { class: 'ringbtn', type: 'button', text: 'DÉCROCHER' }),
+          button('Refuser', 'ghost small', () => this.refuseCall()),
+        ]),
       ]),
     ]);
     const ringBtn = left.querySelector('.ringbtn') as HTMLButtonElement;
@@ -317,11 +372,12 @@ export class DeskScreen {
   }
 
   private queuePanel(): HTMLElement {
+    const ambient = this.scriptCallPending ? null : this.rt.nextAmbientCall();
     const q = h('aside', { class: 'queue' });
     q.appendChild(
       h('div', { class: 'queue__head' }, [
         h('span', { text: 'File d’attente' }),
-        h('span', { class: 'mono small', text: this.scriptCallPending || this.rt.nextAmbientCall() ? '1 actif' : '0' }),
+        h('span', { class: 'mono small', text: this.session || this.scriptCallPending || ambient ? '1 actif' : '0' }),
       ]),
     );
     const list = h('div', { class: 'queue__list' });
@@ -331,7 +387,7 @@ export class DeskScreen {
         h('div', { class: 'qm' }, [h('span', { text: this.session.def.number }), h('span', { text: 'SONNE' })]),
       ]));
     }
-    if (this.scriptCallPending) {
+    if (this.scriptCallPending && this.scriptCallPending !== this.session?.def.id) {
       const def = CALLS[this.scriptCallPending];
       if (def) {
         const item = h('button', { class: 'qitem', type: 'button' }, [
@@ -342,7 +398,6 @@ export class DeskScreen {
         list.appendChild(item);
       }
     }
-    const ambient = this.rt.nextAmbientCall();
     if (ambient && !this.session) {
       const def = CALLS[ambient];
       if (def) {
@@ -364,8 +419,7 @@ export class DeskScreen {
   }
 
   private renderIdle(left: HTMLElement): void {
-    const def = null;
-    const ambient = this.rt.nextAmbientCall();
+    const ambient = this.scriptCallPending ? null : this.rt.nextAmbientCall();
     left.appendChild(
       h('div', { class: 'call__head' }, [
         h('div', { class: 'call__who' }, [
@@ -381,14 +435,14 @@ export class DeskScreen {
       h('div', { class: 'small dim', text: 'Écoutez les lignes, consultez vos dossiers, marchez un peu. Un appel finira par arriver.' }),
     ]);
     if (ambient) {
-      const b = button('Prendre l’appel suivant', 'primary', () => this.answerCall(ambient));
+      const b = button('Prendre l’appel suivant', 'primary', () => this.startRinging(ambient));
       wait.appendChild(b);
     }
     if (this.scriptCallPending) {
-      const b = button('Répondre à l’appel en attente', 'primary', () => this.answerCall(this.scriptCallPending!));
+      const b = button('Répondre à l’appel en attente', 'primary', () => this.startRinging(this.scriptCallPending!, true));
       wait.appendChild(b);
     }
-    if (!def) left.appendChild(wait);
+    left.appendChild(wait);
   }
 
   private renderActiveCall(left: HTMLElement): void {
@@ -400,12 +454,13 @@ export class DeskScreen {
         h('div', { class: 'call__num', text: `${def.number} — ${def.label ?? 'LIGNE EXTERNE'}` }),
       ]),
       h('div', { class: 'call__status' }, [
-        h('div', { class: 'wave' }, Array.from({ length: 7 }, (_, i) => h('i', { style: `animation-delay:${i * 0.1}s` }))),
+        h('div', { class: `wave ${s.phase === 'ended' || s.phase === 'hold' ? 'flat' : ''}` }, Array.from({ length: 7 }, (_, i) => h('i', { style: `animation-delay:${i * 0.1}s` }))),
         h('div', { class: 'call__timer', text: this.formatTime(this.elapsed) }),
-        h('div', { class: 'call__sub', text: s.phase === 'hold' ? 'EN ATTENTE' : s.phase === 'ended' ? 'TERMINÉ' : 'EN LIGNE' }),
+        h('div', { class: 'call__sub', text: s.phase === 'hold' ? 'EN ATTENTE' : s.phase === 'ended' ? 'TERMINÉ' : s.revealing ? 'ÉCOUTE' : 'EN LIGNE' }),
       ]),
     ]);
     left.appendChild(head);
+    left.appendChild(this.phaseStrip(s));
 
     if (s.phase === 'hold') {
       left.appendChild(
@@ -432,6 +487,24 @@ export class DeskScreen {
         );
       }
       left.appendChild(body);
+      if (s.revealing) {
+        const nextLine = s.node?.lines[s.lineCursor];
+        const speakingName = nextLine ? this.namesFor(def.from)[nextLine.who] || 'RÉCIT' : def.from;
+        const speakingText =
+          nextLine?.who === 'vous'
+            ? 'Vous parlez. Le correspondant écoute.'
+            : nextLine?.who === 'systeme'
+              ? 'Le système intervient.'
+              : 'La voix est en cours. Laissez la personne finir.';
+        left.appendChild(
+          h('div', { class: 'call__speaking' }, [
+            h('div', { class: 'who', text: speakingName }),
+            h('div', { class: 'wave' }, Array.from({ length: 9 }, (_, i) => h('i', { style: `animation-delay:${i * 0.08}s` }))),
+            h('div', { class: 'txt', text: speakingText }),
+            button('Passer la voix', 'ghost small', () => this.flushLines()),
+          ]),
+        );
+      }
       const choicesEl = h('div', { class: 'call__choices' });
       if (s.choices && s.phase === 'active') {
         this.renderChoices(choicesEl, s);
@@ -448,7 +521,12 @@ export class DeskScreen {
     }
 
     const actions = h('div', { class: 'call__actions' });
-    if (s.phase !== 'ended') {
+    if (s.revealing) {
+      actions.appendChild(button('Raccrocher', 'small danger', () => this.confirmHangup()));
+    } else if (s.phase === 'hold') {
+      actions.appendChild(button('Reprendre', 'small', () => this.resumeHold()));
+      actions.appendChild(button('Raccrocher', 'small danger', () => this.confirmHangup()));
+    } else if (s.phase !== 'ended') {
       actions.appendChild(button('Attente', 'small', () => this.holdCall()));
       actions.appendChild(button('Transférer', 'small', () => this.transferCall()));
       actions.appendChild(button('Raccrocher', 'small danger', () => this.confirmHangup()));
@@ -478,7 +556,7 @@ export class DeskScreen {
     if (s.timeoutLeft > 0) {
       const bar = h('div', { class: 'player' }, [
         h('span', { class: 'mono small', text: 'RÉPONSE ATTENDUE' }),
-        h('div', { class: 'bar' }, [h('i', { style: `width:${Math.max(0, s.timeoutLeft) * 5}%` })]),
+        h('div', { class: 'bar' }, [h('i', { style: `width:${Math.min(100, Math.max(0, s.timeoutLeft) * 5)}%` })]),
       ]);
       container.appendChild(bar);
     }
@@ -491,15 +569,34 @@ export class DeskScreen {
     const node = s.def.nodes.find((n) => n.id === id);
     if (!node) {
       s.phase = 'ended';
+      s.revealing = false;
+      this.render();
       return;
     }
+    this.clearCallLineTimer();
+    if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
+    this.timeoutTimer = null;
+    this.callLineToken += 1;
     s.nodeId = id;
     s.node = node;
     s.choices = null;
     s.phase = 'active';
+    s.revealing = true;
+    s.lineCursor = 0;
+    s.timeoutLeft = 0;
+    s.pendingNext = null;
     this.rt.effect(node.effect);
-    const callerName = s.def.from;
-    const names: Record<string, string> = {
+    this.render();
+    this.scrollCallBody();
+    if (!node.lines.length) {
+      this.finishNodeLines(node);
+      return;
+    }
+    this.playNextLine(node);
+  }
+
+  private namesFor(callerName: string): Record<string, string> {
+    return {
       vous: 'Léo',
       appelant: callerName,
       inconnu: 'NUMÉRO INCONNU',
@@ -514,7 +611,26 @@ export class DeskScreen {
       narrateur: '',
       radio: 'RADIO',
     };
-    for (const line of node.lines) {
+  }
+
+  /** Reveal the current node one line at a time, like a real conversation. */
+  private playNextLine(node: CallNode): void {
+    const s = this.session;
+    if (!s || s.node !== node || s.phase !== 'active') return;
+    if (s.lineCursor >= node.lines.length) {
+      s.revealing = false;
+      this.finishNodeLines(node);
+      return;
+    }
+    const line = node.lines[s.lineCursor];
+    const textSpeed = this.rt.settings.textSpeed || 1;
+    const factor = Math.max(0.55, 1 / textSpeed);
+    const delay = Math.round((300 + Math.min(1600, line.text.length * 9) + (line.pause ?? 0)) * factor);
+    const token = this.callLineToken;
+    this.callLineTimer = window.setTimeout(() => {
+      if (this.destroyed || this.session !== s || this.callLineToken !== token || s.node !== node) return;
+      this.callLineTimer = null;
+      const names = this.namesFor(s.def.from);
       s.history.push({
         who: line.who,
         name: names[line.who] ?? '',
@@ -523,51 +639,128 @@ export class DeskScreen {
         fx: line.fx,
         gore: line.gore,
       });
+      this.log.push(`${names[line.who] ?? line.who}: ${line.text}`);
+      s.lineCursor += 1;
+      Audio.blip(line.who);
+      this.render();
+      this.scrollCallBody();
+      if (s.lineCursor >= node.lines.length) {
+        s.revealing = false;
+        this.finishNodeLines(node);
+      } else {
+        this.playNextLine(node);
+      }
+    }, delay);
+  }
+
+  /** Skip the remaining lines without cutting the caller off. */
+  private flushLines(): void {
+    const s = this.session;
+    const node = s?.node;
+    if (!s || !node || !s.revealing) return;
+    this.clearCallLineTimer();
+    this.callLineToken += 1;
+    const names = this.namesFor(s.def.from);
+    while (s.lineCursor < node.lines.length) {
+      const line = node.lines[s.lineCursor++];
+      s.history.push({
+        who: line.who,
+        name: names[line.who] ?? '',
+        text: line.text,
+        artefact: line.artefact,
+        fx: line.fx,
+        gore: line.gore,
+      });
+      this.log.push(`${names[line.who] ?? line.who}: ${line.text}`);
     }
-    this.log.push(...node.lines.map((l) => `${names[l.who] ?? l.who}: ${l.text}`));
+    s.revealing = false;
+    this.render();
+    this.scrollCallBody();
+    this.finishNodeLines(node);
+  }
+
+  private finishNodeLines(node: CallNode): void {
+    const s = this.session;
+    if (!s || s.node !== node) return;
+    s.revealing = false;
+    s.pendingNext = null;
     if (node.end) {
       s.phase = 'ended';
       s.ending = true;
-    } else if (node.choices?.length) {
-      const available = node.choices.filter((c) => choiceAvailable(c, this.rt.state));
-      if (available.length) {
-        s.choices = available;
-        this.beginTimeout(node);
-      } else if (node.next) {
-        s.phase = 'answering';
-        window.setTimeout(() => {
-          if (!this.destroyed && this.session === s && s.phase === 'answering') this.loadNode(node.next!);
-        }, 1400);
-      } else {
-        s.phase = 'ended';
-        s.ending = true;
-      }
+      this.render();
+      return;
     }
+    const available = node.choices?.filter((c) => choiceAvailable(c, this.rt.state)) ?? [];
+    if (available.length) {
+      s.choices = available;
+      s.phase = 'active';
+      this.beginTimeout(node);
+      this.render();
+      this.scrollCallBody();
+      return;
+    }
+    if (node.next) {
+      s.phase = 'active';
+      s.pendingNext = node.next;
+      this.render();
+      this.schedulePendingNext();
+      return;
+    }
+    s.phase = 'ended';
+    s.ending = true;
     this.render();
+  }
+
+  private clearCallLineTimer(): void {
+    if (this.callLineTimer) window.clearTimeout(this.callLineTimer);
+    this.callLineTimer = null;
+  }
+
+  /** Load the next node after a short beat, unless the player interrupts. */
+  private schedulePendingNext(): void {
+    const s = this.session;
+    const next = s?.pendingNext;
+    if (!s || !next) return;
+    this.clearCallLineTimer();
+    const token = this.callLineToken;
+    this.callLineTimer = window.setTimeout(() => {
+      this.callLineTimer = null;
+      if (this.destroyed || this.session !== s || this.callLineToken !== token) return;
+      if (s.phase !== 'active') return;
+      s.pendingNext = null;
+      this.loadNode(next);
+    }, 650);
+  }
+
+  private scrollCallBody(): void {
     window.setTimeout(() => {
-      if (!this.destroyed) {
-        const body = this.el.querySelector('.call__body');
-        if (body) body.scrollTop = body.scrollHeight;
-      }
+      if (this.destroyed) return;
+      const body = this.el.querySelector('.call__body');
+      if (body) body.scrollTop = body.scrollHeight;
     }, 30);
-    if (!node.end && !node.choices?.length) {
-      const nextId = node.next;
-      if (nextId) {
-        s.phase = 'answering';
-        window.setTimeout(() => {
-          if (!this.destroyed && this.session === s && s.phase === 'answering') this.loadNode(nextId);
-        }, 1400);
-      } else {
-        s.phase = 'ended';
-        this.render();
-      }
-    }
+  }
+
+  private phaseStrip(s: CallSession): HTMLElement {
+    const steps = ['SONNERIE', 'DÉCROCHÉ', 'ÉCOUTE', 'RÉPONSE', 'FIN'];
+    const active = s.phase === 'ringing' ? 0 : s.phase === 'ended' ? 4 : s.choices ? 3 : 2;
+    const strip = h('div', { class: 'call__phase', 'aria-label': 'Étape de l’appel' });
+    steps.forEach((label, i) => {
+      strip.appendChild(
+        h('div', { class: `pstep ${i === active ? 'on' : ''} ${i < active ? 'done' : ''}` }, [h('i'), h('span', { text: label })]),
+      );
+    });
+    return strip;
   }
 
   private beginTimeout(node: CallNode): void {
     if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
+    this.timeoutTimer = null;
     const s = this.session;
-    if (!s || !node.timeout) return;
+    if (!s) return;
+    if (!node.timeout) {
+      s.timeoutLeft = 0;
+      return;
+    }
     s.timeoutLeft = node.timeout;
     this.timeoutTimer = window.setInterval(() => {
       if (!this.session || this.session !== s || s.phase !== 'active') return;
@@ -582,7 +775,7 @@ export class DeskScreen {
         if (next) this.loadNode(next);
       } else {
         const bar = this.el.querySelector('.call__choices .bar i') as HTMLElement | null;
-        if (bar) bar.style.width = `${Math.max(0, s.timeoutLeft) * 5}%`;
+        if (bar) bar.style.width = `${Math.min(100, Math.max(0, s.timeoutLeft) * 5)}%`;
       }
     }, 1000);
   }
@@ -592,6 +785,9 @@ export class DeskScreen {
     if (!s || !s.node) return;
     if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
     this.timeoutTimer = null;
+    this.clearCallLineTimer();
+    s.pendingNext = null;
+    s.revealing = false;
     Audio.sfx('click');
     s.history.push({ who: 'vous', name: 'Léo', text: choice.label });
     this.log.push(`Léo: ${choice.label}`);
@@ -611,6 +807,9 @@ export class DeskScreen {
   private holdCall(): void {
     const s = this.session;
     if (!s || s.phase !== 'active') return;
+    if (s.revealing) this.flushLines();
+    if (s.phase !== 'active') return;
+    this.clearCallLineTimer();
     Audio.sfx('lineon');
     s.phase = 'hold';
     s.held = Date.now();
@@ -623,11 +822,20 @@ export class DeskScreen {
     s.phase = 'active';
     Audio.sfx('lineon');
     this.render();
+    this.schedulePendingNext();
+  }
+
+  private resumeLineReveal(): void {
+    const s = this.session;
+    if (!s || !s.revealing || !s.node) return;
+    this.playNextLine(s.node);
   }
 
   private transferCall(): void {
     const s = this.session;
     if (!s) return;
+    if (s.revealing) this.flushLines();
+    this.clearCallLineTimer();
     this.modal(
       'Transférer l’appel',
       `${s.def.from} — ${s.def.number}`,
@@ -639,7 +847,11 @@ export class DeskScreen {
           this.modalChoice('Cellule technique SUTURE', () => this.doTransfer('suture')),
         ]),
       ]),
-      button('Annuler', 'ghost', () => this.closeModal()),
+      button('Annuler', 'ghost', () => {
+        this.closeModal();
+        this.schedulePendingNext();
+        this.resumeLineReveal();
+      }),
     );
   }
 
@@ -657,6 +869,9 @@ export class DeskScreen {
     const s = this.session;
     if (!s) return;
     s.transferred = true;
+    this.clearCallLineTimer();
+    s.pendingNext = null;
+    s.revealing = false;
     Audio.sfx('lineon');
     this.rt.effect({ flags: { [`transfer_${s.def.id}`]: true, [`transfer_${target}`]: true }, stress: -1 });
     s.phase = 'ended';
@@ -667,6 +882,7 @@ export class DeskScreen {
   private confirmHangup(): void {
     const s = this.session;
     if (!s) return;
+    this.clearCallLineTimer();
     this.modal(
       'Raccrocher ?',
       `${s.def.from} — ${this.formatTime(this.elapsed)}`,
@@ -676,7 +892,11 @@ export class DeskScreen {
           this.closeModal();
           this.hangup();
         }),
-        button('Annuler', 'ghost', () => this.closeModal()),
+        button('Annuler', 'ghost', () => {
+          this.closeModal();
+          this.schedulePendingNext();
+          this.resumeLineReveal();
+        }),
       ]),
     );
   }
@@ -684,6 +904,9 @@ export class DeskScreen {
   private hangup(): void {
     const s = this.session;
     if (!s) return;
+    this.clearCallLineTimer();
+    s.pendingNext = null;
+    s.revealing = false;
     Audio.sfx('hangup');
     s.phase = 'ended';
     this.rt.effect({ flags: { [`hungup_${s.def.id}`]: true }, stress: 2 });
@@ -699,20 +922,27 @@ export class DeskScreen {
     if (!s) return;
     if (this.callTimer) window.clearInterval(this.callTimer);
     if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
+    this.clearCallLineTimer();
+    s.pendingNext = null;
+    s.revealing = false;
     const def = s.def;
     const minutes = 3 + Math.floor(Math.random() * 5);
-    const isScripted = this.rt.activeScriptedCall() === def.id;
     this.rt.state.flags[`call_done:${def.id}`] = true;
     this.rt.state.flags[`call_duration:${def.id}`] = this.elapsed;
     this.updateClock(minutes);
     this.rt.effect({ stress: def.tone === 'urgent' ? 2 : def.tone === 'impossible' ? 6 : 1 });
+    let finished = false;
     const after = () => {
+      if (finished) return;
+      finished = true;
       this.session = null;
       this.elapsed = 0;
       this.rt.onCallFinished(def, true);
       this.rt.save(true);
+      if (this.destroyed) return;
       this.renderTabs();
       this.render();
+      this.scheduleAmbientRing();
     };
     if (def.requiresReport && !this.rt.state.reports.some((r) => r.callId === def.id)) {
       this.openReport(after);
@@ -720,7 +950,6 @@ export class DeskScreen {
       this.rt.toast('Appel clôturé', `${def.from} — ${clockString(this.rt.state.clock)}`);
       after();
     }
-    void isScripted;
   }
 
   private openReport(after?: () => void): void {
@@ -757,7 +986,7 @@ export class DeskScreen {
       h('label', { class: 'check' }, [transferred, h('span', { text: 'Dossier transféré au superviseur' })]),
       h('p', { class: 'mono small', style: 'margin-top:10px;color:#5c6a66', text: 'Rapport AT-44-08 / SUTURE' }),
     ]);
-    this.modal(
+    const layer = this.modal(
       'Rapport d’appel',
       `${def.from} — ${def.number}`,
       body,
@@ -792,10 +1021,13 @@ export class DeskScreen {
         }),
       ]),
     );
+    layer.addEventListener('click', (e) => {
+      if (e.target === layer) after?.();
+    });
     note.focus();
   }
 
-  private modal(title: string, subtitle: string, body: HTMLElement, footer?: HTMLElement): void {
+  private modal(title: string, subtitle: string, body: HTMLElement, footer?: HTMLElement): HTMLElement {
     this.closeModal();
     const foot = h('div', { class: 'modal__foot' });
     if (footer) foot.appendChild(footer);
@@ -809,6 +1041,7 @@ export class DeskScreen {
       if (e.target === layer) this.closeModal();
     });
     this.el.appendChild(layer);
+    return layer;
   }
 
   private closeModal(): void {

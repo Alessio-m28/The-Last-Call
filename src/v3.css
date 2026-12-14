@@ -962,3 +962,116 @@ body.reduce-motion .whisper-line,
 body.reduce-motion .fx.fx-bleed {
   animation: none !important;
 }
+
+/* ── v3.1 — call flow: ring, listen, answer, close ─────────────────────── */
+
+.call__phase {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.pstep {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.46rem;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.pstep i {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.pstep.done {
+  color: var(--teal);
+}
+
+.pstep.done i {
+  background: currentColor;
+}
+
+.pstep.on {
+  color: var(--amber);
+}
+
+.pstep.on i {
+  background: var(--amber);
+  box-shadow: 0 0 0 3px rgba(224, 172, 105, 0.12);
+}
+
+.call__speaking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--line);
+  background: rgba(224, 172, 105, 0.055);
+  flex-wrap: wrap;
+}
+
+.call__speaking .who {
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.14em;
+  color: var(--amber);
+  text-transform: uppercase;
+}
+
+.call__speaking .wave i {
+  background: var(--amber);
+}
+
+.call__speaking .txt {
+  flex: 1;
+  min-width: 130px;
+  font-size: 0.78rem;
+  color: var(--dim);
+}
+
+.call__speaking .btn {
+  flex: none;
+}
+
+.ring-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.ring-actions .ringbtn {
+  margin: 0;
+}
+
+@media (max-width: 520px) {
+  .call__phase {
+    padding: 6px 8px;
+    gap: 2px;
+  }
+  .pstep {
+    font-size: 0.4rem;
+    letter-spacing: 0.04em;
+    gap: 3px;
+  }
+  .call__speaking {
+    padding: 7px 10px;
+    gap: 7px;
+  }
+  .call__speaking .txt {
+    font-size: 0.7rem;
+  }
+}

@@ -1,7 +1,7 @@
 {
   "name": "the-last-call",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "THE LAST CALL — jeu d'horreur psychologique 2D",
   "type": "module",
   "scripts": {

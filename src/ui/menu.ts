@@ -77,7 +77,7 @@ export class Menus {
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: 'THE LAST CALL — v3.0 NIGHTMARE CUT' }),
+        h('span', { text: 'THE LAST CALL — v3.1 NIGHTMARE CUT' }),
         h('span', { text: `FINS ${found.length} / 5` }),
         h('span', { text: `SUCCÈS ${achievements.length} / ${ACHIEVEMENTS.length}` }),
         h('span', { text: 'Aucune connexion requise • Sauvegarde locale' }),
@@ -463,7 +463,7 @@ export class Menus {
     );
     const page = h('div', { class: 'page credits' });
     page.append(
-      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 2D — v3.0 Nightmare Cut' })]),
+      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 2D — v3.1 Nightmare Cut' })]),
       h('div', {}, [
         h('h3', { text: 'Conception & écriture' }),
         h('p', { text: 'Scénario original, personnages, six nuits et cinq fins écrits pour ce jeu. Toute ressemblance avec un centre d’appels existant serait une coïncidence regrettable.' }),

@@ -66,6 +66,7 @@ export class App implements Runtime {
   private horror: HorrorDirector;
   private signalEl: HTMLElement | null = null;
   private signalRaf = 0;
+  private controlsHintShown = false;
 
   constructor(private root: HTMLElement) {
     this.settings = loadSettings();
@@ -622,6 +623,7 @@ export class App implements Runtime {
     this.applySettings(this.settings);
     this.sessionStarted = true;
     this.menuOpen = false;
+    this.controlsHintShown = false;
     this.menus.stopMenuAmbience();
     this.uiEl.innerHTML = '';
     this.uiEl.style.pointerEvents = 'none';
@@ -652,6 +654,18 @@ export class App implements Runtime {
   private startHorror(): void {
     this.horror.start();
     this.horror.setActive(true);
+    if (!this.controlsHintShown) {
+      this.controlsHintShown = true;
+      window.setTimeout(() => {
+        if (!this._state || this.desk || this.cinematic || this.prologue) return;
+        this.showHint(
+          isTouch()
+            ? 'Touchez le sol pour marcher. Touchez un objet ou une personne pour interagir.'
+            : 'ZQSD / WASD : marcher — MAJ : courir — E : interagir — clic : se déplacer.',
+          7000,
+        );
+      }, 2600);
+    }
   }
 
   private openPrologue(): void {

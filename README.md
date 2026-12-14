@@ -2,7 +2,7 @@
 
 Jeu d'horreur psychologique 2D en six nuits. Vous êtes opérateur de nuit au centre de communications de Bellgrave. Vous remplacez quelqu'un qui n'est jamais parti.
 
-**Nightmare Cut v3.0** : prologue jouable en 2011, dossier de vérité, peur dirigée, gore, nouveaux visuels, balayage des fréquences, cartes de nuit et récapitulatif d'histoire.
+**Nightmare Cut v3.1** : déplacements plus souples (course, trajectoires lissées, marqueur de destination), animations de marche et d'attente retravaillées, et appels qui sonnent, se décrochent et se déroulent ligne par ligne.
 
 - **Techno** : TypeScript, Phaser 3 (monde 2D), DOM/CSS (interface, dialogues, ordinateur), Vite.
 - **Plateformes** : navigateurs de bureau et mobiles (clavier, souris, tactile).
@@ -24,9 +24,19 @@ npm run preview    # http://localhost:4173
 
 ## Commandes
 
-- **PC** : WASD / flèches pour marcher, clic pour se déplacer ou interagir, E pour interagir, Échap pour la pause.
+- **PC** : WASD / flèches pour marcher, **Maj** pour courir, clic pour se déplacer ou interagir, E pour interagir, Échap pour la pause.
 - **Manette** : stick gauche pour marcher, bouton A pour interagir.
 - **Mobile** : touchez le sol pour marcher, touchez un élément pour vous en approcher et interagir, boutons d'action à taille tactile. Le jeu se joue en paysage ou en portrait ; l'interface se réorganise.
+
+## Nouveautés v3.1
+
+- **Déplacements** : vitesse normale plus lisible, course avec Maj, diagonales à vitesse correcte, collisions aux quatre coins et trajectoires lissées qui évitent les zigzags de grille.
+- **Repères** : un marqueur de destination pulse à l'endroit cliqué ; il disparaît à l'arrivée ou dès qu'une touche reprend la main.
+- **Animations** : cadence de pas liée à la vitesse, poussière de course, léger balancement du corps, regard d'attente et correction du frame d'inactivité qui était écrasé à chaque image.
+- **Appels entrants** : un appel de l'histoire sonne désormais au lieu de se décrocher tout seul. Le joueur peut décrocher, refuser, puis rappeler depuis la file.
+- **Déroulé d'appel** : les répliques arrivent une par une, avec un indicateur de voix et un bouton **Passer la voix**. Les choix n'apparaissent qu'après la fin de la réplique.
+- **Étapes visibles** : SONNERIE → DÉCROCHÉ → ÉCOUTE → RÉPONSE → FIN, avec la phase active mise en avant.
+- **Appels ambiants** : après un silence, une ligne peut sonner d'elle-même. Elle n'interrompt jamais un appel de l'histoire.
 
 ## Nouveautés v3.0
 
