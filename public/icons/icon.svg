@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="THE LAST CALL">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="75%">
+      <stop offset="0" stop-color="#11202a"/>
+      <stop offset="0.55" stop-color="#081014"/>
+      <stop offset="1" stop-color="#030506"/>
+    </radialGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8a5c2c"/>
+      <stop offset="0.5" stop-color="#f0c07a"/>
+      <stop offset="1" stop-color="#8a5c2c"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="9" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#e0ad68" stroke-opacity="0.16" stroke-width="4"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#e0ad68" stroke-opacity="0.09" stroke-width="2"/>
+  <g filter="url(#glow)" fill="none" stroke="url(#line)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M108 268 L138 268 L156 214 L184 318 L208 236 L226 288 L246 268 L292 268 L308 226 L330 300 L352 248 L370 268 L404 268"/>
+  </g>
+  <circle cx="380" cy="148" r="15" fill="#b3493f" opacity="0.9"/>
+  <text x="256" y="402" text-anchor="middle" font-family="'Courier New', monospace" font-size="34" letter-spacing="14" fill="#c9b48c" fill-opacity="0.78">TLC</text>
+</svg>

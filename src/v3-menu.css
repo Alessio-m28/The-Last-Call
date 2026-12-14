@@ -1,0 +1,67 @@
+/* v3.0 — compact menu on short screens.
+   The new "story" entry must never push the last buttons out of reach. */
+
+@media (min-width: 900px) and (min-height: 700px) {
+  .menu__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-width: 560px;
+  }
+
+  .menu__actions .btn {
+    min-height: 44px;
+  }
+
+  .menu__actions .btn.primary {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-height: 780px) {
+  .menu {
+    overflow-y: auto;
+    justify-content: flex-start;
+    gap: 14px;
+  }
+
+  .menu__main {
+    padding-bottom: 0;
+  }
+
+  .menu__title {
+    font-size: clamp(2.6rem, 11vh, 4.2rem);
+  }
+
+  .menu__line {
+    font-size: 0.78rem;
+    margin: 8px 0 12px;
+    max-width: 46ch;
+  }
+
+  .menu__actions {
+    gap: 6px;
+  }
+
+  .menu__actions .btn {
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+  }
+
+  .menu__footer {
+    display: none;
+  }
+}
+
+@media (max-height: 620px) {
+  .menu__line,
+  .menu__eyebrow {
+    display: none;
+  }
+
+  .menu__title {
+    font-size: 2.3rem;
+    margin-bottom: 8px;
+  }
+}

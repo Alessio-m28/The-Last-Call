@@ -1,0 +1,312 @@
+// THE LAST CALL — shared types.
+// Content (calls, documents, recordings, nights) is pure data that follows these shapes.
+
+export type Speaker =
+  | 'narrateur'
+  | 'vous'
+  | 'appelant'
+  | 'inconnu'
+  | 'systeme'
+  | 'superviseur'
+  | 'ines'
+  | 'sonia'
+  | 'kessler'
+  | 'ilya'
+  | 'operateur'
+  | 'voix'
+  | 'radio';
+
+export type LineFx = 'shake' | 'blood' | 'whisper' | 'static' | 'gore';
+
+export interface Line {
+  who: Speaker;
+  text: string;
+  /** Optional hesitation before the line appears, in ms. */
+  pause?: number;
+  /** Tags a line as a system artefact (rendered differently). */
+  artefact?: boolean;
+  /** Visual/audio effect played while the line appears. */
+  fx?: LineFx;
+  /** Graphic content. Hidden when the player turns gore off. */
+  gore?: boolean;
+}
+
+export type ChoiceTag = 'calme' | 'ferme' | 'mentir' | 'doux' | 'question' | 'ignorer';
+
+export interface Effect {
+  flags?: Record<string, boolean | number | string>;
+  clue?: string | string[];
+  recording?: string | string[];
+  doc?: string | string[];
+  line?: string | string[];
+  room?: string | string[];
+  relation?: Partial<Relations>;
+  stress?: number;
+  note?: string;
+  /** Marks a free-roam goal as done (set automatically for most actions). */
+  goal?: string;
+}
+
+export interface ChoiceRequirement {
+  /** The flag must be truthy. */
+  flag?: string;
+  /** The flag must be absent or falsy. */
+  notFlag?: string;
+  /** The clue must be in the journal. */
+  clue?: string;
+  /** Minimum relation with a character. */
+  minRelation?: { who: keyof Relations; value: number };
+  /** Maximum relation with a character. */
+  maxRelation?: { who: keyof Relations; value: number };
+  /** Minimum stress needed for this choice to appear. */
+  minStress?: number;
+  /** Maximum stress allowed for this choice to appear. */
+  maxStress?: number;
+}
+
+export interface Choice {
+  label: string;
+  next?: string; // node id after the choice; defaults to node.next
+  effect?: Effect;
+  tag?: ChoiceTag;
+  /** A choice that only exists if the player earned it earlier. */
+  requires?: ChoiceRequirement;
+}
+
+export interface CallNode {
+  id: string;
+  lines: Line[];
+  effect?: Effect;
+  choices?: Choice[];
+  next?: string;
+  /** Ends the call after this node's lines (and choices). */
+  end?: boolean;
+  /** Seconds the caller waits before hanging up, when there are choices. */
+  timeout?: number;
+  timeoutNext?: string;
+}
+
+export interface CallDef {
+  id: string;
+  night: number;
+  from: string;
+  number: string;
+  /** Short label for the queue. */
+  label?: string;
+  tone?: 'normal' | 'odd' | 'urgent' | 'impossible';
+  start: string;
+  nodes: CallNode[];
+  requiresReport?: boolean;
+  /** Report category suggested by the call. */
+  reportHint?: string;
+  /** Extra line in the report dialog. */
+  briefing?: string;
+  /** Ambient calls can surface through the random queue. */
+  ambient?: boolean;
+}
+
+export interface RecLine {
+  t: string;
+  who: string;
+  text: string;
+}
+
+export interface RecordingDef {
+  id: string;
+  title: string;
+  date: string;
+  time: string;
+  duration: string;
+  source: string;
+  night: number;
+  lines: RecLine[];
+  clue?: string;
+  requires?: string;
+  secret?: boolean;
+  optional?: boolean;
+  note?: string;
+}
+
+export type DocFolder = 'dossiers' | 'archives' | 'rh' | 'technique';
+
+export interface DocDef {
+  id: string;
+  folder: DocFolder;
+  title: string;
+  night: number;
+  date?: string;
+  requires?: string;
+  body: string;
+  clue?: string;
+  secret?: boolean;
+  optional?: boolean;
+  effect?: Effect;
+}
+
+export interface MailDef {
+  id: string;
+  from: string;
+  to: string;
+  subject: string;
+  date: string;
+  night: number;
+  requires?: string;
+  body: string;
+  clue?: string;
+  optional?: boolean;
+  secret?: boolean;
+}
+
+export interface MonitorLineDef {
+  id: string;
+  label: string;
+  note: string;
+  night: number;
+  requires?: string;
+  transcript: Line[];
+  clue?: string;
+}
+
+export interface CinematicScene {
+  text: string;
+  speaker?: string;
+  art?: string;
+  hold?: number;
+  sfx?: string;
+  tone?: 'mono' | 'dark' | 'flash' | 'red';
+  /** Screen effect for this beat. */
+  fx?: LineFx;
+  /** Graphic content. Hidden when the player turns gore off. */
+  gore?: boolean;
+}
+
+export interface CinematicDef {
+  id: string;
+  night: number;
+  title: string;
+  subtitle?: string;
+  scenes: CinematicScene[];
+  effect?: Effect;
+}
+
+export type Goal = {
+  hint: string;
+  where: string;
+  type: 'flag' | 'doc' | 'recording' | 'line' | 'convo' | 'report' | 'visit';
+  value: string;
+  /** Optional room and world hotspot used for the objective marker. */
+  room?: string;
+  spot?: string;
+};
+
+export type Beat =
+  | { kind: 'cine'; id: string }
+  | { kind: 'call'; id: string }
+  | { kind: 'explore'; goal: Goal }
+  | { kind: 'event'; id: string }
+  | { kind: 'ending' };
+
+export interface NightDef {
+  night: number;
+  title: string;
+  subtitle: string;
+  date: string;
+  goal: string;
+  beats: Beat[];
+  /** Ambient call ids available during this night. */
+  ambient: string[];
+  briefing: string[];
+  /** Runs once, when the night starts. */
+  setup?: (state: GameState) => void;
+}
+
+export interface EndingDef {
+  id: string;
+  title: string;
+  subtitle: string;
+  lines: string[];
+  art?: string;
+  secret?: boolean;
+}
+
+export interface Relations {
+  ines: number;
+  sonia: number;
+  kessler: number;
+}
+
+export type FlagValue = boolean | number | string;
+
+export interface ReportRecord {
+  id: string;
+  callId: string;
+  night: number;
+  clock: string;
+  category: string;
+  anomaly: boolean;
+  transferred: boolean;
+  note: string;
+  /** Content injected by the system in later nights. */
+  systemEdit?: string;
+}
+
+export interface GameState {
+  version: number;
+  slot: number;
+  playerName: string;
+  night: number;
+  beat: number;
+  clock: number;
+  stress: number;
+  relations: Relations;
+  flags: Record<string, FlagValue>;
+  clues: string[];
+  recordings: string[];
+  docs: string[];
+  mails: string[];
+  lines: string[];
+  rooms: string[];
+  reports: ReportRecord[];
+  notes: string[];
+  seen: string[];
+  endings: string[];
+  currentCall?: string;
+  goal?: Goal;
+  startedAt: number;
+  playSeconds: number;
+  lastSavedAt: number;
+}
+
+export type TextSize = 's' | 'm' | 'l';
+
+export interface Settings {
+  master: number;
+  music: number;
+  sfx: number;
+  voice: number;
+  textSpeed: number;
+  crt: boolean;
+  quality: 'high' | 'low';
+  reduceMotion: boolean;
+  textSize: TextSize;
+  highContrast: boolean;
+  /** Full graphic content by default; players can turn it off. */
+  gore: boolean;
+}
+
+export interface SaveMeta {
+  slot: number;
+  night: number;
+  clock: string;
+  savedAt: number;
+  playSeconds: number;
+  nightTitle: string;
+  ending?: string;
+}
+
+export interface SaveRecord {
+  schema: number;
+  meta: SaveMeta;
+  state: GameState;
+  checksum: number;
+}

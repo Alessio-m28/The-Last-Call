@@ -1,0 +1,24 @@
+import type { CallDef, NightDef } from '../core/types';
+import { NIGHT1_CALLS } from './calls/night1';
+import { NIGHT2_CALLS } from './calls/night2';
+import { NIGHT3_CALLS } from './calls/night3';
+import { NIGHT4_CALLS } from './calls/night4';
+import { NIGHT5_CALLS } from './calls/night5';
+import { NIGHT6_CALLS } from './calls/night6';
+import { NIGHTS } from './nights';
+
+const allCalls: CallDef[] = [...NIGHT1_CALLS, ...NIGHT2_CALLS, ...NIGHT3_CALLS, ...NIGHT4_CALLS, ...NIGHT5_CALLS, ...NIGHT6_CALLS];
+
+export const CALLS: Record<string, CallDef> = Object.fromEntries(allCalls.map((c) => [c.id, c]));
+
+export { NIGHTS };
+export { RECORDINGS, DOCS, MAILS, MONITOR_LINES, COMPARE_PAIRS } from './archives';
+export { CINEMATICS } from './cinematics';
+export { CONVOS } from './convos';
+export { ENDINGS } from './endings';
+
+export type { NightDef };
+
+export function callsForNight(night: number): CallDef[] {
+  return allCalls.filter((c) => c.night === night);
+}

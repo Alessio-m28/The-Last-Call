@@ -1,0 +1,1652 @@
+import { Audio } from '../core/audio';
+import { SaveSystem } from '../core/save';
+import { applyEffect, loadSettings, newGame, saveSettings, stressLabel, unlockedRooms } from '../core/state';
+import type { CallDef, CinematicDef, Effect, GameState, Goal, NightDef, Settings } from '../core/types';
+import { clamp, clockString, enterFullscreen, exitFullscreen, fullscreenSupported, h, isFullscreen, isStandalone, isTouch, richText } from '../core/util';
+import { CALLS, CINEMATICS, CONVOS, DOCS, ENDINGS, NIGHTS, RECORDINGS } from '../data';
+import { ACHIEVEMENTS } from '../data/achievements';
+import { epilogueFor } from '../data/epilogues';
+import { CLUES, SECRET_REQUIRED } from '../data/clues';
+import { NIGHT_DATES, NIGHT_TITLES, speakerName } from '../data/characters';
+import { getConvoFor } from '../data/convos';
+import { getInspect } from '../data/inspect';
+import { ROOMS } from '../world/rooms';
+import { WorldView } from '../world/view';
+import { CinematicView } from './cinematic';
+import { HorrorDirector } from './horror';
+import { PrologueView } from './prologue';
+import { knownShorts, nextTruth, truthProgress } from '../data/truth';
+import { button } from './common';
+import { DeskScreen } from './desk';
+import { DialogueView } from './dialogue';
+import { Menus } from './menu';
+import type { DeskTab, Runtime, ToastKind } from './runtime';
+import { Runner } from '../game/runner';
+
+export class App implements Runtime {
+  private _state: GameState | null = null;
+  settings: Settings;
+  private worldEl: HTMLElement;
+  private hudEl: HTMLElement;
+  private uiEl: HTMLElement;
+  private overlayEl: HTMLElement;
+  private toastsEl: HTMLElement;
+  private fxEl: HTMLElement;
+  private menus!: Menus;
+  private world: WorldView | null = null;
+  private desk: DeskScreen | null = null;
+  private dialogue: DialogueView | null = null;
+  private cinematic: CinematicView | null = null;
+  private runner = new Runner(this);
+  private hint = '';
+  private hintEl: HTMLElement | null = null;
+  private goalEl: HTMLElement | null = null;
+  private fsBtn: HTMLElement | null = null;
+  private fsHelpEl: HTMLElement | null = null;
+  private locEl: HTMLElement | null = null;
+  private statsEl: HTMLElement | null = null;
+  private roomId = 'salle';
+  private playTimer: number | null = null;
+  private hudTimer: number | null = null;
+  private saveDebounce = 0;
+  private saveTimer = 0;
+  private saveIndEl: HTMLElement | null = null;
+  private bootEl: HTMLElement | null = null;
+  private roomCardEl: HTMLElement | null = null;
+  private roomCardTimer = 0;
+  private paused = false;
+  private pauseEl: HTMLElement | null = null;
+  private endings: string[] = [];
+  private achievements: string[] = [];
+  private audioReady = false;
+  private menuOpen = true;
+  private sessionStarted = false;
+  private pendingGoalCheck = false;
+  private prologue: PrologueView | null = null;
+  private horror: HorrorDirector;
+  private signalEl: HTMLElement | null = null;
+  private signalRaf = 0;
+
+  constructor(private root: HTMLElement) {
+    this.settings = loadSettings();
+    root.innerHTML = '';
+    this.worldEl = h('div', { class: 'world hidden' });
+    this.hudEl = h('div', { class: 'hud hidden' });
+    this.uiEl = h('div', { class: 'layer' });
+    this.overlayEl = h('div', { class: 'layer', style: 'pointer-events:none' });
+    this.toastsEl = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
+    this.fxEl = h('div', { class: 'fx', 'aria-hidden': 'true' }, [h('div', { class: 'grain' })]);
+    root.append(this.worldEl, this.hudEl, this.uiEl, this.overlayEl, this.toastsEl, this.fxEl);
+
+    this.horror = new HorrorDirector({
+      fx: this.fxEl,
+      overlay: this.overlayEl,
+      allowed: () =>
+        !!this._state &&
+        this.sessionStarted &&
+        !this.menuOpen &&
+        !this.desk &&
+        !this.dialogue &&
+        !this.cinematic &&
+        !this.paused &&
+        !this.prologue &&
+        !this.overlayEl.querySelector('.ending, .nightcard, .modal, #finale'),
+      stress: (amount) => {
+        if (!this._state) return;
+        this.state.stress = Math.max(0, Math.min(100, this.state.stress + amount));
+        this.updateHud();
+        void this.save(true);
+      },
+      stressValue: () => this._state?.stress ?? 0,
+      message: (text) => this.showHint(text, 3600),
+      gore: () => this.settings.gore,
+    });
+
+    this.endings = this.readEndings();
+    this.achievements = this.readAchievements();
+    this.applySettings(this.settings);
+    this.menus = new Menus(this.uiEl, this.menuActions(), this.settings);
+    this.menus.showMain();
+    this.showBoot();
+    if (import.meta.env.DEV) {
+      (window as unknown as { __TLC__: App }).__TLC__ = this;
+    }
+    this.bindGlobal();
+    this.buildHud();
+    this.showHud(false);
+    this.uiEl.style.pointerEvents = 'auto';
+    this.overlayEl.style.pointerEvents = 'none';
+    void this.root;
+  }
+
+  // ── Runtime ──────────────────────────────────────────────────────────────
+
+  get state(): GameState {
+    return this._state as GameState;
+  }
+
+  async save(auto = false): Promise<void> {
+    if (!this._state || !this.sessionStarted) return;
+    if (auto) {
+      window.clearTimeout(this.saveDebounce);
+      this.saveDebounce = window.setTimeout(() => {
+        if (this._state) void SaveSystem.save(this._state).then((ok) => { if (ok) this.flashSave(); });
+      }, 260);
+      return;
+    }
+    const ok = await SaveSystem.save(this._state);
+    if (ok) this.flashSave();
+    this.toast('Partie sauvegardée', `${clockString(this._state.clock)} — nuit ${this._state.night}`, 'info');
+  }
+
+  effect(effect: Effect | undefined): string[] {
+    if (!this._state || !effect) return [];
+    const unlocked = applyEffect(this._state, effect);
+    for (const id of unlocked) {
+      const clue = CLUES[id];
+      if (clue) this.toast('Indice ajouté au carnet', clue.title, clue.optional ? 'secret' : 'clue');
+      else if (DOCS[id]) this.toast('Document consultable', DOCS[id].title, 'info');
+      else if (RECORDINGS[id]) this.toast('Bande disponible', RECORDINGS[id].title, 'info');
+    }
+    if (effect.relation) {
+      const names: Record<string, string> = { ines: 'Inès', sonia: 'Sonia', kessler: 'Kessler' };
+      for (const [k, v] of Object.entries(effect.relation)) {
+        if (v) this.toast('Relation', `${names[k] ?? k} : ${v > 0 ? 'se rapproche de vous' : 'se méfie davantage'}`, 'info');
+      }
+    }
+    this.updateHud();
+    void this.save(true);
+    window.setTimeout(() => {
+      if (this.overlayBusy()) this.pendingGoalCheck = true;
+      else this.runner.checkGoal();
+    }, 200);
+    return unlocked;
+  }
+
+  toast(title: string, body = '', kind: ToastKind = 'info'): void {
+    const t = h('div', { class: `toast ${kind === 'clue' ? 'secret' : ''}` }, [h('b', { text: title }), body ? h('span', { text: body }) : null]);
+    this.toastsEl.appendChild(t);
+    while (this.toastsEl.childElementCount > 3) this.toastsEl.firstElementChild?.remove();
+    window.setTimeout(() => {
+      t.classList.add('out');
+      window.setTimeout(() => t.remove(), 500);
+    }, kind === 'clue' ? 5200 : 3800);
+  }
+
+  sfx(name: string): void {
+    Audio.sfx(name);
+  }
+
+  openDesk(tab: DeskTab = 'appels', callId?: string): void {
+    if (!this._state) return;
+    if (this.desk) {
+      if (callId) {
+        this.desk.destroy();
+        this.desk = null;
+      } else return;
+    }
+    Audio.stopRing();
+    this.closeModalLayers();
+    this.pendingGoalCheck = false;
+    this.setHudVisible(false);
+    this.world?.setVisible(false);
+    this.uiEl.innerHTML = '';
+    this.desk = new DeskScreen(this, tab ?? this.objectiveTab(), callId);
+    this.desk.mount(this.overlayEl);
+    this.overlayEl.style.pointerEvents = 'auto';
+  }
+
+  closeDesk(): void {
+    if (!this.desk) return;
+    this.desk.destroy();
+    this.desk = null;
+    this.overlayEl.style.pointerEvents = this.cinematic || this.dialogue ? 'auto' : 'none';
+    this.showWorld();
+    this.updateHud();
+    this.flushGoalCheck();
+  }
+
+  deskOpen(): boolean {
+    return !!this.desk;
+  }
+
+  openConvo(id: string, onDone?: () => void): void {
+    const convo = CONVOS[id];
+    if (!convo) {
+      this.toast('Dialogue indisponible', id, 'warning');
+      return;
+    }
+    this.dialogue?.destroy();
+    this.dialogue = new DialogueView(this, convo, () => {
+      this.state.flags[`convo:${id}`] = true;
+      this.rtOnConvoDone(id);
+      this.dialogue = null;
+      this.restoreNightMusic();
+      this.overlayEl.style.pointerEvents = this.desk || this.cinematic ? 'auto' : 'none';
+      if (!this.desk) {
+        this.setHudVisible(true);
+        this.updateHud();
+      }
+      this.pendingGoalCheck = false;
+      onDone?.();
+    });
+    this.dialogue.mount(this.overlayEl);
+    if (convo.who === 'ines' || convo.who === 'sonia' || convo.who === 'kessler' || convo.who === 'ilya') {
+      Audio.music(convo.who);
+    }
+    this.overlayEl.style.pointerEvents = 'auto';
+    if (!this.desk) {
+      this.setHudVisible(false);
+      this.world?.setVisible(true);
+    }
+  }
+
+  openCinematic(id: string, onDone: () => void): void {
+    const def = CINEMATICS[id];
+    if (!def) {
+      onDone();
+      return;
+    }
+    this.closeAllOverlays();
+    this.setHudVisible(false);
+    this.world?.setVisible(false);
+    this.cinematic = new CinematicView(this, def, () => {
+      this.cinematic = null;
+      this.overlayEl.style.pointerEvents = 'none';
+      this.updateHud();
+      onDone();
+      this.flushGoalCheck();
+    });
+    this.cinematic.mount(this.overlayEl);
+    this.overlayEl.style.pointerEvents = 'auto';
+    Audio.sfx('stinger');
+    void this.save(true);
+  }
+
+  openReport(callId: string, onDone: () => void): void {
+    this.openDesk('appels', callId);
+    window.setTimeout(() => {
+      const btn = Array.from(this.overlayEl.querySelectorAll('button')).find((b) => b.textContent?.includes('Rapport'));
+      btn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      onDone();
+    }, 200);
+  }
+
+  openEnding(id: string): void {
+    const def = ENDINGS[id] ?? ENDINGS.disconnect;
+    if (!this._state) return;
+    this.closeAllOverlays();
+    this.setHudVisible(false);
+    this.world?.setVisible(false);
+    this.state.flags.__ending = def.id;
+    if (!this.state.endings.includes(def.id)) this.state.endings.push(def.id);
+    if (!this.endings.includes(def.id)) {
+      this.endings.push(def.id);
+      try {
+        localStorage.setItem('tlc.endings', JSON.stringify(this.endings));
+      } catch {
+        /* ignore */
+      }
+    }
+    this.checkAchievements();
+    void this.save(true);
+    const stats = this.endingStats();
+    const memories = epilogueFor(def.id, this.state);
+    const endingNo = Object.keys(ENDINGS).indexOf(def.id) + 1;
+    const root = h('div', { class: 'ending' });
+    const inner = h('div', { class: 'ending__inner' }, [
+      h('div', { class: 'ending__eyebrow', text: `FIN ${endingNo} / 5 — ${def.secret ? 'FIN SECRÈTE' : 'FIN'}` }),
+      h('h1', { class: 'ending__title', text: def.title }),
+      h('div', { class: 'ending__sub', text: def.subtitle }),
+      h('div', { class: 'ending__text' }, def.lines.map((l) => h('p', { text: l }))),
+      h('div', { class: 'ending__memories' }, [
+        h('div', { class: 'ending__memories-title', text: 'MÉMOIRE' }),
+        ...memories.map((m) =>
+          h('div', { class: 'ending__memory' }, [h('span', { text: m.label }), h('p', { text: m.text })]),
+        ),
+      ]),
+      h('div', { class: 'ending__stats' }, [
+        h('span', {}, [h('span', { text: 'FINS DÉCOUVERTES ' }), h('b', { text: `${this.endings.length} / 5` })]),
+        h('span', {}, [h('span', { text: 'INDICES ' }), h('b', { text: `${this.state.clues.length} / ${Object.keys(CLUES).length}` })]),
+        h('span', {}, [h('span', { text: 'TEMPS ' }), h('b', { text: stats.time })]),
+        h('span', {}, [h('span', { text: 'RAPPORTS ' }), h('b', { text: String(this.state.reports.length) })]),
+      ]),
+      h('div', { class: 'btn-row' }, [
+        button('Revenir au dernier choix', '', () => {
+          root.remove();
+          this.openFinale();
+        }),
+        button('Menu principal', 'primary', () => this.leaveToMenu()),
+        button('Nouvelle partie', 'ghost', () => {
+          root.remove();
+          // The empty overlay must not swallow clicks meant for the menu.
+          this.overlayEl.style.pointerEvents = 'none';
+          this.menus.showSlots('new');
+          this.uiEl.style.pointerEvents = 'auto';
+          this.menuOpen = true;
+        }),
+      ]),
+      h('p', { class: 'mono small', style: 'margin-top:26px;color:#5c6a66', text: 'Merci d’avoir décroché.' }),
+    ]);
+    root.appendChild(inner);
+    this.overlayEl.appendChild(root);
+    this.overlayEl.style.pointerEvents = 'auto';
+    Audio.music(def.id === 'disconnect' ? 'warm' : 'void');
+    Audio.sfx('ending');
+    this.showHud(false);
+  }
+
+  openComputer(app?: string): void {
+    if (!this.desk) this.openDesk('ordinateur');
+    else this.desk.switchTo('ordinateur', app);
+  }
+
+  showWorld(): void {
+    if (!this._state) return;
+    this.closeDeskSilently();
+    this.dialogue?.destroy();
+    this.dialogue = null;
+    this.overlayEl.style.pointerEvents = 'none';
+    this.uiEl.innerHTML = '';
+    this.uiEl.style.pointerEvents = 'none';
+    this.ensureWorld();
+    this.world?.setVisible(true);
+    this.setHudVisible(true);
+    this.overlayEl.querySelectorAll('.ending').forEach((e) => e.remove());
+    this.updateHud();
+    this.refreshObjectiveMarker();
+  }
+
+  enterRoom(id: string): void {
+    if (!this._state) return;
+    if (!this.state.rooms.includes(id)) return;
+    this.roomId = id;
+    this.state.flags.__room = id;
+    if (this.world) this.world.enter(id);
+    this.updateHud();
+    this.closeDeskSilently();
+  }
+
+  currentRoom(): string {
+    return this.roomId;
+  }
+
+  setGoal(goal?: Goal): void {
+    if (!this._state) return;
+    this.state.goal = goal;
+    this.updateHud();
+    this.refreshObjectiveMarker();
+    void this.save(true);
+  }
+
+  onCallFinished(call: CallDef, reportDone: boolean): void {
+    this.state.flags[`call_done:${call.id}`] = true;
+    this.runner.onCallFinished(call.id);
+    this.updateHud();
+    void this.save(true);
+    if (!reportDone) this.toast('Appel terminé', call.from, 'info');
+  }
+
+  onConvoFinished(id: string): void {
+    this.rtOnConvoDone(id);
+  }
+
+  private rtOnConvoDone(id: string): void {
+    this.state.flags[`convo:${id}`] = true;
+    const who = CONVOS[id]?.who;
+    if (who) this.state.flags[`convo:${who}`] = true;
+    this.runner.checkGoal();
+    this.updateHud();
+    void this.save(true);
+  }
+
+  onGoalMaybeDone(): void {
+    this.runner.checkGoal();
+  }
+
+  readDoc(id: string): void {
+    if (!this._state) return;
+    const doc = DOCS[id];
+    if (!doc) return;
+    if (this.state.flags[`doc_read:${id}`]) {
+      // The goal may have started after the document was already read.
+      this.runner.checkGoal();
+      return;
+    }
+    this.state.flags[`doc_read:${id}`] = true;
+    if (!this.state.docs.includes(id)) this.state.docs.push(id);
+    const special: Record<string, Effect> = {
+      dossier_voss: { flags: { found_consigne: true }, clue: 'voss_disparu' },
+      carnet_ilya: { flags: { archive_code: true }, clue: ['anchor', 'mot_de_passe'] },
+      rh_nora: { flags: { rh_nora_read: true }, clue: 'nora_vasseur' },
+      lettre_leo: { clue: 'enfant_2011' },
+      sonia_note: { flags: { sonia_note: true }, clue: 'sonia_carnet' },
+      lettre_voss: { clue: 'lettre_ilya' },
+      rapport_suture: { clue: 'preuve_suture' },
+    };
+    if (special[id]) this.effect(special[id]);
+    else if (doc.effect) this.effect(doc.effect);
+    else if (doc.clue) this.effect({ clue: doc.clue });
+    Audio.sfx('paper');
+    this.updateHud();
+    // Do not advance the night while the document is still on screen:
+    // the next beat could close the modal before the player reads it.
+    if (this.overlayBusy()) this.pendingGoalCheck = true;
+    else this.runner.checkGoal();
+    void this.save(true);
+  }
+
+  activeScriptedCall(): string | null {
+    const beat = this.runner.beat();
+    if (beat?.kind === 'call' && !this.state.flags[`call_done:${beat.id}`]) return beat.id;
+    return null;
+  }
+
+  nextAmbientCall(): string | null {
+    const night = NIGHTS[this.state.night - 1];
+    if (!night) return null;
+    const candidates = night.ambient.filter((id) => CALLS[id] && !this.state.flags[`call_done:${id}`]);
+    if (!candidates.length) return null;
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+
+  openEvent(id: string, onDone: () => void): void {
+    if (id === 'n4_crisis') {
+      this.runN4Crisis(onDone);
+      return;
+    }
+    if (id === 'n5_mirror') {
+      this.runMirror(onDone);
+      return;
+    }
+    const cine = CINEMATICS[id];
+    if (cine) {
+      this.openCinematic(id, onDone);
+      return;
+    }
+    onDone();
+  }
+
+  openFinale(): void {
+    if (!this._state) return;
+    this.closeAllOverlays();
+    this.setHudVisible(false);
+    this.world?.setVisible(false);
+    this.menuOpen = false;
+    Audio.music('void');
+    const secret =
+      SECRET_REQUIRED.every((c) => this.state.clues.includes(c)) &&
+      !!this.state.flags['heard_rec:rec_2011_appel'] &&
+      !!this.state.flags['ilya_found'];
+    const root = h('div', { class: 'ending', id: 'finale' });
+    const choices = h('div', { class: 'choices', style: 'max-width:640px' });
+    const add = (label: string, next: () => void, tag = 'choisir') => {
+      const b = h('button', { class: 'choice', type: 'button' }, [
+        h('span', { class: 'tag', text: tag }),
+        h('span', { class: 'txt', text: label }),
+        h('span', { class: 'go', text: '→' }),
+      ]);
+      b.addEventListener('click', () => {
+        Audio.sfx('click');
+        next();
+      });
+      choices.appendChild(b);
+    };
+    add('Arracher la fiche de la ligne 0 et sortir du bâtiment.', () => this.finishEnding('disconnect'), 'fuir');
+    add(
+      this.state.flags.kessler_hostile
+        ? 'Appeler Kessler. Il ne répondra peut-être pas.'
+        : 'Appeler Kessler. Lui remettre le dossier et accepter sa proposition.',
+      () => this.finishEnding('wrongline'),
+      'obéir',
+    );
+    add(
+      this.state.flags.ilya_trust
+        ? 'Rejouer l’appel d’Ilya jusqu’au bout. Il vous a fait confiance.'
+        : 'Rejouer l’appel d’Ilya jusqu’au bout. Le laisser raccrocher, lui.',
+      () => this.finishEnding('lastmessage'),
+      'libérer',
+    );
+    add('Prendre sa place. Devenir la voix qui répond.', () => this.finishEnding('relay'), 'rester');
+    if (secret) add('Dire les mots que l’enfant n’a jamais dits. Fermer l’appel de 2011.', () => this.finishEnding('firstword'), 'secret');
+    const inner = h('div', { class: 'ending__inner' }, [
+      h('div', { class: 'ending__eyebrow', text: 'NUIT 6 — THE LAST CALL' }),
+      h('h1', { class: 'ending__title', text: 'La ligne 0' }),
+      h('div', { class: 'ending__sub', text: '03:41 — Local technique' }),
+      h('div', { class: 'ending__text' }, [
+        h('p', {
+          text: 'La bâtie de raccordement est ouverte. Derrière les fiches, le câble de la ligne 0 descend dans le mur, vers l’ancien central. Un téléphone noir est posé sur le capot. Il sonne.',
+        }),
+        h('p', {
+          text: secret
+            ? 'Vous reconnaissez le son. Vous l’avez entendu il y a quinze ans, dans une cage d’escalier, avec l’odeur de gaz et la voix de votre mère qui vous disait de sortir. Vous savez ce que la machine attend. Vous savez aussi que personne ne viendra le dire à votre place.'
+            : 'Ilya est assis contre le mur, les yeux ouverts. Il ne parle plus qu’avec des morceaux de phrases empruntées. Sur sa manche, un nom a été écrit au stylo : le vôtre. Vous n’avez plus beaucoup de temps.',
+        }),
+        ...this.finaleEchoes().map((text) => h('p', { text })),
+        h('p', { text: 'Choisissez ce que vous faites. Ce choix ne sera pas corrigé.' }),
+      ]),
+      choices,
+      h('p', { class: 'mono small', style: 'margin-top:26px;color:#5c6a66', text: secret ? 'Vous avez trouvé ce que les autres n’ont pas cherché.' : 'Certaines portes restent ouvertes. Certaines questions aussi.' }),
+    ]);
+    root.appendChild(inner);
+    this.overlayEl.appendChild(root);
+    this.overlayEl.style.pointerEvents = 'auto';
+  }
+
+  private finaleEchoes(): string[] {
+    const echoes: string[] = [];
+    if (this.state.clues.includes('preuve_suture')) {
+      echoes.push(
+        'Dans votre poche, le rapport de 2012. Vous pourriez le publier. Cela ne fermerait pas la ligne, mais cela ferait exister les morts.',
+      );
+    }
+    if (this.state.flags.ines_in_line) {
+      echoes.push(
+        'Au-dessus, la ligne 05 attend. Inès est peut-être encore en train de répondre. Vous ne savez pas si elle vous entend.',
+      );
+    } else if (this.state.flags.ines_waiting) {
+      echoes.push(
+        'Inès est descendue chercher deux cafés. Le second est resté sur le bureau. La ligne 05 ne s’est pas fermée.',
+      );
+    }
+    if (this.state.flags.kessler_confessed) {
+      echoes.push(
+        'Kessler a dit qu’il n’aurait pas dû vous laisser seul. Il n’a pas dit comment réparer. Il n’a peut-être pas su.',
+      );
+    }
+    if (this.state.flags.photo_seen) {
+      echoes.push(
+        'La photo de Nora est dans votre poche. Vous ne l’avez pas montrée à Ilya. Pas encore.',
+      );
+    }
+    return echoes.slice(0, 2);
+  }
+
+  // ── session ──────────────────────────────────────────────────────────────
+
+  private menuActions() {
+    return {
+      onNewGame: (slot: number) => void this.startNew(slot),
+      onContinue: () => void this.continueGame(),
+      onStory: () => this.showStory(),
+      onLoad: (slot: number) => void this.loadSlot(slot),
+      onDelete: () => {},
+      onSettings: (s: Settings) => {
+        this.settings = s;
+        saveSettings(s);
+        this.applySettings(s);
+        Audio.applySettings(s);
+      },
+      onCredits: () => {},
+      onMainMenu: () => this.leaveToMenu(),
+    };
+  }
+
+  private async startNew(slot: number): Promise<void> {
+    Audio.init(this.settings);
+    this.audioReady = true;
+    this._state = newGame(slot, this.settings);
+    this.roomId = 'accueil';
+    await SaveSystem.save(this.state);
+    this.beginSession();
+  }
+
+  private async continueGame(): Promise<void> {
+    const latest = await SaveSystem.latest();
+    if (!latest) {
+      this.toast('Aucune partie', 'Commencez une nouvelle partie.', 'warning');
+      return;
+    }
+    this.audioReady = true;
+    Audio.init(this.settings);
+    this._state = latest;
+    this.beginSession();
+  }
+
+  private async loadSlot(slot: number): Promise<void> {
+    const state = await SaveSystem.load(slot);
+    if (!state) {
+      this.toast('Sauvegarde illisible', 'Le fichier est corrompu ou incomplet.', 'warning');
+      return;
+    }
+    Audio.init(this.settings);
+    this.audioReady = true;
+    this._state = state;
+    this.beginSession();
+  }
+
+  private beginSession(): void {
+    const s = this.state;
+    // Settings may have changed while the game was at the menu.
+    s.flags.quality = this.settings.quality;
+    this.applySettings(this.settings);
+    this.sessionStarted = true;
+    this.menuOpen = false;
+    this.menus.stopMenuAmbience();
+    this.uiEl.innerHTML = '';
+    this.uiEl.style.pointerEvents = 'none';
+    this.overlayEl.style.pointerEvents = 'none';
+    for (const room of unlockedRooms(s.night)) if (!s.rooms.includes(room)) s.rooms.push(room);
+    this.roomId = (s.flags.__room as string) || (s.night <= 1 ? 'accueil' : 'salle');
+    if (!s.rooms.includes(this.roomId)) this.roomId = 'salle';
+    this.ensureWorld();
+    this.world?.setVisible(true);
+    this.world?.respawn(this.roomId, null);
+    this.setHudVisible(true);
+    Audio.init(this.settings);
+    Audio.music(s.night <= 2 ? 'night' : s.night <= 4 ? 'tension' : 'void');
+    Audio.ambience_(s.night >= 4 ? 'deep' : 'night');
+    this.startPlayClock();
+    this.updateHud();
+    this.showRoomCard(ROOMS[this.roomId]?.name ?? 'Centre', ROOMS[this.roomId]?.subtitle ?? '');
+    this.state.flags.__started = true;
+    if (!s.flags.prologue_done && s.night === 1) {
+      this.openPrologue();
+      return;
+    }
+    this.startHorror();
+    this.runner.run();
+    void this.save(true);
+  }
+
+  private startHorror(): void {
+    this.horror.start();
+    this.horror.setActive(true);
+  }
+
+  private openPrologue(): void {
+    this.setHudVisible(false);
+    this.world?.setVisible(false);
+    this.overlayEl.innerHTML = '';
+    this.overlayEl.style.pointerEvents = 'auto';
+    Audio.stopAll();
+    Audio.music('void');
+    this.menuOpen = false;
+    const view = new PrologueView(this, () => {
+      this.prologue = null;
+      this.overlayEl.style.pointerEvents = 'none';
+      this.checkAchievements();
+      this.startHorror();
+      this.restoreNightMusic();
+      this.updateHud();
+      this.runner.run();
+    });
+    this.prologue = view;
+    view.mount(this.overlayEl);
+  }
+
+  private showStory(): void {
+    const root = h('div', { class: 'screen storyscreen' });
+    root.appendChild(
+      h('div', { class: 'topbar' }, [
+        h('div', { class: 'topbar__brand' }, [
+          h('span', { class: 'topbar__title', text: 'THE LAST CALL' }),
+          h('span', { class: 'topbar__sub', text: 'L’HISTOIRE JUSQU’ICI' }),
+        ]),
+        button('Retour', 'ghost small', () => this.menus.showMain()),
+      ]),
+    );
+    const page = h('div', { class: 'page' });
+    page.appendChild(
+      h('div', { class: 'page__head' }, [
+        h('h2', { text: 'Une seule nuit a tout commencé.' }),
+        h('p', { text: '14 mars 2011. Un enfant de six ans appelle le central pendant l’incendie de son immeuble. Le standard le laisse en attente quatorze minutes. Sa mère meurt. Quinze ans plus tard, l’enfant prend le poste 04.' }),
+      ]),
+    );
+    const timeline = h('div', { class: 'story-timeline' });
+    const chapters = [
+      { k: '1974 — 1998', t: 'Le central manuel de Bellgrave', d: 'La ligne 0 est installée. Le central ferme en 1998. La bâtie de raccordement reste dans le mur.' },
+      { k: '14 MARS 2011 — 23 H 41', t: 'L’appel non traité', d: 'Nora Vasseur meurt au troisième étage. Léo reste au téléphone. Le système enregistre : « session ouverte ».' },
+      { k: '3 SEPTEMBRE 2026', t: 'La disparition d’Ilya Voss', d: 'Il découvre la bobine 6 et refuse de dire les mots. Le centre le garde au niveau −1.' },
+      { k: '12 — 18 NOVEMBRE 2026', t: 'Six nuits au poste 04', d: 'Léo entend la voix de sa mère, découvre la vérité, et doit décider ce qu’il fera de la ligne 0.' },
+    ];
+    for (const c of chapters) {
+      timeline.appendChild(h('div', { class: 'story-beat' }, [h('div', { class: 'story-beat__k', text: c.k }), h('div', { class: 'story-beat__t', text: c.t }), h('p', { text: c.d })]));
+    }
+    page.appendChild(timeline);
+    const nights = h('div', { class: 'story-nights' });
+    const nightNotes = [
+      'Premier poste. Premier appel qui ne devrait pas exister.',
+      'Deux voix sur la même ligne. Un rapport signé par Léo.',
+      'La bobine 6. L’enfant de 2011 a la voix de Léo.',
+      '03 h 03. Toutes les lignes sonnent. Le centre se vide.',
+      'Personne. Ilya est vivant dans le local technique.',
+      'La ligne 0 attend une décision. Il n’y aura pas de seconde prise.',
+    ];
+    for (const n of NIGHTS) {
+      nights.appendChild(
+        h('div', { class: 'story-night' }, [
+          h('div', { class: 'story-night__n', text: `NUIT ${String(n.night).padStart(2, '0')}` }),
+          h('div', {}, [h('strong', { text: n.title }), h('span', { class: 'mono small', text: ` — ${n.date}` }), h('p', { text: nightNotes[n.night - 1] ?? n.subtitle })]),
+        ]),
+      );
+    }
+    page.appendChild(h('div', { class: 'panel-title', style: 'margin-top:22px' }, [h('span', { text: 'Les six nuits' })]));
+    page.appendChild(nights);
+    page.appendChild(
+      h('div', { class: 'btn-row', style: 'margin-top:18px' }, [
+        button('Revoir le prologue de 2011', 'ghost', () => {
+          this.uiEl.innerHTML = '';
+          this.menuOpen = false;
+          this.openCinematic('prologue_2011', () => {
+            this.menuOpen = true;
+            this.menus.showMain();
+          });
+        }),
+      ]),
+    );
+    void SaveSystem.latest().then((state) => {
+      if (!state) return;
+      const { found, total } = truthProgress(state);
+      const known = h('div', { class: 'story-known' }, [
+        h('div', { class: 'panel-title' }, [h('span', { text: 'Ce que votre partie a établi' }), h('span', { class: 'mono small', text: `${found} / ${total}` })]),
+        ...knownShorts(state, 4).map((s) => h('div', { class: 'story-fact', text: s })),
+        found === 0 ? h('p', { class: 'small dim', text: 'Aucune enquête en cours. Commencez une partie pour remplir ce dossier.' }) : null,
+      ]);
+      page.appendChild(known);
+    });
+    root.appendChild(page);
+    this.uiEl.innerHTML = '';
+    this.uiEl.style.pointerEvents = 'auto';
+    this.uiEl.appendChild(root);
+    this.menuOpen = true;
+  }
+
+  showNightCard(def: NightDef, onDone: () => void): void {
+    const s = this._state;
+    if (!s) {
+      onDone();
+      return;
+    }
+    // A saved game can resume while a card is still mounted. Never stack two.
+    this.overlayEl.querySelectorAll('.nightcard').forEach((el) => el.remove());
+    const facts = knownShorts(s, 3);
+    const unknown = nextTruth(s);
+    const close = () => {
+      document.removeEventListener('keydown', key);
+      card.remove();
+      this.refreshOverlayPointer();
+      this.setHudVisible(!this.desk);
+      onDone();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        close();
+      }
+    };
+    const card = h('div', { class: 'nightcard', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Nuit ${def.night} — ${def.title}`, style: `--night-art:url('${import.meta.env.BASE_URL}art/v3-switchboard.jpg')` }, [
+      h('div', { class: 'nightcard__noise', 'aria-hidden': 'true' }),
+      h('div', { class: 'nightcard__inner' }, [
+        h('div', { class: 'nightcard__k', text: `NUIT ${String(def.night).padStart(2, '0')} — ${def.date}` }),
+        h('h1', { class: 'nightcard__title', text: def.title }),
+        h('p', { class: 'nightcard__sub', text: def.subtitle }),
+        h('div', { class: 'nightcard__fact' }, [
+          h('span', { class: 'nightcard__label', text: facts.length ? 'CE QUE VOUS SAVEZ' : 'CE QUE PERSONNE NE VOUS DIT' }),
+          ...(facts.length ? facts : ['Le poste 04 est libre. C’est tout ce qu’on vous a dit.']).map((f) => h('p', { text: f })),
+        ]),
+        h('div', { class: 'nightcard__goal' }, [
+          h('span', { class: 'nightcard__label', text: 'OBJECTIF' }),
+          h('strong', { text: def.goal }),
+        ]),
+        unknown ? h('div', { class: 'nightcard__question', text: `Question ouverte : ${unknown.question}` }) : null,
+        h('button', { class: 'btn primary wide', type: 'button', text: 'Commencer la nuit' }),
+      ]),
+    ]);
+    const start = card.querySelector('button');
+    start?.addEventListener('click', close);
+    document.addEventListener('keydown', key);
+    this.overlayEl.appendChild(card);
+    this.overlayEl.style.pointerEvents = 'auto';
+    this.setHudVisible(false);
+    Audio.sfx('open');
+    window.setTimeout(() => (start as HTMLButtonElement | null)?.focus(), 60);
+  }
+
+  openSignal(): void {
+    if (!this._state || this.signalEl) return;
+    const target = 18 + Math.random() * 64;
+    let pos = 0;
+    let dir = 1;
+    let tries = 0;
+    let done = false;
+    const needle = h('div', { class: 'signal__needle' });
+    const zone = h('div', { class: 'signal__zone', style: `left:${target}%` });
+    const readout = h('div', { class: 'signal__readout mono', text: 'FRÉQUENCE 0.00 — SIGNAL VIDE' });
+    const triesEl = h('div', { class: 'signal__tries mono', text: 'ESSAIS 0 / 3' });
+    const wave = h('div', { class: 'signal__wave', 'aria-hidden': 'true' }, Array.from({ length: 40 }, (_, i) => h('i', { style: `animation-delay:${(i % 9) * 0.08}s` })));
+    const close = () => {
+      done = true;
+      window.cancelAnimationFrame(this.signalRaf);
+      this.signalEl?.remove();
+      this.signalEl = null;
+      this.refreshOverlayPointer();
+    };
+    const tick = () => {
+      if (done) return;
+      pos += dir * 0.52;
+      if (pos >= 100) {
+        pos = 100;
+        dir = -1;
+      } else if (pos <= 0) {
+        pos = 0;
+        dir = 1;
+      }
+      needle.style.left = `${pos}%`;
+      readout.textContent = `FRÉQUENCE ${(pos * 0.1).toFixed(2)} — ${Math.abs(pos - target) <= 7.5 ? 'SOUFFLE SOUS LA PORTEUSE' : 'PORTEUSE VIDE'}`;
+      this.signalRaf = window.requestAnimationFrame(tick);
+    };
+    const lock = h('button', { class: 'btn primary', type: 'button', text: 'Verrouiller la fréquence' });
+    lock.addEventListener('click', () => {
+      if (done) return;
+      tries += 1;
+      triesEl.textContent = `ESSAIS ${tries} / 3`;
+      const dist = Math.abs(pos - target);
+      if (dist <= 7.5) {
+        close();
+        Audio.sfx('lineon');
+        this.effect({
+          flags: { signal_found: true },
+          clue: 'sang_ligne',
+          stress: -6,
+          note: 'J’ai trouvé une ligne qui respire entre deux fréquences. Elle n’existe sur aucun plan.',
+        });
+        this.toast('Signal capté', 'Une ligne respire sous la porteuse. Le carnet a été mis à jour.', 'secret');
+        return;
+      }
+      Audio.sfx('static');
+      readout.textContent = dist < 20 ? 'PROCHE — LE SOUFFLE SE RAPPROCHE' : 'SIGNAL VIDE — RIEN QUE LA PORTEUSE';
+      this.state.stress = Math.min(100, this.state.stress + 3);
+      this.updateHud();
+      if (tries >= 3) {
+        close();
+        this.effect({ stress: 4, note: 'Le balayage a réveillé quelque chose. La ligne 0 a répondu.' });
+        this.toast('Balayage interrompu', 'La ligne 0 a répondu à votre place.', 'warning');
+      }
+    });
+    const modal = h('div', { class: 'modal signal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Balayage des fréquences' }, [
+      h('div', { class: 'modal__head' }, [
+        h('div', {}, [h('h3', { text: 'Balayage des fréquences' }), h('div', { class: 'sub', text: 'Salle de surveillance — banc d’écoute' })]),
+        h('button', { class: 'btn ghost small', type: 'button', text: 'Couper' }),
+      ]),
+      h('div', { class: 'modal__body' }, [
+        h('p', { class: 'small dim', text: 'La porteuse bouge toute seule. Arrêtez le curseur dans la zone faible pour entendre ce qui respire dessous.' }),
+        h('div', { class: 'signal__scope' }, [wave, zone, needle, h('div', { class: 'signal__center' })]),
+        readout,
+        triesEl,
+      ]),
+      h('div', { class: 'modal__foot' }, [lock]),
+    ]);
+    const cancel = modal.querySelector('.modal__head button') as HTMLButtonElement | null;
+    cancel?.addEventListener('click', close);
+    const layer = h('div', { class: 'modal-layer' }, [modal]);
+    layer.addEventListener('click', (e) => {
+      if (e.target === layer) close();
+    });
+    this.signalEl = layer;
+    this.overlayEl.appendChild(layer);
+    this.overlayEl.style.pointerEvents = 'auto';
+    Audio.sfx('static');
+    this.signalRaf = window.requestAnimationFrame(tick);
+  }
+
+  private restoreNightMusic(): void {
+    if (!this._state) return;
+    Audio.music(this.state.night <= 2 ? 'night' : this.state.night <= 4 ? 'tension' : 'void');
+  }
+
+  private async toggleFullscreen(): Promise<void> {
+    if (!fullscreenSupported()) {
+      this.showFullscreenHelp();
+      return;
+    }
+    if (isFullscreen()) {
+      await exitFullscreen();
+    } else {
+      const ok = await enterFullscreen();
+      if (!ok) this.toast('Plein écran', 'Le navigateur a refusé le plein écran.', 'warning');
+    }
+    this.syncFullscreenButton();
+  }
+
+  private syncFullscreenButton(): void {
+    if (!this.fsBtn) return;
+    const on = isFullscreen();
+    this.fsBtn.classList.toggle('on', on);
+    const sub = this.fsBtn.querySelector('small');
+    if (sub) sub.textContent = fullscreenSupported() ? (on ? 'QUITTER' : 'PLEIN') : 'AIDE';
+  }
+
+  private showFullscreenHelp(): void {
+    if (this.fsHelpEl) return;
+    const close = () => {
+      this.fsHelpEl?.remove();
+      this.fsHelpEl = null;
+    };
+    const box = h('div', { class: 'fs-help', role: 'dialog' }, [
+      h('strong', { text: 'PLEIN ÉCRAN' }),
+      h('p', {
+        text: 'Sur iPhone, le navigateur ne permet pas le plein écran dans la page. Touchez Partager, puis « Sur l’écran d’accueil ». Le jeu s’ouvrira sans barres. Dans une application (Instagram, Facebook…), ouvrez d’abord le jeu dans Safari ou Chrome.',
+      }),
+      button('Compris', 'ghost small', close),
+    ]);
+    this.fsHelpEl = box;
+    this.hudEl.appendChild(box);
+  }
+
+  private startPlayClock(): void {
+    if (this.playTimer) window.clearInterval(this.playTimer);
+    this.playTimer = window.setInterval(() => {
+      if (!this._state || this.paused || this.desk || this.cinematic || this.dialogue || this.prologue) return;
+      this.state.playSeconds += 10;
+      void this.save(true);
+    }, 10000);
+    if (this.hudTimer) window.clearInterval(this.hudTimer);
+    this.hudTimer = window.setInterval(() => this.updateHud(), 1000);
+  }
+
+  private ensureWorld(): void {
+    if (!this._state) return;
+    if (this.world) {
+      this.world.updateState(this.state);
+      return;
+    }
+    this.world = new WorldView(this.worldEl, {
+      onAction: (action) => this.handleAction(action),
+      onMessage: (text) => this.showHint(text, 4200),
+      onRoom: (id) => this.handleRoom(id),
+      onNear: (label) => this.showSoftHint(label),
+      onScare: (kind) => this.horror.worldScare(kind),
+    });
+    this.world.start(this.state, this.roomId);
+    this.worldEl.style.pointerEvents = 'auto';
+  }
+
+  private handleRoom(id: string): void {
+    this.roomId = id;
+    this.state.flags.__room = id;
+    this.state.flags[`visit:${id}`] = true;
+    Audio.ambience_(ROOMS[id]?.ambience ?? 'night');
+    this.updateHud();
+    this.refreshObjectiveMarker();
+    this.showRoomCard(ROOMS[id]?.name ?? id, ROOMS[id]?.subtitle ?? '');
+    this.runner.checkGoal();
+    void this.save(true);
+  }
+
+  private handleAction(action: string): void {
+    if (!this._state) return;
+    if (this.desk || this.cinematic || this.paused) return;
+    Audio.sfx('click');
+    const [kind, ...rest] = action.split(':');
+    const arg = rest.join(':');
+    switch (kind) {
+      case 'desk':
+        this.openDesk((arg as DeskTab) || this.objectiveTab());
+        return;
+      case 'talk': {
+        const convo = getConvoFor(arg, this.state);
+        if (!convo) {
+          this.showHint(this.talkFallback(arg), 3200);
+          return;
+        }
+        this.openConvo(convo);
+        return;
+      }
+      case 'doc': {
+        this.openDocModal(arg);
+        return;
+      }
+      case 'inspect': {
+        if (arg === 'miroir' && this.state.night >= 5) {
+          this.openCinematic('n5_mirror', () => {
+            this.showWorld();
+            this.openConvo('mirror_n5');
+          });
+          return;
+        }
+        const ins = getInspect(arg, this.state);
+        this.inspectModal(ins.title, ins.text, ins.effect);
+        return;
+      }
+      case 'tech': {
+        if (arg === 'trunk') {
+          if (this.state.night >= 6 || this.state.flags.finale_ready) this.openFinale();
+          else {
+            const ins = getInspect('trunk', this.state);
+            this.inspectModal(ins.title, ins.text, ins.effect);
+          }
+        }
+        return;
+      }
+      default:
+        this.showHint('Rien à faire ici.', 2200);
+    }
+  }
+
+  private talkFallback(who: string): string {
+    if (who === 'kessler') return 'Le bureau est vide. Le superviseur a laissé un mot : « de retour à 04:00 ».';
+    if (who === 'ines') return 'Inès est occupée sur une ligne. Elle lève la main sans se retourner.';
+    if (who === 'sonia') return 'Sonia vous regarde passer. Elle ne dit rien.';
+    if (who === 'ilya') return 'Ilya ne réagit pas. Il respire. C’est déjà beaucoup.';
+    return 'Personne ne vous répond.';
+  }
+
+  private inspectModal(title: string, text: string, effect?: Effect): void {
+    const root = h('div', { class: 'modal-layer' });
+    const body = h('div', {});
+    body.innerHTML = richText(text);
+    const modal = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
+      h('div', { class: 'modal__head' }, [h('div', {}, [h('h3', { text: title }), h('div', { class: 'sub', text: 'OBSERVATION — POSTE 04' })])]),
+      h('div', { class: 'modal__body' }, [body]),
+      h('div', { class: 'modal__foot' }, [
+        button('Fermer', 'ghost', () => {
+          root.remove();
+          this.refreshOverlayPointer();
+          this.flushGoalCheck();
+        }),
+      ]),
+    ]);
+    root.appendChild(modal);
+    root.addEventListener('click', (e) => {
+      if (e.target === root) {
+        root.remove();
+        this.refreshOverlayPointer();
+        this.flushGoalCheck();
+      }
+    });
+    this.overlayEl.appendChild(root);
+    this.overlayEl.style.pointerEvents = 'auto';
+    window.setTimeout(() => (root.querySelector('button') as HTMLButtonElement | null)?.focus(), 40);
+    Audio.sfx('open');
+    if (effect) this.effect(effect);
+  }
+
+  private openDocModal(id: string): void {
+    const doc = DOCS[id];
+    if (!doc) {
+      this.showHint('Document introuvable dans le système.', 2400);
+      return;
+    }
+    if (doc.requires && !this.state.flags[doc.requires]) {
+      this.showHint('Accès refusé. Ce document est verrouillé.', 2600);
+      return;
+    }
+    const body = h('div', { class: 'docview' });
+    body.innerHTML = `<h2>${doc.title}</h2><div class="dmeta">${doc.date ?? ''} • ${doc.folder.toUpperCase()}</div>` + richText(doc.body);
+    const root = h('div', { class: 'modal-layer' });
+    const modal = h('div', { class: 'modal', style: 'width:min(760px,100%)', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Document — ${doc.title}` }, [
+      h('div', { class: 'modal__head' }, [h('div', {}, [h('h3', { text: 'Document' }), h('div', { class: 'sub', text: doc.title })])]),
+      h('div', { class: 'modal__body' }, [body]),
+      h('div', { class: 'modal__foot' }, [
+        button('Fermer', 'ghost', () => {
+          root.remove();
+          this.refreshOverlayPointer();
+          this.flushGoalCheck();
+        }),
+      ]),
+    ]);
+    root.appendChild(modal);
+    root.addEventListener('click', (e) => {
+      if (e.target === root) {
+        root.remove();
+        this.refreshOverlayPointer();
+        this.flushGoalCheck();
+      }
+    });
+    this.overlayEl.appendChild(root);
+    this.overlayEl.style.pointerEvents = 'auto';
+    window.setTimeout(() => (root.querySelector('button') as HTMLButtonElement | null)?.focus(), 40);
+    this.readDoc(id);
+    Audio.sfx('paper');
+  }
+
+  private objectiveTab(): DeskTab {
+    const goal = this.state?.goal;
+    if (!goal) return 'appels';
+    if (goal.type === 'recording') return 'archives';
+    if (goal.type === 'line') return 'lignes';
+    if (goal.type === 'doc') return 'ordinateur';
+    return 'appels';
+  }
+
+  private refreshObjectiveMarker(): void {
+    if (!this.world || !this._state) return;
+    const goal = this.state.goal;
+    if (!goal) {
+      this.world.setRoomObjective(this.state, null);
+      return;
+    }
+    const target = this.goalTarget(goal);
+    if (target && target.room === this.roomId && target.spot) this.world.setRoomObjective(this.state, target.spot);
+    else this.world.setRoomObjective(this.state, null);
+  }
+
+  private goalTarget(goal: Goal): { room?: string; spot?: string } | null {
+    if (goal.type === 'visit') return { room: goal.value };
+    if (goal.type === 'convo') {
+      for (const [id, room] of Object.entries(ROOMS)) {
+        const npc = room.npcs.find((n) => n.action === `talk:${goal.value}`);
+        if (npc) return { room: id, spot: npc.action };
+      }
+    }
+    if (goal.type === 'doc') {
+      for (const [id, room] of Object.entries(ROOMS)) {
+        const hs = room.hotspots.find((x) => x.action === `doc:${goal.value}`);
+        if (hs) return { room: id, spot: hs.action };
+      }
+    }
+    if (goal.type === 'flag') {
+      for (const [id, room] of Object.entries(ROOMS)) {
+        const hs = room.hotspots.find((x) => x.action === goal.value);
+        if (hs) return { room: id, spot: hs.action };
+      }
+    }
+    return null;
+  }
+
+  private updateHud(): void {
+    if (!this._state || !this.hudEl) return;
+    const goal = this.state.goal;
+    if (this.goalEl) {
+      if (goal) {
+        this.goalEl.innerHTML = '';
+        this.goalEl.append(
+          h('div', { class: 't', text: 'OBJECTIF' }),
+          h('div', { class: 'h', text: goal.hint }),
+          h('div', { class: 'w', text: goal.where }),
+        );
+        this.goalEl.classList.remove('hidden');
+      } else this.goalEl.classList.add('hidden');
+    }
+    if (this.locEl) {
+      const room = ROOMS[this.roomId];
+      const night = NIGHTS[this.state.night - 1];
+      const total = night?.beats.length ?? 1;
+      const pct = Math.min(100, Math.round((this.state.beat / total) * 100));
+      this.locEl.innerHTML = '';
+      this.locEl.append(
+        h('div', { class: 'name', text: room?.name ?? 'Centre' }),
+        h('div', { class: 'floor', text: room?.subtitle ?? '' }),
+        h('div', { class: 'night-progress', title: `Progression de la nuit : ${pct} %` }, [h('i', { style: `width:${pct}%` })]),
+      );
+    }
+    if (this.statsEl) {
+      this.statsEl.innerHTML = '';
+      const stress = Math.round(this.state.stress);
+      const label = stressLabel(stress);
+      const chips = [
+        h('span', { class: 'chip' }, [h('span', { class: 'dot live' }), h('b', { text: clockString(this.state.clock) })]),
+        h('span', { class: 'chip opt', title: `Tension ${stress}/100 — ${label}` }, [
+          h('span', { text: 'TENSION' }),
+          h('span', { class: `meter${stress > 65 ? ' hot' : ''}` }, Array.from({ length: 5 }, (_, i) => h('i', { class: stress > i * 20 ? 'on' : '' }))),
+          h('b', { class: 'stress-num', text: String(stress) }),
+        ]),
+        h('span', { class: 'chip opt' }, [h('span', { text: 'NUIT' }), h('b', { text: String(this.state.night).padStart(2, '0') })]),
+      ];
+      this.statsEl.append(...chips);
+    }
+    this.fxEl.classList.toggle('stress-high', this.state.stress > 65);
+    Audio.setTension(this.state.stress / 100);
+    this.checkAchievements();
+  }
+
+  private buildHud(): void {
+    this.goalEl = h('div', { class: 'goal hidden' });
+    this.locEl = h('div', { class: 'hud__loc' });
+    this.statsEl = h('div', { class: 'hud__stats' });
+    this.hintEl = h('div', { class: 'hint-toast hide', role: 'status', 'aria-live': 'polite' });
+    this.saveIndEl = h('div', { class: 'save-ind', role: 'status', 'aria-live': 'polite', text: 'SAUVEGARDÉ' });
+    const top = h('div', { class: 'hud__top' }, [this.locEl, this.statsEl]);
+    const mkButton = (title: string, sub: string, onClick: () => void): HTMLElement => {
+      const b = h('button', { class: 'hud-btn', type: 'button', 'aria-label': `${title} — ${sub}` }, [h('span', { text: title }), h('small', { text: sub })]);
+      b.addEventListener('click', onClick);
+      return b;
+    };
+    const buttons = h('div', { class: 'hud__buttons' }, [
+      mkButton('POSTE', 'TRAVAILLER', () => this.openDesk(this.objectiveTab())),
+      mkButton('CARNET', 'INDICES', () => this.openDesk('carnet')),
+      mkButton('PAUSE', 'ÉCHAP', () => this.togglePause()),
+    ]);
+    if (isTouch() && !isStandalone()) {
+      this.fsBtn = mkButton('ÉCRAN', 'PLEIN', () => void this.toggleFullscreen());
+      buttons.appendChild(this.fsBtn);
+      this.syncFullscreenButton();
+    }
+    this.hudEl.innerHTML = '';
+    this.hudEl.append(top, h('div', { class: 'hud__bottom' }, [this.goalEl, buttons]), this.hintEl, this.saveIndEl);
+    this.hudEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+    // Portrait phones: a one-time hint. It must not cover the game or block touch.
+    let rotateSeen = false;
+    try {
+      rotateSeen = !!localStorage.getItem('tlc.rotateHint');
+    } catch {
+      /* ignore */
+    }
+    if (!rotateSeen && window.matchMedia('(pointer: coarse)').matches && window.innerHeight > window.innerWidth) {
+      const hint = h('div', { class: 'orientation' }, [
+        h('strong', { text: 'Écran étroit' }),
+        h('span', { text: 'Le jeu reste jouable. Pour une vue plus large, tournez l’appareil en paysage.' }),
+      ]);
+      const ok = button('Compris', 'ghost', () => {
+        try {
+          localStorage.setItem('tlc.rotateHint', '1');
+        } catch {
+          /* ignore */
+        }
+        hint.remove();
+      });
+      hint.appendChild(ok);
+      this.hudEl.appendChild(hint);
+    }
+  }
+
+  private setHudVisible(visible: boolean): void {
+    this.hudEl.classList.toggle('hidden', !visible);
+  }
+
+  private showHud(visible: boolean): void {
+    this.setHudVisible(visible);
+  }
+
+  private showHint(text: string, ms = 2400): void {
+    if (!this.hintEl) return;
+    this.hintEl.textContent = text;
+    this.hintEl.classList.remove('hide');
+    this.hint = text;
+    window.setTimeout(() => {
+      if (this.hint === text) this.hintEl?.classList.add('hide');
+    }, ms);
+  }
+
+  private showSoftHint(label: string | null): void {
+    if (!this.hintEl) return;
+    if (!label) {
+      this.hintEl.classList.add('hide');
+      return;
+    }
+    this.hintEl.textContent = isTouch() ? `${label} — toucher` : `${label} — E`;
+    this.hintEl.classList.remove('hide');
+  }
+
+  private showBoot(): void {
+    const bar = h('i');
+    const pct = h('b', { text: '00' });
+    const status = h('div', { class: 'boot__status', text: 'INITIALISATION DU CENTRAL' });
+    const el = h('div', { class: 'boot', role: 'dialog', 'aria-label': 'Démarrage de THE LAST CALL' }, [
+      h('div', { class: 'boot__inner' }, [
+        h('div', { class: 'boot__brand', text: 'SUTURE TÉLÉCOMS — UNITÉ DE NUIT' }),
+        h('div', { class: 'boot__logo' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
+        h('div', { class: 'boot__line' }, [h('div', { class: 'boot__bar' }, [bar]), pct]),
+        status,
+        h('div', { class: 'boot__hint', text: 'Touchez ou appuyez sur une touche pour initialiser la ligne 0' }),
+      ]),
+    ]);
+    this.bootEl = el;
+    this.root.appendChild(el);
+    let p = 0;
+    const timer = window.setInterval(() => {
+      p = Math.min(100, p + 4 + Math.random() * 7);
+      bar.style.width = `${p}%`;
+      pct.textContent = String(Math.round(p)).padStart(2, '0');
+      if (p >= 100) {
+        window.clearInterval(timer);
+        status.textContent = 'LIGNE 0 PRÊTE';
+        el.classList.add('ready');
+      }
+    }, 90);
+    const start = () => {
+      if (el.classList.contains('out')) return;
+      window.clearInterval(timer);
+      Audio.init(this.settings);
+      this.audioReady = true;
+      Audio.applySettings(this.settings);
+      Audio.music('menu');
+      Audio.ambience_('lobby');
+      Audio.setRain(true);
+      el.classList.add('out');
+      window.setTimeout(() => {
+        el.remove();
+        this.bootEl = null;
+      }, 700);
+      window.removeEventListener('pointerdown', start);
+      window.removeEventListener('keydown', start);
+    };
+    window.addEventListener('pointerdown', start);
+    window.addEventListener('keydown', start);
+    window.setTimeout(() => el.classList.add('ready'), 2400);
+  }
+
+  private flashSave(): void {
+    if (!this.saveIndEl) return;
+    this.saveIndEl.classList.add('on');
+    window.clearTimeout(this.saveTimer);
+    this.saveTimer = window.setTimeout(() => this.saveIndEl?.classList.remove('on'), 1600);
+  }
+
+  private showRoomCard(name: string, subtitle: string): void {
+    if (!this.hudEl) return;
+    this.roomCardEl?.remove();
+    const el = h('div', { class: 'room-card', 'aria-hidden': 'true' }, [
+      h('div', { class: 'room-card__k', text: 'LOCALISATION' }),
+      h('div', { class: 'room-card__n', text: name }),
+      h('div', { class: 'room-card__s', text: subtitle }),
+    ]);
+    this.roomCardEl = el;
+    this.hudEl.appendChild(el);
+    window.clearTimeout(this.roomCardTimer);
+    this.roomCardTimer = window.setTimeout(() => {
+      el.classList.add('out');
+      window.setTimeout(() => el.remove(), 600);
+    }, 2400);
+  }
+
+  private bindGlobal(): void {
+    const unlock = () => {
+      Audio.init(this.settings);
+      this.audioReady = true;
+      Audio.applySettings(this.settings);
+      if (this.menuOpen) {
+        Audio.music('menu');
+        Audio.ambience_('lobby');
+      } else if (this._state) {
+        Audio.music(this.state.night <= 2 ? 'night' : this.state.night <= 4 ? 'tension' : 'void');
+        Audio.ambience_(this.state.night >= 4 ? 'deep' : 'night');
+      }
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+    const syncFs = () => this.syncFullscreenButton();
+    document.addEventListener('fullscreenchange', syncFs);
+    document.addEventListener('webkitfullscreenchange', syncFs);
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+      if (this.menuOpen) return;
+      if (this.desk) {
+        this.closeDesk();
+        return;
+      }
+      if (this.dialogue) {
+        this.dialogue.destroy();
+        this.dialogue = null;
+        this.restoreNightMusic();
+        this.refreshOverlayPointer();
+        if (!this.desk) this.world?.setVisible(true);
+        this.setHudVisible(true);
+        return;
+      }
+      if (this.cinematic) return;
+      this.togglePause();
+    });
+    window.addEventListener('resize', () => this.updateHud());
+    const flush = () => {
+      if (this._state && this.sessionStarted) SaveSystem.saveLocal(this._state);
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) flush();
+    });
+  }
+
+  private togglePause(): void {
+    if (this.pauseEl) {
+      this.pauseEl.remove();
+      this.pauseEl = null;
+      this.paused = false;
+      this.world?.setVisible(true);
+      return;
+    }
+    if (!this._state || this.cinematic) return;
+    this.paused = true;
+    this.world?.setVisible(false);
+    const el = h('div', { class: 'ending' });
+    const inner = h('div', { class: 'ending__inner' }, [
+      h('div', { class: 'ending__eyebrow', text: 'PAUSE' }),
+      h('h1', { class: 'ending__title', text: 'Le central attend.' }),
+      h('div', { class: 'ending__sub', text: `${NIGHT_TITLES[this.state.night]} — ${clockString(this.state.clock)}` }),
+      h('div', { class: 'ending__text' }, [
+        h('p', { text: 'Vous pouvez reprendre à tout moment. La progression est sauvegardée automatiquement à chaque scène.' }),
+      ]),
+      h('div', { class: 'choices', style: 'max-width:440px' }, [
+        this.pauseChoice('Reprendre le poste', () => this.togglePause()),
+        this.pauseChoice('Sauvegarder maintenant', () => void this.save(false)),
+        this.pauseChoice('Paramètres rapides', () => this.openQuickSettings(inner)),
+        this.pauseChoice('Quitter vers le menu', () => {
+          void this.save(false).then(() => this.leaveToMenu());
+        }),
+      ]),
+    ]);
+    el.appendChild(inner);
+    this.overlayEl.appendChild(el);
+    this.overlayEl.style.pointerEvents = 'auto';
+    this.pauseEl = el;
+    Audio.sfx('close');
+  }
+
+  private pauseChoice(label: string, onClick: () => void): HTMLElement {
+    const b = h('button', { class: 'choice', type: 'button' }, [h('span', { class: 'txt', text: label }), h('span', { class: 'go', text: '→' })]);
+    b.addEventListener('click', () => {
+      Audio.sfx('click');
+      onClick();
+    });
+    return b;
+  }
+
+  private openQuickSettings(parent: HTMLElement): void {
+    const panel = h('div', { class: 'modal' });
+    const body = h('div', { class: 'modal__body' });
+    const sliders: { key: 'master' | 'music' | 'sfx' | 'voice'; label: string }[] = [
+      { key: 'master', label: 'Général' },
+      { key: 'music', label: 'Musique' },
+      { key: 'sfx', label: 'Effets' },
+      { key: 'voice', label: 'Voix' },
+    ];
+    for (const s of sliders) {
+      const input = h('input', { class: 'range', type: 'range', min: '0', max: '100', value: String(Math.round(this.settings[s.key] * 100)) }) as HTMLInputElement;
+      input.addEventListener('input', () => {
+        this.settings[s.key] = Number(input.value) / 100;
+        saveSettings(this.settings);
+        Audio.applySettings(this.settings);
+      });
+      body.appendChild(h('label', { class: 'field' }, [h('span', { text: s.label }), input]));
+    }
+    const crt = h('input', { type: 'checkbox' }) as HTMLInputElement;
+    crt.checked = this.settings.crt;
+    crt.addEventListener('change', () => {
+      this.settings.crt = crt.checked;
+      saveSettings(this.settings);
+      this.applySettings(this.settings);
+    });
+    body.appendChild(h('label', { class: 'check' }, [crt, h('span', { text: 'Effets d’écran' })]));
+    panel.append(
+      h('div', { class: 'modal__head' }, [h('div', {}, [h('h3', { text: 'Paramètres rapides' }), h('div', { class: 'sub', text: 'Les réglages complets sont dans le menu principal.' })])]),
+      body,
+      h('div', { class: 'modal__foot' }, [button('Fermer', 'ghost', () => panel.remove())]),
+    );
+    parent.appendChild(panel);
+  }
+
+  private leaveToMenu(): void {
+    this.sessionStarted = false;
+    this._state = null;
+    this.desk?.destroy();
+    this.desk = null;
+    this.dialogue?.destroy();
+    this.dialogue = null;
+    this.cinematic?.destroy();
+    this.cinematic = null;
+    this.world?.destroy();
+    this.world = null;
+    this.pauseEl?.remove();
+    this.pauseEl = null;
+    this.overlayEl.innerHTML = '';
+    this.worldEl.innerHTML = '';
+    this.worldEl.classList.add('hidden');
+    this.setHudVisible(false);
+    this.overlayEl.style.pointerEvents = 'none';
+    if (this.playTimer) window.clearInterval(this.playTimer);
+    if (this.hudTimer) window.clearInterval(this.hudTimer);
+    this.horror.stop();
+    this.prologue?.destroy();
+    this.prologue = null;
+    this.signalEl?.remove();
+    this.signalEl = null;
+    window.cancelAnimationFrame(this.signalRaf);
+    Audio.stopAll();
+    this.menuOpen = true;
+    this.paused = false;
+    this.uiEl.style.pointerEvents = 'auto';
+    this.menus.showMain();
+    Audio.music('menu');
+    Audio.ambience_('lobby');
+  }
+
+  private closeDeskSilently(): void {
+    if (!this.desk) return;
+    this.desk.destroy();
+    this.desk = null;
+    this.overlayEl.style.pointerEvents = this.cinematic || this.dialogue ? 'auto' : 'none';
+  }
+
+  private closeModalLayers(): void {
+    for (const el of [...this.overlayEl.querySelectorAll('.modal-layer')]) el.remove();
+    this.refreshOverlayPointer();
+  }
+
+  private overlayBusy(): boolean {
+    return (
+      !!this.desk ||
+      !!this.dialogue ||
+      !!this.cinematic ||
+      !!this.overlayEl.querySelector('.modal-layer')
+    );
+  }
+
+  private flushGoalCheck(): void {
+    if (!this.pendingGoalCheck) return;
+    this.pendingGoalCheck = false;
+    window.setTimeout(() => {
+      if (this.overlayBusy()) {
+        this.pendingGoalCheck = true;
+        return;
+      }
+      this.runner.checkGoal();
+    }, 250);
+  }
+
+  private refreshOverlayPointer(): void {
+    const any =
+      !!this.desk || !!this.dialogue || !!this.cinematic || !!this.overlayEl.querySelector('.modal-layer');
+    this.overlayEl.style.pointerEvents = any ? 'auto' : 'none';
+  }
+
+  private closeAllOverlays(): void {
+    this.closeDeskSilently();
+    this.dialogue?.destroy();
+    this.dialogue = null;
+    this.cinematic?.destroy();
+    this.cinematic = null;
+    this.pauseEl?.remove();
+    this.pauseEl = null;
+    this.overlayEl.innerHTML = '';
+  }
+
+  private applySettings(settings: Settings): void {
+    document.body.classList.toggle('reduce-motion', settings.reduceMotion);
+    document.body.classList.toggle('low-quality', settings.quality === 'low' || !settings.crt);
+    document.body.classList.toggle('text-s', settings.textSize === 's');
+    document.body.classList.toggle('text-l', settings.textSize === 'l');
+    document.body.classList.toggle('high-contrast', settings.highContrast);
+    document.body.classList.toggle('gore-off', !settings.gore);
+    this.fxEl.classList.toggle('off', !settings.crt);
+    if (this._state) this._state.flags.quality = settings.quality;
+    Audio.applySettings(settings);
+  }
+
+  private readEndings(): string[] {
+    try {
+      const raw = localStorage.getItem('tlc.endings');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private readAchievements(): string[] {
+    try {
+      const raw = localStorage.getItem('tlc.achievements');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private checkAchievements(): void {
+    if (!this._state) return;
+    for (const achievement of ACHIEVEMENTS) {
+      if (this.achievements.includes(achievement.id)) continue;
+      if (!achievement.check(this.state, this.endings)) continue;
+      this.achievements.push(achievement.id);
+      try {
+        localStorage.setItem('tlc.achievements', JSON.stringify(this.achievements));
+      } catch {
+        /* ignore */
+      }
+      this.toast('Succès débloqué', achievement.title, 'secret');
+      Audio.sfx('chime');
+    }
+  }
+
+  private endingStats(): { time: string } {
+    const sec = this.state.playSeconds;
+    const m = Math.floor(sec / 60);
+    return { time: `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` };
+  }
+
+  private finishEnding(id: string): void {
+    const effects: Record<string, Effect> = {
+      disconnect: { flags: { ending_quit: true } },
+      wrongline: { flags: { ending_report: true } },
+      lastmessage: { flags: { ending_free_ilya: true } },
+      relay: { flags: { ending_relay: true } },
+      firstword: { flags: { ending_truth: true, secret_ending: true } },
+    };
+    this.effect(effects[id]);
+    this.openEnding(id);
+  }
+
+  private async runN4Crisis(onDone: () => void): Promise<void> {
+    this.openDesk('appels', 'n4_all_phones');
+    const check = window.setInterval(() => {
+      if (!this.state.flags['call_done:n4_all_phones']) return;
+      window.clearInterval(check);
+      onDone();
+    }, 1200);
+    void check;
+  }
+
+  private async runMirror(onDone: () => void): Promise<void> {
+    this.openConvo('mirror_n5', () => onDone());
+  }
+
+}
+
+// Helpers used by data-driven scenes.
+export function nightLabel(n: number): string {
+  return `Nuit ${n} — ${NIGHT_TITLES[n]} (${NIGHT_DATES[n]})`;
+}
+
+export function speaker(who: string): string {
+  return speakerName(who as never, '');
+}
+
+export function cinematicById(id: string): CinematicDef | undefined {
+  return CINEMATICS[id];
+}
+
+void clamp;
+void NIGHTS;

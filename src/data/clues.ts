@@ -1,0 +1,165 @@
+export interface ClueDef {
+  id: string;
+  title: string;
+  text: string;
+  secret?: boolean;
+  /** Optional clues are needed for the secret ending. */
+  optional?: boolean;
+}
+
+export const CLUES: Record<string, ClueDef> = {
+  mme_fontaine_dcd: {
+    id: 'mme_fontaine_dcd',
+    title: 'Une appelante décédée',
+    text: 'Adèle Fontaine est décédée le 4 août 2026. Elle a pourtant appelé le centre pendant la nuit du 14 au 15 novembre. Sa voix est identique à celle des enregistrements de 2024.',
+  },
+  ligne_0: {
+    id: 'ligne_0',
+    title: 'La ligne 0',
+    text: 'La ligne 0 n’apparaît sur aucun plan de câblage. Elle n’est pas reliée au réseau public. Elle sonne pourtant à l’intérieur du bâtiment.',
+  },
+  voss_disparu: {
+    id: 'voss_disparu',
+    title: 'Ilya Voss',
+    text: 'Ilya Voss, opérateur de nuit, a quitté son poste le 3 septembre 2026 sans préavis. Aucun collègue ne l’a vu partir. Sa fiche n’a jamais été clôturée.',
+  },
+  lissage: {
+    id: 'lissage',
+    title: '« Lissage »',
+    text: 'Terme interne de SUTURE : les appels interrompus sont complétés par le système avec des extraits de voix archivées, afin que les rapports restent conformes. Le volume réel de ces fabrications n’est pas connu.',
+  },
+  enregistrement_2011: {
+    id: 'enregistrement_2011',
+    title: 'L’appel de 2011',
+    text: 'Le 14 mars 2011, un enfant a appelé depuis la résidence des Tilleuls pendant l’explosion. L’appel a été placé en file par le RVA-6 et n’a jamais été traité. Quatorze minutes manquent au registre.',
+  },
+  enfant_2011: {
+    id: 'enfant_2011',
+    title: 'L’enfant au téléphone',
+    text: 'La voix de l’enfant de 2011 ressemble à celle de Léo. Le même souffle, la même façon de dire « allô » deux fois. Ce n’est pas une preuve. C’est une gêne.',
+    optional: true,
+  },
+  nora_vasseur: {
+    id: 'nora_vasseur',
+    title: 'Nora Vasseur',
+    text: 'Nora Vasseur, 34 ans, habitait au 3e étage de la résidence des Tilleuls. Elle est morte dans l’explosion du 14 mars 2011. Elle avait un fils de six ans. Le dossier indique qu’il a été placé chez sa tante.',
+    optional: true,
+  },
+  photo_mere: {
+    id: 'photo_mere',
+    title: 'La photographie',
+    text: 'Au dos de la photo posée dans la salle de repos : « Nora, 2009 ». Léo a la même photo dans un carton, chez lui. Il ne l’a jamais montrée à personne ici.',
+    optional: true,
+  },
+  lettre_ilya: {
+    id: 'lettre_ilya',
+    title: 'La lettre de Voss',
+    text: 'Ilya Voss a écrit qu’il refusait de « fermer la boucle ». Il dit avoir entendu sa propre voix dans un appel qu’il n’avait pas passé. Il demande qu’on ne laisse personne reprendre son poste.',
+    optional: true,
+  },
+  techniques: {
+    id: 'techniques',
+    title: 'Les fiches techniques',
+    text: 'Le RVA-6 conserve une « session ouverte » par appel interrompu. Une session ne peut être fermée que par la voix du demandeur initial. SUTURE a appris à les contourner, pas à les fermer.',
+  },
+  anchor: {
+    id: 'anchor',
+    title: 'Le mot « ancre »',
+    text: 'Dans le carnet de Voss : « La machine ne copie pas les voix. Elle se cale sur quelque chose qui n’a pas été dit. Plus la perte est proche, plus le calage est stable. C’est pour ça qu’ils nous choisissent. »',
+  },
+  reves: {
+    id: 'reves',
+    title: 'Le même rêve',
+    text: 'Inès rêve d’un couloir blanc et d’un téléphone qui sonne. Léo aussi. Elle n’en a jamais parlé à personne au centre.',
+  },
+  kessler_sait: {
+    id: 'kessler_sait',
+    title: 'Kessler savait',
+    text: 'Le superviseur connaît le mot « session ouverte ». Il connaît la ligne 0. Il a demandé à Léo de ne pas répondre aux appels internes. Il a dit « vous n’êtes pas concerné » avant de se reprendre.',
+  },
+  sonia_carnet: {
+    id: 'sonia_carnet',
+    title: 'Le carnet de Sonia',
+    text: 'Sonia a recopié des extraits du carnet de Voss. Elle a souligné une phrase : « Le nouvel opérateur est l’appel. » Elle prétend ne pas savoir ce que ça veut dire.',
+  },
+  voix_leo: {
+    id: 'voix_leo',
+    title: 'Sa propre voix',
+    text: 'Un appel a été passé avec la voix de Léo, depuis le poste 04, à une heure où il dormait. Le rapport automatique porte sa signature.',
+  },
+  double_appel: {
+    id: 'double_appel',
+    title: 'Le double appel',
+    text: 'Deux enregistrements de la même nuit contiennent le même appel avec deux fins différentes. L’un dit « je raccroche ». L’autre dit « ne raccroche pas ».',
+  },
+  mme_fontaine_chat: {
+    id: 'mme_fontaine_chat',
+    title: 'Le chat de Mme Fontaine',
+    text: 'Elle appelait chaque nuit pour son chat. Le chat est mort en 2019. Elle le savait. Elle disait « je fais semblant, ça rassure la ligne ».',
+    optional: true,
+  },
+  souterrain: {
+    id: 'souterrain',
+    title: 'L’ancien central',
+    text: 'Le sous-sol du centre est l’ancien central téléphonique de Bellgrave, en service de 1974 à 1998. La bâtie de raccordement n’a jamais été démontée. La ligne 0 y aboutit.',
+  },
+  preuve_suture: {
+    id: 'preuve_suture',
+    title: 'Le rapport enterré',
+    text: 'Un rapport interne de SUTURE de 2012 reconnaît que le RVA-6 a « différé » l’appel de 2011 pendant quatorze minutes. Il recommande la fermeture du dossier « pour continuité d’exploitation ».',
+    secret: true,
+  },
+  mot_de_passe: {
+    id: 'mot_de_passe',
+    title: 'Le mot de passe d’archives',
+    text: 'Le terminal d’archives accepte encore un code de 2011 : TILLEULS. Voss l’avait laissé dans une fiche de maintenance.',
+  },
+  derniere_parole: {
+    id: 'derniere_parole',
+    title: 'Ce qu’il n’a pas dit',
+    text: 'La session de 2011 attend une phrase précise. Pas une explication, pas un rapport. Une phrase d’enfant, simple : « Je suis là. Tu peux raccrocher. »',
+    optional: true,
+  },
+  ilya_voix: {
+    id: 'ilya_voix',
+    title: 'La voix de Voss sur la ligne 0',
+    text: 'L’enregistrement du 2 septembre 2026 contient un appel sortant de Voss vers la ligne 0. Une voix d’enfant lui répond avec ses propres mots. La bande s’arrête sur « je ne parlerai plus ». Aucun rapport ne mentionne cet appel.',
+  },
+  ines_depart: {
+    id: 'ines_depart',
+    title: 'Le départ d’Inès',
+    text: 'Inès a préparé une lettre de démission qu’elle n’a jamais déposée. Elle y écrit : « Ici, on n’entend pas les gens. On les répète. »',
+  },
+  mains_nora: {
+    id: 'mains_nora',
+    title: 'La main de Nora',
+    text: 'Nora Vasseur a été retrouvée au palier, la main droite soudée au combiné d’un téléphone. Les pompiers ont dû couper le câble. Le combiné n’a jamais été placé dans les scellés. Il émettait encore un souffle.',
+    optional: true,
+  },
+  corps_ilya: {
+    id: 'corps_ilya',
+    title: 'Le corps d’Ilya',
+    text: 'Ilya Voss n’est pas mort. Il est maintenu au niveau −1, assis contre la ligne 0. Ses doigts sont usés jusqu’à l’os. Sa peau est froide. Il respire encore. La procédure appelle cela « maintien en attente ».',
+    optional: true,
+  },
+  sang_ligne: {
+    id: 'sang_ligne',
+    title: 'Le sang de la ligne',
+    text: 'Une traînée de sang séché relie la salle des opérateurs au local technique. Elle s’arrête sous la porte de la ligne 0. Le sang est ancien, mais son centre est encore humide. Il sent le cuivre chaud.',
+  },
+  visage_static: {
+    id: 'visage_static',
+    title: 'Le visage dans les écrans',
+    text: 'Une silhouette pâle apparaît sur les moniteurs du centre. Son visage est trop large. Ses yeux sont deux trous noirs. Elle ne bouge que lorsque personne ne la regarde. Les caméras n’enregistrent rien.',
+    optional: true,
+    secret: true,
+  },
+};
+
+export const CLUE_ORDER = Object.keys(CLUES);
+
+export function optionalClueCount(clues: string[]): number {
+  return CLUE_ORDER.filter((id) => CLUES[id]?.optional && clues.includes(id)).length;
+}
+
+export const SECRET_REQUIRED = ['enfant_2011', 'nora_vasseur', 'photo_mere', 'lettre_ilya', 'derniere_parole'];
