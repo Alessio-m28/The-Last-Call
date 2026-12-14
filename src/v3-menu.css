@@ -18,7 +18,7 @@
   }
 }
 
-@media (max-height: 780px) {
+@media (max-height: 860px) {
   .menu {
     overflow-y: auto;
     justify-content: flex-start;
