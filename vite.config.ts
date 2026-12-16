@@ -18,12 +18,5 @@ export default defineConfig({
     target: 'es2019',
     assetsInlineLimit: 8192,
     chunkSizeWarningLimit: 1600,
-    rollupOptions: {
-      output: {
-        // Phaser changes rarely: keep it in its own long-lived chunk so a game
-        // update only invalidates the small app chunk.
-        manualChunks: { phaser: ['phaser'] },
-      },
-    },
   },
 });

@@ -1,0 +1,300 @@
+/* ── 3D world overlay: crosshair, prompt, compass, touch controls ───────── */
+
+.w3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #020405;
+  touch-action: none;
+  outline: none;
+  cursor: crosshair;
+}
+
+.w3d-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  font-family: var(--font-mono, monospace);
+}
+
+.w3d-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: rgba(235, 228, 210, 0.6);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 8px rgba(0, 0, 0, 0.5);
+  transition: transform 0.12s ease-out, background 0.12s;
+}
+
+.w3d-crosshair.active {
+  transform: scale(1.7);
+  background: rgba(255, 216, 146, 0.96);
+}
+
+.w3d-prompt {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 34px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 13px;
+  background: rgba(4, 8, 10, 0.84);
+  border: 1px solid rgba(200, 190, 160, 0.22);
+  border-radius: 2px;
+  color: #ece5d3;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  max-width: 82vw;
+  backdrop-filter: blur(3px);
+}
+
+.w3d-prompt kbd {
+  font-family: inherit;
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  padding: 3px 6px;
+  border: 1px solid rgba(224, 172, 105, 0.65);
+  color: #e0ac69;
+  border-radius: 2px;
+  background: rgba(224, 172, 105, 0.08);
+}
+
+.w3d-prompt__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w3d-compass {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(230px, 44vw);
+  height: 34px;
+  background: rgba(4, 8, 10, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+}
+
+.w3d-compass__track {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(224, 172, 105, 0.55), transparent);
+}
+
+.w3d-compass__pip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: #e0ac69;
+  transform: rotate(45deg);
+  box-shadow: 0 0 10px rgba(224, 172, 105, 0.9);
+  transition: left 0.08s linear;
+}
+
+.w3d-compass__dist {
+  position: absolute;
+  right: 8px;
+  bottom: 2px;
+  font-size: 0.5rem;
+  letter-spacing: 0.1em;
+  color: rgba(232, 225, 208, 0.65);
+}
+
+.w3d-lockhint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  background: rgba(4, 8, 10, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  color: rgba(217, 212, 196, 0.78);
+  font-size: 0.54rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.w3d-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s linear;
+}
+
+.w3d-error {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+  width: min(420px, calc(100% - 32px));
+  padding: 18px 20px;
+  background: rgba(5, 10, 12, 0.97);
+  border: 1px solid var(--line2, #2a3a3c);
+  border-left: 2px solid var(--amber, #e0ac69);
+  border-radius: 3px;
+  color: #d6d2c4;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  display: grid;
+  gap: 8px;
+}
+
+.w3d-error strong {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--amber, #e0ac69);
+}
+
+/* Touch controls */
+.w3d-look {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.w3d-touch {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.w3d-stick {
+  position: absolute;
+  left: calc(18px + env(safe-area-inset-left));
+  bottom: calc(122px + env(safe-area-inset-bottom));
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  border: 1px solid rgba(224, 172, 105, 0.38);
+  background: radial-gradient(circle, rgba(10, 16, 18, 0.55), rgba(4, 8, 10, 0.25));
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.w3d-stick__knob {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(224, 172, 105, 0.26);
+  border: 1px solid rgba(224, 172, 105, 0.65);
+  pointer-events: none;
+  display: block;
+}
+
+.w3d-touchbtns {
+  position: absolute;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(122px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  pointer-events: none;
+}
+
+.w3d-round,
+.w3d-use {
+  pointer-events: auto;
+  touch-action: manipulation;
+  font-family: var(--font-mono, monospace);
+  color: #e6dfcd;
+  background: rgba(6, 11, 13, 0.82);
+  border: 1px solid rgba(200, 190, 160, 0.32);
+  border-radius: 50%;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.w3d-round {
+  width: 56px;
+  height: 56px;
+  font-size: 0.5rem;
+  letter-spacing: 0.08em;
+  padding: 0;
+}
+
+.w3d-round.on {
+  border-color: #e0ac69;
+  color: #f0c585;
+  background: rgba(224, 172, 105, 0.16);
+}
+
+.w3d-round.off {
+  opacity: 0.55;
+}
+
+.w3d-use {
+  min-width: 86px;
+  height: 68px;
+  font-size: 0.56rem;
+  letter-spacing: 0.1em;
+  padding: 0 10px;
+  transition: opacity 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.w3d-use.dim {
+  opacity: 0.36;
+}
+
+.w3d-use.ready {
+  opacity: 1;
+  border-color: #e0ac69;
+  color: #f6e9cf;
+  box-shadow: 0 0 18px rgba(224, 172, 105, 0.3);
+}
+
+@media (max-height: 480px) {
+  .w3d-stick {
+    width: 112px;
+    height: 112px;
+    bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+
+  .w3d-touchbtns {
+    bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+
+  .w3d-round {
+    width: 48px;
+    height: 48px;
+  }
+
+  .w3d-use {
+    min-width: 78px;
+    height: 58px;
+  }
+}

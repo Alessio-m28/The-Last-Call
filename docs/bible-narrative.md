@@ -4,7 +4,7 @@
 
 ## 1. Identité
 
-- **Genre** : horreur psychologique 2D, thriller narratif, mystère, travail de nuit.
+- **Genre** : horreur psychologique 3D à la première personne, thriller narratif, mystère, travail de nuit.
 - **Lieu** : Bellgrave, ville fictive. Centre de communications de nuit, 44 rue des Tilleuls à proximité.
 - **Époque** : novembre 2026. Six nuits, de 22:00 à 06:00.
 - **Thèmes** : le deuil qu'on ne peut pas nommer, les voix qui remplacent les absents, la continuité comme forme de violence ordinaire, le travail de nuit comme lieu de perte.

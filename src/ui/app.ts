@@ -660,8 +660,8 @@ export class App implements Runtime {
         if (!this._state || this.desk || this.cinematic || this.prologue) return;
         this.showHint(
           isTouch()
-            ? 'Touchez le sol pour marcher. Touchez un objet ou une personne pour interagir.'
-            : 'ZQSD / WASD : marcher — MAJ : courir — E : interagir — clic : se déplacer.',
+            ? 'Joystick à gauche pour marcher — glissez à droite pour regarder — UTILISER pour interagir.'
+            : 'ZQSD / WASD : marcher — souris : regarder — MAJ : courir — Ctrl : s’accroupir — F : lampe — E / clic : interagir.',
           7000,
         );
       }, 2600);
@@ -680,6 +680,8 @@ export class App implements Runtime {
       this.prologue = null;
       this.overlayEl.style.pointerEvents = 'none';
       this.checkAchievements();
+      this.world?.setVisible(true);
+      this.setHudVisible(true);
       this.startHorror();
       this.restoreNightMusic();
       this.updateHud();
@@ -969,7 +971,9 @@ export class App implements Runtime {
       onAction: (action) => this.handleAction(action),
       onMessage: (text) => this.showHint(text, 4200),
       onRoom: (id) => this.handleRoom(id),
-      onNear: (label) => this.showSoftHint(label),
+      onNear: () => {
+        /* the 3D crosshair prompt already shows the focus label */
+      },
       onScare: (kind) => this.horror.worldScare(kind),
     });
     this.world.start(this.state, this.roomId);
@@ -1132,7 +1136,7 @@ export class App implements Runtime {
       return;
     }
     const target = this.goalTarget(goal);
-    if (target && target.room === this.roomId && target.spot) this.world.setRoomObjective(this.state, target.spot);
+    if (target) this.world.setRoomObjective(this.state, target.spot ?? target.room ?? null);
     else this.world.setRoomObjective(this.state, null);
   }
 

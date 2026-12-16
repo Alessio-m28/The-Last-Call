@@ -1,4 +1,4 @@
-import type { Dir } from './art';
+export type Dir = 'up' | 'down' | 'left' | 'right';
 
 export type FloorKind = 'carpet' | 'tile' | 'concrete' | 'wood';
 
@@ -129,13 +129,13 @@ export const ROOMS: Record<string, RoomDef> = {
       { kind: 'vending', x: 20.5, y: 5.2, solid: { w: 1, h: 1 } },
       { kind: 'cabinet', x: 2.4, y: 10.8 },
       { kind: 'whiteboard', x: 12, y: 4.2 },
-      { kind: 'clock', x: 22.2, y: 3.6 },
+      { kind: 'clock', x: 20.2, y: 3.6 },
       { kind: 'exit', x: 6.6, y: 3.8 },
       { kind: 'cable', x: 9, y: 12.2 },
     ],
     doors: [
       { x: 22, y: 2, to: 'couloir', label: 'COULOIR', spawnX: 3.4, spawnY: 7.4 },
-      { x: 13, y: 14, to: 'salle', label: 'ACCUEIL', spawnX: 3.4, spawnY: 7.4, bottom: true },
+      { x: 13, y: 14, to: 'salle', label: 'SALLE OPÉRATEURS', spawnX: 3.4, spawnY: 7.4, bottom: true },
     ],
     hotspots: [
       { id: 'accueil_affiche', label: 'Consulter le tableau d’affichage', x: 12, y: 5.4, w: 3.4, h: 2.2, action: 'doc:note_interne' },
@@ -426,9 +426,9 @@ export const ROOMS: Record<string, RoomDef> = {
     ],
     npcs: [],
     lights: [
-      { x: 13, y: 9, r: 34, warm: true },
-      { x: 5, y: 7, r: 26, warm: false, flicker: 0.4 },
-      { x: 20, y: 7, r: 22, warm: false },
+      { x: 13, y: 9, r: 46, warm: true },
+      { x: 5, y: 7, r: 36, warm: false, flicker: 0.4 },
+      { x: 20, y: 7, r: 32, warm: false },
     ],
     dark: 0.72,
     ambience: 'deep',

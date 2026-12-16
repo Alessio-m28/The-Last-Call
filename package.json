@@ -1,8 +1,8 @@
 {
   "name": "the-last-call",
   "private": true,
-  "version": "3.1.0",
-  "description": "THE LAST CALL — jeu d'horreur psychologique 2D",
+  "version": "3.2.0",
+  "description": "THE LAST CALL — jeu d'horreur psychologique 3D à la première personne",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
@@ -11,9 +11,7 @@
     "validate": "esbuild scripts/validate-data.ts --bundle --platform=node --format=esm --outfile=.cache/validate-data.mjs && node .cache/validate-data.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 4173"
   },
-  "dependencies": {
-    "phaser": "^3.80.1"
-  },
+  "dependencies": {},
   "devDependencies": {
     "typescript": "^5.6.3",
     "vite": "^5.4.10"

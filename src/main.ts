@@ -1,6 +1,7 @@
 import './styles.css';
 import './v3.css';
 import './v3-menu.css';
+import './world3d.css';
 import { App } from './ui/app';
 
 const root = document.getElementById('app');

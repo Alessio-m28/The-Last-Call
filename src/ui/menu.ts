@@ -77,7 +77,7 @@ export class Menus {
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: 'THE LAST CALL — v3.1 NIGHTMARE CUT' }),
+        h('span', { text: 'THE LAST CALL — v3.2 NIGHTMARE CUT 3D' }),
         h('span', { text: `FINS ${found.length} / 5` }),
         h('span', { text: `SUCCÈS ${achievements.length} / ${ACHIEVEMENTS.length}` }),
         h('span', { text: 'Aucune connexion requise • Sauvegarde locale' }),
@@ -443,7 +443,7 @@ export class Menus {
       h('div', { class: 'notice', style: 'margin-top:24px' }, [
         h('strong', { text: 'Commandes. ' }),
         h('span', {
-          text: 'Clavier : flèches ou WASD pour marcher, E pour interagir, Échap pour la pause. Manette : stick gauche pour marcher, A pour interagir. Souris et écran tactile : touchez le sol pour marcher, touchez un objet ou une personne pour interagir.',
+          text: 'Clavier et souris : ZQSD ou WASD pour marcher, Maj pour courir, Ctrl ou C pour s’accroupir, souris pour regarder, clic ou E pour interagir, F pour la lampe torche, Échap pour la pause. Manette : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe. Écran tactile : moitié gauche pour marcher, glisser à droite pour regarder, boutons à l’écran pour interagir et allumer la lampe.',
         }),
       ]),
     );
@@ -463,18 +463,18 @@ export class Menus {
     );
     const page = h('div', { class: 'page credits' });
     page.append(
-      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 2D — v3.1 Nightmare Cut' })]),
+      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v3.2 Nightmare Cut' })]),
       h('div', {}, [
         h('h3', { text: 'Conception & écriture' }),
         h('p', { text: 'Scénario original, personnages, six nuits et cinq fins écrits pour ce jeu. Toute ressemblance avec un centre d’appels existant serait une coïncidence regrettable.' }),
       ]),
       h('div', {}, [
         h('h3', { text: 'Programmation' }),
-        h('p', { text: 'TypeScript, Phaser 3 pour le monde 2D, Vite. Interface HTML/CSS maison, sauvegardes IndexedDB avec secours localStorage, synthèse audio WebAudio.' }),
+        h('p', { text: 'TypeScript, moteur 3D WebGL 2 maison sans bibliothèque 3D, Vite. Interface HTML/CSS maison, sauvegardes IndexedDB avec secours localStorage, synthèse audio WebAudio.' }),
       ]),
       h('div', {}, [
         h('h3', { text: 'Direction artistique' }),
-        h('p', { text: 'Direction artistique haute résolution générée au chargement : décors, meubles, personnages et éclairages. Portraits et illustrations charbon originales. Aucune ressource externe sous licence.' }),
+        h('p', { text: 'Monde 3D à la première personne : pièces, mobilier, personnages et éclairages en géométrie procédurale. Textures, cartes de normales, ombres de la lampe torche, brouillard et bloom générés au chargement. Portraits et illustrations charbon originales. Aucune ressource externe sous licence.' }),
       ]),
       h('div', {}, [
         h('h3', { text: 'Son' }),
