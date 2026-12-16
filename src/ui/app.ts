@@ -595,7 +595,15 @@ export class App implements Runtime {
   private async continueGame(): Promise<void> {
     const latest = await SaveSystem.latest();
     if (!latest) {
-      this.toast('Aucune partie', 'Commencez une nouvelle partie.', 'warning');
+      // No readable save: send the player where they can start or repair one.
+      const metas = await SaveSystem.list();
+      if (metas.length) {
+        this.toast('Sauvegarde illisible', 'Choisissez un emplacement ou commencez une nouvelle partie.', 'warning');
+        this.menus.showSlots('load');
+      } else {
+        this.toast('Aucune partie enregistrée', 'Choisissez un emplacement pour commencer.', 'info');
+        this.menus.showSlots('new');
+      }
       return;
     }
     this.audioReady = true;
@@ -1430,7 +1438,7 @@ export class App implements Runtime {
         h('p', { text: 'Vous pouvez reprendre à tout moment. La progression est sauvegardée automatiquement à chaque scène.' }),
       ]),
       h('div', { class: 'choices', style: 'max-width:440px' }, [
-        this.pauseChoice('Reprendre le poste', () => this.togglePause()),
+        this.pauseChoice('Continuer la partie', () => this.togglePause()),
         this.pauseChoice('Sauvegarder maintenant', () => void this.save(false)),
         this.pauseChoice('Paramètres rapides', () => this.openQuickSettings(inner)),
         this.pauseChoice('Quitter vers le menu', () => {

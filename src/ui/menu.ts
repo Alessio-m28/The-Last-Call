@@ -66,7 +66,7 @@ export class Menus {
         h('h1', { class: 'menu__title' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
         h('p', { class: 'menu__line', text: 'Bellgrave, 23 h 00. Un enfant a appelé pendant l’incendie de 2011. Personne n’a décroché. Quinze ans plus tard, il prend le poste. La ligne est toujours ouverte.' }),
         h('div', { class: 'menu__actions' }, [
-          button('Continuer', 'primary', () => this.actions.onContinue()),
+          button('Continuer la partie', 'primary', () => this.actions.onContinue()),
           button('Nouvelle partie', '', () => this.showSlots('new')),
           button('L’histoire jusqu’ici', '', () => this.actions.onStory()),
           button('Sauvegardes', '', () => this.showSlots('load')),
@@ -89,9 +89,10 @@ export class Menus {
     void SaveSystem.latest().then((latest) => {
       const cont = root.querySelector('.menu__actions .btn.primary') as HTMLButtonElement | null;
       if (!cont) return;
+      // Never leave this button dead: with no save it opens the slot picker.
       if (!latest) {
-        cont.disabled = true;
-        cont.title = 'Aucune sauvegarde';
+        cont.classList.add('no-save');
+        cont.appendChild(h('span', { class: 'key', text: 'Aucune sauvegarde' }));
       } else {
         const sub = h('span', { class: 'key', text: `NUIT ${latest.night} — ${NIGHT_TITLES[latest.night] ?? ''}` });
         cont.appendChild(sub);

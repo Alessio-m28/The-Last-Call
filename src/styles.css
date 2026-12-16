@@ -3709,9 +3709,10 @@ body.high-contrast .meter i.on {
   transition: opacity 0.65s ease;
 }
 
+/* Keep blocking clicks during the fade so a touch tap that dismisses the boot
+   screen is not re-dispatched onto the menu button underneath. */
 .boot.out {
   opacity: 0;
-  pointer-events: none;
 }
 
 .boot__inner {
