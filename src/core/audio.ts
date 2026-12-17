@@ -37,6 +37,7 @@ class AudioEngine {
   private ambience: { stop: () => void } | null = null;
   private ringTimer: number | null = null;
   private ringVoice: { stop: () => void } | null = null;
+  private holdTimer: number | null = null;
   private musicTimer: number | null = null;
   private musicKind: MusicKind = 'none';
   private tension = 0;
@@ -549,6 +550,24 @@ class AudioEngine {
     this.ringVoice = null;
   }
 
+  /** Soft two-tone hold pattern: a caller waits on the line. */
+  startHold(): void {
+    if (!this.ctx) return;
+    this.stopHold();
+    const play = () => {
+      if (!this.ctx || document.hidden) return;
+      this.tone(392, 0.55, { type: 'sine', gain: 0.011, attack: 0.08, filter: 900 });
+      this.tone(494, 0.55, { type: 'sine', gain: 0.008, attack: 0.08, filter: 900, detune: 6 });
+    };
+    play();
+    this.holdTimer = window.setInterval(play, 2400);
+  }
+
+  stopHold(): void {
+    if (this.holdTimer !== null) window.clearInterval(this.holdTimer);
+    this.holdTimer = null;
+  }
+
   sfx(name: string): void {
     if (!this.ctx) return;
     switch (name) {
@@ -746,6 +765,14 @@ class AudioEngine {
         this.tone(500, 0.09, { type: 'sine', gain: 0.03 });
         this.noise(0.2, 0.02, 1200, 'bandpass');
         break;
+      case 'hold':
+        this.noise(0.05, 0.05, 2400, 'bandpass');
+        this.tone(330, 0.16, { type: 'sine', gain: 0.035, glide: 260 });
+        break;
+      case 'ringback':
+        this.tone(440, 0.35, { type: 'sine', gain: 0.028, filter: 1200 });
+        window.setTimeout(() => this.tone(480, 0.35, { type: 'sine', gain: 0.028, filter: 1200 }), 450);
+        break;
       case 'switch':
         this.noise(0.03, 0.05, 2000, 'bandpass');
         this.tone(2400, 0.02, { type: 'square', gain: 0.01 });
@@ -794,6 +821,7 @@ class AudioEngine {
 
   stopAll(): void {
     this.stopRing();
+    this.stopHold();
     this.setTension(0);
     if (this.heartTimer !== null) {
       window.clearInterval(this.heartTimer);

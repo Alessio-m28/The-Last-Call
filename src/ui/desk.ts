@@ -25,10 +25,14 @@ interface CallLine {
   who: string;
   name: string;
   text: string;
+  /** Call time, in seconds, when the line arrived. */
+  at: number;
   artefact?: boolean;
   fx?: string;
   gore?: boolean;
 }
+
+type CallOutcome = 'none' | 'caller' | 'operator' | 'transferred' | 'dropped';
 
 interface CallSession {
   def: CallDef;
@@ -39,6 +43,7 @@ interface CallSession {
   held: number;
   choices: Choice[] | null;
   timeoutLeft: number;
+  timeoutTotal: number;
   transferred: boolean;
   node: CallNode | null;
   ending: boolean;
@@ -48,7 +53,30 @@ interface CallSession {
   lineCursor: number;
   /** Node to load after a short beat, if the player does not interrupt. */
   pendingNext: string | null;
+  /** Seconds left before an abandoned caller hangs up on hold. */
+  holdLeft: number;
+  /** The impatience warning has been shown for the current hold. */
+  holdWarned: boolean;
+  /** How the call ended, for the report. */
+  outcome: CallOutcome;
+  /** Transfer destination key, if the call is transferred. */
+  transferTo: string | null;
+  /** A transfer is being connected. */
+  connecting: boolean;
+  /** The call is part of the night's script: it rings again if it is dropped. */
+  scripted: boolean;
 }
+
+/** Seconds a caller waits on hold before hanging up, and when the warning shows. */
+const HOLD_LIMIT = 30;
+const HOLD_WARN = 15;
+/** Seconds to connect a transfer. */
+const TRANSFER_TIME = 1.4;
+const TRANSFER_LABEL: Record<string, string> = {
+  secours: 'Standard des secours (112)',
+  kessler: 'Superviseur de site — R. Kessler',
+  suture: 'Cellule technique SUTURE',
+};
 
 export class DeskScreen {
   el: HTMLElement;
@@ -64,6 +92,10 @@ export class DeskScreen {
   private callLineTimer: number | null = null;
   private callLineToken = 0;
   private ambientTimer: number | null = null;
+  private holdTimer: number | null = null;
+  private transferTimer: number | null = null;
+  private pendingAmbient: string | null = null;
+  private holdbar: HTMLElement;
   private elapsed = 0;
   private scriptCallPending: string | null = null;
   private computerApp: AppKey = 'dossiers';
@@ -103,13 +135,18 @@ export class DeskScreen {
     ]);
     this.tabsEl = h('nav', { class: 'desk__tabs' });
     this.main = h('main', { class: 'desk__main' });
-    this.el.append(header, this.tabsEl, this.main);
+    this.holdbar = h('div', { class: 'holdbar hidden' });
+    this.el.append(header, this.tabsEl, this.main, this.holdbar);
+    window.addEventListener('keydown', this.onKey);
     this.renderTabs();
     this.render();
     this.startClock();
     // A story call arrives as a real ring. The player must pick it up.
     if (this.scriptCallPending) this.startRinging(this.scriptCallPending, true);
-    else this.scheduleAmbientRing();
+    else {
+      this.ensureAmbient();
+      this.scheduleAmbientRing();
+    }
   }
 
   mount(parent: HTMLElement): void {
@@ -118,15 +155,21 @@ export class DeskScreen {
 
   destroy(): void {
     this.destroyed = true;
+    window.removeEventListener('keydown', this.onKey);
     if (this.tick) window.clearInterval(this.tick);
     if (this.callTimer) window.clearInterval(this.callTimer);
     if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
+    if (this.holdTimer) window.clearInterval(this.holdTimer);
+    if (this.transferTimer) window.clearTimeout(this.transferTimer);
+    this.holdTimer = null;
+    this.transferTimer = null;
     if (this.recTimer) window.clearInterval(this.recTimer);
     if (this.lineTimer) window.clearInterval(this.lineTimer);
     this.clearCallLineTimer();
     if (this.ambientTimer) window.clearTimeout(this.ambientTimer);
     this.ambientTimer = null;
     Audio.stopRing();
+    Audio.stopHold();
     this.el.remove();
   }
 
@@ -147,6 +190,36 @@ export class DeskScreen {
     this.rt.save(true);
   }
 
+  /** Keyboard control of the phone: Enter picks up, Space reads the next line, 1–9 answers. */
+  private onKey = (e: KeyboardEvent): void => {
+    if (this.destroyed) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+    if (this.el.querySelector('.modal-layer')) return;
+    const s = this.session;
+    if (!s || this.tab !== 'appels') return;
+    if (s.phase === 'ringing' && e.key === 'Enter') {
+      e.preventDefault();
+      this.answerCall(s.def.id);
+      return;
+    }
+    if (s.phase !== 'active') return;
+    if (e.key === ' ' && s.revealing) {
+      if (t?.closest('button, a')) return;
+      e.preventDefault();
+      this.advanceLine();
+      return;
+    }
+    if (s.choices && !s.connecting && /^[1-9]$/.test(e.key)) {
+      const choice = s.choices[Number(e.key) - 1];
+      if (choice) {
+        e.preventDefault();
+        this.pickChoice(choice);
+      }
+    }
+  };
+
   // ── tabs ─────────────────────────────────────────────────────────────────
 
   private renderTabs(): void {
@@ -163,8 +236,8 @@ export class DeskScreen {
         h('span', { class: 'n', text: t.n }),
         h('span', { text: t.label }),
       ]);
-      if (t.key === 'appels' && this.session && this.session.phase === 'ringing') {
-        b.appendChild(h('span', { class: 'badge', text: '!' }));
+      if (t.key === 'appels' && this.session && (this.session.phase === 'ringing' || this.tab !== 'appels')) {
+        b.appendChild(h('span', { class: `badge ${this.session.phase === 'ringing' ? '' : 'hold'}`, text: '!' }));
       }
       if (t.key === 'appels' && !this.session && this.hasPendingCalls()) {
         b.appendChild(h('span', { class: 'badge', text: '1' }));
@@ -177,6 +250,8 @@ export class DeskScreen {
   private switchTab(tab: DeskTab): void {
     if (tab === this.tab) return;
     Audio.sfx('switch');
+    // Leaving the phone with a caller on the line puts the call on hold.
+    if (this.tab === 'appels' && this.session?.phase === 'active' && !this.session.connecting) this.enterHold(true);
     this.tab = tab;
     if (tab === 'appels') {
       this.scheduleAmbientRing();
@@ -186,6 +261,7 @@ export class DeskScreen {
     }
     this.renderTabs();
     this.render();
+    this.updateHoldBar();
   }
 
   private render(): void {
@@ -214,13 +290,21 @@ export class DeskScreen {
   // ── calls ────────────────────────────────────────────────────────────────
 
   private hasPendingCalls(): boolean {
-    return !!this.scriptCallPending || !!this.rt.nextAmbientCall();
+    return !!this.scriptCallPending || !!this.ensureAmbient();
+  }
+
+  /** Pick one optional call and keep it stable until it is answered or dropped. */
+  private ensureAmbient(): string | null {
+    if (this.scriptCallPending) return null;
+    if (this.pendingAmbient && this.rt.state.flags[`call_done:${this.pendingAmbient}`]) this.pendingAmbient = null;
+    if (!this.pendingAmbient && !this.session) this.pendingAmbient = this.rt.nextAmbientCall();
+    return this.pendingAmbient;
   }
 
   /** An optional call may ring after a silence. It never interrupts a story call. */
   private scheduleAmbientRing(): void {
     if (this.destroyed || this.session || this.scriptCallPending || this.tab !== 'appels') return;
-    const id = this.rt.nextAmbientCall();
+    const id = this.ensureAmbient();
     if (!id) return;
     if (this.ambientTimer) window.clearTimeout(this.ambientTimer);
     this.ambientTimer = window.setTimeout(() => {
@@ -230,38 +314,55 @@ export class DeskScreen {
     }, 9000 + Math.random() * 6000);
   }
 
-  private answerCall(id: string): void {
-    const def = CALLS[id];
-    if (!def) return;
-    if (this.ambientTimer) {
-      window.clearTimeout(this.ambientTimer);
-      this.ambientTimer = null;
-    }
-    if (this.scriptCallPending === id) this.scriptCallPending = null;
-    Audio.stopRing();
-    Audio.sfx('pickup');
-    this.clearCallLineTimer();
-    this.session = {
+  private newSession(def: CallDef, phase: CallSession['phase'], scripted: boolean): CallSession {
+    return {
       def,
       nodeId: def.start,
       history: [],
-      phase: 'active',
+      phase,
       startedAt: Date.now(),
       held: 0,
       choices: null,
       timeoutLeft: 0,
+      timeoutTotal: 0,
       transferred: false,
       node: null,
       ending: false,
       revealing: false,
       lineCursor: 0,
       pendingNext: null,
+      holdLeft: 0,
+      holdWarned: false,
+      outcome: 'none',
+      transferTo: null,
+      connecting: false,
+      scripted,
     };
+  }
+
+  private answerCall(id: string): void {
+    const def = CALLS[id];
+    if (!def) return;
+    if (this.session && (this.session.phase === 'active' || this.session.phase === 'hold')) return;
+    if (this.ambientTimer) {
+      window.clearTimeout(this.ambientTimer);
+      this.ambientTimer = null;
+    }
+    const wasPending = this.scriptCallPending === id || this.rt.activeScriptedCall() === id;
+    if (this.scriptCallPending === id) this.scriptCallPending = null;
+    if (this.pendingAmbient === id) this.pendingAmbient = null;
+    Audio.stopRing();
+    Audio.sfx('pickup');
+    this.stopHold();
+    this.clearCallLineTimer();
+    if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
+    this.timeoutTimer = null;
+    if (this.callTimer) window.clearInterval(this.callTimer);
+    this.session = this.newSession(def, 'active', wasPending);
     this.elapsed = 0;
     this.log = [];
-    if (this.callTimer) window.clearInterval(this.callTimer);
     this.callTimer = window.setInterval(() => {
-      if (this.session && this.session.phase === 'active') {
+      if (this.session && (this.session.phase === 'active' || this.session.phase === 'hold')) {
         this.elapsed++;
         const timerEl = this.el.querySelector('.call__timer');
         if (timerEl) timerEl.textContent = this.formatTime(this.elapsed);
@@ -278,34 +379,27 @@ export class DeskScreen {
   private startRinging(id: string, scripted = false): void {
     const def = CALLS[id];
     if (!def) return;
-    if (this.session?.phase === 'active') return;
+    if (this.session && this.session.phase !== 'ended' && this.session.phase !== 'ringing') return;
     if (this.ambientTimer) {
       window.clearTimeout(this.ambientTimer);
       this.ambientTimer = null;
     }
-    if (scripted) this.scriptCallPending = id;
+    this.stopHold();
+    if (this.callTimer) window.clearInterval(this.callTimer);
+    this.callTimer = null;
     if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
     this.timeoutTimer = null;
     this.clearCallLineTimer();
-    this.session = {
-      def,
-      nodeId: def.start,
-      history: [],
-      phase: 'ringing',
-      startedAt: Date.now(),
-      held: 0,
-      choices: null,
-      timeoutLeft: 0,
-      transferred: false,
-      node: null,
-      ending: false,
-      revealing: false,
-      lineCursor: 0,
-      pendingNext: null,
-    };
+    if (this.transferTimer) window.clearTimeout(this.transferTimer);
+    this.transferTimer = null;
+    const isScripted = scripted || this.rt.activeScriptedCall() === id;
+    if (isScripted) this.scriptCallPending = id;
+    this.elapsed = 0;
+    this.session = this.newSession(def, 'ringing', isScripted);
     Audio.startRing(def.tone === 'urgent' || def.tone === 'impossible');
     this.renderTabs();
     this.render();
+    this.updateHoldBar();
   }
 
   private refuseCall(): void {
@@ -313,10 +407,21 @@ export class DeskScreen {
     if (!s || s.phase !== 'ringing') return;
     Audio.stopRing();
     Audio.sfx('hangup');
+    const scripted = s.scripted;
+    if (!scripted) this.pendingAmbient = null;
     this.session = null;
     this.renderTabs();
     this.render();
-    this.scheduleAmbientRing();
+    this.updateHoldBar();
+    if (scripted) {
+      // A refused story call stays in the queue and rings again after a silence.
+      window.setTimeout(() => {
+        if (this.destroyed || this.session || !this.scriptCallPending) return;
+        this.startRinging(this.scriptCallPending, true);
+      }, 11000);
+    } else {
+      this.scheduleAmbientRing();
+    }
   }
 
   private renderCalls(panel: HTMLElement): void {
@@ -337,75 +442,80 @@ export class DeskScreen {
   }
 
   private renderRinging(panel: HTMLElement): void {
-    const def = this.session!.def;
+    const s = this.session!;
+    const def = s.def;
     const wrap = h('div', { class: 'callwrap' });
-    const left = h('div', { class: 'call' }, [
-      h('div', { class: 'call__head' }, [
-        h('div', { class: 'call__who' }, [
-          h('div', { class: 'call__name', text: def.from }),
-          h('div', { class: 'call__num', text: def.number }),
-        ]),
-        h('div', { class: 'call__status' }, [
-          h('div', { class: 'wave' }, Array.from({ length: 7 }, (_, i) => h('i', { style: `animation-delay:${i * 0.12}s` }))),
-          h('div', { class: 'call__sub red', text: 'APPEL ENTRANT' }),
-        ]),
-      ]),
-      this.phaseStrip(this.session!),
+    const left = h('div', { class: 'call call--ringing' }, [
+      this.callHead(s),
       h('div', { class: 'callwait' }, [
-        h('div', { class: 'mono', text: 'LIGNE 1 — SONNERIE' }),
+        h('div', { class: 'ringpulse' }, [h('i'), h('i'), h('span', { class: 'ringpulse__core', text: 'LIGNE 1' })]),
+        h('div', { class: 'mono red', text: 'APPEL ENTRANT' }),
         h('div', { class: 'big', text: def.from }),
-        h('div', { class: 'small dim', text: def.label ?? '' }),
+        h('div', { class: 'call__num', text: `${def.number}${def.label ? ` — ${def.label}` : ''}` }),
+        def.briefing
+          ? h('div', { class: 'call__brief' }, [
+              h('span', { class: 'mono small', text: 'CONSIGNE DU POSTE' }),
+              h('span', { text: def.briefing }),
+            ])
+          : null,
         h('div', { class: 'ring-actions' }, [
           h('button', { class: 'ringbtn', type: 'button', text: 'DÉCROCHER' }),
           button('Refuser', 'ghost small', () => this.refuseCall()),
         ]),
+        h('div', { class: 'call__hint', text: 'Entrée : décrocher' }),
+        this.scriptCallPending === def.id
+          ? h('div', { class: 'mono small', style: 'color:#5c6a66', text: 'APPEL ATTENDU — DÉCROCHEZ POUR CONTINUER' })
+          : null,
       ]),
     ]);
     const ringBtn = left.querySelector('.ringbtn') as HTMLButtonElement;
-    ringBtn.addEventListener('click', () => this.answerCall(def.id));
-    if (this.scriptCallPending === def.id) {
-      const note = h('div', { class: 'mono small', style: 'padding:0 16px 14px;color:#5c6a66', text: 'APPEL ATTENDU — DÉCROCHEZ POUR CONTINUER' });
-      left.querySelector('.callwait')?.appendChild(note);
-    }
+    ringBtn.addEventListener('click', () => {
+      Audio.sfx('click');
+      this.answerCall(def.id);
+    });
     wrap.append(left, this.queuePanel());
     panel.appendChild(wrap);
   }
 
   private queuePanel(): HTMLElement {
-    const ambient = this.scriptCallPending ? null : this.rt.nextAmbientCall();
     const q = h('aside', { class: 'queue' });
-    q.appendChild(
-      h('div', { class: 'queue__head' }, [
-        h('span', { text: 'File d’attente' }),
-        h('span', { class: 'mono small', text: this.session || this.scriptCallPending || ambient ? '1 actif' : '0' }),
-      ]),
-    );
     const list = h('div', { class: 'queue__list' });
-    if (this.session && this.session.phase === 'ringing') {
-      list.appendChild(h('div', { class: 'qitem ringing' }, [
-        h('div', { class: 'qn' }, [h('span', { class: 'ring', text: '●' }), this.session.def.from]),
-        h('div', { class: 'qm' }, [h('span', { text: this.session.def.number }), h('span', { text: 'SONNE' })]),
-      ]));
+    const s = this.session;
+    if (s) {
+      const status = s.phase === 'ringing' ? 'SONNE' : s.phase === 'hold' ? 'EN ATTENTE' : s.phase === 'ended' ? 'À CLÔTURER' : 'EN LIGNE';
+      list.appendChild(
+        h('div', { class: `qitem ${s.phase === 'ringing' ? 'ringing' : 'on'}` }, [
+          h('div', { class: 'qn' }, [h('span', { class: 'ring', text: '●' }), h('span', { text: s.def.from })]),
+          h('div', { class: 'qm' }, [h('span', { text: s.def.number }), h('span', { text: status })]),
+        ]),
+      );
     }
-    if (this.scriptCallPending && this.scriptCallPending !== this.session?.def.id) {
+    if (this.scriptCallPending && this.scriptCallPending !== s?.def.id) {
       const def = CALLS[this.scriptCallPending];
       if (def) {
         const item = h('button', { class: 'qitem', type: 'button' }, [
           h('div', { class: 'qn' }, [h('span', { class: 'ring', text: '●' }), h('span', { text: def.from })]),
           h('div', { class: 'qm' }, [h('span', { text: def.number }), h('span', { text: 'EN ATTENTE' })]),
         ]);
-        item.addEventListener('click', () => this.answerCall(def.id));
+        item.addEventListener('click', () => {
+          Audio.sfx('pickup');
+          this.answerCall(def.id);
+        });
         list.appendChild(item);
       }
     }
-    if (ambient && !this.session) {
+    const ambient = this.scriptCallPending ? null : this.ensureAmbient();
+    if (ambient && !s) {
       const def = CALLS[ambient];
       if (def) {
         const item = h('button', { class: 'qitem', type: 'button' }, [
           h('div', { class: 'qn' }, [h('span', { class: 'ring', text: '●' }), h('span', { text: def.from })]),
           h('div', { class: 'qm' }, [h('span', { text: def.number }), h('span', { text: 'LIGNE 2' })]),
         ]);
-        item.addEventListener('click', () => this.answerCall(def.id));
+        item.addEventListener('click', () => {
+          Audio.sfx('pickup');
+          this.answerCall(def.id);
+        });
         list.appendChild(item);
       }
     }
@@ -414,105 +524,178 @@ export class DeskScreen {
         h('div', { class: 'queue__empty', text: 'Aucun appel en attente. Le central est calme. Profitez-en pour consulter les lignes ou vos dossiers.' }),
       );
     }
+    const count = list.querySelectorAll('.qitem').length;
+    q.appendChild(
+      h('div', { class: 'queue__head' }, [
+        h('span', { text: 'File d’attente' }),
+        h('span', { class: 'mono small', text: count ? `${count} actif${count > 1 ? 's' : ''}` : '0' }),
+      ]),
+    );
     q.appendChild(list);
     return q;
   }
 
   private renderIdle(left: HTMLElement): void {
-    const ambient = this.scriptCallPending ? null : this.rt.nextAmbientCall();
+    const ambient = this.scriptCallPending ? null : this.ensureAmbient();
     left.appendChild(
       h('div', { class: 'call__head' }, [
         h('div', { class: 'call__who' }, [
+          h('div', { class: 'call__tags' }, [h('span', { class: 'call__linepill', text: 'LIGNE 1 · LIBRE' })]),
           h('div', { class: 'call__name', text: 'Poste 04 — disponible' }),
-          h('div', { class: 'call__num', text: 'LIGNE 1 • EN ATTENTE' }),
+          h('div', { class: 'call__num', text: 'AUCUN APPEL EN COURS' }),
         ]),
-        h('div', { class: 'call__status' }, [h('div', { class: 'call__timer', text: '--:--' }), h('div', { class: 'call__sub', text: 'PRÊT' })]),
+        h('div', { class: 'call__status' }, [
+          h('div', { class: 'call__timer', text: '--:--' }),
+          h('div', { class: 'call__sub' }, [h('i', { class: 'sdot' }), 'PRÊT']),
+        ]),
       ]),
     );
     const wait = h('div', { class: 'callwait' }, [
       h('div', { class: 'mono', text: 'CENTRE DE COMMUNICATIONS DE BELLGRAVE' }),
       h('div', { class: 'big', text: 'Le téléphone ne sonne pas.' }),
-      h('div', { class: 'small dim', text: 'Écoutez les lignes, consultez vos dossiers, marchez un peu. Un appel finira par arriver.' }),
+      h('div', { class: 'small dim', text: 'Un appel de l’histoire sonne tout seul. La ligne 2 peut sonner après un silence. Entre deux appels, consultez les lignes, les archives ou le système.' }),
     ]);
     if (ambient) {
-      const b = button('Prendre l’appel suivant', 'primary', () => this.startRinging(ambient));
-      wait.appendChild(b);
+      const def = CALLS[ambient];
+      wait.appendChild(button('Prendre l’appel suivant', 'primary', () => this.startRinging(ambient)));
+      wait.appendChild(h('div', { class: 'call__hint', text: `Ligne 2 — ${def?.from ?? ''}${def?.number ? ` · ${def.number}` : ''}` }));
     }
     if (this.scriptCallPending) {
-      const b = button('Répondre à l’appel en attente', 'primary', () => this.startRinging(this.scriptCallPending!, true));
-      wait.appendChild(b);
+      const def = CALLS[this.scriptCallPending];
+      wait.appendChild(button('Répondre à l’appel en attente', 'primary', () => this.startRinging(this.scriptCallPending!, true)));
+      wait.appendChild(h('div', { class: 'call__hint', text: `Ligne 1 — ${def?.from ?? ''}` }));
     }
     left.appendChild(wait);
+  }
+
+  private callHead(s: CallSession): HTMLElement {
+    const def = s.def;
+    const state =
+      s.phase === 'ringing'
+        ? 'SONNERIE'
+        : s.phase === 'hold'
+          ? 'EN ATTENTE'
+          : s.phase === 'ended'
+            ? 'TERMINÉ'
+            : s.connecting
+              ? 'TRANSFERT'
+              : s.revealing
+                ? 'ÉCOUTE'
+                : s.choices
+                  ? 'À VOUS'
+                  : 'EN LIGNE';
+    const flat = s.phase === 'ringing' || s.phase === 'hold' || s.phase === 'ended';
+    return h('div', { class: `call__head ${s.phase}` }, [
+      h('div', { class: 'call__who' }, [
+        h('div', { class: 'call__tags' }, [
+          h('span', { class: 'call__linepill', text: s.phase === 'ringing' ? 'LIGNE 1 · APPEL ENTRANT' : 'LIGNE 1' }),
+        ]),
+        h('div', { class: 'call__name', text: def.from }),
+        h('div', { class: 'call__num', text: `${def.number}${def.label ? ` — ${def.label}` : ''}` }),
+      ]),
+      h('div', { class: 'call__status' }, [
+        h('div', { class: `wave ${flat ? 'flat' : ''}` }, Array.from({ length: 7 }, (_, i) => h('i', { style: `animation-delay:${i * 0.1}s` }))),
+        h('div', { class: 'call__timer', text: s.phase === 'ringing' ? '--:--' : this.formatTime(this.elapsed) }),
+        h('div', { class: `call__sub ${s.phase === 'ringing' ? 'red' : ''}` }, [h('i', { class: `sdot ${s.phase}` }), state]),
+      ]),
+    ]);
+  }
+
+  private renderHold(s: CallSession): HTMLElement {
+    const low = s.holdLeft <= HOLD_WARN;
+    const pct = Math.max(0, Math.min(100, (s.holdLeft / HOLD_LIMIT) * 100));
+    return h('div', { class: `callwait holdwait ${low ? 'low' : ''}` }, [
+      h('div', { class: 'mono amber', text: 'LIGNE 1 — EN ATTENTE' }),
+      h('div', { class: 'big', text: s.def.from }),
+      h('div', { class: 'holdwait__time', 'data-hold-time': '1', text: this.formatTime(s.holdLeft) }),
+      h('div', { class: `patience ${low ? 'low' : ''}`, 'data-hold-patience': '1' }, [h('i', { 'data-hold-bar': '1', style: `width:${pct}%` })]),
+      h('div', {
+        class: 'small dim holdwait__msg',
+        'data-hold-msg': '1',
+        text: s.holdWarned ? 'Le correspondant s’impatiente. Reprenez la ligne.' : 'Le correspondant patiente. Vous pouvez consulter les dossiers, les archives ou le système : la ligne reste en attente.',
+      }),
+      button('Reprendre l’appel', 'primary', () => this.resumeHold()),
+      h('div', { class: 'call__hint', text: `Passé ${HOLD_LIMIT} s d’attente, le correspondant raccroche.` }),
+    ]);
   }
 
   private renderActiveCall(left: HTMLElement): void {
     const s = this.session!;
     const def = s.def;
-    const head = h('div', { class: 'call__head' }, [
-      h('div', { class: 'call__who' }, [
-        h('div', { class: 'call__name', text: def.from }),
-        h('div', { class: 'call__num', text: `${def.number} — ${def.label ?? 'LIGNE EXTERNE'}` }),
-      ]),
-      h('div', { class: 'call__status' }, [
-        h('div', { class: `wave ${s.phase === 'ended' || s.phase === 'hold' ? 'flat' : ''}` }, Array.from({ length: 7 }, (_, i) => h('i', { style: `animation-delay:${i * 0.1}s` }))),
-        h('div', { class: 'call__timer', text: this.formatTime(this.elapsed) }),
-        h('div', { class: 'call__sub', text: s.phase === 'hold' ? 'EN ATTENTE' : s.phase === 'ended' ? 'TERMINÉ' : s.revealing ? 'ÉCOUTE' : 'EN LIGNE' }),
-      ]),
-    ]);
-    left.appendChild(head);
-    left.appendChild(this.phaseStrip(s));
+    left.appendChild(this.callHead(s));
 
     if (s.phase === 'hold') {
-      left.appendChild(
-        h('div', { class: 'callwait' }, [
-          h('div', { class: 'mono', text: 'APPEL EN ATTENTE' }),
-          h('div', { class: 'big', text: def.from },
-          ),
-          h('div', { class: 'small dim', text: 'La ligne est en attente. Ne laissez pas la personne trop longtemps.' }),
-          button('Reprendre l’appel', 'primary', () => this.resumeHold()),
-        ]),
-      );
+      left.appendChild(this.renderHold(s));
     } else {
+      if (def.briefing && s.nodeId === def.start && !s.history.length) {
+        left.appendChild(
+          h('div', { class: 'call__brief-bar' }, [h('span', { class: 'mono small', text: 'CONSIGNE' }), h('span', { text: def.briefing })]),
+        );
+      }
       const body = h('div', { class: 'call__body' });
       for (const l of s.history) {
-        const cls =
-          l.who === 'vous' ? 'you' : l.who === 'systeme' ? 'systeme' : l.who === 'voix' ? 'voix' : l.artefact ? 'artefact' : '';
+        const cls = l.who === 'vous' ? 'you' : l.who === 'systeme' ? 'systeme' : l.who === 'voix' ? 'voix' : l.artefact ? 'artefact' : '';
         const fx = l.fx ? `fx-line fx-${l.fx}` : '';
         const gore = l.gore ? (this.rt.settings.gore ? 'gore-line' : 'gore-off-line') : '';
         body.appendChild(
           h('div', { class: `tline ${cls} ${fx} ${gore}` }, [
-            l.name ? h('div', { class: 'who', text: l.name }) : null,
+            h('div', { class: 'who' }, [
+              h('span', { text: l.name || (l.who === 'narrateur' ? 'RÉCIT' : '') }),
+              h('span', { class: 'at', text: this.formatTime(l.at) }),
+            ]),
             h('div', { class: 'txt', text: l.text }),
           ]),
         );
       }
+      if (!s.history.length) body.appendChild(h('div', { class: 'call__empty', text: 'Ligne ouverte. Personne ne parle encore.' }));
       left.appendChild(body);
       if (s.revealing) {
         const nextLine = s.node?.lines[s.lineCursor];
         const speakingName = nextLine ? this.namesFor(def.from)[nextLine.who] || 'RÉCIT' : def.from;
+        const whoLabel = nextLine?.who === 'vous' ? 'VOUS' : nextLine?.who === 'systeme' ? 'SYSTÈME' : nextLine?.who === 'narrateur' ? 'RÉCIT' : speakingName;
         const speakingText =
           nextLine?.who === 'vous'
             ? 'Vous parlez. Le correspondant écoute.'
             : nextLine?.who === 'systeme'
               ? 'Le système intervient.'
-              : 'La voix est en cours. Laissez la personne finir.';
+              : 'La voix est en cours…';
         left.appendChild(
           h('div', { class: 'call__speaking' }, [
-            h('div', { class: 'who', text: speakingName }),
-            h('div', { class: 'wave' }, Array.from({ length: 9 }, (_, i) => h('i', { style: `animation-delay:${i * 0.08}s` }))),
-            h('div', { class: 'txt', text: speakingText }),
-            button('Passer la voix', 'ghost small', () => this.flushLines()),
+            h('div', { class: 'speak__main' }, [
+              h('div', { class: 'who', text: whoLabel }),
+              h('div', { class: 'wave' }, Array.from({ length: 9 }, (_, i) => h('i', { style: `animation-delay:${i * 0.08}s` }))),
+              h('div', { class: 'txt', text: speakingText }),
+            ]),
+            h('div', { class: 'speak__acts' }, [
+              button('Ligne suivante', 'small', () => this.advanceLine(), { title: 'Espace' }),
+              button('Tout afficher', 'ghost small', () => this.flushLines()),
+            ]),
           ]),
         );
       }
       const choicesEl = h('div', { class: 'call__choices' });
-      if (s.choices && s.phase === 'active') {
+      if (s.connecting) {
+        choicesEl.appendChild(
+          h('div', { class: 'anomaly-note' }, [
+            h('strong', { text: 'Transfert en cours. ' }),
+            h('span', { text: `Connexion avec ${TRANSFER_LABEL[s.transferTo ?? ''] ?? 'le destinataire'}…` }),
+          ]),
+        );
+      } else if (s.choices && s.phase === 'active') {
         this.renderChoices(choicesEl, s);
       } else if (s.phase === 'ended') {
         choicesEl.appendChild(
-          h('div', { class: 'anomaly-note' }, [
-            h('strong', { text: 'Communication terminée. ' }),
-            h('span', { text: 'Vous pouvez raccrocher et clôturer l’appel.' }),
+          h('div', { class: 'call__endnote' }, [
+            h('div', { class: 'mono amber', text: 'COMMUNICATION TERMINÉE' }),
+            h('div', {
+              class: 'small dim',
+              text:
+                s.outcome === 'operator'
+                  ? 'Vous avez raccroché.'
+                  : s.outcome === 'transferred'
+                    ? `Appel transféré — ${TRANSFER_LABEL[s.transferTo ?? ''] ?? 'standard'}.`
+                    : 'Le correspondant a raccroché. Clôturez l’appel pour enregistrer la ligne.',
+            }),
           ]),
         );
         choicesEl.appendChild(button('Clôturer l’appel', 'primary wide', () => this.finishCall()));
@@ -521,19 +704,14 @@ export class DeskScreen {
     }
 
     const actions = h('div', { class: 'call__actions' });
-    if (s.revealing) {
+    if (s.phase === 'hold') {
       actions.appendChild(button('Raccrocher', 'small danger', () => this.confirmHangup()));
-    } else if (s.phase === 'hold') {
-      actions.appendChild(button('Reprendre', 'small', () => this.resumeHold()));
-      actions.appendChild(button('Raccrocher', 'small danger', () => this.confirmHangup()));
-    } else if (s.phase !== 'ended') {
-      actions.appendChild(button('Attente', 'small', () => this.holdCall()));
+    } else if (s.phase === 'active' && !s.connecting) {
+      actions.appendChild(button('Attente', 'small', () => this.holdCall(), { title: 'Mettre la ligne en attente' }));
       actions.appendChild(button('Transférer', 'small', () => this.transferCall()));
       actions.appendChild(button('Raccrocher', 'small danger', () => this.confirmHangup()));
-    } else {
-      actions.appendChild(button('Transférer le dossier', 'small', () => this.openReport()));
     }
-    left.appendChild(actions);
+    if (actions.childElementCount) left.appendChild(actions);
 
     // Re-apply the timer value on rerender.
     window.setTimeout(() => {
@@ -544,9 +722,16 @@ export class DeskScreen {
 
   private renderChoices(container: HTMLElement, s: CallSession): void {
     container.innerHTML = '';
-    s.choices?.forEach((c) => {
+    container.appendChild(
+      h('div', { class: 'call__prompt' }, [
+        h('span', { class: 'mono amber', text: 'À VOUS DE RÉPONDRE' }),
+        s.timeoutLeft > 0 ? h('span', { class: 'mono small', 'data-timeout-left': '1', text: `${s.timeoutLeft} s` }) : null,
+      ]),
+    );
+    s.choices?.forEach((c, i) => {
       const b = h('button', { class: 'choice', type: 'button' }, [
-        h('span', { class: 'tag', text: c.tag ?? 'dire' }),
+        h('span', { class: 'key', text: String(i + 1) }),
+        h('span', { class: `tag tag--${c.tag ?? 'dire'}`, text: c.tag ?? 'dire' }),
         h('span', { class: 'txt', text: c.label }),
         h('span', { class: 'go', text: '→' }),
       ]);
@@ -554,11 +739,13 @@ export class DeskScreen {
       container.appendChild(b);
     });
     if (s.timeoutLeft > 0) {
-      const bar = h('div', { class: 'player' }, [
-        h('span', { class: 'mono small', text: 'RÉPONSE ATTENDUE' }),
-        h('div', { class: 'bar' }, [h('i', { style: `width:${Math.min(100, Math.max(0, s.timeoutLeft) * 5)}%` })]),
-      ]);
-      container.appendChild(bar);
+      const pct = s.timeoutTotal > 0 ? Math.min(100, Math.max(0, (s.timeoutLeft / s.timeoutTotal) * 100)) : 0;
+      container.appendChild(
+        h('div', { class: `call__timeout ${s.timeoutLeft <= 5 ? 'low' : ''}` }, [
+          h('span', { class: 'mono small', text: 'RÉPONSE ATTENDUE' }),
+          h('div', { class: 'bar' }, [h('i', { style: `width:${pct}%` })]),
+        ]),
+      );
     }
   }
 
@@ -570,6 +757,7 @@ export class DeskScreen {
     if (!node) {
       s.phase = 'ended';
       s.revealing = false;
+      if (s.outcome === 'none') s.outcome = 'caller';
       this.render();
       return;
     }
@@ -584,7 +772,9 @@ export class DeskScreen {
     s.revealing = true;
     s.lineCursor = 0;
     s.timeoutLeft = 0;
+    s.timeoutTotal = 0;
     s.pendingNext = null;
+    s.connecting = false;
     this.rt.effect(node.effect);
     this.render();
     this.scrollCallBody();
@@ -613,6 +803,24 @@ export class DeskScreen {
     };
   }
 
+  /** Add the next line of the node to the transcript. */
+  private pushLine(node: CallNode, names: Record<string, string>): void {
+    const s = this.session;
+    if (!s || s.lineCursor >= node.lines.length) return;
+    const line = node.lines[s.lineCursor++];
+    s.history.push({
+      who: line.who,
+      name: names[line.who] ?? '',
+      text: line.text,
+      at: this.elapsed,
+      artefact: line.artefact,
+      fx: line.fx,
+      gore: line.gore,
+    });
+    this.log.push(`${names[line.who] ?? line.who}: ${line.text}`);
+    Audio.blip(line.who);
+  }
+
   /** Reveal the current node one line at a time, like a real conversation. */
   private playNextLine(node: CallNode): void {
     const s = this.session;
@@ -625,23 +833,12 @@ export class DeskScreen {
     const line = node.lines[s.lineCursor];
     const textSpeed = this.rt.settings.textSpeed || 1;
     const factor = Math.max(0.55, 1 / textSpeed);
-    const delay = Math.round((300 + Math.min(1600, line.text.length * 9) + (line.pause ?? 0)) * factor);
+    const delay = Math.round((260 + Math.min(1100, line.text.length * 6) + (line.pause ?? 0)) * factor);
     const token = this.callLineToken;
     this.callLineTimer = window.setTimeout(() => {
-      if (this.destroyed || this.session !== s || this.callLineToken !== token || s.node !== node) return;
+      if (this.destroyed || this.session !== s || this.callLineToken !== token || s.node !== node || s.phase !== 'active') return;
       this.callLineTimer = null;
-      const names = this.namesFor(s.def.from);
-      s.history.push({
-        who: line.who,
-        name: names[line.who] ?? '',
-        text: line.text,
-        artefact: line.artefact,
-        fx: line.fx,
-        gore: line.gore,
-      });
-      this.log.push(`${names[line.who] ?? line.who}: ${line.text}`);
-      s.lineCursor += 1;
-      Audio.blip(line.who);
+      this.pushLine(node, this.namesFor(s.def.from));
       this.render();
       this.scrollCallBody();
       if (s.lineCursor >= node.lines.length) {
@@ -653,7 +850,25 @@ export class DeskScreen {
     }, delay);
   }
 
-  /** Skip the remaining lines without cutting the caller off. */
+  /** Show the pending line now instead of waiting for its delay. */
+  private advanceLine(): void {
+    const s = this.session;
+    const node = s?.node;
+    if (!s || !node || !s.revealing || s.phase !== 'active') return;
+    this.clearCallLineTimer();
+    this.callLineToken += 1;
+    this.pushLine(node, this.namesFor(s.def.from));
+    this.render();
+    this.scrollCallBody();
+    if (s.lineCursor >= node.lines.length) {
+      s.revealing = false;
+      this.finishNodeLines(node);
+    } else {
+      this.playNextLine(node);
+    }
+  }
+
+  /** Show every remaining line of the node at once. */
   private flushLines(): void {
     const s = this.session;
     const node = s?.node;
@@ -661,18 +876,7 @@ export class DeskScreen {
     this.clearCallLineTimer();
     this.callLineToken += 1;
     const names = this.namesFor(s.def.from);
-    while (s.lineCursor < node.lines.length) {
-      const line = node.lines[s.lineCursor++];
-      s.history.push({
-        who: line.who,
-        name: names[line.who] ?? '',
-        text: line.text,
-        artefact: line.artefact,
-        fx: line.fx,
-        gore: line.gore,
-      });
-      this.log.push(`${names[line.who] ?? line.who}: ${line.text}`);
-    }
+    while (s.lineCursor < node.lines.length) this.pushLine(node, names);
     s.revealing = false;
     this.render();
     this.scrollCallBody();
@@ -687,6 +891,7 @@ export class DeskScreen {
     if (node.end) {
       s.phase = 'ended';
       s.ending = true;
+      if (s.outcome === 'none') s.outcome = 'caller';
       this.render();
       return;
     }
@@ -708,6 +913,7 @@ export class DeskScreen {
     }
     s.phase = 'ended';
     s.ending = true;
+    if (s.outcome === 'none') s.outcome = 'caller';
     this.render();
   }
 
@@ -740,56 +946,67 @@ export class DeskScreen {
     }, 30);
   }
 
-  private phaseStrip(s: CallSession): HTMLElement {
-    const steps = ['SONNERIE', 'DÉCROCHÉ', 'ÉCOUTE', 'RÉPONSE', 'FIN'];
-    const active = s.phase === 'ringing' ? 0 : s.phase === 'ended' ? 4 : s.choices ? 3 : 2;
-    const strip = h('div', { class: 'call__phase', 'aria-label': 'Étape de l’appel' });
-    steps.forEach((label, i) => {
-      strip.appendChild(
-        h('div', { class: `pstep ${i === active ? 'on' : ''} ${i < active ? 'done' : ''}` }, [h('i'), h('span', { text: label })]),
-      );
-    });
-    return strip;
-  }
-
-  private beginTimeout(node: CallNode): void {
+  private beginTimeout(node: CallNode, resume = false): void {
     if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
     this.timeoutTimer = null;
     const s = this.session;
     if (!s) return;
     if (!node.timeout) {
       s.timeoutLeft = 0;
+      s.timeoutTotal = 0;
       return;
     }
-    s.timeoutLeft = node.timeout;
+    if (!resume || s.timeoutLeft <= 0) {
+      s.timeoutLeft = node.timeout;
+      s.timeoutTotal = node.timeout;
+    }
     this.timeoutTimer = window.setInterval(() => {
-      if (!this.session || this.session !== s || s.phase !== 'active') return;
+      if (!this.session || this.session !== s || s.phase !== 'active' || s.connecting) return;
       s.timeoutLeft -= 1;
       if (s.timeoutLeft <= 0) {
         if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
         this.timeoutTimer = null;
         Audio.sfx('error');
-        s.history.push({ who: 'systeme', name: 'SYSTÈME', text: 'Le correspondant attendait une réponse.' });
+        s.history.push({ who: 'systeme', name: 'SYSTÈME', text: 'Le correspondant attendait une réponse.', at: this.elapsed });
+        this.log.push('SYSTÈME: Le correspondant attendait une réponse.');
         this.rt.effect({ stress: 3 });
         const next = node.timeoutNext;
         if (next) this.loadNode(next);
+        else {
+          s.choices = null;
+          s.phase = 'ended';
+          s.ending = true;
+          if (s.outcome === 'none') s.outcome = 'caller';
+          this.render();
+        }
       } else {
-        const bar = this.el.querySelector('.call__choices .bar i') as HTMLElement | null;
-        if (bar) bar.style.width = `${Math.min(100, Math.max(0, s.timeoutLeft) * 5)}%`;
+        this.updateTimeoutUi(s);
       }
     }, 1000);
   }
 
+  private updateTimeoutUi(s: CallSession): void {
+    const pct = s.timeoutTotal > 0 ? (s.timeoutLeft / s.timeoutTotal) * 100 : 0;
+    const bar = this.el.querySelector('.call__choices .bar i') as HTMLElement | null;
+    if (bar) bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    const left = this.el.querySelector('[data-timeout-left]');
+    if (left) left.textContent = `${Math.max(0, s.timeoutLeft)} s`;
+    const wrap = this.el.querySelector('.call__choices .call__timeout');
+    if (wrap) wrap.classList.toggle('low', s.timeoutLeft <= 5);
+  }
+
   private pickChoice(choice: Choice): void {
     const s = this.session;
-    if (!s || !s.node) return;
+    if (!s || !s.node || s.phase !== 'active' || s.connecting) return;
     if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
     this.timeoutTimer = null;
     this.clearCallLineTimer();
     s.pendingNext = null;
     s.revealing = false;
+    s.timeoutLeft = 0;
+    s.timeoutTotal = 0;
     Audio.sfx('click');
-    s.history.push({ who: 'vous', name: 'Léo', text: choice.label });
+    s.history.push({ who: 'vous', name: 'Léo', text: choice.label, at: this.elapsed });
     this.log.push(`Léo: ${choice.label}`);
     s.choices = null;
     this.rt.effect(choice.effect);
@@ -800,63 +1017,186 @@ export class DeskScreen {
     if (next) this.loadNode(next);
     else {
       s.phase = 'ended';
+      s.ending = true;
+      if (s.outcome === 'none') s.outcome = 'caller';
       this.render();
     }
   }
 
   private holdCall(): void {
     const s = this.session;
-    if (!s || s.phase !== 'active') return;
+    if (!s || s.phase !== 'active' || s.connecting) return;
+    this.enterHold(false);
+  }
+
+  /** Put the caller on hold: the countdown pauses, patience drains, the player can browse. */
+  private enterHold(silent: boolean): void {
+    const s = this.session;
+    if (!s || s.phase !== 'active' || s.connecting) return;
     if (s.revealing) this.flushLines();
-    if (s.phase !== 'active') return;
+    if (s.phase !== 'active' || !this.session) return;
     this.clearCallLineTimer();
-    Audio.sfx('lineon');
+    if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
+    this.timeoutTimer = null;
     s.phase = 'hold';
     s.held = Date.now();
+    s.holdLeft = HOLD_LIMIT;
+    s.holdWarned = false;
+    Audio.sfx('hold');
+    Audio.startHold();
+    if (this.holdTimer) window.clearInterval(this.holdTimer);
+    this.holdTimer = window.setInterval(() => this.tickHold(), 1000);
+    if (!silent) {
+      this.renderTabs();
+      this.render();
+    }
+    this.updateHoldBar();
+  }
+
+  private stopHold(): void {
+    if (this.holdTimer) window.clearInterval(this.holdTimer);
+    this.holdTimer = null;
+    Audio.stopHold();
+  }
+
+  private tickHold(): void {
+    const s = this.session;
+    if (!s || s.phase !== 'hold') {
+      this.stopHold();
+      return;
+    }
+    s.holdLeft = Math.max(0, s.holdLeft - 1);
+    if (s.holdLeft <= HOLD_WARN && !s.holdWarned) {
+      s.holdWarned = true;
+      Audio.sfx('error');
+    }
+    this.updateHoldUi();
+    if (s.holdLeft <= 0) this.dropByHold();
+  }
+
+  private updateHoldUi(): void {
+    const s = this.session;
+    if (!s) return;
+    const pct = Math.max(0, Math.min(100, (s.holdLeft / HOLD_LIMIT) * 100));
+    const low = s.holdLeft <= HOLD_WARN;
+    this.el.querySelectorAll<HTMLElement>('[data-hold-time]').forEach((el) => (el.textContent = this.formatTime(s.holdLeft)));
+    this.el.querySelectorAll<HTMLElement>('[data-hold-bar]').forEach((el) => (el.style.width = `${pct}%`));
+    this.el.querySelectorAll<HTMLElement>('.patience').forEach((el) => el.classList.toggle('low', low));
+    this.el.querySelectorAll<HTMLElement>('.holdwait, .holdbar__dot').forEach((el) => el.classList.toggle('low', low));
+    const msg = s.holdWarned
+      ? 'Le correspondant s’impatiente. Reprenez la ligne.'
+      : 'Le correspondant patiente. Vous pouvez consulter les dossiers, les archives ou le système : la ligne reste en attente.';
+    this.el.querySelectorAll<HTMLElement>('[data-hold-msg]').forEach((el) => (el.textContent = msg));
+  }
+
+  /** The caller waited too long: the line drops. A story call rings back. */
+  private dropByHold(): void {
+    const s = this.session;
+    if (!s || s.phase !== 'hold') return;
+    this.stopHold();
+    Audio.sfx('hangup');
+    const def = s.def;
+    const scripted = s.scripted && !this.rt.state.flags[`call_done:${def.id}`];
+    if (scripted) this.scriptCallPending = def.id;
+    else this.pendingAmbient = null;
+    this.rt.effect({ flags: { [`hungup_${def.id}`]: true }, stress: 3 });
+    if (this.callTimer) window.clearInterval(this.callTimer);
+    this.callTimer = null;
+    this.session = null;
+    this.elapsed = 0;
+    this.rt.toast('Ligne coupée', `${def.from} a raccroché après ${HOLD_LIMIT} s d’attente.`, 'warning');
+    this.renderTabs();
     this.render();
+    this.updateHoldBar();
+    if (scripted) {
+      // The story call stays in the queue and rings again after a short silence.
+      window.setTimeout(() => {
+        if (this.destroyed || this.session) return;
+        this.startRinging(def.id, true);
+      }, 4500);
+    } else {
+      this.scheduleAmbientRing();
+    }
   }
 
   private resumeHold(): void {
     const s = this.session;
-    if (!s) return;
+    if (!s || s.phase !== 'hold') return;
+    this.stopHold();
     s.phase = 'active';
     Audio.sfx('lineon');
+    this.renderTabs();
     this.render();
-    this.schedulePendingNext();
+    this.updateHoldBar();
+    this.resumeTimers();
   }
 
-  private resumeLineReveal(): void {
+  /** Restart whatever was paused by hold, a modal or a transfer. */
+  private resumeTimers(): void {
     const s = this.session;
-    if (!s || !s.revealing || !s.node) return;
-    this.playNextLine(s.node);
+    if (!s || s.phase !== 'active' || s.connecting) return;
+    if (s.revealing && s.node) this.playNextLine(s.node);
+    else if (s.pendingNext) this.schedulePendingNext();
+    else if (s.choices && s.node) this.beginTimeout(s.node, true);
   }
 
-  private transferCall(): void {
+  private updateHoldBar(): void {
     const s = this.session;
-    if (!s) return;
-    if (s.revealing) this.flushLines();
-    this.clearCallLineTimer();
-    this.modal(
-      'Transférer l’appel',
-      `${s.def.from} — ${s.def.number}`,
-      h('div', {}, [
-        h('p', { class: 'small dim', text: 'Choisissez la destination. Le transfert clôt l’appel sur votre poste.' }),
-        h('div', { class: 'choices', style: 'margin-top:14px' }, [
-          this.modalChoice('Standard des secours — 112', () => this.doTransfer('secours')),
-          this.modalChoice('Superviseur de site — R. Kessler', () => this.doTransfer('kessler')),
-          this.modalChoice('Cellule technique SUTURE', () => this.doTransfer('suture')),
-        ]),
+    const show = !!s && s.phase === 'hold' && this.tab !== 'appels';
+    this.holdbar.classList.toggle('hidden', !show);
+    if (!show || !s || s.phase !== 'hold') return;
+    const low = s.holdLeft <= HOLD_WARN;
+    const pct = Math.max(0, Math.min(100, (s.holdLeft / HOLD_LIMIT) * 100));
+    this.holdbar.innerHTML = '';
+    this.holdbar.append(
+      h('div', { class: `holdbar__dot ${low ? 'low' : ''}` }),
+      h('div', { class: 'holdbar__txt' }, [
+        h('div', { class: 'mono small amber', text: 'LIGNE 1 — EN ATTENTE' }),
+        h('div', { class: 'holdbar__who', text: s.def.from }),
+        h('div', { class: `patience ${low ? 'low' : ''}` }, [h('i', { 'data-hold-bar': '1', style: `width:${pct}%` })]),
       ]),
-      button('Annuler', 'ghost', () => {
-        this.closeModal();
-        this.schedulePendingNext();
-        this.resumeLineReveal();
+      h('div', { class: 'holdbar__time mono', 'data-hold-time': '1', text: this.formatTime(s.holdLeft) }),
+      button('Reprendre', 'small primary', () => {
+        this.tab = 'appels';
+        this.resumeHold();
       }),
     );
   }
 
-  private modalChoice(label: string, onClick: () => void): HTMLElement {
-    const b = h('button', { class: 'choice', type: 'button' }, [h('span', { class: 'txt', text: label }), h('span', { class: 'go', text: '→' })]);
+  private transferCall(): void {
+    const s = this.session;
+    if (!s || s.phase !== 'active' || s.connecting) return;
+    if (s.revealing) this.flushLines();
+    if (s.phase !== 'active' || !this.session) return;
+    this.clearCallLineTimer();
+    if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
+    this.timeoutTimer = null;
+    const cancel = () => {
+      this.closeModal();
+      this.resumeTimers();
+    };
+    this.modal(
+      'Transférer l’appel',
+      `${s.def.from} — ${s.def.number}`,
+      h('div', {}, [
+        h('p', { class: 'small dim', text: 'Choisissez le destinataire. Le transfert retire l’appel de votre ligne et clôt la communication sur le poste 04.' }),
+        h('div', { class: 'xfer' }, [
+          this.modalChoice('Standard des secours — 112', 'Urgences médicales, secours, sécurité', () => this.doTransfer('secours')),
+          this.modalChoice('Superviseur de site — R. Kessler', 'Incidents internes, consignes, hiérarchie', () => this.doTransfer('kessler')),
+          this.modalChoice('Cellule technique SUTURE', 'Anomalies, ligne 0, défauts du central', () => this.doTransfer('suture')),
+        ]),
+      ]),
+      button('Annuler', 'ghost', cancel),
+      cancel,
+    );
+  }
+
+  private modalChoice(label: string, sub: string, onClick: () => void): HTMLElement {
+    const b = h('button', { class: 'choice', type: 'button' }, [
+      h('span', { class: 'txt', text: label }),
+      h('span', { class: 'sub', text: sub }),
+      h('span', { class: 'go', text: '→' }),
+    ]);
     b.addEventListener('click', () => {
       Audio.sfx('click');
       this.closeModal();
@@ -867,52 +1207,105 @@ export class DeskScreen {
 
   private doTransfer(target: 'secours' | 'kessler' | 'suture'): void {
     const s = this.session;
-    if (!s) return;
-    s.transferred = true;
-    this.clearCallLineTimer();
-    s.pendingNext = null;
+    if (!s || s.phase !== 'active') return;
+    const label = TRANSFER_LABEL[target];
+    s.connecting = true;
+    s.choices = null;
     s.revealing = false;
-    Audio.sfx('lineon');
-    this.rt.effect({ flags: { [`transfer_${s.def.id}`]: true, [`transfer_${target}`]: true }, stress: -1 });
-    s.phase = 'ended';
-    s.history.push({ who: 'systeme', name: 'SYSTÈME', text: `Appel transféré — ${target === 'secours' ? 'standard des secours' : target === 'kessler' ? 'superviseur de site' : 'cellule technique'}.` });
+    s.pendingNext = null;
+    s.timeoutLeft = 0;
+    s.timeoutTotal = 0;
+    s.transferTo = target;
+    s.history.push({ who: 'systeme', name: 'SYSTÈME', text: `Transfert en cours — ${label}…`, at: this.elapsed });
+    this.log.push(`SYSTÈME: Transfert en cours — ${label}.`);
+    Audio.sfx('ringback');
     this.render();
+    this.scrollCallBody();
+    const token = this.callLineToken;
+    if (this.transferTimer) window.clearTimeout(this.transferTimer);
+    this.transferTimer = window.setTimeout(() => {
+      this.transferTimer = null;
+      if (this.destroyed || this.session !== s || this.callLineToken !== token || !s.connecting) return;
+      s.connecting = false;
+      s.transferred = true;
+      s.outcome = 'transferred';
+      s.phase = 'ended';
+      s.ending = true;
+      s.history.push({ who: 'systeme', name: 'SYSTÈME', text: `Appel transféré — ${label}.`, at: this.elapsed });
+      this.log.push(`SYSTÈME: Appel transféré — ${label}.`);
+      this.rt.effect({ flags: { [`transfer_${s.def.id}`]: true, [`transfer_${target}`]: true }, stress: -1 });
+      this.renderTabs();
+      this.render();
+      this.scrollCallBody();
+    }, Math.round(TRANSFER_TIME * 1000));
   }
 
   private confirmHangup(): void {
     const s = this.session;
-    if (!s) return;
+    if (!s || s.phase === 'ringing' || s.connecting) return;
     this.clearCallLineTimer();
+    if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
+    this.timeoutTimer = null;
+    if (this.holdTimer) {
+      window.clearInterval(this.holdTimer);
+      this.holdTimer = null;
+    }
+    const cancel = () => {
+      this.closeModal();
+      if (this.session?.phase === 'hold') {
+        if (this.holdTimer) window.clearInterval(this.holdTimer);
+        this.holdTimer = window.setInterval(() => this.tickHold(), 1000);
+      } else {
+        this.resumeTimers();
+      }
+    };
     this.modal(
       'Raccrocher ?',
-      `${s.def.from} — ${this.formatTime(this.elapsed)}`,
-      h('p', { class: 'small dim', text: 'La communication sera interrompue. L’appel sera enregistré dans votre historique.' }),
+      `${s.def.from} — ${s.def.number}`,
+      h('div', {}, [
+        h('p', {
+          class: 'small dim',
+          text: s.ending
+            ? 'La communication est terminée. Clôturez l’appel pour l’enregistrer.'
+            : 'La communication sera interrompue. L’appel sera enregistré comme raccroché par l’opérateur et la suite de l’échange sera perdue.',
+        }),
+        h('div', { class: 'rep-summary' }, [
+          h('div', {}, [h('span', { class: 'mono small', text: 'DURÉE' }), h('strong', { text: this.formatTime(this.elapsed) })]),
+          h('div', {}, [h('span', { class: 'mono small', text: 'LIGNE' }), h('strong', { text: s.phase === 'hold' ? 'En attente' : 'En ligne' })]),
+        ]),
+      ]),
       h('div', { class: 'btn-row', style: 'margin-top:10px' }, [
         button('Raccrocher', 'danger', () => {
           this.closeModal();
           this.hangup();
         }),
-        button('Annuler', 'ghost', () => {
-          this.closeModal();
-          this.schedulePendingNext();
-          this.resumeLineReveal();
-        }),
+        button('Annuler', 'ghost', cancel),
       ]),
+      cancel,
     );
   }
 
   private hangup(): void {
     const s = this.session;
-    if (!s) return;
+    if (!s || s.phase === 'ringing') return;
     this.clearCallLineTimer();
+    this.stopHold();
+    if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
+    this.timeoutTimer = null;
+    if (this.transferTimer) window.clearTimeout(this.transferTimer);
+    this.transferTimer = null;
     s.pendingNext = null;
     s.revealing = false;
+    s.connecting = false;
     Audio.sfx('hangup');
-    s.phase = 'ended';
     this.rt.effect({ flags: { [`hungup_${s.def.id}`]: true }, stress: 2 });
+    s.outcome = 'operator';
     if (!s.ending) {
+      s.history.push({ who: 'systeme', name: 'SYSTÈME', text: 'Vous raccrochez. La communication est coupée.', at: this.elapsed });
+      this.log.push('SYSTÈME: Vous raccrochez.');
       this.finishCall();
     } else {
+      s.phase = 'ended';
       this.render();
     }
   }
@@ -921,8 +1314,13 @@ export class DeskScreen {
     const s = this.session;
     if (!s) return;
     if (this.callTimer) window.clearInterval(this.callTimer);
+    this.callTimer = null;
     if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
+    this.timeoutTimer = null;
     this.clearCallLineTimer();
+    this.stopHold();
+    if (this.transferTimer) window.clearTimeout(this.transferTimer);
+    this.transferTimer = null;
     s.pendingNext = null;
     s.revealing = false;
     const def = s.def;
@@ -931,6 +1329,7 @@ export class DeskScreen {
     this.rt.state.flags[`call_duration:${def.id}`] = this.elapsed;
     this.updateClock(minutes);
     this.rt.effect({ stress: def.tone === 'urgent' ? 2 : def.tone === 'impossible' ? 6 : 1 });
+    this.pendingAmbient = null;
     let finished = false;
     const after = () => {
       if (finished) return;
@@ -942,6 +1341,7 @@ export class DeskScreen {
       if (this.destroyed) return;
       this.renderTabs();
       this.render();
+      this.updateHoldBar();
       this.scheduleAmbientRing();
     };
     if (def.requiresReport && !this.rt.state.reports.some((r) => r.callId === def.id)) {
@@ -964,29 +1364,70 @@ export class DeskScreen {
       after?.();
       return;
     }
-    const category = h('select', { class: 'field' }) as HTMLSelectElement;
     const cats = ['Information / renseignement', 'Urgence médicale', 'Sécurité / secours', 'Anomalie technique', 'Détresse psychologique', 'Autre'];
+    const hint = def.reportHint ?? '';
+    const odd = def.tone === 'odd' || def.tone === 'impossible';
+    let category = odd
+      ? 'Anomalie technique'
+      : def.tone === 'urgent' || /gaz|secours|accident|incendie|explosion|sécurité/i.test(hint)
+        ? 'Sécurité / secours'
+        : 'Information / renseignement';
+    const catRow = h('div', { class: 'rep-cats', role: 'group', 'aria-label': 'Catégorie du rapport' });
+    const catButtons: HTMLButtonElement[] = [];
+    const selectCat = (c: string) => {
+      category = c;
+      catButtons.forEach((b) => b.classList.toggle('on', b.dataset.cat === c));
+    };
     for (const c of cats) {
-      const opt = h('option', { value: c, text: c }) as HTMLOptionElement;
-      if (c.includes('Anomalie') && (def.tone === 'odd' || def.tone === 'impossible')) opt.selected = true;
-      category.appendChild(opt);
+      const b = h('button', { class: `rep-cat ${c === category ? 'on' : ''}`, type: 'button', 'data-cat': c, text: c });
+      b.addEventListener('click', () => {
+        Audio.sfx('click');
+        selectCat(c);
+      });
+      catButtons.push(b);
+      catRow.appendChild(b);
     }
     const anomaly = h('input', { type: 'checkbox' }) as HTMLInputElement;
     const note = h('textarea', { placeholder: 'Note factuelle : heure, propos, incohérences, action prise.' }) as HTMLTextAreaElement;
     const transferred = h('input', { type: 'checkbox' }) as HTMLInputElement;
     transferred.checked = !!this.session?.transferred;
-    const body = h('div', {}, [
-      h('div', { class: 'anomaly-note' }, [
-        h('strong', { text: 'Consigne. ' }),
-        h('span', { text: 'Un rapport incomplet peut être « corrigé » automatiquement par le système. Rédigez ce que vous avez réellement entendu.' }),
+    const outcomeTxt =
+      s?.outcome === 'transferred'
+        ? 'Transféré'
+        : s?.outcome === 'operator'
+          ? 'Raccroché par l’opérateur'
+          : s?.outcome === 'dropped'
+            ? 'Correspondant raccroché'
+            : 'Terminé';
+    const summary = h('div', { class: 'rep-summary' }, [
+      h('div', {}, [
+        h('span', { class: 'mono small', text: 'APPEL' }),
+        h('strong', { text: def.from }),
+        h('div', { class: 'small faint', text: `${def.number} — ${def.label ?? 'LIGNE EXTERNE'}` }),
       ]),
-      h('label', { class: 'field' }, [h('span', { text: 'Catégorie' }), category]),
-      h('label', { class: 'field' }, [h('span', { text: 'Note d’appel' }), note]),
+      h('div', {}, [
+        h('span', { class: 'mono small', text: 'DURÉE' }),
+        h('strong', { text: this.formatTime(this.elapsed) }),
+        h('div', { class: 'small faint', text: outcomeTxt }),
+      ]),
+    ]);
+    const body = h('div', {}, [
+      summary,
+      hint
+        ? h('div', { class: 'anomaly-note' }, [h('strong', { text: 'Fiche appelant. ' }), h('span', { text: hint })])
+        : null,
+      h('div', { class: 'field' }, [h('label', { text: 'Catégorie' }), catRow]),
       h('label', { class: 'check' }, [anomaly, h('span', { text: 'Signaler une anomalie (incohérence, voix, numéro impossible)' })]),
       h('label', { class: 'check' }, [transferred, h('span', { text: 'Dossier transféré au superviseur' })]),
-      h('p', { class: 'mono small', style: 'margin-top:10px;color:#5c6a66', text: 'Rapport AT-44-08 / SUTURE' }),
+      h('div', { class: 'field', style: 'margin-top:8px' }, [h('label', { text: 'Note d’appel' }), note]),
+      h('p', {
+        class: 'small faint',
+        style: 'margin:-6px 0 8px;line-height:1.45',
+        text: 'Un rapport incomplet peut être « corrigé » automatiquement par le système. Rédigez ce que vous avez réellement entendu.',
+      }),
+      h('p', { class: 'mono small', style: 'margin-top:8px;color:#5c6a66', text: 'Rapport AT-44-08 / SUTURE' }),
     ]);
-    const layer = this.modal(
+    this.modal(
       'Rapport d’appel',
       `${def.from} — ${def.number}`,
       body,
@@ -997,13 +1438,12 @@ export class DeskScreen {
             callId: def.id,
             night: this.rt.state.night,
             clock: clockString(this.rt.state.clock),
-            category: category.value,
+            category,
             anomaly: anomaly.checked,
             transferred: transferred.checked,
             note: note.value.trim() || (anomaly.checked ? 'Anomalie signalée sans commentaire.' : 'Rapport standard, sans observation.'),
           };
           this.rt.state.reports.push(rec);
-          const odd = def.tone === 'odd' || def.tone === 'impossible';
           if (anomaly.checked && odd) this.rt.state.flags.report_true = Number(this.rt.state.flags.report_true ?? 0) + 1;
           if (anomaly.checked && !odd) this.rt.state.flags.false_alarm = Number(this.rt.state.flags.false_alarm ?? 0) + 1;
           if (!anomaly.checked && odd) this.rt.state.flags.hidden_anomaly = Number(this.rt.state.flags.hidden_anomaly ?? 0) + 1;
@@ -1020,14 +1460,12 @@ export class DeskScreen {
           after?.();
         }),
       ]),
+      () => after?.(),
     );
-    layer.addEventListener('click', (e) => {
-      if (e.target === layer) after?.();
-    });
     note.focus();
   }
 
-  private modal(title: string, subtitle: string, body: HTMLElement, footer?: HTMLElement): HTMLElement {
+  private modal(title: string, subtitle: string, body: HTMLElement, footer?: HTMLElement, onDismiss?: () => void): HTMLElement {
     this.closeModal();
     const foot = h('div', { class: 'modal__foot' });
     if (footer) foot.appendChild(footer);
@@ -1038,7 +1476,10 @@ export class DeskScreen {
     ]);
     const layer = h('div', { class: 'modal-layer', 'data-modal': '1' }, [modal]);
     layer.addEventListener('click', (e) => {
-      if (e.target === layer) this.closeModal();
+      if (e.target === layer) {
+        this.closeModal();
+        onDismiss?.();
+      }
     });
     this.el.appendChild(layer);
     return layer;

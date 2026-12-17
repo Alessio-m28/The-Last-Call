@@ -2,7 +2,7 @@
 
 Jeu d'horreur psychologique 3D à la première personne en six nuits. Vous êtes opérateur de nuit au centre de communications de Bellgrave. Vous remplacez quelqu'un qui n'est jamais parti.
 
-**Nightmare Cut v3.4 — 3D** : le monde est passé en 3D à la première personne avec un moteur WebGL 2 maison. Rendu PBR en HDR, ombres, réflexions et volume de lampe torche, bloom, personnages animés (respiration, regards, clignements, gestes et parole), Ilya assis sous sa couverture et silhouette qui avance vers le joueur par à-coups. Déplacements et collisions retravaillés, marqueur d'objectif et boussole.
+**Nightmare Cut v3.5 — 3D** : le monde est passé en 3D à la première personne avec un moteur WebGL 2 maison. Rendu PBR en HDR, ombres, réflexions et volume de lampe torche, bloom, personnages animés (respiration, regards, clignements, gestes et parole), Ilya assis sous sa couverture et silhouette qui avance vers le joueur par à-coups. Déplacements et collisions retravaillés, marqueur d'objectif et boussole. Poste téléphonique retravaillé : mise en attente avec patience, transfert réel, rapport d'appel clair et raccourcis clavier.
 
 - **Techno** : TypeScript, moteur 3D WebGL 2 maison (aucune bibliothèque 3D), DOM/CSS (interface, dialogues, ordinateur), Vite.
 - **Plateformes** : navigateurs de bureau et mobiles avec WebGL 2 (clavier/souris, manette, tactile).
@@ -27,6 +27,16 @@ npm run preview    # http://localhost:4173
 - **Clavier et souris** : ZQSD ou WASD pour marcher, **Maj** pour courir, **Ctrl** ou **C** pour s'accroupir, souris pour regarder, **E**, **Entrée** ou clic pour interagir, **F** pour la lampe torche, **Échap** pour la pause. Un clic dans la vue capture la souris ; si la capture est refusée, glissez la souris pour regarder.
 - **Manette** : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe, B pour la pause.
 - **Mobile** : moitié gauche de l'écran pour marcher (joystick), glisser à droite pour regarder, boutons à l'écran pour interagir, courir et allumer la lampe. Le jeu se joue en paysage ou en portrait.
+
+## Nouveautés v3.5 — poste téléphonique retravaillé
+
+- **Console d'appel** : le poste 04 ressemble à un vrai standard. Ligne, état de la communication (sonnerie, écoute, à vous, transfert, terminé), minuteur d'appel et horodatage de chaque réplique.
+- **Écoute maîtrisée** : les répliques défilent toujours une par une, mais **Ligne suivante** (ou **Espace**) affiche la suivante tout de suite et **Tout afficher** montre le reste du bloc. Les choix sont numérotés : touches **1** à **9** pour répondre.
+- **Mise en attente réelle** : *Attente* met le correspondant en attente, avec une jauge de patience de 30 s. Changer d'onglet met la ligne en attente automatiquement et une barre **Reprendre** reste visible sur les autres onglets. Passé 30 s, le correspondant raccroche ; un appel de l'histoire reste alors en file et resonne peu après.
+- **Transfert** : le transfert part vers un vrai destinataire (secours, Kessler, SUTURE), avec tonalité de retour et confirmation dans le journal de ligne. Le transfert est repris dans le rapport.
+- **Rapport d'appel** : résumé de l'appel (appelant, durée, issue), fiche appelant, catégories en boutons et note. Les compteurs d'anomalies et les indices ne changent pas.
+- **File d'attente stable** : la ligne 2 ne change plus d'appelant à chaque réplique.
+- **Clavier** : Entrée décroche, Espace lit la ligne suivante, 1–9 répondent. Les sauvegardes et l'histoire ne changent pas.
 
 ## Nouveautés v3.4 — personnages animés
 
