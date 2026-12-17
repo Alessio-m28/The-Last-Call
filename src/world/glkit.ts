@@ -77,6 +77,10 @@ export class Prog {
   m4(n: string, m: Float32Array): void {
     this.gl.uniformMatrix4fv(this.loc(n), false, m);
   }
+  /** Uniform array of mat4 (pass the array name without the index). */
+  m4a(n: string, v: Float32Array): void {
+    this.gl.uniformMatrix4fv(this.loc(`${n}[0]`), false, v);
+  }
   tex(n: string, unit: number, target: number, tex: WebGLTexture | null): void {
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0 + unit);
@@ -198,6 +202,7 @@ export function uploadMesh(gl: WebGL2RenderingContext, mesh: MeshData): GpuMesh 
   attr(3, 4, 8);
   attr(4, 2, 12);
   attr(5, 1, 14);
+  attr(6, 1, 15);
   gl.bindVertexArray(null);
   gl.bindBuffer(gl.ARRAY_BUFFER, null);
   return { vao, vbo, count: mesh.count };

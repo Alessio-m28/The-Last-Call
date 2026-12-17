@@ -10,7 +10,7 @@ import type { GameState } from '../core/types';
 import { unlockedRooms } from '../core/state';
 import { MeshBuilder, type DrawOpts, type MeshData, type Vec3 } from './geo3d';
 import { signRowUV } from './textures3d';
-import { buildCharacter, CHAR_STYLES } from './characters3d';
+import { buildCharacterMesh, CHAR_STYLES, type CharPose } from './characters3d';
 import type { Dir, FloorKind, HotspotDef, PropDef, RoomDef } from './rooms';
 
 export interface ColliderBox {
@@ -62,10 +62,24 @@ export interface DoorRuntime {
   spawnY: number;
 }
 
+export interface CharacterUnit {
+  /** Stable runtime key (e.g. "npc:ines", "entity"). */
+  key: string;
+  /** Style id in CHAR_STYLES (ines, sonia, kessler, ilya, leo, entity). */
+  kind: string;
+  pose: CharPose;
+  /** Skinned mesh in model space (origin at the feet, facing +Z). */
+  mesh: MeshData;
+  x: number;
+  z: number;
+  yaw: number;
+  seed: number;
+}
+
 export interface BuiltRoom {
   staticMesh: MeshData;
   decalMesh: MeshData;
-  entityMesh: MeshData | null;
+  characters: CharacterUnit[];
   entitySpawn: { x: number; z: number } | null;
   marker: { x: number; y: number; z: number } | null;
   lights: RoomLightDef[];
@@ -1434,13 +1448,26 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
 
   // ── NPCs ─────────────────────────────────────────────────────────────────
   const hotspots: HotspotRuntime[] = [];
-  room.npcs.forEach((npc, i) => {
+  const characters: CharacterUnit[] = [];
+  const charSeeds: Record<string, number> = { leo: 0.7, ines: 1.3, sonia: 4.9, kessler: 7.4, ilya: 2.6, entity: 5.9 };
+  room.npcs.forEach((npc) => {
     if (npc.nights && !npc.nights.includes(state.night)) return;
     if (npc.requiresFlag && !state.flags[npc.requiresFlag]) return;
     if (npc.hiddenByFlag && state.flags[npc.hiddenByFlag]) return;
     if (npc.id !== 'ilya' && (state.night >= 5 || state.flags.after_incident)) return;
-    const style = CHAR_STYLES[npc.id] ?? CHAR_STYLES.leo;
-    buildCharacter(sb, npc.x, npc.y, dirYaw(npc.dir), style, 1.3 + i * 2.1);
+    const kind = CHAR_STYLES[npc.id] ? npc.id : 'leo';
+    const style = CHAR_STYLES[kind];
+    const pose: CharPose = style.blanket ? 'seated' : 'stand';
+    characters.push({
+      key: `npc:${npc.id}`,
+      kind,
+      pose,
+      mesh: buildCharacterMesh(style, pose),
+      x: npc.x,
+      z: npc.y,
+      yaw: dirYaw(npc.dir),
+      seed: charSeeds[kind] ?? 1.3,
+    });
     addCircleCol(ctx, npc.x, npc.y, 0.34);
     const h: HotspotDef = {
       id: `npc_${npc.id}`,
@@ -1589,20 +1616,26 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
   // ── blood stain in accueil for early ambience? keep rooms specific ────────
   void lampCount;
 
-  // ── pale figure in the corridor (dynamic mesh) ───────────────────────────
-  let entityMesh: MeshData | null = null;
+  // ── pale figure in the corridor (skinned, shown dynamically) ─────────────
   let entitySpawn: { x: number; z: number } | null = null;
   if (night >= 5 && room.id === 'couloir') {
-    const eb = new MeshBuilder();
-    buildCharacter(eb, 22.7, 5.6, -Math.PI / 2, CHAR_STYLES.entity, 0);
-    entityMesh = eb.finalize();
+    characters.push({
+      key: 'entity',
+      kind: 'entity',
+      pose: 'stand',
+      mesh: buildCharacterMesh(CHAR_STYLES.entity, 'stand'),
+      x: 22.7,
+      z: 5.6,
+      yaw: -Math.PI / 2,
+      seed: 5.9,
+    });
     entitySpawn = { x: 22.7, z: 5.6 };
   }
 
   return {
     staticMesh: sb.finalize(),
     decalMesh: db.finalize(),
-    entityMesh,
+    characters,
     entitySpawn,
     marker: null,
     lights,

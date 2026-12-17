@@ -2,7 +2,7 @@
 
 Jeu d'horreur psychologique 3D à la première personne en six nuits. Vous êtes opérateur de nuit au centre de communications de Bellgrave. Vous remplacez quelqu'un qui n'est jamais parti.
 
-**Nightmare Cut v3.3 — 3D** : le monde est passé en 3D à la première personne avec un moteur WebGL 2 maison. Rendu PBR en HDR, ombres, réflexions et volume de lampe torche, bloom, personnages et luminaires refaits. Déplacements et collisions retravaillés, marqueur d'objectif et boussole.
+**Nightmare Cut v3.4 — 3D** : le monde est passé en 3D à la première personne avec un moteur WebGL 2 maison. Rendu PBR en HDR, ombres, réflexions et volume de lampe torche, bloom, personnages animés (respiration, regards, clignements, gestes et parole), Ilya assis sous sa couverture et silhouette tressautante. Déplacements et collisions retravaillés, marqueur d'objectif et boussole.
 
 - **Techno** : TypeScript, moteur 3D WebGL 2 maison (aucune bibliothèque 3D), DOM/CSS (interface, dialogues, ordinateur), Vite.
 - **Plateformes** : navigateurs de bureau et mobiles avec WebGL 2 (clavier/souris, manette, tactile).
@@ -27,6 +27,16 @@ npm run preview    # http://localhost:4173
 - **Clavier et souris** : ZQSD ou WASD pour marcher, **Maj** pour courir, **Ctrl** ou **C** pour s'accroupir, souris pour regarder, **E**, **Entrée** ou clic pour interagir, **F** pour la lampe torche, **Échap** pour la pause. Un clic dans la vue capture la souris ; si la capture est refusée, glissez la souris pour regarder.
 - **Manette** : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe, B pour la pause.
 - **Mobile** : moitié gauche de l'écran pour marcher (joystick), glisser à droite pour regarder, boutons à l'écran pour interagir, courir et allumer la lampe. Le jeu se joue en paysage ou en portrait.
+
+## Nouveautés v3.4 — personnages animés
+
+- **Squelette et skinning** : chaque personnage a 24 os (bassin, colonne, tête, mâchoire, paupières, cheveux, bras, mains, doigts, jambes). Les matrices sont calculées à chaque image et appliquées dans le shader de sommet, pour le rendu principal comme pour les ombres. Aucune bibliothèque ajoutée.
+- **Respiration et regards** : la poitrine se soulève, le buste se balance doucement, la tête et le haut du corps se tournent vers le joueur quand il approche (moins de 7 m) ; sinon, le regard vagabonde.
+- **Clignements et parole** : paupières animées, mâchoire et lèvres qui bougent quand le personnage parle (Inès, Sonia, Kessler, Ilya).
+- **Gestes** : Inès remet une mèche de cheveux en place, Sonia se tient les bras croisés et tapote des doigts, Kessler garde les mains dans le dos et consulte sa montre ou son menton.
+- **Ilya** : désormais assis sous sa couverture, il respire, tremble, murmure « allô » et trace des numéros du bout des doigts sur le béton.
+- **Silhouette** : balancement, secousses, tête qui bascule par à-coups, mâchoire pendante, bras démesurés et voile de cheveux qui suit.
+- **Réglage** : « Réduire les animations » atténue les mouvements. Les sauvegardes et l'histoire ne changent pas.
 
 ## Nouveautés v3.3 — rendu haut de gamme
 

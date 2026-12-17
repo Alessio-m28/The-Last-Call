@@ -64,6 +64,14 @@ export interface CameraParams {
   fov: number;
 }
 
+export interface SkinnedDraw {
+  /** Key matching a mesh passed to `setCharacters`. */
+  key: string;
+  /** 24 world-space skin matrices (column-major mat4), see characters3d.ts. */
+  bones: Float32Array;
+  visible: boolean;
+}
+
 export interface FrameParams {
   time: number;
   lights: RenderLight[];
@@ -76,7 +84,8 @@ export interface FrameParams {
   exposure: number;
   flashSky: number;
   lowQuality: boolean;
-  entityVisible: boolean;
+  /** Per-frame character poses (NPCs and the pale figure). */
+  characters?: SkinnedDraw[];
   markerVisible: boolean;
   bloomStrength: number;
   /** 0..1: stress colour shift (red edges, desaturation). */
@@ -122,7 +131,7 @@ export class Renderer3D {
   private height = 1;
   private staticMesh: GpuMesh | null = null;
   private decalMesh: GpuMesh | null = null;
-  private entityMesh: GpuMesh | null = null;
+  private charMeshes = new Map<string, GpuMesh>();
   private markerMesh: GpuMesh | null = null;
   private lightPos = new Float32Array(MAX_LIGHTS * 3);
   private lightCol = new Float32Array(MAX_LIGHTS * 3);
@@ -345,10 +354,14 @@ export class Renderer3D {
     this.decalMesh = decalMesh && decalMesh.count > 0 ? uploadMesh(gl, decalMesh) : null;
   }
 
-  setEntity(mesh: MeshData | null): void {
+  /** Replace the skinned character meshes of the current room. */
+  setCharacters(chars: { key: string; mesh: MeshData }[]): void {
     const gl = this.gl;
-    freeMesh(gl, this.entityMesh);
-    this.entityMesh = mesh && mesh.count > 0 ? uploadMesh(gl, mesh) : null;
+    for (const m of this.charMeshes.values()) freeMesh(gl, m);
+    this.charMeshes.clear();
+    for (const c of chars) {
+      if (c.mesh.count > 0) this.charMeshes.set(c.key, uploadMesh(gl, c.mesh));
+    }
   }
 
   setMarker(mesh: MeshData | null): void {
@@ -361,7 +374,8 @@ export class Renderer3D {
     const gl = this.gl;
     freeMesh(gl, this.staticMesh);
     freeMesh(gl, this.decalMesh);
-    freeMesh(gl, this.entityMesh);
+    for (const m of this.charMeshes.values()) freeMesh(gl, m);
+    this.charMeshes.clear();
     freeMesh(gl, this.markerMesh);
     this.destroyTargets();
     gl.deleteFramebuffer(this.shadowFbo);
@@ -497,6 +511,16 @@ export class Renderer3D {
       gl.bindVertexArray(m.vao);
       gl.drawArrays(gl.TRIANGLES, 0, m.count);
     };
+    const chars = (params.characters ?? []).filter((c) => c.visible);
+    const drawSkinned = (prog: Prog, ch: SkinnedDraw) => {
+      const m = this.charMeshes.get(ch.key);
+      if (!m) return;
+      prog.f('uSkinned', 1);
+      prog.m4a('uBones', ch.bones);
+      gl.bindVertexArray(m.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, m.count);
+      prog.f('uSkinned', 0);
+    };
 
     // ── Shadow passes ────────────────────────────────────────────────────────
     gl.disable(gl.BLEND);
@@ -511,14 +535,16 @@ export class Renderer3D {
       const dp = this.depthProg.use();
       dp.m4('uViewProj', shadowVP);
       dp.f('uTime', time);
+      dp.f('uSkinned', 0);
       drawDepth(this.staticMesh);
-      if (params.entityVisible) drawDepth(this.entityMesh);
+      for (const ch of chars) drawSkinned(dp, ch);
     }
     if (shadowLights.length) {
       const cubeProj = mat4Perspective(Math.PI / 2, 1, CUBE_NEAR, CUBE_FAR);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.cubeFbo);
       const dp = this.depthProg.use();
       dp.f('uTime', time);
+      dp.f('uSkinned', 0);
       for (let k = 0; k < shadowLights.length; k++) {
         const L = lights[shadowLights[k]];
         const pos: [number, number, number] = [L.x, L.y, L.z];
@@ -530,8 +556,9 @@ export class Renderer3D {
           const d = CUBE_DIRS[f];
           const lv = mat4LookAt(pos, [pos[0] + d[0], pos[1] + d[1], pos[2] + d[2]], CUBE_UPS[f]);
           dp.m4('uViewProj', mat4Multiply(cubeProj, lv));
+          dp.f('uSkinned', 0);
           drawDepth(this.staticMesh);
-          if (params.entityVisible) drawDepth(this.entityMesh);
+          for (const ch of chars) drawSkinned(dp, ch);
         }
       }
     }
@@ -555,6 +582,7 @@ export class Renderer3D {
     mp.m4('uView', view);
     mp.m4('uShadowVP', shadowVP);
     mp.f('uTime', time);
+    mp.f('uSkinned', 0);
     mp.v3('uCamPos', eye[0], eye[1], eye[2]);
     mp.v3('uFogColor', params.fogColor[0], params.fogColor[1], params.fogColor[2]);
     mp.f('uFogDensity', params.fogDensity);
@@ -584,7 +612,8 @@ export class Renderer3D {
     mp.fa('uLightShadow', this.lightShadow);
 
     drawMesh(this.staticMesh);
-    if (params.entityVisible) drawMesh(this.entityMesh);
+    for (const ch of chars) drawSkinned(mp, ch);
+    mp.f('uSkinned', 0);
     if (params.markerVisible) drawMesh(this.markerMesh);
 
     // Dust motes caught by the flashlight beam.

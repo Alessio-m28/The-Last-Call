@@ -6,7 +6,7 @@
  *   misc (4): ao, rough (-1 = use ORM map), emissive, material flags,
  *   anim (2): sway weight, phase,
  *   layer (1): texture-array layer index,
- *   extra (1): reserved.
+ *   extra (1): bone index for skinned characters (0 = none).
  *
  * `emit < 0` marks a lamp diffuser: the fragment shader lights it with the
  * point light of index (-emit - 1), so ceilings follow flicker and blackouts.
@@ -43,6 +43,8 @@ export interface DrawOpts {
   bevel?: number;
   /** Extra material flags bitmask. */
   flags?: number;
+  /** Bone index for skinned character meshes (0 = static geometry). */
+  bone?: number;
 }
 
 function norm(v: Vec3): Vec3 {
@@ -95,9 +97,10 @@ export class MeshBuilder {
     flags: number,
     anim: [number, number],
     layer: number,
+    bone: number,
   ): void {
     const a = this.v;
-    a.push(p[0], p[1], p[2], n[0], n[1], n[2], u, v, ao, rough, emit, flags, anim[0], anim[1], layer, 0);
+    a.push(p[0], p[1], p[2], n[0], n[1], n[2], u, v, ao, rough, emit, flags, anim[0], anim[1], layer, bone);
   }
 
   private localUv(lu: number, lv: number, sub?: [number, number, number, number]): [number, number] {
@@ -112,6 +115,7 @@ export class MeshBuilder {
     const emit = opts.emit ?? m.emit;
     const flags = m.flags | (opts.flags ?? 0);
     const anim: [number, number] = opts.anim ?? [0, 0];
+    const bone = opts.bone ?? 0;
     const n = opts.normal ?? norm(cross(sub(b, a), sub(c, a)));
     if (opts.normal) {
       const cn = cross(sub(b, a), sub(c, a));
@@ -132,7 +136,7 @@ export class MeshBuilder {
       const p = pts[i];
       const [tu, tv] = this.localUv(uvs[i][0], uvs[i][1], opts.uvSub);
       const ao = typeof aoFn === 'function' ? aoFn(p[0], p[1], p[2]) : aoFn;
-      this.pushVertex(p, n, tu, tv, ao, rough, emit, flags, anim, m.layer);
+      this.pushVertex(p, n, tu, tv, ao, rough, emit, flags, anim, m.layer, bone);
     }
   }
 
@@ -219,6 +223,7 @@ export class MeshBuilder {
     const emit = opts.emit ?? m.emit;
     const flags = m.flags | (opts.flags ?? 0);
     const anim: [number, number] = opts.anim ?? [0, 0];
+    const bone = opts.bone ?? 0;
     const aoFn = opts.ao ?? 1;
     const pts = [a, b, c, d];
     const uv: [number, number][] = [];
@@ -229,7 +234,7 @@ export class MeshBuilder {
     for (const i of order) {
       const p = pts[i];
       const ao = typeof aoFn === 'function' ? aoFn(p[0], p[1], p[2]) : aoFn;
-      this.pushVertex(p, normal, uv[i][0], uv[i][1], ao, rough, emit, flags, anim, m.layer);
+      this.pushVertex(p, normal, uv[i][0], uv[i][1], ao, rough, emit, flags, anim, m.layer, bone);
     }
   }
 

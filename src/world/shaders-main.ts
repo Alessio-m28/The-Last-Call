@@ -8,7 +8,10 @@ layout(location=2) in vec2 aUV;
 layout(location=3) in vec4 aMisc;
 layout(location=4) in vec2 aAnim;
 layout(location=5) in float aLayer;
+layout(location=6) in float aBone;
 uniform mat4 uViewProj;
+uniform mat4 uBones[24];
+uniform float uSkinned;
 uniform float uTime;
 out vec3 vPos;
 out vec3 vNormal;
@@ -17,6 +20,7 @@ out vec4 vMisc;
 out float vLayer;
 void main() {
   vec3 p = aPos;
+  vec3 nrm = aNormal;
   if (aAnim.x > 0.0) {
     float w = aAnim.x;
     float ph = aAnim.y;
@@ -24,8 +28,13 @@ void main() {
     p.z += cos(uTime * 0.8 + ph * 1.37) * 0.010 * w;
     p.y += sin(uTime * 1.55 + ph) * 0.0035 * w;
   }
+  if (uSkinned > 0.5) {
+    mat4 B = uBones[int(clamp(aBone + 0.5, 0.0, 23.0))];
+    p = (B * vec4(p, 1.0)).xyz;
+    nrm = mat3(B) * nrm;
+  }
   vPos = p;
-  vNormal = aNormal;
+  vNormal = nrm;
   vUV = aUV;
   vMisc = aMisc;
   vLayer = aLayer;
@@ -311,7 +320,10 @@ export const DEPTH_VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos;
 layout(location=4) in vec2 aAnim;
+layout(location=6) in float aBone;
 uniform mat4 uViewProj;
+uniform mat4 uBones[24];
+uniform float uSkinned;
 uniform float uTime;
 void main() {
   vec3 p = aPos;
@@ -321,6 +333,10 @@ void main() {
     p.x += sin(uTime * 1.05 + ph) * 0.014 * w;
     p.z += cos(uTime * 0.8 + ph * 1.37) * 0.010 * w;
     p.y += sin(uTime * 1.55 + ph) * 0.0035 * w;
+  }
+  if (uSkinned > 0.5) {
+    mat4 B = uBones[int(clamp(aBone + 0.5, 0.0, 23.0))];
+    p = (B * vec4(p, 1.0)).xyz;
   }
   gl_Position = uViewProj * vec4(p, 1.0);
 }`;

@@ -11,7 +11,8 @@ import type { GameState } from '../core/types';
 import { h, isTouch } from '../core/util';
 import { ROOMS, type RoomDef } from './rooms';
 import { buildMarkerMesh, buildRoom, type BuiltRoom, type DoorRuntime, type HotspotRuntime, type RoomLightDef } from './rooms3d';
-import { Renderer3D, type FrameParams, type RenderLight } from './renderer3d';
+import { Renderer3D, type FrameParams, type RenderLight, type SkinnedDraw } from './renderer3d';
+import { CHAR_BONES, createCharState, poseCharacter, type CharAnimState } from './characters3d';
 
 export type ScareKind = 'entity' | 'blackout' | 'blood';
 
@@ -151,6 +152,11 @@ export class WorldController {
   private entityActive = false;
   private entityHideAt = 0;
   private entitySeenOnce = false;
+
+  // Character animation runtime (skinning matrices + smoothed look/talk state).
+  private charStates = new Map<string, CharAnimState>();
+  private charBones = new Map<string, Float32Array>();
+  private talkTarget: string | null = null;
 
   private resizeObs: ResizeObserver | null = null;
   private dtCur = 0.016;
@@ -386,8 +392,15 @@ export class WorldController {
     this.built = buildRoom(this.room, st, st.night);
     this.builtSig = this.stateSignature();
     this.renderer.setGeometry(this.built.staticMesh, this.built.decalMesh);
-    this.renderer.setEntity(this.built.entityMesh);
+    this.renderer.setCharacters(this.built.characters);
     this.renderer.setSize(this.renderer.pixelWidth, this.renderer.pixelHeight);
+    for (const key of [...this.charStates.keys()]) {
+      if (!this.built.characters.some((c) => c.key === key)) {
+        this.charStates.delete(key);
+        this.charBones.delete(key);
+      }
+    }
+    this.talkTarget = null;
 
     let sx = spawn ? spawn.x : this.room.spawn.x;
     let sz = spawn ? spawn.z : this.room.spawn.y;
@@ -429,7 +442,7 @@ export class WorldController {
     this.lightningUntil = 0;
     this.entityActive = false;
     this.entitySeenOnce = false;
-    this.nextEntityAt = this.built.entityMesh ? now + rrange(9000, 16000) : Infinity;
+    this.nextEntityAt = this.built.entitySpawn ? now + rrange(9000, 16000) : Infinity;
     this.entityHideAt = 0;
     this.blockStart = 0;
     this.lastBlocked = false;
@@ -915,6 +928,7 @@ export class WorldController {
       this.velX = 0;
       this.velZ = 0;
       this.keys.clear();
+      this.talkTarget = f.action.startsWith('talk:') ? f.action.slice(5) : null;
       this.callbacks.onAction(f.action);
     }
   }
@@ -1105,7 +1119,7 @@ export class WorldController {
       this.shake(0.0022, 220);
     }
     // Pale figure in the corridor.
-    if (this.built.entityMesh && this.built.entitySpawn) {
+    if (this.built.entitySpawn) {
       if (!this.entitySeenOnce && !this.entityActive && now >= this.nextEntityAt) {
         this.entityActive = true;
         this.entityHideAt = now + 8000;
@@ -1246,6 +1260,33 @@ export class WorldController {
     this.flashYaw += (yaw - this.flashYaw) * lagK;
     this.flashPitch += (pitch - this.flashPitch) * lagK;
 
+    // Character poses (NPCs and the pale figure).
+    const dlgOpen = !!document.querySelector('.dlg-layer');
+    if (!dlgOpen) this.talkTarget = null;
+    const talkingTo = dlgOpen ? this.talkTarget : null;
+    const characters: SkinnedDraw[] = [];
+    for (const ch of this.built.characters) {
+      let cs = this.charStates.get(ch.key);
+      if (!cs) {
+        cs = createCharState(ch.seed);
+        this.charStates.set(ch.key, cs);
+      }
+      let bones = this.charBones.get(ch.key);
+      if (!bones) {
+        bones = new Float32Array(CHAR_BONES * 16);
+        this.charBones.set(ch.key, bones);
+      }
+      poseCharacter(ch.kind, ch.pose, cs, bones, { x: ch.x, z: ch.z, yaw: ch.yaw }, {
+        time: t,
+        dt: this.dtCur,
+        player: { x: camX, y: camY, z: camZ },
+        talking: !!talkingTo && talkingTo === ch.kind,
+        reduceMotion,
+      });
+      const isEntity = ch.key === 'entity';
+      characters.push({ key: ch.key, bones, visible: isEntity ? this.entityActive && !this.transitioning : true });
+    }
+
     const params: FrameParams = {
       time: t,
       lights,
@@ -1258,7 +1299,7 @@ export class WorldController {
       exposure: 1.28,
       flashSky: sky,
       lowQuality: low,
-      entityVisible: this.entityActive && !this.transitioning,
+      characters,
       markerVisible: !!this.marker,
       bloomStrength: 0.6,
       stress: clamp((st.stress - 50) / 50, 0, 1),
@@ -1298,6 +1339,8 @@ export class WorldController {
       hotspots: this.built?.hotspots.map((hsp) => ({ id: hsp.id, x: hsp.x, z: hsp.z, label: hsp.label })) ?? [],
       doors: this.built?.doors.map((d) => ({ to: d.to, label: d.label, sealed: d.sealed, x: d.x, z: d.z })) ?? [],
       marker: this.marker,
+      characters: this.built?.characters.map((c) => ({ key: c.key, kind: c.kind, x: c.x, z: c.z, yaw: c.yaw })) ?? [],
+      entityActive: this.entityActive,
     };
   }
 
