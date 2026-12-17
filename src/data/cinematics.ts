@@ -19,6 +19,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
       {
         art: 'art/v3-fire.jpg',
         text: 'À 23 h 41, le bâtiment C tremble. La fenêtre de la cuisine devient orange. Léo compose le numéro écrit sur le carnet de sa mère : le central.',
+        fx: 'fire',
         sfx: 'fire',
       },
       {
@@ -75,6 +76,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
       {
         art: 'art/v3-menu.jpg',
         text: 'Il pleut sur Bellgrave. Le centre de communications est le seul bâtiment allumé de la rue. Trois étages, des vitres sales, une enseigne SUTURE.',
+        fx: 'rain',
       },
       {
         text: 'Léo Vasseur a vingt et un ans. Il a besoin de l’argent. Il n’a pas d’autre raison de prendre ce poste. C’est ce qu’il se répète.',
@@ -144,6 +146,8 @@ export const CINEMATICS: Record<string, CinematicDef> = {
       {
         speaker: 'SYSTÈME',
         text: 'RVA-6 — auto-test nocturne. Lignes 1 à 8 : opérationnelles. Ligne 0 : hors plan. Continuité assurée.',
+        tone: 'mono',
+        fx: 'scan',
       },
       {
         text: 'Quand Léo met le casque, il entend sa propre respiration avec une demi-seconde de retard.',
@@ -288,7 +292,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
         text: 'Les sonneries se superposent jusqu’à devenir une seule note continue. Les écrans affichent des numéros qui n’existent pas : 00, 00, 00.',
         tone: 'red',
         sfx: 'alarm',
-        fx: 'shake',
+        fx: ['shake', 'glitch'],
       },
       {
         text: 'Dans le couloir, les portes claquent. Une chaise tombe. Quand Léo se retourne, la salle est vide. Les casques sont encore chauds.',
@@ -298,6 +302,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
       {
         text: 'Sur chaque poste, le combiné est décroché. Sur chaque ligne, la même respiration. Elle est lente. Elle attend qu’on lui parle.',
         tone: 'mono',
+        fx: 'scan',
         sfx: 'static',
       },
       {
@@ -404,8 +409,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
       },
       {
         text: 'Dans le couloir, une silhouette attend, dos tourné. Elle ne bouge pas quand il avance. Elle est toujours à la même distance.',
-        fx: 'whisper',
-        sfx: 'whisper',
+        fx: ['whisper', 'specter'],
       },
     ],
   },
@@ -499,7 +503,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
       },
       {
         text: 'Dans le couloir, la peinture se soulève par plaques. Dessous, le mur est noir de suie. Le bâtiment se souvient d’avoir brûlé.',
-        fx: 'blood',
+        fx: ['blood', 'flicker'],
       },
     ],
   },
@@ -579,6 +583,237 @@ export const CINEMATICS: Record<string, CinematicDef> = {
         speaker: 'VOIX',
         text: 'Vous êtes là ?',
         fx: 'whisper',
+      },
+    ],
+  },
+
+  n1_badge: {
+    id: 'n1_badge',
+    night: 1,
+    title: 'LE BADGE',
+    subtitle: 'Salle des opérateurs — 03 h 12',
+    scenes: [
+      {
+        art: 'art/leo.jpg',
+        text: 'La salle est vide. Léo retourne le badge sur le bureau. Sous le plastique, la photo a jauni comme si elle avait attendu quinze ans.',
+        tone: 'dark',
+      },
+      {
+        art: 'art/incident.jpg',
+        text: 'La photo a été prise il y a trois ans. Pourtant, la salle des opérateurs est déjà là. Les quatre écrans sont déjà allumés. Le poste 04 est déjà là.',
+        tone: 'dark',
+        fx: 'scan',
+      },
+      {
+        text: 'Sur l’image, un cinquième siège est occupé. Personne ne s’est assis là ce soir. La chemise est la même que la sienne.',
+        fx: 'glitch',
+        sfx: 'static',
+      },
+      {
+        text: 'Léo frotte le plastique avec sa manche. Sous la poussière, une montre brille au poignet de l’homme. Elle indique 03 h 12. C’est l’heure exacte.',
+        fx: ['glitch', 'scan'],
+        sfx: 'heart',
+      },
+      {
+        speaker: 'SYSTÈME',
+        text: 'Badge 04 — identification confirmée. Bienvenue, opérateur.',
+        tone: 'mono',
+        fx: 'scan',
+        sfx: 'lineon',
+      },
+      {
+        text: 'Quand Léo remet le badge sur sa poitrine, la photo est redevenue celle d’il y a trois ans. Le cinquième siège est vide. La chaise, elle, est encore tournée.',
+        tone: 'red',
+        fx: 'flicker',
+        sfx: 'heart',
+      },
+    ],
+  },
+
+  n2_loop: {
+    id: 'n2_loop',
+    night: 2,
+    title: 'DEUX VOIX, UNE LIGNE',
+    subtitle: 'Poste 04 — la bande en boucle',
+    scenes: [
+      {
+        art: 'art/switchboard.jpg',
+        text: 'La bande tourne. Deux voix, un seul souffle, et la ligne qui grésille derrière. Léo monte le volume jusqu’à sentir le vieux haut-parleur vibrer sous ses doigts.',
+        tone: 'dark',
+        sfx: 'static',
+      },
+      {
+        speaker: 'VOIX A',
+        text: 'Centre de communications de Bellgrave, bonsoir.',
+        tone: 'mono',
+        fx: 'scan',
+      },
+      {
+        speaker: 'VOIX B',
+        text: 'Centre de communications de Bellgrave, bonsoir.',
+        tone: 'mono',
+        fx: ['scan', 'glitch'],
+        sfx: 'static',
+      },
+      {
+        text: 'Les deux voix disent la même phrase. La seconde a une demi-seconde d’avance. Léo reconnaît la sienne.',
+        fx: 'whisper',
+        sfx: 'heart',
+      },
+      {
+        speaker: 'VOIX DE LÉO',
+        text: 'Ne quittez pas. Un opérateur va prendre votre communication.',
+        tone: 'mono',
+        fx: 'glitch',
+        sfx: 'static',
+      },
+      {
+        text: 'Dans le poste, Léo n’a pas encore ouvert la bouche. Le magnéto, lui, enregistre déjà le silence qui suit sa phrase. Le compteur tourne à l’envers.',
+        tone: 'red',
+        fx: ['static', 'scan'],
+        sfx: 'heartfast',
+      },
+    ],
+  },
+
+  n3_tape: {
+    id: 'n3_tape',
+    night: 3,
+    title: 'QUINZE ANS DE BOUCLE',
+    subtitle: 'Archives — bobine 6',
+    scenes: [
+      {
+        art: 'art/v3-fire.jpg',
+        text: 'La bobine tourne. Ce n’est pas un enregistrement de standard : c’est une pièce. Une cage d’escalier. Le feu qui mange la peinture.',
+        tone: 'red',
+        fx: 'fire',
+        sfx: 'fire',
+      },
+      {
+        speaker: 'LÉO',
+        text: 'Allô ? Madame ? Il y a du feu. Ma mère est en haut.',
+        tone: 'mono',
+        fx: ['fire', 'scan'],
+        sfx: 'static',
+      },
+      {
+        speaker: 'SYSTÈME',
+        text: 'Veuillez patienter.',
+        tone: 'mono',
+        fx: 'scan',
+      },
+      {
+        text: 'L’enfant compte. Sa voix monte et descend avec la fumée. « Un… deux… trois… » À quatorze minutes, il dit : « Tu peux raccrocher maintenant. » La machine répond : « Session ouverte. Le demandeur n’a pas raccroché. »',
+        tone: 'red',
+        fx: 'fire',
+        sfx: 'heart',
+      },
+      {
+        text: 'La bobine continue. Derrière la voix de l’enfant, une autre voix reprend le compte. Elle est plus grave. Elle a vingt et un ans. Léo compte avec elle sans ouvrir la bouche.',
+        tone: 'dark',
+        fx: ['fire', 'whisper'],
+        sfx: 'heart',
+      },
+      {
+        art: 'art/v3-switchboard.jpg',
+        text: 'Quand la bobine s’arrête, la salle est silencieuse. Sur le terminal, la durée affichée passe de 14:07 à 00:00, puis à 14:07 de nouveau. La ligne 0 vient de gagner une écoute.',
+        tone: 'dark',
+        fx: 'scan',
+        sfx: 'static',
+      },
+    ],
+  },
+
+  n5_corridor: {
+    id: 'n5_corridor',
+    night: 5,
+    title: 'LA MÊME DISTANCE',
+    subtitle: 'Couloir — niveau 1',
+    scenes: [
+      {
+        art: 'art/v3-menu.jpg',
+        text: 'En sortant de la salle, les néons meurent un par un devant lui. À chaque pas, un tube claque et s’éteint. La porte du local technique recule au bout du couloir.',
+        tone: 'dark',
+        fx: 'flicker',
+        sfx: 'switch',
+      },
+      {
+        text: 'Il s’arrête. Elle aussi. Elle est là, dos tourné, à l’autre bout du couloir. Les épaules montent et descendent, très lentement. Il ne l’a pas entendue arriver.',
+        tone: 'dark',
+        fx: ['specter', 'flicker'],
+      },
+      {
+        speaker: 'VOIX',
+        text: 'Poste quatre. Vous êtes là ?',
+        tone: 'mono',
+        fx: ['specter', 'whisper'],
+      },
+      {
+        text: 'Quand il avance, elle avance. Quand il recule, elle recule. La distance ne change pas. Sous ses pieds, le lino grince une demi-seconde après les siens.',
+        fx: ['specter', 'static'],
+        sfx: 'step',
+      },
+      {
+        speaker: 'SYSTÈME',
+        text: 'Continuité maintenue. Opérateur 04, avancez jusqu’au poste.',
+        tone: 'mono',
+        fx: ['specter', 'scan'],
+        sfx: 'lineon',
+      },
+      {
+        art: 'art/v3-entity.jpg',
+        text: 'La silhouette tourne la tête. Juste assez pour qu’une bouche trop large se découpe dans le noir. Puis les néons se rallument tous ensemble. Le couloir est vide. Au sol, une trace de pas mouillés s’arrête devant la porte du local technique.',
+        tone: 'red',
+        fx: 'glitch',
+        sfx: 'scare',
+      },
+    ],
+  },
+
+  n6_batie: {
+    id: 'n6_batie',
+    night: 6,
+    title: 'LE CENTRAL S’ÉVEILLE',
+    subtitle: 'Standard — niveau 1, 03 h 20',
+    scenes: [
+      {
+        art: 'art/v3-switchboard.jpg',
+        text: 'Sur le standard, tous les voyants s’allument en même temps. Pas un appel : une seule lumière qui traverse les centaines de fiches, du niveau 1 jusqu’au sous-sol.',
+        tone: 'red',
+        fx: ['flicker', 'scan'],
+        sfx: 'switch',
+      },
+      {
+        text: 'Dans les murs, quelque chose inspire. Les fils vibrent. Les tiroirs du bureau de Kessler s’ouvrent un par un, comme si l’immeuble cherchait une main à serrer.',
+        fx: ['static', 'shake'],
+        sfx: 'metal',
+      },
+      {
+        speaker: 'SYSTÈME',
+        text: 'Session 11-44-08. Tous les postes sont occupés. Le vôtre reste libre.',
+        tone: 'mono',
+        fx: ['scan', 'glitch'],
+        sfx: 'lineon',
+      },
+      {
+        text: 'Léo pose la main sur la rampe de l’escalier du niveau −1. Le métal est tiède. Sous la peinture, la suie affleure. Le bâtiment se souvient d’avoir brûlé.',
+        tone: 'dark',
+        fx: 'whisper',
+        sfx: 'heart',
+      },
+      {
+        speaker: 'VOIX',
+        text: 'Tu peux raccrocher maintenant.',
+        tone: 'red',
+        fx: ['glitch', 'shake'],
+        sfx: 'whisper',
+      },
+      {
+        art: 'art/v3-fire.jpg',
+        text: 'Sur le combiné du poste 04, la petite lumière orange de la ligne 0 clignote au rythme d’un cœur. En bas, la bâtie ouvre ses fiches d’un seul coup, comme une cage thoracique.',
+        tone: 'red',
+        fx: ['fire', 'shake'],
+        sfx: 'heart',
       },
     ],
   },

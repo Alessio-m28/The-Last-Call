@@ -64,6 +64,7 @@ export const NIGHTS: NightDef[] = [
       },
       { kind: 'call', id: 'n1_c06' },
       { kind: 'call', id: 'n1_c07' },
+      { kind: 'cine', id: 'n1_badge' },
       { kind: 'cine', id: 'n1_outro' },
     ],
   },
@@ -110,6 +111,7 @@ export const NIGHTS: NightDef[] = [
           spot: 'poste',
         },
       },
+      { kind: 'cine', id: 'n2_loop' },
       { kind: 'call', id: 'n2_c04' },
       {
         kind: 'explore',
@@ -170,6 +172,7 @@ export const NIGHTS: NightDef[] = [
           spot: 'terminal',
         },
       },
+      { kind: 'cine', id: 'n3_tape' },
       { kind: 'call', id: 'n3_c04' },
       {
         kind: 'explore',
@@ -306,6 +309,7 @@ export const NIGHTS: NightDef[] = [
       },
       { kind: 'call', id: 'n5_c01' },
       { kind: 'call', id: 'n5_c02' },
+      { kind: 'cine', id: 'n5_corridor' },
       {
         kind: 'explore',
         goal: {
@@ -380,6 +384,7 @@ export const NIGHTS: NightDef[] = [
       },
       { kind: 'call', id: 'n6_c02' },
       { kind: 'call', id: 'n6_c03' },
+      { kind: 'cine', id: 'n6_batie' },
       { kind: 'cine', id: 'n6_corpse' },
       { kind: 'cine', id: 'n6_final' },
       { kind: 'ending' },

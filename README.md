@@ -2,13 +2,13 @@
 
 Jeu d'horreur psychologique 3D à la première personne en six nuits. Vous êtes opérateur de nuit au centre de communications de Bellgrave. Vous remplacez quelqu'un qui n'est jamais parti.
 
-**Nightmare Cut v3.5 — 3D** : le monde est passé en 3D à la première personne avec un moteur WebGL 2 maison. Rendu PBR en HDR, ombres, réflexions et volume de lampe torche, bloom, personnages animés (respiration, regards, clignements, gestes et parole), Ilya assis sous sa couverture et silhouette qui avance vers le joueur par à-coups. Déplacements et collisions retravaillés, marqueur d'objectif et boussole. Poste téléphonique retravaillé : mise en attente avec patience, transfert réel, rapport d'appel clair et raccourcis clavier.
+**Nightmare Cut v3.6 — 3D** : le monde est passé en 3D à la première personne avec un moteur WebGL 2 maison. Rendu PBR en HDR, ombres, réflexions et volume de lampe torche, bloom, personnages animés (respiration, regards, clignements, gestes et parole), Ilya assis sous sa couverture et silhouette qui avance vers le joueur par à-coups. Déplacements et collisions retravaillés, marqueur d'objectif et boussole. Poste téléphonique retravaillé : mise en attente avec patience, transfert réel, rapport d'appel clair et raccourcis clavier. Cinématiques retravaillées : cinq nouvelles scènes et des effets d'image (feu, pluie, glitch, néons, spectre).
 
 - **Techno** : TypeScript, moteur 3D WebGL 2 maison (aucune bibliothèque 3D), DOM/CSS (interface, dialogues, ordinateur), Vite.
 - **Plateformes** : navigateurs de bureau et mobiles avec WebGL 2 (clavier/souris, manette, tactile).
 - **Sauvegardes** : IndexedDB, avec repli localStorage. 1 sauvegarde automatique + 3 emplacements manuels. Les sauvegardes restent dans le navigateur et ne se synchronisent pas entre appareils. Le format des sauvegardes ne change pas.
 - **PWA** : installable depuis le navigateur. Ce n'est pas une application native ; le jeu s'installe et fonctionne hors ligne après un premier chargement complet.
-- **Contenu** : prologue jouable, six nuits, cinq fins (dont une secrète), 40 appels, 17 cinématiques, 27 indices, 8 vérités, 10 recoupements et 16 succès locaux.
+- **Contenu** : prologue jouable, six nuits, cinq fins (dont une secrète), 40 appels, 22 cinématiques, 27 indices, 8 vérités, 10 recoupements et 16 succès locaux.
 - **Avertissement** : le jeu contient du deuil, de la détresse psychologique et de la violence graphique fictive (incendie, corps, sang). Le réglage **Gore et effets sanglants** réduit les effets visuels ; l'histoire ne change pas.
 
 ## Lancer le jeu
@@ -27,6 +27,13 @@ npm run preview    # http://localhost:4173
 - **Clavier et souris** : ZQSD ou WASD pour marcher, **Maj** pour courir, **Ctrl** ou **C** pour s'accroupir, souris pour regarder, **E**, **Entrée** ou clic pour interagir, **F** pour la lampe torche, **Échap** pour la pause. Un clic dans la vue capture la souris ; si la capture est refusée, glissez la souris pour regarder.
 - **Manette** : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe, B pour la pause.
 - **Mobile** : moitié gauche de l'écran pour marcher (joystick), glisser à droite pour regarder, boutons à l'écran pour interagir, courir et allumer la lampe. Le jeu se joue en paysage ou en portrait.
+
+## Nouveautés v3.6 — cinématiques spectaculaires
+
+- **Cinq nouvelles cinématiques** : *Le Badge* (nuit 1), *Deux voix, une ligne* (nuit 2), *Quinze ans de boucle* (nuit 3), *La même distance* (nuit 5) et *Le Central s'éveille* (nuit 6). L'histoire, les indices, les compteurs et les fins ne changent pas.
+- **Mise en scène** : carte de titre à la première diffusion, nom du locuteur au-dessus des répliques, fondu entre les images, zoom lent alterné et coupe au noir entre les scènes. La flèche droite avance aussi.
+- **Effets d'image** : braises et lueur de feu, rideau de pluie et éclairs, néons qui lâchent, lignes de balayage, déchirures couleur et tremblement du texte, silhouette qui avance dans le cadre. Les effets STATIC et WHISPER des anciennes cinématiques sont désormais visibles eux aussi.
+- **Réglages** : « Réduire les animations » coupe les effets animés ; « Gore et effets sanglants » masque toujours le sang.
 
 ## Nouveautés v3.5 — poste téléphonique retravaillé
 

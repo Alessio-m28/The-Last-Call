@@ -1627,3 +1627,438 @@ body.reduce-motion .fx.fx-bleed {
     min-width: 0;
   }
 }
+
+/* ── v3.6 — cinématiques spectaculaires ─────────────────── */
+
+.cine__art {
+  animation: none;
+  will-change: opacity, transform;
+}
+
+.cine__art.zoomin {
+  animation: slowzoom 26s ease-out forwards;
+}
+
+.cine__art.zoomout {
+  animation: slowzoomout 26s ease-out forwards;
+}
+
+@keyframes slowzoomout {
+  from { transform: scale(1.17); }
+  to { transform: scale(1.05); }
+}
+
+.cine__glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  mix-blend-mode: screen;
+}
+
+.cine__fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cine__fx > * {
+  display: none;
+  position: absolute;
+  inset: 0;
+}
+
+.cine__cut {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cine.cut .cine__cut {
+  animation: cutflash 0.5s ease-out both;
+}
+
+@keyframes cutflash {
+  0% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+
+/* Titre d'ouverture, première fois seulement */
+.cine__card {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 0 24px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 50%, rgba(2, 4, 5, 0.88), rgba(2, 4, 5, 0.55) 58%, rgba(2, 4, 5, 0.1));
+  transition: opacity 0.8s ease;
+}
+
+.cine__card.on {
+  opacity: 1;
+}
+
+.cine__top > div,
+.cine__caption {
+  transition: opacity 0.45s ease;
+}
+
+.cine.card-on .cine__top > div,
+.cine.card-on .cine__caption {
+  opacity: 0;
+}
+
+.cine__card .k {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.34em;
+  color: var(--amber);
+  text-transform: uppercase;
+}
+
+.cine__card .t {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 7.4vw, 4.4rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: #eef1ea;
+  text-shadow: 0 2px 46px rgba(0, 0, 0, 0.9);
+}
+
+.cine__card .s {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.22em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+
+.cine__card::after {
+  content: '';
+  width: 72px;
+  height: 1px;
+  margin-top: 10px;
+  background: var(--amber);
+}
+
+/* Nom du locuteur */
+.cine__speaker {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #e2b07c;
+  margin-bottom: 10px;
+  text-shadow: 0 2px 18px #000;
+}
+
+.cine__speaker.on {
+  display: block;
+}
+
+.cine__speaker.sys {
+  color: var(--amber);
+}
+
+/* STATIC et WHISPER visibles (anciennes cinématiques) */
+.cine.fx-static .cine__glow {
+  opacity: 0.55;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 4px);
+  animation: staticroll 0.35s steps(2) infinite;
+}
+
+@keyframes staticroll {
+  from { transform: translateY(0); }
+  to { transform: translateY(4px); }
+}
+
+.cine.fx-whisper .cine__glow {
+  opacity: 1;
+  background: radial-gradient(ellipse at 50% 52%, transparent 36%, rgba(0, 0, 0, 0.58) 100%);
+  animation: whisperbreathe 5s ease-in-out infinite;
+}
+
+@keyframes whisperbreathe {
+  0%, 100% { opacity: 0.62; }
+  50% { opacity: 1; }
+}
+
+/* FEU : braises montantes et lueur orange */
+.cine.fx-fire .cine__art {
+  filter: grayscale(0.5) contrast(1.18) brightness(0.52) sepia(0.5) hue-rotate(-20deg) saturate(1.7);
+}
+
+.cine.fx-fire .cine__embers {
+  display: block;
+}
+
+.cine__embers i {
+  position: absolute;
+  bottom: -12px;
+  width: var(--sz, 3px);
+  height: var(--sz, 3px);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe3b0, #ff8a24 55%, rgba(255, 90, 20, 0) 75%);
+  box-shadow: 0 0 10px rgba(255, 130, 40, 0.85);
+  opacity: 0;
+  animation: emberrise linear infinite;
+}
+
+@keyframes emberrise {
+  0% { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
+  10% { opacity: 1; }
+  65% { opacity: 0.8; }
+  100% { transform: translate3d(var(--dx, 24px), -88vh, 0) scale(1.15); opacity: 0; }
+}
+
+.cine.fx-fire .cine__glow {
+  opacity: 0.7;
+  background: radial-gradient(ellipse at 50% 88%, rgba(255, 130, 34, 0.6), rgba(160, 40, 0, 0.22) 42%, transparent 68%);
+  animation: fireglow 3.2s ease-in-out infinite;
+}
+
+@keyframes fireglow {
+  0%, 100% { opacity: 0.55; }
+  35% { opacity: 0.82; }
+  60% { opacity: 0.62; }
+  80% { opacity: 0.9; }
+}
+
+/* PLUIE : rideau de pluie et éclairs */
+.cine.fx-rain .cine__art {
+  filter: grayscale(0.85) contrast(1.14) brightness(0.5) hue-rotate(165deg);
+}
+
+.cine.fx-rain .cine__rain {
+  display: block;
+  inset: -20% -10% 0;
+  background-image: repeating-linear-gradient(102deg, transparent 0 13px, rgba(196, 220, 236, 0.3) 13px 14px, transparent 14px 30px);
+  background-size: 84px 84px;
+  opacity: 0.55;
+  animation: rainfall 0.5s linear infinite;
+}
+
+@keyframes rainfall {
+  from { background-position: 0 0; }
+  to { background-position: -30px 120px; }
+}
+
+.cine.fx-rain .cine__glow {
+  opacity: 0.5;
+  background: linear-gradient(180deg, rgba(120, 162, 190, 0.3), rgba(20, 44, 62, 0.12) 55%, transparent);
+  animation: rainflash 9s linear infinite;
+}
+
+@keyframes rainflash {
+  0%, 84%, 100% { opacity: 0.5; }
+  85% { opacity: 1; }
+  86% { opacity: 0.55; }
+  88% { opacity: 0.95; }
+  90% { opacity: 0.5; }
+}
+
+/* FLICKER : néons qui lâchent */
+.cine.fx-flicker .cine__flicker {
+  display: block;
+  background: #020405;
+  opacity: 0;
+  animation: neonflick 4.2s steps(1) infinite;
+}
+
+@keyframes neonflick {
+  0%, 100% { opacity: 0; }
+  5% { opacity: 0.55; }
+  7% { opacity: 0; }
+  10% { opacity: 0.4; }
+  11% { opacity: 0.05; }
+  13% { opacity: 0.75; }
+  15% { opacity: 0; }
+  47% { opacity: 0; }
+  49% { opacity: 0.35; }
+  51% { opacity: 0; }
+  72% { opacity: 0; }
+  73% { opacity: 0.6; }
+  75% { opacity: 0.1; }
+  77% { opacity: 0; }
+}
+
+.cine.fx-flicker .cine__glow {
+  opacity: 0.5;
+  background: radial-gradient(ellipse at 50% 8%, rgba(150, 226, 210, 0.28), transparent 55%);
+  animation: neonbuzz 4.2s steps(1) infinite;
+}
+
+@keyframes neonbuzz {
+  0%, 100% { opacity: 0.4; }
+  6% { opacity: 0.9; }
+  14% { opacity: 0.45; }
+  49% { opacity: 0.8; }
+  74% { opacity: 0.95; }
+}
+
+/* SCAN : lignes CRT et bande de balayage */
+.cine.fx-scan .cine__scan {
+  display: block;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 3px);
+  opacity: 0.65;
+}
+
+.cine.fx-scan .cine__scan::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -18%;
+  height: 17%;
+  background: linear-gradient(180deg, transparent, rgba(198, 236, 224, 0.13), transparent);
+  animation: scanroll 5.2s linear infinite;
+}
+
+@keyframes scanroll {
+  from { top: -18%; }
+  to { top: 104%; }
+}
+
+.cine.fx-scan .cine__text {
+  text-shadow: 0 0 22px rgba(110, 220, 200, 0.16), 0 2px 30px #000;
+}
+
+/* GLITCH : déchirures couleur et tremblement du texte */
+.cine.fx-glitch .cine__glitch {
+  display: block;
+  background: repeating-linear-gradient(0deg, rgba(255, 44, 88, 0.16) 0 2px, transparent 2px 9px, rgba(0, 214, 255, 0.14) 9px 11px, transparent 11px 31px);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: glitchshift 1.9s steps(1) infinite;
+}
+
+@keyframes glitchshift {
+  0%, 100% { opacity: 0; transform: translateY(0); }
+  8% { opacity: 0.9; transform: translateY(-5px); }
+  10% { opacity: 0; }
+  34% { opacity: 0.75; transform: translateY(9px); }
+  36% { opacity: 0; }
+  38% { opacity: 0.55; transform: translateY(-2px); }
+  40% { opacity: 0; }
+  71% { opacity: 0.85; transform: translateY(4px); }
+  74% { opacity: 0; }
+}
+
+.cine.fx-glitch .cine__text {
+  text-shadow: 2px 0 rgba(255, 50, 90, 0.5), -2px 0 rgba(0, 220, 255, 0.45), 0 2px 30px #000;
+  animation: textjitter 2.3s steps(1) infinite;
+}
+
+@keyframes textjitter {
+  0%, 100% { transform: none; }
+  9% { transform: translateX(1.5px) skewX(-1.2deg); }
+  10% { transform: none; }
+  61% { transform: translateX(-2px); }
+  62% { transform: none; }
+  63% { transform: translateX(1px) skewX(1deg); }
+  64% { transform: none; }
+}
+
+.cine.fx-glitch .cine__glow {
+  opacity: 0.5;
+  background: linear-gradient(90deg, rgba(255, 40, 80, 0.16), transparent 38%, transparent 62%, rgba(0, 210, 255, 0.15));
+}
+
+/* SPECTER : silhouette qui avance dans le cadre */
+.cine.fx-specter .cine__art {
+  filter: grayscale(1) contrast(1.22) brightness(0.42);
+}
+
+.cine.fx-specter .cine__glow {
+  opacity: 0.85;
+  background: radial-gradient(ellipse at 74% 40%, rgba(168, 190, 210, 0.3), rgba(40, 60, 80, 0.1) 38%, transparent 62%);
+}
+
+.cine.fx-specter .cine__specter {
+  display: block;
+  inset: auto 6% 0 auto;
+  width: min(300px, 44vw);
+  height: 80%;
+  z-index: 2;
+  filter: blur(0.4px);
+  animation: spectercreep 7s ease-in-out both;
+}
+
+.cine__specter i {
+  position: absolute;
+  background: #010203;
+}
+
+.cine__specter .hair {
+  left: 50%;
+  top: 5%;
+  width: 43%;
+  height: 45%;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 32% 32% / 36% 36% 64% 64%;
+  box-shadow: 0 0 26px 4px rgba(0, 0, 0, 0.6);
+}
+
+.cine__specter .body {
+  left: 50%;
+  bottom: -2%;
+  width: 96%;
+  height: 58%;
+  transform: translateX(-50%);
+  border-radius: 48% 48% 0 0 / 60% 60% 0 0;
+  background: linear-gradient(180deg, #010203 68%, rgba(1, 2, 3, 0) 100%);
+}
+
+@keyframes spectercreep {
+  0% { opacity: 0; transform: translateY(18px) scale(0.86) rotate(-1deg); }
+  22% { opacity: 0.95; }
+  100% { opacity: 1; transform: translateY(-8px) scale(1.08) rotate(1.5deg); }
+}
+
+@media (max-width: 520px) {
+  .cine.fx-specter .cine__specter {
+    right: 2%;
+    width: 46vw;
+    height: 66%;
+  }
+  .cine__speaker {
+    margin-bottom: 6px;
+  }
+}
+
+/* Mouvement réduit : on garde les ambiances, on coupe les animations */
+body.reduce-motion .cine__art,
+.cine.reduce .cine__art {
+  animation: none !important;
+}
+body.reduce-motion .cine__embers i,
+body.reduce-motion .cine__rain,
+body.reduce-motion .cine__scan::after,
+body.reduce-motion .cine__glitch,
+body.reduce-motion .cine__flicker,
+body.reduce-motion .cine__specter,
+body.reduce-motion .cine__glow,
+.cine.reduce .cine__embers i,
+.cine.reduce .cine__rain,
+.cine.reduce .cine__scan::after,
+.cine.reduce .cine__glitch,
+.cine.reduce .cine__flicker,
+.cine.reduce .cine__specter,
+.cine.reduce .cine__glow,
+.cine.reduce .cine__text {
+  animation: none !important;
+}

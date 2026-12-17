@@ -167,6 +167,9 @@ export interface MonitorLineDef {
   clue?: string;
 }
 
+/** Effets d'écran réservés aux cinématiques (en plus des effets de dialogue). */
+export type CineFx = LineFx | 'fire' | 'rain' | 'glitch' | 'flicker' | 'scan' | 'specter';
+
 export interface CinematicScene {
   text: string;
   speaker?: string;
@@ -174,8 +177,8 @@ export interface CinematicScene {
   hold?: number;
   sfx?: string;
   tone?: 'mono' | 'dark' | 'flash' | 'red';
-  /** Screen effect for this beat. */
-  fx?: LineFx;
+  /** Screen effect(s) for this beat. */
+  fx?: CineFx | CineFx[];
   /** Graphic content. Hidden when the player turns gore off. */
   gore?: boolean;
 }
