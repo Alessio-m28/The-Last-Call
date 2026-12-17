@@ -24,9 +24,15 @@ npm run preview    # http://localhost:4173
 
 ## Commandes
 
-- **Clavier et souris** : ZQSD ou WASD pour marcher, **Maj** pour courir, **Ctrl** ou **C** pour s'accroupir, souris pour regarder, **E**, **Entrée** ou clic pour interagir, **F** pour la lampe torche, **Échap** pour la pause. Un clic dans la vue capture la souris ; si la capture est refusée, glissez la souris pour regarder.
+- **Clavier et souris** : ZQSD ou WASD pour marcher (claviers AZERTY, QWERTY et QWERTZ : sur QWERTZ, **Z** avance et **Q** va à gauche ; **W**, **A**, **S**, **D** marchent aussi), **Maj** pour courir, **Ctrl** ou **C** pour s'accroupir, souris pour regarder, **E**, **Entrée** ou clic pour interagir, **F** pour la lampe torche, **Échap** pour la pause. Un clic dans la vue capture la souris ; si la capture est refusée, glissez la souris pour regarder.
 - **Manette** : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe, B pour la pause.
 - **Mobile** : moitié gauche de l'écran pour marcher (joystick), glisser à droite pour regarder, boutons à l'écran pour interagir, courir et allumer la lampe. Le jeu se joue en paysage ou en portrait.
+
+## Nouveautés v3.6.1 — clavier QWERTZ
+
+- **Déplacements** : le jeu lit la position physique de la touche et la lettre imprimée. **WASD** marche sur les claviers QWERTY, AZERTY et QWERTZ ; **ZQSD** marche aussi sur QWERTZ (**Z** avance, **Q** va à gauche).
+- **Poste téléphonique** : les touches **1** à **9** répondent avec la rangée du haut ou le pavé numérique, même si les chiffres demandent Maj (AZERTY).
+- **Aide** : le menu Paramètres et le README indiquent les trois dispositions. Les sauvegardes et l'histoire ne changent pas.
 
 ## Nouveautés v3.6 — cinématiques spectaculaires
 
@@ -38,12 +44,12 @@ npm run preview    # http://localhost:4173
 ## Nouveautés v3.5 — poste téléphonique retravaillé
 
 - **Console d'appel** : le poste 04 ressemble à un vrai standard. Ligne, état de la communication (sonnerie, écoute, à vous, transfert, terminé), minuteur d'appel et horodatage de chaque réplique.
-- **Écoute maîtrisée** : les répliques défilent toujours une par une, mais **Ligne suivante** (ou **Espace**) affiche la suivante tout de suite et **Tout afficher** montre le reste du bloc. Les choix sont numérotés : touches **1** à **9** pour répondre.
+- **Écoute maîtrisée** : les répliques défilent toujours une par une, mais **Ligne suivante** (ou **Espace**) affiche la suivante tout de suite et **Tout afficher** montre le reste du bloc. Les choix sont numérotés : touches **1** à **9** (rangée du haut ou pavé numérique) pour répondre.
 - **Mise en attente réelle** : *Attente* met le correspondant en attente, avec une jauge de patience de 30 s. Changer d'onglet met la ligne en attente automatiquement et une barre **Reprendre** reste visible sur les autres onglets. Passé 30 s, le correspondant raccroche ; un appel de l'histoire reste alors en file et resonne peu après.
 - **Transfert** : le transfert part vers un vrai destinataire (secours, Kessler, SUTURE), avec tonalité de retour et confirmation dans le journal de ligne. Le transfert est repris dans le rapport.
 - **Rapport d'appel** : résumé de l'appel (appelant, durée, issue), fiche appelant, catégories en boutons et note. Les compteurs d'anomalies et les indices ne changent pas.
 - **File d'attente stable** : la ligne 2 ne change plus d'appelant à chaque réplique.
-- **Clavier** : Entrée décroche, Espace lit la ligne suivante, 1–9 répondent. Les sauvegardes et l'histoire ne changent pas.
+- **Clavier** : Entrée décroche, Espace lit la ligne suivante, 1–9 (rangée du haut ou pavé numérique) répondent. Les sauvegardes et l'histoire ne changent pas.
 
 ## Nouveautés v3.4 — personnages animés
 

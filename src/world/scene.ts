@@ -121,6 +121,8 @@ export class WorldController {
 
   // Input
   private keys = new Set<string>();
+  /** Printed letters of the keys held down (lowercase). Covers QWERTZ, where Z sits on the QWERTY Y slot. */
+  private letters = new Set<string>();
   private locked = false;
   private dragging = false;
   private dragMoved = 0;
@@ -614,20 +616,24 @@ export class WorldController {
       if (!this.uiBlocked()) e.preventDefault();
     }
     this.keys.add(e.code);
+    const ch = e.key.length === 1 ? e.key.toLowerCase() : '';
+    if (ch >= 'a' && ch <= 'z') this.letters.add(ch);
     if (e.repeat) return;
-    if (e.code === 'KeyE' || e.code === 'Enter') {
+    if (e.code === 'KeyE' || e.code === 'Enter' || ch === 'e') {
       if (!this.uiBlocked()) this.tryInteract();
-    } else if (e.code === 'KeyF') {
+    } else if (e.code === 'KeyF' || ch === 'f') {
       if (!this.uiBlocked()) this.toggleFlashlight();
     }
   };
 
   private onKeyUp = (e: KeyboardEvent): void => {
     this.keys.delete(e.code);
+    if (e.key.length === 1) this.letters.delete(e.key.toLowerCase());
   };
 
   private onBlur = (): void => {
     this.keys.clear();
+    this.letters.clear();
     this.dragging = false;
     this.resetStick();
   };
@@ -835,6 +841,7 @@ export class WorldController {
 
   private clearInput(): void {
     this.keys.clear();
+    this.letters.clear();
     this.velX = 0;
     this.velZ = 0;
     this.dragging = false;
@@ -1015,9 +1022,13 @@ export class WorldController {
     const reduceMotion = document.body.classList.contains('reduce-motion');
 
     // ── movement input ──
+    // Read the physical key and the printed letter. This keeps WASD working on
+    // QWERTY, AZERTY and QWERTZ, and lets ZQSD work on QWERTZ (Z forward, Q left).
     const k = this.keys;
-    let ix = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
-    let iy = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+    const l = this.letters;
+    const held = (code: string, ...chars: string[]): boolean => k.has(code) || chars.some((c) => l.has(c));
+    let ix = (held('KeyD', 'd') || k.has('ArrowRight') ? 1 : 0) - (held('KeyA', 'a', 'q') || k.has('ArrowLeft') ? 1 : 0);
+    let iy = (held('KeyW', 'w', 'z') || k.has('ArrowUp') ? 1 : 0) - (held('KeyS', 's') || k.has('ArrowDown') ? 1 : 0);
     let padSprint = false;
 
     // Gamepad.
@@ -1061,7 +1072,7 @@ export class WorldController {
 
     const keySprint = k.has('ShiftLeft') || k.has('ShiftRight');
     this.sprinting = (keySprint || this.touchRun || padSprint) && (Math.abs(ix) + Math.abs(iy) > 0.05);
-    const crouching = k.has('ControlLeft') || k.has('ControlRight') || k.has('KeyC');
+    const crouching = k.has('ControlLeft') || k.has('ControlRight') || held('KeyC', 'c');
     const crouchTarget = crouching ? 1 : 0;
     this.crouchAmt = lerp(this.crouchAmt, crouchTarget, 1 - Math.exp(-dt * 9));
     if (this.crouchAmt < 0.01) this.crouchAmt = 0;

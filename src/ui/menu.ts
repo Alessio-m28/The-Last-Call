@@ -444,7 +444,7 @@ export class Menus {
       h('div', { class: 'notice', style: 'margin-top:24px' }, [
         h('strong', { text: 'Commandes. ' }),
         h('span', {
-          text: 'Clavier et souris : ZQSD ou WASD pour marcher, Maj pour courir, Ctrl ou C pour s’accroupir, souris pour regarder, clic ou E pour interagir, F pour la lampe torche, Échap pour la pause. Manette : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe. Écran tactile : moitié gauche pour marcher, glisser à droite pour regarder, boutons à l’écran pour interagir et allumer la lampe.',
+          text: 'Clavier et souris : ZQSD ou WASD pour marcher (claviers AZERTY, QWERTZ et QWERTY : sur QWERTZ, Z avance et Q va à gauche), Maj pour courir, Ctrl ou C pour s’accroupir, souris pour regarder, clic ou E pour interagir, F pour la lampe torche, Échap pour la pause. Manette : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe. Écran tactile : moitié gauche pour marcher, glisser à droite pour regarder, boutons à l’écran pour interagir et allumer la lampe.',
         }),
       ]),
     );

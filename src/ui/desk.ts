@@ -190,7 +190,7 @@ export class DeskScreen {
     this.rt.save(true);
   }
 
-  /** Keyboard control of the phone: Enter picks up, Space reads the next line, 1–9 answers. */
+  /** Keyboard control of the phone: Enter picks up, Space reads the next line, 1–9 (top row or numpad) answers. */
   private onKey = (e: KeyboardEvent): void => {
     if (this.destroyed) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -211,8 +211,11 @@ export class DeskScreen {
       this.advanceLine();
       return;
     }
-    if (s.choices && !s.connecting && /^[1-9]$/.test(e.key)) {
-      const choice = s.choices[Number(e.key) - 1];
+    // Read the printed digit first, then the physical key. The physical key
+    // covers layouts where digits need Shift (AZERTY) and the numpad.
+    const digit = /^[1-9]$/.test(e.key) ? e.key : /^(?:Digit|Numpad)[1-9]$/.test(e.code) ? e.code.slice(-1) : '';
+    if (s.choices && !s.connecting && digit) {
+      const choice = s.choices[Number(digit) - 1];
       if (choice) {
         e.preventDefault();
         this.pickChoice(choice);
