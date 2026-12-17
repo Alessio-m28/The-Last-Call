@@ -153,6 +153,9 @@ export class WorldController {
   private entitySeenOnce = false;
 
   private resizeObs: ResizeObserver | null = null;
+  private dtCur = 0.016;
+  private flashYaw = 0;
+  private flashPitch = 0;
 
   constructor(
     private container: HTMLElement,
@@ -932,6 +935,7 @@ export class WorldController {
     const perf = performance.now();
     if (!this.lastTs) this.lastTs = ts;
     const dt = clamp((ts - this.lastTs) / 1000, 0, 0.05) || 0.016;
+    this.dtCur = dt;
     this.lastTs = ts;
     this.now = perf;
 
@@ -1237,6 +1241,11 @@ export class WorldController {
       ? [1.0 * flashK, 0.9 * flashK, 0.76 * flashK]
       : [0, 0, 0];
 
+    // Flashlight beam trails slightly behind fast camera turns.
+    const lagK = reduceMotion ? 1 : 1 - Math.exp(-this.dtCur * 10);
+    this.flashYaw += (yaw - this.flashYaw) * lagK;
+    this.flashPitch += (pitch - this.flashPitch) * lagK;
+
     const params: FrameParams = {
       time: t,
       lights,
@@ -1251,7 +1260,11 @@ export class WorldController {
       lowQuality: low,
       entityVisible: this.entityActive && !this.transitioning,
       markerVisible: !!this.marker,
-      bloomStrength: 0.72,
+      bloomStrength: 0.6,
+      stress: clamp((st.stress - 50) / 50, 0, 1),
+      night,
+      flashYawLag: this.flashYaw - yaw,
+      flashPitchLag: this.flashPitch - pitch,
     };
     renderer.render(
       {

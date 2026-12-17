@@ -2,7 +2,7 @@
 
 Jeu d'horreur psychologique 3D à la première personne en six nuits. Vous êtes opérateur de nuit au centre de communications de Bellgrave. Vous remplacez quelqu'un qui n'est jamais parti.
 
-**Nightmare Cut v3.2 — 3D** : le monde est passé en 3D à la première personne avec un moteur WebGL 2 maison. Déplacements et collisions retravaillés, lampe torche avec ombres, textures et éclairages procéduraux, marqueur d'objectif et boussole.
+**Nightmare Cut v3.3 — 3D** : le monde est passé en 3D à la première personne avec un moteur WebGL 2 maison. Rendu PBR en HDR, ombres, réflexions et volume de lampe torche, bloom, personnages et luminaires refaits. Déplacements et collisions retravaillés, marqueur d'objectif et boussole.
 
 - **Techno** : TypeScript, moteur 3D WebGL 2 maison (aucune bibliothèque 3D), DOM/CSS (interface, dialogues, ordinateur), Vite.
 - **Plateformes** : navigateurs de bureau et mobiles avec WebGL 2 (clavier/souris, manette, tactile).
@@ -27,6 +27,15 @@ npm run preview    # http://localhost:4173
 - **Clavier et souris** : ZQSD ou WASD pour marcher, **Maj** pour courir, **Ctrl** ou **C** pour s'accroupir, souris pour regarder, **E**, **Entrée** ou clic pour interagir, **F** pour la lampe torche, **Échap** pour la pause. Un clic dans la vue capture la souris ; si la capture est refusée, glissez la souris pour regarder.
 - **Manette** : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe, B pour la pause.
 - **Mobile** : moitié gauche de l'écran pour marcher (joystick), glisser à droite pour regarder, boutons à l'écran pour interagir, courir et allumer la lampe. Le jeu se joue en paysage ou en portrait.
+
+## Nouveautés v3.3 — rendu haut de gamme
+
+- **Moteur PBR** : matériaux métal/rugosité (GGX), cartes de normales, occlusion et émission. 64 matériaux procéduraux en tableaux de textures (384 px, mipmaps et filtrage anisotrope), détail procédural à l'échelle du monde et variation à grande échelle pour casser la répétition.
+- **Éclairage** : cible HDR en demi-flottants, ombres de la lampe torche (2048 px, PCF 12 points) et jusqu'à deux lumières ponctuelles en cartes cubiques (512 px). Ombres portées sur les personnages et le mobilier, halos volumétriques dans la brume.
+- **Effets d'image** : occlusion ambiante en espace écran (SSAO demi-résolution, upsample bilatéral), réflexions en espace écran (SSR) sur les sols cirés, faisceau volumétrique de la lampe torche raymarché avec la carte d'ombres, poussières en suspension dans le faisceau.
+- **Bloom et étalonnage** : bloom progressif sur 6 niveaux avec poussière d'objectif, tone mapping ACES, étalonnage chaud/froid selon la nuit, virage rouge en cas de stress, vignette, grain, aberration chromatique et anticrénelage FXAA. La lampe torche prend un léger retard dans les virages.
+- **Personnages et décor** : personnages lisses en volumes (torse, bassin, membres, têtes sculptées, yeux, lèvres, cheveux, cols, cravates, ceintures, badges), personnages redessinés pour chaque rôle (Inès, Sonia, Kessler, Ilya, Léo, la silhouette). Luminaires refaits (dalles à vasque et barreaux, suspensions industrielles), distributeur avec façade lumineuse, meubles chanfreinés.
+- **Compatibilité** : mode qualité basse (résolution réduite, sans SSR/SSAO/volume, bloom allégé, atlas 192 px) et repli LDR si les cibles flottantes manquent. Les sauvegardes et l'histoire ne changent pas.
 
 ## Nouveautés v3.2 — 3D
 

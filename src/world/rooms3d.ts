@@ -10,6 +10,7 @@ import type { GameState } from '../core/types';
 import { unlockedRooms } from '../core/state';
 import { MeshBuilder, type DrawOpts, type MeshData, type Vec3 } from './geo3d';
 import { signRowUV } from './textures3d';
+import { buildCharacter, CHAR_STYLES } from './characters3d';
 import type { Dir, FloorKind, HotspotDef, PropDef, RoomDef } from './rooms';
 
 export interface ColliderBox {
@@ -305,105 +306,6 @@ function boxYaw(
   face([at(-hw, -hh, -hd), at(hw, -hh, -hd), at(hw, -hh, hd), at(-hw, -hh, hd)], nrm(0, -1, 0));
 }
 
-// ── characters ───────────────────────────────────────────────────────────────
-
-interface CharStyle {
-  height: number;
-  top: string;
-  bottom: string;
-  hair: string;
-  skin: string;
-  bulk: number;
-  blanket?: boolean;
-  emit?: number;
-}
-
-const CHAR_STYLES: Record<string, CharStyle> = {
-  leo: { height: 1.76, top: 'cloth_dark', bottom: 'fabric_dark', hair: 'hair_dark', skin: 'skin', bulk: 1 },
-  ines: { height: 1.66, top: 'cloth_light', bottom: 'fabric_dark', hair: 'hair_dark', skin: 'skin', bulk: 0.88 },
-  sonia: { height: 1.7, top: 'fabric_blue', bottom: 'cloth_dark', hair: 'hair_dark', skin: 'skin', bulk: 0.95 },
-  kessler: { height: 1.79, top: 'cloth_light', bottom: 'cloth_dark', hair: 'cloth_light', skin: 'skin', bulk: 1.08 },
-  ilya: { height: 1.74, top: 'fabric_sofa', bottom: 'fabric_dark', hair: 'hair_dark', skin: 'skin', bulk: 0.86, blanket: true },
-  entity: { height: 2.02, top: 'cloth_light', bottom: 'cloth_light', hair: 'hair_dark', skin: 'cloth_light', bulk: 0.62, emit: 0.12 },
-};
-
-function buildCharacter(b: MeshBuilder, x: number, z: number, yaw: number, style: CharStyle, phase: number): void {
-  const k = style.height / 1.76;
-  const bulk = style.bulk;
-  const animUpper: [number, number] = [1, phase];
-  const animLower: [number, number] = [0.35, phase];
-  const em = style.emit ?? 0;
-  const optsUpper: DrawOpts = { anim: animUpper, emit: em };
-  const optsLower: DrawOpts = { anim: animLower, emit: em };
-  const at = (lx: number, ly: number, lz: number): Vec3 => {
-    const [wx, wz] = yawPoint(x, z, yaw, lx, lz);
-    return [wx, ly, wz];
-  };
-
-  // Shoes and legs.
-  for (const side of [-1, 1]) {
-    const lx = side * 0.105 * bulk;
-    const [sx, sz] = yawPoint(x, z, yaw, lx, 0.045);
-    boxYaw(b, sx, 0.045, sz, 0.105, 0.09, 0.25, yaw, 'fabric_dark', { ...optsLower, aoBottom: 0.5 });
-    // Legs.
-    const p0 = at(lx, 0.09, 0);
-    const p1 = at(lx * 0.92, 0.86 * k, 0);
-    b.limb(p0, p1, 0.072 * bulk, 0.088 * bulk, style.bottom, { segments: 8, ao: 0.82, anim: animLower, emit: em });
-    // Arms: shoulder to elbow to wrist.
-    const sh = at(side * 0.215 * bulk, 1.39 * k, 0);
-    const elbow = at(side * 0.255 * bulk, 1.12 * k, 0.025);
-    const wrist = at(side * 0.235 * bulk, 0.88 * k, 0.07);
-    b.limb(sh, elbow, 0.058 * bulk, 0.05 * bulk, style.blanket ? style.top : style.top, { segments: 8, ao: 0.95, anim: animUpper, emit: em });
-    b.limb(elbow, wrist, 0.05 * bulk, 0.042 * bulk, style.blanket ? style.top : style.top, { segments: 8, ao: 0.95, anim: animUpper, emit: em });
-    const [hx, hz] = yawPoint(x, z, yaw, side * 0.23 * bulk, 0.09);
-    b.ellipsoid(hx, 0.845 * k, hz, 0.048 * bulk, 0.07 * bulk, 0.052 * bulk, style.skin, { seg: 8, rings: 5, ao: 0.95, anim: animUpper, emit: em });
-  }
-  // Hips.
-  {
-    const [cx, cz] = yawPoint(x, z, yaw, 0, 0);
-    boxYaw(b, cx, 0.93 * k, cz, 0.33 * bulk, 0.2, 0.21 * bulk, yaw, style.bottom, { ...optsUpper, aoBottom: 0.82 });
-  }
-  // Torso (two stacked boxes give a shoulder taper).
-  {
-    const [cx, cz] = yawPoint(x, z, yaw, 0, 0);
-    boxYaw(b, cx, 1.18 * k, cz, 0.37 * bulk, 0.36, 0.23 * bulk, yaw, style.top, { ...optsUpper, aoBottom: 0.85 });
-    boxYaw(b, cx, 1.39 * k, cz, 0.43 * bulk, 0.16, 0.24 * bulk, yaw, style.top, { ...optsUpper, aoBottom: 0.9 });
-    if (style.blanket) {
-      // Wrapped blanket: wider lower shroud.
-      boxYaw(b, cx, 0.62 * k, cz, 0.42 * bulk, 0.62, 0.3 * bulk, yaw, style.top, { ...optsUpper, aoBottom: 0.62 });
-    }
-    if (style === CHAR_STYLES.kessler) {
-      // Tie.
-      const [tx, tz] = yawPoint(x, z, yaw, 0, 0.125);
-      boxYaw(b, tx, 1.24 * k, tz, 0.055, 0.34, 0.02, yaw, 'fabric_dark', { anim: animUpper, emit: em });
-    }
-  }
-  // Shoulders.
-  for (const side of [-1, 1]) {
-    const [sx, sz] = yawPoint(x, z, yaw, side * 0.19 * bulk, 0);
-    b.ellipsoid(sx, 1.41 * k, sz, 0.085 * bulk, 0.075, 0.1 * bulk, style.top, { seg: 8, rings: 5, ao: 0.95, anim: animUpper, emit: em });
-  }
-  // Neck and head.
-  {
-    const [nx, nz] = yawPoint(x, z, yaw, 0, 0);
-    b.cylinder(nx, 1.44 * k, nz, 0.05, 0.1, style.skin, { segments: 10, anim: animUpper, emit: em, aoBottom: 0.72, aoTop: 0.9 });
-    const [hx, hz] = yawPoint(x, z, yaw, 0, 0.01);
-    b.ellipsoid(hx, 1.62 * k, hz, 0.098, 0.128, 0.108, style.skin, { seg: 12, rings: 8, ao: 0.96, anim: animUpper, emit: em });
-    // Hair cap: top + back.
-    const [hax, haz] = yawPoint(x, z, yaw, 0, -0.028);
-    b.ellipsoid(hax, 1.665 * k, haz, 0.105, 0.105, 0.108, style.hair, { seg: 12, rings: 7, ao: 0.9, anim: animUpper, emit: em });
-    const [frx, frz] = yawPoint(x, z, yaw, 0, 0.045);
-    b.ellipsoid(frx, 1.705 * k, frz, 0.094, 0.05, 0.08, style.hair, { seg: 10, rings: 5, ao: 0.95, anim: animUpper, emit: em });
-    // Eyes and nose: very subtle.
-    for (const side of [-1, 1]) {
-      const [ex, ez] = yawPoint(x, z, yaw, side * 0.036, 0.098);
-      b.ellipsoid(ex, 1.638 * k, ez, 0.013, 0.008, 0.01, 'hair_dark', { seg: 6, rings: 4, ao: 0.7, anim: animUpper });
-    }
-    const [nx2, nz2] = yawPoint(x, z, yaw, 0, 0.108);
-    b.ellipsoid(nx2, 1.608 * k, nz2, 0.018, 0.028, 0.022, style.skin, { seg: 6, rings: 4, ao: 0.9, anim: animUpper, emit: em });
-  }
-}
-
 // ── prop building ────────────────────────────────────────────────────────────
 
 interface PropInfo {
@@ -544,23 +446,42 @@ function drawPlant(c: Ctx, cx: number, cz: number): void {
 
 function drawVending(c: Ctx, cx: number, cz: number): void {
   const b = c.sb;
-  b.box(cx, 0.98, cz, 1.0, 1.94, 0.82, 'metal_dark', { tile: 0.8, vary: true, aoBottom: 0.55, aoTop: 0.95 });
-  // Glowing display front (+Z).
-  b.box(cx, 1.32, cz + 0.42, 0.8, 1.12, 0.03, 'metal_steel', { aoBottom: 0.8 });
+  // Cabinet body on a recessed plinth.
+  b.box(cx, 0.96, cz, 1.0, 1.9, 0.82, 'metal_dark', { tile: 0.8, vary: true, aoBottom: 0.55, aoTop: 0.95, bevel: 0.045 });
+  b.box(cx, 0.05, cz, 0.92, 0.1, 0.74, 'metal_steel', { aoBottom: 0.35, aoTop: 0.6 });
+  // Front glass frame and glowing product display (+Z).
+  b.box(cx - 0.09, 1.27, cz + 0.415, 0.76, 1.2, 0.035, 'metal_steel', { aoBottom: 0.72, aoTop: 0.92, bevel: 0.02 });
   b.quad(
     [
-      [cx - 0.34, 0.78, cz + 0.442],
-      [cx + 0.34, 0.78, cz + 0.442],
-      [cx + 0.34, 1.86, cz + 0.442],
-      [cx - 0.34, 1.86, cz + 0.442],
+      [cx - 0.445, 0.7, cz + 0.436],
+      [cx + 0.265, 0.7, cz + 0.436],
+      [cx + 0.265, 1.84, cz + 0.436],
+      [cx - 0.445, 1.84, cz + 0.436],
     ],
-    'screen_static',
-    { emit: 0.95, ao: 1, normal: [0, 0, 1] },
+    'vending_front',
+    { emit: 0.9, ao: 1, normal: [0, 0, 1] },
   );
-  // Pickup slot and control strip.
-  b.box(cx, 0.42, cz + 0.42, 0.7, 0.26, 0.05, 'metal_dark', { aoBottom: 0.7 });
-  b.box(cx - 0.32, 0.3, cz + 0.445, 0.26, 0.05, 0.02, 'plastic_white', { aoBottom: 0.8 });
-  b.box(cx + 0.36, 1.22, cz + 0.45, 0.12, 0.28, 0.03, 'panel_grey', { aoBottom: 0.8 });
+  // Control column: coin slot, keypad and status LED.
+  b.box(cx + 0.385, 1.25, cz + 0.42, 0.16, 0.92, 0.03, 'panel_grey', { aoBottom: 0.7, aoTop: 0.9, bevel: 0.015 });
+  b.box(cx + 0.385, 1.52, cz + 0.44, 0.1, 0.12, 0.02, 'metal_dark', { aoBottom: 0.75, bevel: 0.01 });
+  b.quad(
+    [
+      [cx + 0.345, 1.6, cz + 0.452],
+      [cx + 0.415, 1.6, cz + 0.452],
+      [cx + 0.415, 1.66, cz + 0.452],
+      [cx + 0.345, 1.66, cz + 0.452],
+    ],
+    'exit_sign',
+    { emit: 1.5, ao: 1, normal: [0, 0, 1] },
+  );
+  for (let r = 0; r < 3; r++) {
+    for (let col = 0; col < 2; col++) {
+      b.box(cx + 0.34 + col * 0.05, 1.36 - r * 0.055, cz + 0.44, 0.035, 0.032, 0.012, 'plastic_white', { ao: 0.85, bevel: 0.006 });
+    }
+  }
+  // Pickup hatch with flap.
+  b.box(cx, 0.42, cz + 0.42, 0.74, 0.3, 0.045, 'metal_steel', { aoBottom: 0.65, aoTop: 0.85, bevel: 0.02 });
+  b.box(cx - 0.04, 0.41, cz + 0.448, 0.62, 0.2, 0.02, 'metal_dark', { aoBottom: 0.55, bevel: 0.015 });
   addBoxCol(c, cx, cz, 1.02, 0.86);
 }
 
@@ -1214,23 +1135,48 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
   }
 
   // ── ceiling lamp fixtures ────────────────────────────────────────────────
+  const industrial = CONCRETE_ROOMS.has(room.id);
   for (let i = 0; i < lampCount; i++) {
     const l = room.lights[i];
     const fx = l.x;
     const fz = l.y;
-    // Housing flush with the ceiling.
-    sb.box(fx, H - 0.035, fz, 0.62, 0.07, 0.62, 'metal_dark', { ao: 0.8, bottom: false });
-    // Emissive diffuser facing down.
-    sb.quad(
-      [
-        [fx - 0.27, H - 0.072, fz - 0.27],
-        [fx + 0.27, H - 0.072, fz - 0.27],
-        [fx + 0.27, H - 0.072, fz + 0.27],
-        [fx - 0.27, H - 0.072, fz + 0.27],
-      ],
-      'plastic_white',
-      { normal: [0, -1, 0], emit: -(i + 1), ao: 1 },
-    );
+    const emit = -(i + 1);
+    if (industrial) {
+      // Hanging workshop fixture: ceiling rose, rod, enamel shade, bulb.
+      sb.cylinder(fx, H - 0.035, fz, 0.075, 0.035, 'metal_dark', { segments: 14, aoBottom: 0.7, aoTop: 0.9 });
+      sb.limb([fx, H - 0.03, fz], [fx, H - 0.46, fz], 0.013, 0.013, 'metal_dark', { segments: 8, ao: 0.8 });
+      sb.cylinder(fx, H - 0.63, fz, 0.29, 0.18, 'metal_dark', { segments: 24, rTop: 0.06, top: false, bottom: false, aoBottom: 0.95, aoTop: 0.8 });
+      // Inner reflector + glowing diffuser and bulb.
+      sb.cylinder(fx, H - 0.625, fz, 0.275, 0.02, 'metal_steel', { segments: 24, top: true, aoBottom: 0.8, aoTop: 1 });
+      sb.quad(
+        [
+          [fx - 0.24, H - 0.607, fz - 0.24],
+          [fx + 0.24, H - 0.607, fz - 0.24],
+          [fx + 0.24, H - 0.607, fz + 0.24],
+          [fx - 0.24, H - 0.607, fz + 0.24],
+        ],
+        'lamp_diffuser',
+        { normal: [0, -1, 0], emit, ao: 1 },
+      );
+      sb.ellipsoid(fx, H - 0.675, fz, 0.06, 0.075, 0.06, 'lamp_diffuser', { seg: 12, rings: 8, emit, ao: 1 });
+    } else {
+      // Recessed troffer: steel bezel, prismatic diffuser and louver bars.
+      sb.box(fx, H - 0.022, fz, 0.98, 0.044, 0.64, 'metal_steel', { ao: 0.82, bottom: false, bevel: 0.012 });
+      sb.quad(
+        [
+          [fx - 0.42, H - 0.05, fz - 0.25],
+          [fx + 0.42, H - 0.05, fz - 0.25],
+          [fx + 0.42, H - 0.05, fz + 0.25],
+          [fx - 0.42, H - 0.05, fz + 0.25],
+        ],
+        'lamp_diffuser',
+        { normal: [0, -1, 0], emit, ao: 1, uv: [[0, 0], [3, 0], [3, 1], [0, 1]] },
+      );
+      for (const oz of [-0.085, 0.085]) {
+        sb.box(fx, H - 0.06, fz + oz, 0.86, 0.016, 0.022, 'metal_steel', { ao: 0.78, bevel: 0.005 });
+      }
+      sb.box(fx, H - 0.06, fz, 0.022, 0.016, 0.5, 'metal_steel', { ao: 0.78, bevel: 0.005 });
+    }
   }
 
   // ── props ────────────────────────────────────────────────────────────────
