@@ -2,7 +2,7 @@
 
 Jeu d'horreur psychologique 3D à la première personne en six nuits. Vous êtes opérateur de nuit au centre de communications de Bellgrave. Vous remplacez quelqu'un qui n'est jamais parti.
 
-**Nightmare Cut v3.4 — 3D** : le monde est passé en 3D à la première personne avec un moteur WebGL 2 maison. Rendu PBR en HDR, ombres, réflexions et volume de lampe torche, bloom, personnages animés (respiration, regards, clignements, gestes et parole), Ilya assis sous sa couverture et silhouette tressautante. Déplacements et collisions retravaillés, marqueur d'objectif et boussole.
+**Nightmare Cut v3.4 — 3D** : le monde est passé en 3D à la première personne avec un moteur WebGL 2 maison. Rendu PBR en HDR, ombres, réflexions et volume de lampe torche, bloom, personnages animés (respiration, regards, clignements, gestes et parole), Ilya assis sous sa couverture et silhouette qui avance vers le joueur par à-coups. Déplacements et collisions retravaillés, marqueur d'objectif et boussole.
 
 - **Techno** : TypeScript, moteur 3D WebGL 2 maison (aucune bibliothèque 3D), DOM/CSS (interface, dialogues, ordinateur), Vite.
 - **Plateformes** : navigateurs de bureau et mobiles avec WebGL 2 (clavier/souris, manette, tactile).
@@ -35,7 +35,7 @@ npm run preview    # http://localhost:4173
 - **Clignements et parole** : paupières animées, mâchoire et lèvres qui bougent quand le personnage parle (Inès, Sonia, Kessler, Ilya).
 - **Gestes** : Inès remet une mèche de cheveux en place, Sonia se tient les bras croisés et tapote des doigts, Kessler garde les mains dans le dos et consulte sa montre ou son menton.
 - **Ilya** : désormais assis sous sa couverture, il respire, tremble, murmure « allô » et trace des numéros du bout des doigts sur le béton.
-- **Silhouette** : balancement, secousses, tête qui bascule par à-coups, mâchoire pendante, bras démesurés et voile de cheveux qui suit.
+- **Silhouette** : balancement, secousses, tête qui bascule par à-coups, mâchoire pendante, bras démesurés et voile de cheveux qui suit. Quand elle apparaît dans le couloir, elle se tourne vers le joueur et avance par à-coups : une ruée rapide, puis un temps d'arrêt figé, en alternant les jambes. Elle disparaît avec le sursaut quand elle arrive à moins de 5,2 m.
 - **Réglage** : « Réduire les animations » atténue les mouvements. Les sauvegardes et l'histoire ne changent pas.
 
 ## Nouveautés v3.3 — rendu haut de gamme

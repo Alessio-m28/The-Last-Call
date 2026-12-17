@@ -33,6 +33,12 @@ const RUN_SPEED = 4.3;
 const CROUCH_SPEED = 1.35;
 const BASE_FOV = (68 * Math.PI) / 180;
 const MAX_PITCH = 1.36;
+/** Pale figure gait: one quick lunge, then a frozen pause, repeated. */
+const ENT_CYCLE = 0.9;
+const ENT_LUNGE = 0.36;
+const ENT_SPEED = 3.4;
+const ENT_START_DELAY = 0.45;
+const ENT_SCARE_DIST = 5.2;
 
 interface Focus {
   kind: 'hotspot' | 'door';
@@ -150,8 +156,12 @@ export class WorldController {
   private lightningUntil = 0;
   private nextEntityAt = Infinity;
   private entityActive = false;
-  private entityHideAt = 0;
   private entitySeenOnce = false;
+  private entX = 0;
+  private entZ = 0;
+  private entYaw = 0;
+  private entGait = 0;
+  private entT = 0;
 
   // Character animation runtime (skinning matrices + smoothed look/talk state).
   private charStates = new Map<string, CharAnimState>();
@@ -443,7 +453,11 @@ export class WorldController {
     this.entityActive = false;
     this.entitySeenOnce = false;
     this.nextEntityAt = this.built.entitySpawn ? now + rrange(9000, 16000) : Infinity;
-    this.entityHideAt = 0;
+    this.entX = this.built.entitySpawn?.x ?? 0;
+    this.entZ = this.built.entitySpawn?.z ?? 0;
+    this.entYaw = this.built.entitySpawn?.yaw ?? 0;
+    this.entGait = 0;
+    this.entT = 0;
     this.blockStart = 0;
     this.lastBlocked = false;
     this.marker = null;
@@ -991,7 +1005,6 @@ export class WorldController {
     if (Number.isFinite(this.nextLightningAt)) this.nextLightningAt += ms;
     if (this.lightningUntil > 0) this.lightningUntil += ms;
     if (Number.isFinite(this.nextEntityAt)) this.nextEntityAt += ms;
-    if (this.entityActive) this.entityHideAt += ms;
     if (this.shakeUntil > 0) this.shakeUntil += ms;
   }
 
@@ -1118,15 +1131,49 @@ export class WorldController {
       Audio.sfx('thunder');
       this.shake(0.0022, 220);
     }
-    // Pale figure in the corridor.
+    // Pale figure in the corridor: it advances toward the player by jerky lunges.
     if (this.built.entitySpawn) {
       if (!this.entitySeenOnce && !this.entityActive && now >= this.nextEntityAt) {
-        this.entityActive = true;
-        this.entityHideAt = now + 8000;
-      } else if (this.entityActive) {
         const es = this.built.entitySpawn;
-        const d = Math.hypot(es.x - this.px, es.z - this.pz);
-        if (d < 5.2) {
+        this.entityActive = true;
+        this.entT = 0;
+        this.entX = es.x;
+        this.entZ = es.z;
+        this.entYaw = es.yaw;
+        this.entGait = -ENT_START_DELAY;
+      } else if (this.entityActive) {
+        this.entT += dt;
+        this.entGait += dt;
+        const dx = this.px - this.entX;
+        const dz = this.pz - this.entZ;
+        const d = Math.hypot(dx, dz);
+        // It always turns to face the player, slowly.
+        if (d > 0.05) {
+          let diff = Math.atan2(dx, dz) - this.entYaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          this.entYaw += diff * (1 - Math.exp(-dt * 4.5));
+        }
+        // Staccato gait: a quick lunge, then a frozen pause.
+        const g = Math.max(0, this.entGait);
+        const f = g % ENT_CYCLE;
+        if (f < ENT_LUNGE && d > 0.05) {
+          const p = f / ENT_LUNGE;
+          const w = Math.pow(Math.sin(Math.PI * p), 0.65);
+          const step = ENT_SPEED * w * dt;
+          const nx = this.entX + (dx / d) * step;
+          const nz = this.entZ + (dz / d) * step;
+          if (!this.collides(nx, nz)) {
+            this.entX = nx;
+            this.entZ = nz;
+          } else if (!this.collides(nx, this.entZ)) {
+            this.entX = nx;
+          } else if (!this.collides(this.entX, nz)) {
+            this.entZ = nz;
+          }
+        }
+        const d2 = Math.hypot(this.px - this.entX, this.pz - this.entZ);
+        if (d2 < ENT_SCARE_DIST) {
           this.entityActive = false;
           this.entitySeenOnce = true;
           Audio.sfx('stinger');
@@ -1135,7 +1182,7 @@ export class WorldController {
           st.stress = Math.min(100, st.stress + 6);
           this.callbacks.onScare?.('entity');
           this.callbacks.onMessage('La silhouette était à quelques mètres. Il n’y a plus personne.');
-        } else if (now >= this.entityHideAt) {
+        } else if (this.entT >= 8.5) {
           this.entityActive = false;
           this.nextEntityAt = now + rrange(20000, 34000);
         }
@@ -1276,14 +1323,36 @@ export class WorldController {
         bones = new Float32Array(CHAR_BONES * 16);
         this.charBones.set(ch.key, bones);
       }
-      poseCharacter(ch.kind, ch.pose, cs, bones, { x: ch.x, z: ch.z, yaw: ch.yaw }, {
+      const isEntity = ch.key === 'entity';
+      let ex = ch.x;
+      let ez = ch.z;
+      let eyaw = ch.yaw;
+      let stride = 0;
+      let stepP = 0;
+      let lead = 1;
+      if (isEntity) {
+        ex = this.entX;
+        ez = this.entZ;
+        eyaw = this.entYaw;
+        const g = Math.max(0, this.entGait);
+        const cyc = Math.floor(g / ENT_CYCLE);
+        const f = g % ENT_CYCLE;
+        if (f < ENT_LUNGE) {
+          stepP = f / ENT_LUNGE;
+          stride = Math.pow(Math.sin(Math.PI * stepP), 0.65);
+        }
+        lead = cyc % 2 === 0 ? 1 : -1;
+      }
+      poseCharacter(ch.kind, ch.pose, cs, bones, { x: ex, z: ez, yaw: eyaw }, {
         time: t,
         dt: this.dtCur,
         player: { x: camX, y: camY, z: camZ },
         talking: !!talkingTo && talkingTo === ch.kind,
         reduceMotion,
+        stride: isEntity ? stride : 0,
+        step: stepP,
+        lead,
       });
-      const isEntity = ch.key === 'entity';
       characters.push({ key: ch.key, bones, visible: isEntity ? this.entityActive && !this.transitioning : true });
     }
 
@@ -1341,6 +1410,7 @@ export class WorldController {
       marker: this.marker,
       characters: this.built?.characters.map((c) => ({ key: c.key, kind: c.kind, x: c.x, z: c.z, yaw: c.yaw })) ?? [],
       entityActive: this.entityActive,
+      entity: this.built?.entitySpawn ? { x: this.entX, z: this.entZ, yaw: this.entYaw, gait: this.entGait, t: this.entT } : null,
     };
   }
 

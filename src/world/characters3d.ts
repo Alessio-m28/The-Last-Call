@@ -534,6 +534,10 @@ export interface CharPoseInput {
   player: { x: number; y: number; z: number };
   talking: boolean;
   reduceMotion: boolean;
+  /** Pale figure gait: lunge intensity 0..1, step progress 0..1, leading leg (-1 left, +1 right). */
+  stride?: number;
+  step?: number;
+  lead?: number;
 }
 
 export function createCharState(seed: number): CharAnimState {
@@ -757,36 +761,46 @@ export function poseCharacter(
   };
 
   if (kind === 'entity') {
-    // ── Pale figure: pendulum sway, breathing catch and snapping head tilts ──
+    // ── Pale figure: pendulum sway, breathing catch, snapping head tilts and
+    //    a staccato lunge toward the player (one leg leads each step). ──
     const br = (Math.sin(t * 1.45 + sd) + 0.35 * Math.sin(t * 3.7 + sd * 1.7)) * calm;
     const sway = Math.sin(t * 0.82 + sd) * calm;
     const twA = stepNoise(t, sd * 1.31, 0.8) * calm;
     const twB = stepNoise(t, sd * 2.17 + 5.0, 0.62) * calm;
     const twC = stepNoise(t, sd * 0.77 + 9.0, 1.05) * calm;
     const env = 0.45 + 0.55 * Math.max(0, Math.sin(t * 0.47 + sd));
-    m(BONE.ROOT, (Math.sin(t * 23.7 + sd) * 0.6 + Math.sin(t * 31.1 + sd * 2.3) * 0.4) * 0.009 * env * calm, 0.002 * Math.sin(t * 1.1 + sd) * calm, (Math.sin(t * 19.3 + sd * 1.7) * 0.6 + Math.sin(t * 27.9 + sd) * 0.4) * 0.007 * env * calm);
-    r(BONE.ROOT, 0.02 * br, 0.03 * sway, 0.035 * sway);
-    r(BONE.SPINE, 0.13 + 0.05 * br + 0.04 * twC, 0.05 * sway, 0.04 * Math.sin(t * 0.82 + sd + 0.6) * calm);
+    const stride = clamp(input.stride ?? 0, 0, 1);
+    const stepP = clamp(input.step ?? 0, 0, 1);
+    const lead = input.lead ?? 1;
+    const lift = Math.sin(Math.PI * Math.min(1, stepP / 0.7));
+    m(BONE.ROOT, (Math.sin(t * 23.7 + sd) * 0.6 + Math.sin(t * 31.1 + sd * 2.3) * 0.4) * 0.009 * env * calm, 0.002 * Math.sin(t * 1.1 + sd) * calm - 0.018 * stride, (Math.sin(t * 19.3 + sd * 1.7) * 0.6 + Math.sin(t * 27.9 + sd) * 0.4) * 0.007 * env * calm);
+    r(BONE.ROOT, 0.02 * br + 0.05 * stride, 0.03 * sway, 0.035 * sway + 0.03 * stride * lead);
+    r(BONE.SPINE, 0.13 + 0.05 * br + 0.04 * twC + 0.24 * stride, 0.05 * sway + 0.09 * stride * lead, 0.04 * Math.sin(t * 0.82 + sd + 0.6) * calm + 0.05 * stride * lead);
     m(BONE.SPINE, 0, 0.008 * br, 0);
-    r(BONE.HEAD, 0.1 + 0.16 * twB + 0.05 * br, 0.3 * twA + 0.06 * Math.sin(t * 0.5 + sd) * calm, -0.18 + 0.42 * twA + 0.05 * sway);
-    r(BONE.JAW, 0.1 + 0.06 * Math.sin(t * 0.9 + sd) * calm + 0.05 * twB, 0, 0);
+    r(BONE.HEAD, 0.1 + 0.16 * twB + 0.05 * br - 0.14 * stride, 0.3 * twA + 0.06 * Math.sin(t * 0.5 + sd) * calm - 0.06 * stride * lead, -0.18 + 0.42 * twA + 0.05 * sway + 0.1 * stride * lead);
+    r(BONE.JAW, 0.1 + 0.06 * Math.sin(t * 0.9 + sd) * calm + 0.05 * twB + 0.08 * stride, 0, 0);
     for (const side of [-1, 1]) {
       const isL = side < 0;
       const sgn = side;
-      r(isL ? BONE.ARM_L : BONE.ARM_R, -0.12 + 0.07 * twC * sgn + 0.05 * Math.sin(t * 1.05 + sd + sgn * 0.7) * calm, 0, sgn * (0.3 + 0.06 * br) + 0.04 * Math.sin(t * 0.82 + sd + 0.4) * calm);
-      r(isL ? BONE.FOREARM_L : BONE.FOREARM_R, -0.42 + 0.1 * Math.sin(t * 1.05 + sd + sgn * 0.7 - 0.7) * calm + 0.08 * twC, 0, -sgn * 0.1);
-      r(isL ? BONE.HAND_L : BONE.HAND_R, 0.22 + 0.1 * Math.sin(t * 1.3 + sd + sgn) * calm, 0, sgn * 0.08 + 0.08 * Math.sin(t * 0.9 + sd + sgn) * calm);
-      r(isL ? BONE.FINGERS_L : BONE.FINGERS_R, -0.3 + 0.22 * (0.5 + 0.5 * Math.sin(t * 0.72 + sd + sgn * 2.1)) * calm, 0, 0);
+      const reach = side === lead ? 1 : 0.6;
+      r(isL ? BONE.ARM_L : BONE.ARM_R, -0.12 + 0.07 * twC * sgn + 0.05 * Math.sin(t * 1.05 + sd + sgn * 0.7) * calm - 0.42 * stride * reach, 0, sgn * (0.3 + 0.06 * br) + 0.04 * Math.sin(t * 0.82 + sd + 0.4) * calm);
+      r(isL ? BONE.FOREARM_L : BONE.FOREARM_R, -0.42 + 0.1 * Math.sin(t * 1.05 + sd + sgn * 0.7 - 0.7) * calm + 0.08 * twC - 0.32 * stride * reach, 0, -sgn * 0.1);
+      r(isL ? BONE.HAND_L : BONE.HAND_R, 0.22 + 0.1 * Math.sin(t * 1.3 + sd + sgn) * calm - 0.12 * stride * reach, 0, sgn * 0.08 + 0.08 * Math.sin(t * 0.9 + sd + sgn) * calm);
+      r(isL ? BONE.FINGERS_L : BONE.FINGERS_R, -0.3 + 0.22 * (0.5 + 0.5 * Math.sin(t * 0.72 + sd + sgn * 2.1)) * calm - 0.22 * stride * reach, 0, 0);
     }
-    r(BONE.THIGH_L, -0.04 + 0.03 * Math.sin(t * 0.82 + sd) * calm, 0, -0.02);
-    r(BONE.SHIN_L, 0.1 + 0.04 * Math.sin(t * 0.82 + sd + 0.5) * calm, 0, 0);
-    r(BONE.FOOT_L, -0.04, 0, 0);
-    r(BONE.THIGH_R, 0.06 + 0.03 * Math.sin(t * 0.82 + sd + 1.2) * calm, 0, 0.03);
-    r(BONE.SHIN_R, 0.2 + 0.05 * Math.sin(t * 0.82 + sd + 1.7) * calm, 0, 0);
-    r(BONE.FOOT_R, -0.1, 0, 0.06);
-    r(BONE.HAIR_BACK, 0.05 * Math.sin(t * 1.1 + sd) * calm, 0, 0.04 * sway);
-    r(BONE.HAIR_L, 0.04 * Math.sin(t * 1.3 + sd) * calm, 0, -0.05 + 0.05 * Math.sin(t * 0.9 + sd) * calm);
-    r(BONE.HAIR_R, 0.04 * Math.sin(t * 1.3 + sd + 1) * calm, 0, 0.05 + 0.05 * Math.sin(t * 0.9 + sd + 1) * calm);
+    // Leading leg swings forward with a bent knee, trailing leg pushes off.
+    const leadSwing = 0.58 * stride;
+    const leadKnee = 0.85 * lift;
+    const trailPush = 0.3 * stride;
+    r(BONE.THIGH_L, -0.04 + 0.03 * Math.sin(t * 0.82 + sd) * calm + (lead < 0 ? -leadSwing : trailPush), 0, -0.02);
+    r(BONE.SHIN_L, 0.1 + 0.04 * Math.sin(t * 0.82 + sd + 0.5) * calm + (lead < 0 ? leadKnee : 0.22 * stride), 0, 0);
+    r(BONE.FOOT_L, -0.04 + (lead < 0 ? -0.25 * lift : 0.14 * stride), 0, 0);
+    r(BONE.THIGH_R, 0.06 + 0.03 * Math.sin(t * 0.82 + sd + 1.2) * calm + (lead > 0 ? -leadSwing : trailPush), 0, 0.03);
+    r(BONE.SHIN_R, 0.2 + 0.05 * Math.sin(t * 0.82 + sd + 1.7) * calm + (lead > 0 ? leadKnee : 0.22 * stride), 0, 0);
+    r(BONE.FOOT_R, -0.1 + (lead > 0 ? -0.25 * lift : 0.14 * stride), 0, 0.06);
+    r(BONE.HAIR_BACK, 0.05 * Math.sin(t * 1.1 + sd) * calm + 0.1 * stride, 0, 0.04 * sway);
+    r(BONE.HAIR_L, 0.04 * Math.sin(t * 1.3 + sd) * calm + 0.08 * stride, 0, -0.05 + 0.05 * Math.sin(t * 0.9 + sd) * calm);
+    r(BONE.HAIR_R, 0.04 * Math.sin(t * 1.3 + sd + 1) * calm + 0.08 * stride, 0, 0.05 + 0.05 * Math.sin(t * 0.9 + sd + 1) * calm);
     fk(rig.pivots, root, out);
     return;
   }

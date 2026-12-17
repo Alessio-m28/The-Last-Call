@@ -80,7 +80,7 @@ export interface BuiltRoom {
   staticMesh: MeshData;
   decalMesh: MeshData;
   characters: CharacterUnit[];
-  entitySpawn: { x: number; z: number } | null;
+  entitySpawn: { x: number; z: number; yaw: number } | null;
   marker: { x: number; y: number; z: number } | null;
   lights: RoomLightDef[];
   boxes: ColliderBox[];
@@ -1617,7 +1617,7 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
   void lampCount;
 
   // ── pale figure in the corridor (skinned, shown dynamically) ─────────────
-  let entitySpawn: { x: number; z: number } | null = null;
+  let entitySpawn: { x: number; z: number; yaw: number } | null = null;
   if (night >= 5 && room.id === 'couloir') {
     characters.push({
       key: 'entity',
@@ -1629,7 +1629,7 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
       yaw: -Math.PI / 2,
       seed: 5.9,
     });
-    entitySpawn = { x: 22.7, z: 5.6 };
+    entitySpawn = { x: 22.7, z: 5.6, yaw: -Math.PI / 2 };
   }
 
   return {

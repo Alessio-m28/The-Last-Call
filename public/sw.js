@@ -1,7 +1,7 @@
 /* THE LAST CALL — service worker.
    The app shell is cached on install. Hashed Vite assets are cached at runtime
    after their first request, so the game can be relaunched offline. */
-const CACHE = 'tlc-shell-v3-4';
+const CACHE = 'tlc-shell-v3-4-1';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon.svg'];
 
 self.addEventListener('install', (event) => {
