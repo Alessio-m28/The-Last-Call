@@ -1,8 +1,8 @@
 # THE LAST CALL
 
-Jeu d'horreur psychologique 3D à la première personne en six nuits. Vous êtes opérateur de nuit au centre de communications de Bellgrave. Vous remplacez quelqu'un qui n'est jamais parti.
+Jeu d'horreur psychologique 3D à la première personne en six nuits. Vous êtes opérateur 911 de nuit au centre 911 de Bellgrave. Vous remplacez quelqu'un qui n'est jamais parti.
 
-**Nightmare Cut v3.6 — 3D** : le monde est passé en 3D à la première personne avec un moteur WebGL 2 maison. Rendu PBR en HDR, ombres, réflexions et volume de lampe torche, bloom, personnages animés (respiration, regards, clignements, gestes et parole), Ilya assis sous sa couverture et silhouette qui avance vers le joueur par à-coups. Déplacements et collisions retravaillés, marqueur d'objectif et boussole. Poste téléphonique retravaillé : mise en attente avec patience, transfert réel, rapport d'appel clair et raccourcis clavier. Cinématiques retravaillées : cinq nouvelles scènes et des effets d'image (feu, pluie, glitch, néons, spectre).
+**Nightmare Cut v3.7 — 3D** : le monde est passé en 3D à la première personne avec un moteur WebGL 2 maison. Rendu PBR en HDR, ombres, réflexions et volume de lampe torche, bloom, personnages animés (respiration, regards, clignements, gestes et parole), Ilya assis sous sa couverture et silhouette qui avance vers le joueur par à-coups. Déplacements et collisions retravaillés, marqueur d'objectif et boussole. Poste téléphonique retravaillé en console de centre 911 : ligne 911, procédure affichée, mise en attente avec patience, transfert vers les pompiers, la police ou l'ambulance, fiche 911 et raccourcis clavier. Cinématiques retravaillées : cinq nouvelles scènes et des effets d'image (feu, pluie, glitch, néons, spectre).
 
 - **Techno** : TypeScript, moteur 3D WebGL 2 maison (aucune bibliothèque 3D), DOM/CSS (interface, dialogues, ordinateur), Vite.
 - **Plateformes** : navigateurs de bureau et mobiles avec WebGL 2 (clavier/souris, manette, tactile).
@@ -27,6 +27,15 @@ npm run preview    # http://localhost:4173
 - **Clavier et souris** : ZQSD ou WASD pour marcher (claviers AZERTY, QWERTY et QWERTZ : sur QWERTZ, **Z** avance et **Q** va à gauche ; **W**, **A**, **S**, **D** marchent aussi), **Maj** pour courir, **Ctrl** ou **C** pour s'accroupir, souris pour regarder, **E**, **Entrée** ou clic pour interagir, **F** pour la lampe torche, **Échap** pour la pause. Un clic dans la vue capture la souris ; si la capture est refusée, glissez la souris pour regarder.
 - **Manette** : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe, B pour la pause.
 - **Mobile** : moitié gauche de l'écran pour marcher (joystick), glisser à droite pour regarder, boutons à l'écran pour interagir, courir et allumer la lampe. Le jeu se joue en paysage ou en portrait.
+
+## Nouveautés v3.7 — centre 911
+
+- **Un vrai centre 911** : le « centre de communications » et le « centre d'appels » disparaissent. Le jeu se passe au **centre 911 de Bellgrave**. Vous êtes **opérateur 911** de nuit, au poste 04. Les appels, le prologue, les documents, les cinématiques, la bible et le menu emploient ce vocabulaire.
+- **Console 911** : l'onglet **Appels 911** montre une plaque 911, la ligne 911, la **file des appels 911** et une barre de procédure : **Décrocher → Écouter → Répondre → Transférer → Clôturer**. Chaque étape s'allume selon l'état de l'appel.
+- **Transfert aux secours** : « Transférer » propose cinq services : **Pompiers — répartition incendie**, **Police — répartition secteur nord**, **Ambulance — répartition médicale**, **Superviseur de site — R. Kessler** et **Cellule technique SUTURE**. Le service choisi apparaît dans le journal de ligne et dans la fiche.
+- **Fiche 911** : le rapport d'appel devient la **fiche 911**. Catégories : urgence médicale, incendie / secours, sécurité / police, détresse psychologique, non-urgence / renseignement, anomalie technique, autre. Le résumé indique le service de transfert.
+- **Prologue et histoire** : en 2011, Léo compose le **911** et tombe sur le répondeur du centre 911. L'histoire, les 40 appels, les 22 cinématiques, les 27 indices, les 8 vérités, les 10 recoupements, les 5 fins et les 16 succès ne changent pas. Les sauvegardes et les flags existants restent compatibles.
+- **Clavier** : au poste 911, Entrée décroche, Espace lit la ligne suivante, 1–9 répondent (rangée du haut ou pavé numérique).
 
 ## Nouveautés v3.6.1 — clavier QWERTZ
 

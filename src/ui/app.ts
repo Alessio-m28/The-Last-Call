@@ -267,7 +267,7 @@ export class App implements Runtime {
   openReport(callId: string, onDone: () => void): void {
     this.openDesk('appels', callId);
     window.setTimeout(() => {
-      const btn = Array.from(this.overlayEl.querySelectorAll('button')).find((b) => b.textContent?.includes('Rapport'));
+      const btn = Array.from(this.overlayEl.querySelectorAll('button')).find((b) => b.textContent?.includes('Fiche 911') || b.textContent?.includes('Rapport'));
       btn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       onDone();
     }, 200);
@@ -714,7 +714,7 @@ export class App implements Runtime {
     page.appendChild(
       h('div', { class: 'page__head' }, [
         h('h2', { text: 'Une seule nuit a tout commencé.' }),
-        h('p', { text: '14 mars 2011. Un enfant de six ans appelle le central pendant l’incendie de son immeuble. Le standard le laisse en attente quatorze minutes. Sa mère meurt. Quinze ans plus tard, l’enfant prend le poste 04.' }),
+        h('p', { text: '14 mars 2011. Un enfant de six ans appelle le 911 pendant l’incendie de son immeuble. Le centre 911 le laisse en attente quatorze minutes. Sa mère meurt. Quinze ans plus tard, l’enfant prend le poste 04.' }),
       ]),
     );
     const timeline = h('div', { class: 'story-timeline' });
@@ -1432,7 +1432,7 @@ export class App implements Runtime {
     const el = h('div', { class: 'ending' });
     const inner = h('div', { class: 'ending__inner' }, [
       h('div', { class: 'ending__eyebrow', text: 'PAUSE' }),
-      h('h1', { class: 'ending__title', text: 'Le central attend.' }),
+      h('h1', { class: 'ending__title', text: 'Le centre 911 attend.' }),
       h('div', { class: 'ending__sub', text: `${NIGHT_TITLES[this.state.night]} — ${clockString(this.state.clock)}` }),
       h('div', { class: 'ending__text' }, [
         h('p', { text: 'Vous pouvez reprendre à tout moment. La progression est sauvegardée automatiquement à chaque scène.' }),

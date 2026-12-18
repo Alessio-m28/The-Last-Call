@@ -17,7 +17,7 @@ export const DEDUCTIONS: DeductionDef[] = [
     a: 'enfant_2011',
     b: 'nora_vasseur',
     title: 'Le fils de Nora',
-    text: 'L’enfant de la bande de 2011 est le fils de Nora Vasseur. Nora était au poste 04. L’enfant a appelé le central pendant que sa mère mourait. Le centre le savait.',
+    text: 'L’enfant de la bande de 2011 est le fils de Nora Vasseur. Nora était au poste 04. L’enfant a appelé le 911 pendant que sa mère mourait. Le centre le savait.',
     stress: 3,
   },
   {
@@ -65,7 +65,7 @@ export const DEDUCTIONS: DeductionDef[] = [
     a: 'souterrain',
     b: 'ligne_0',
     title: 'Le central d’en dessous',
-    text: 'La ligne 0 descend vers l’ancien central. Le centre n’est pas un centre d’appels : c’est un standard qui n’a jamais été démonté. Les appels ne viennent pas de la ville. Ils viennent du bâtiment.',
+    text: 'La ligne 0 descend vers l’ancien central. Sous le centre 911, il reste un vieux standard manuel que personne n’a démonté. Les appels ne viennent pas de la ville. Ils viennent du bâtiment.',
     stress: 3,
   },
   {

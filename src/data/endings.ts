@@ -40,8 +40,8 @@ export const ENDINGS: Record<string, EndingDef> = {
       'Sa voix sort du haut-parleur, maladroite, vivante. Ilya se redresse. Il écoute. Ses mains mutilées se posent à plat sur le sol, comme pour tenir le son.',
       'Pour la première fois depuis des semaines, il prononce une phrase qui lui appartient : « Maëlle. Je suis là. »',
       'La session se ferme. Ilya s’effondre, puis respire. Il sort du local en titubant, sans se retourner. Dans l’ascenseur, il pleure sans bruit et laisse des traces rouges sur la rampe.',
-      'Le central, lui, ne s’éteint pas. Une session vient de se fermer. Une autre réclame une voix pour tenir la ligne. La bâtie vous propose la fiche 04. Le fil est tiède.',
-      'Vous restez. Le matin, on retrouve le centre vide. Sur le poste 04, un téléphone décroché. Une voix calme répète : « Centre de communications de Bellgrave, bonsoir. » Elle ne se tait plus.',
+      'Le centre 911, lui, ne s’éteint pas. Une session vient de se fermer. Une autre réclame une voix pour tenir la ligne. La bâtie vous propose la fiche 04. Le fil est tiède.',
+      'Vous restez. Le matin, on retrouve le centre vide. Sur le poste 04, un téléphone décroché. Une voix calme répète : « Centre 911 de Bellgrave, bonsoir. » Elle ne se tait plus.',
     ],
   },
   relay: {
@@ -54,7 +54,7 @@ export const ENDINGS: Record<string, EndingDef> = {
       'Le premier appel arrive au bout de deux secondes. Une femme demande si son mari est rentré. Vous connaissez la réponse. Vous ne savez pas comment vous la connaissez.',
       'Vous répondez. Votre voix est calme. Elle est même meilleure qu’avant : plus stable, plus proche, débarrassée des hésitations. Vous ne sentez plus vos lèvres.',
       'Le lendemain, le centre est fermé pour « maintenance indéfinie ». SUTURE transfère ses opérations. Les appels continuent d’arriver quelque part.',
-      'Des années plus tard, une opératrice de nuit reçoit un appel de la ligne 0. Elle entend une voix de jeune homme qui dit : « Ne quittez pas. Un opérateur va prendre votre communication. » Elle demande qui est à l’appareil. La voix répond : « Tous. »',
+      'Des années plus tard, une opératrice 911 de nuit reçoit un appel de la ligne 0. Elle entend une voix de jeune homme qui dit : « Ne quittez pas. Un opérateur va prendre votre communication. » Elle demande qui est à l’appareil. La voix répond : « Tous. »',
     ],
   },
   firstword: {

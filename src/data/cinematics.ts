@@ -14,11 +14,11 @@ export const CINEMATICS: Record<string, CinematicDef> = {
     scenes: [
       {
         art: 'art/v3-fire.jpg',
-        text: 'Léo a six ans. Il est chez Mme Ferrand, au rez-de-chaussée. À 22 h 55, sa mère a appelé du central : « Descends chez la voisine. Ne raccroche pas. » Puis la ligne a coupé.',
+        text: 'Léo a six ans. Il est chez Mme Ferrand, au rez-de-chaussée. À 22 h 55, sa mère a appelé du centre 911 : « Descends chez la voisine. Ne raccroche pas. » Puis la ligne a coupé.',
       },
       {
         art: 'art/v3-fire.jpg',
-        text: 'À 23 h 41, le bâtiment C tremble. La fenêtre de la cuisine devient orange. Léo compose le numéro écrit sur le carnet de sa mère : le central.',
+        text: 'À 23 h 41, le bâtiment C tremble. La fenêtre de la cuisine devient orange. Léo compose le numéro écrit sur le carnet de sa mère : le 911.',
         fx: 'fire',
         sfx: 'fire',
       },
@@ -75,7 +75,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
     scenes: [
       {
         art: 'art/v3-menu.jpg',
-        text: 'Il pleut sur Bellgrave. Le centre de communications est le seul bâtiment allumé de la rue. Trois étages, des vitres sales, une enseigne SUTURE.',
+        text: 'Il pleut sur Bellgrave. Le centre 911 est le seul bâtiment allumé de la rue. Trois étages, des vitres sales, une enseigne SUTURE.',
         fx: 'rain',
       },
       {
@@ -95,7 +95,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
         text: 'Poste quatre. Première nuit. Vous répondez, vous notez, vous ne posez pas de questions.',
       },
       {
-        text: 'Kessler lui tend un casque. Ses doigts sont glacés. Il évite de regarder la ligne 0 du standard.',
+        text: 'Kessler lui tend un casque. Ses doigts sont glacés. Il évite de regarder la ligne 0 de la console 911.',
         tone: 'mono',
         fx: 'whisper',
       },
@@ -237,12 +237,12 @@ export const CINEMATICS: Record<string, CinematicDef> = {
         text: '… poste quatre. Vous êtes le nouveau. Ne dites rien. Elle écoute.',
       },
       {
-        text: 'La communication coupe. Sur le standard, la fiche 04 reste allumée. Le central a enregistré l’appel comme un appel interne.',
+        text: 'La communication coupe. Sur la console 911, la fiche 04 reste allumée. Le système a enregistré l’appel comme un appel interne.',
         tone: 'mono',
         fx: 'static',
       },
       {
-        text: 'Léo reste devant le standard jusqu’au matin. La fiche 04 clignote encore. Sous le bureau, quelque chose gratte le sol en suivant le rythme.',
+        text: 'Léo reste devant la console 911 jusqu’au matin. La fiche 04 clignote encore. Sous le bureau, quelque chose gratte le sol en suivant le rythme.',
         fx: 'whisper',
       },
     ],
@@ -264,7 +264,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
       },
       {
         art: 'art/incident.jpg',
-        text: 'À 03:03, le standard s’allume de toute part. Toutes les lignes. Tous les postes. Les sonneries se superposent.',
+        text: 'À 03:03, la console 911 s’allume de toute part. Toutes les lignes. Tous les postes. Les sonneries se superposent.',
         tone: 'red',
         sfx: 'alarm',
       },
@@ -346,7 +346,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
       },
       {
         speaker: 'VOIX DE LÉO',
-        text: 'Centre de communications de Bellgrave, bonsoir. Il est encore trop tôt pour raccrocher.',
+        text: 'Centre 911 de Bellgrave, bonsoir. Il est encore trop tôt pour raccrocher.',
         fx: 'whisper',
       },
       {
@@ -405,7 +405,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
       },
       {
         speaker: 'SYSTÈME',
-        text: 'Bienvenue, opérateur. Aucun superviseur présent. Vous êtes prié de rester jusqu’à 06:00.',
+        text: 'Bienvenue, opérateur 911. Aucun superviseur présent. Vous êtes prié de rester jusqu’à 06:00.',
       },
       {
         text: 'Dans le couloir, une silhouette attend, dos tourné. Elle ne bouge pas quand il avance. Elle est toujours à la même distance.',
@@ -487,7 +487,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
     scenes: [
       {
         art: 'art/v3-switchboard.jpg',
-        text: 'Dernière nuit. Le centre est chaud comme une machine qui tourne depuis des années. Les néons clignotent au rythme du central.',
+        text: 'Dernière nuit. Le centre est chaud comme une machine qui tourne depuis des années. Les néons clignotent au rythme de la console 911.',
       },
       {
         text: 'Sur le poste 04, le téléphone est déjà décroché. La ligne est ouverte. Léo entend un souffle. Sous le souffle, une rue, des pompiers, une femme qui compte.',
@@ -616,7 +616,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
       },
       {
         speaker: 'SYSTÈME',
-        text: 'Badge 04 — identification confirmée. Bienvenue, opérateur.',
+        text: 'Badge 04 — identification confirmée. Bienvenue, opérateur 911.',
         tone: 'mono',
         fx: 'scan',
         sfx: 'lineon',
@@ -644,13 +644,13 @@ export const CINEMATICS: Record<string, CinematicDef> = {
       },
       {
         speaker: 'VOIX A',
-        text: 'Centre de communications de Bellgrave, bonsoir.',
+        text: 'Centre 911 de Bellgrave, bonsoir.',
         tone: 'mono',
         fx: 'scan',
       },
       {
         speaker: 'VOIX B',
-        text: 'Centre de communications de Bellgrave, bonsoir.',
+        text: 'Centre 911 de Bellgrave, bonsoir.',
         tone: 'mono',
         fx: ['scan', 'glitch'],
         sfx: 'static',
@@ -684,7 +684,7 @@ export const CINEMATICS: Record<string, CinematicDef> = {
     scenes: [
       {
         art: 'art/v3-fire.jpg',
-        text: 'La bobine tourne. Ce n’est pas un enregistrement de standard : c’est une pièce. Une cage d’escalier. Le feu qui mange la peinture.',
+        text: 'La bobine tourne. Ce n’est pas un enregistrement du centre 911 : c’est une pièce. Une cage d’escalier. Le feu qui mange la peinture.',
         tone: 'red',
         fx: 'fire',
         sfx: 'fire',
@@ -774,11 +774,11 @@ export const CINEMATICS: Record<string, CinematicDef> = {
     id: 'n6_batie',
     night: 6,
     title: 'LE CENTRAL S’ÉVEILLE',
-    subtitle: 'Standard — niveau 1, 03 h 20',
+    subtitle: 'Console 911 — niveau 1, 03 h 20',
     scenes: [
       {
         art: 'art/v3-switchboard.jpg',
-        text: 'Sur le standard, tous les voyants s’allument en même temps. Pas un appel : une seule lumière qui traverse les centaines de fiches, du niveau 1 jusqu’au sous-sol.',
+        text: 'Sur la console 911, tous les voyants s’allument en même temps. Pas un appel : une seule lumière qui traverse les centaines de fiches, du niveau 1 jusqu’au sous-sol.',
         tone: 'red',
         fx: ['flicker', 'scan'],
         sfx: 'switch',

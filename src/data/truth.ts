@@ -20,9 +20,9 @@ const clue = (state: GameState, id: string): boolean => state.clues.includes(id)
 export const TRUTHS: TruthEntry[] = [
   {
     id: 'child',
-    question: 'Pourquoi un enfant appelle-t-il le central ?',
+    question: 'Pourquoi un enfant appelle-t-il le 911 ?',
     answer:
-      'Le 14 mars 2011, à 23 h 41, un enfant de six ans appelle le central depuis la résidence des Tilleuls. L’immeuble brûle. Sa mère est restée en haut. Le standard le met en attente et ne le prend jamais.',
+      'Le 14 mars 2011, à 23 h 41, un enfant de six ans appelle le 911 depuis la résidence des Tilleuls. L’immeuble brûle. Sa mère est restée en haut. Le centre 911 le met en attente et ne le prend jamais.',
     short: 'Un enfant a appelé pendant l’incendie de 2011. Personne n’a décroché.',
     requires: (state) => !!state.flags.prologue_done || clue(state, 'enfant_2011') || clue(state, 'enregistrement_2011'),
   },
@@ -30,15 +30,15 @@ export const TRUTHS: TruthEntry[] = [
     id: 'nora',
     question: 'Qui est la femme de la photographie ?',
     answer:
-      'Nora Vasseur, 34 ans, opératrice du poste 04. Elle est morte dans l’explosion. Elle avait un fils de six ans, placé chez sa tante à Lyon. Ce fils, c’est Léo.',
-    short: 'Nora Vasseur, opératrice du poste 04, est la mère de Léo.',
+      'Nora Vasseur, 34 ans, opératrice 911 du poste 04. Elle est morte dans l’explosion. Elle avait un fils de six ans, placé chez sa tante à Lyon. Ce fils, c’est Léo.',
+    short: 'Nora Vasseur, opératrice 911 du poste 04, est la mère de Léo.',
     requires: (state) => clue(state, 'nora_vasseur') || clue(state, 'photo_mere') || !!state.flags.rh_nora_read,
   },
   {
     id: 'memory',
     question: 'Pourquoi Léo ne se souvient-il pas ?',
     answer:
-      'Il avait six ans. Le psychologue a parlé d’une « onde de deuil sans représentation » : le souvenir est là, mais sans images. Le central, lui, a gardé l’appel. La voix de l’enfant est intacte, et elle attend.',
+      'Il avait six ans. Le psychologue a parlé d’une « onde de deuil sans représentation » : le souvenir est là, mais sans images. Le centre 911, lui, a gardé l’appel. La voix de l’enfant est intacte, et elle attend.',
     short: 'Léo a refoulé l’incendie. Sa voix d’enfant est restée dans la bobine 6.',
     requires: (state) => clue(state, 'enfant_2011') && (clue(state, 'nora_vasseur') || clue(state, 'photo_mere')),
     optional: true,
@@ -55,7 +55,7 @@ export const TRUTHS: TruthEntry[] = [
     id: 'line0',
     question: 'Qu’est-ce que la ligne 0 ?',
     answer:
-      'L’ancien central de Bellgrave, en service de 1974 à 1998. La bâtie n’a jamais été démontée. La ligne 0 ne passe pas par le réseau public : elle relie le standard à la session ouverte de 2011.',
+      'L’ancien central de Bellgrave, en service de 1974 à 1998. La bâtie n’a jamais été démontée. La ligne 0 ne passe pas par le réseau public : elle relie la console 911 à la session ouverte de 2011.',
     short: 'La ligne 0 relie le poste 04 à la session de 2011. Elle n’existe sur aucun plan.',
     requires: (state) => clue(state, 'ligne_0') || clue(state, 'souterrain') || !!state.flags.finale_open,
   },

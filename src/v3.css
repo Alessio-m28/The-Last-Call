@@ -2062,3 +2062,139 @@ body.reduce-motion .cine__glow,
 .cine.reduce .cine__text {
   animation: none !important;
 }
+
+/* ── v3.7 — centre 911 ─────────────────────────────────────────────────── */
+
+.call__dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 122px;
+  padding: 10px 0 8px;
+  border: 1px solid rgba(194, 87, 76, 0.45);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(194, 87, 76, 0.16), rgba(194, 87, 76, 0.04));
+  box-shadow: inset 0 0 0 3px rgba(4, 8, 10, 0.55);
+}
+
+.call__dial strong {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: #e7b2ac;
+  font-weight: 500;
+}
+
+.call__dial span {
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  letter-spacing: 0.24em;
+  color: var(--faint);
+}
+
+.call__stepbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(194, 87, 76, 0.045);
+  flex: none;
+  min-width: 0;
+}
+
+.call__stepbar-tag {
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  letter-spacing: 0.14em;
+  color: #e6a49d;
+  white-space: nowrap;
+  flex: none;
+}
+
+.call__steps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex-wrap: wrap;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.call__steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  opacity: 0.55;
+}
+
+.call__steps li + li::before {
+  content: '›';
+  color: var(--line2);
+  margin-right: 2px;
+  font-size: 0.6rem;
+}
+
+.call__steps b {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 0.46rem;
+  font-weight: 500;
+}
+
+.call__steps li.on {
+  color: var(--paper);
+  opacity: 1;
+}
+
+.call__steps li.on b {
+  border-color: var(--red);
+  background: rgba(194, 87, 76, 0.22);
+  color: #e7b2ac;
+}
+
+.call__steps li.done {
+  color: var(--teal);
+  opacity: 0.85;
+}
+
+.call__steps li.done b {
+  border-color: rgba(121, 169, 158, 0.5);
+  color: var(--teal);
+}
+
+@media (max-width: 760px) {
+  .call__stepbar {
+    padding: 5px 10px;
+    gap: 6px;
+  }
+  .call__stepbar-tag {
+    display: none;
+  }
+  .call__steps {
+    font-size: 0.46rem;
+    gap: 2px;
+  }
+  .call__dial {
+    width: 104px;
+    padding: 8px 0 6px;
+  }
+  .call__dial strong {
+    font-size: 1.9rem;
+  }
+}

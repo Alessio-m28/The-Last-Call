@@ -21,7 +21,7 @@ export const CLUES: Record<string, ClueDef> = {
   voss_disparu: {
     id: 'voss_disparu',
     title: 'Ilya Voss',
-    text: 'Ilya Voss, opérateur de nuit, a quitté son poste le 3 septembre 2026 sans préavis. Aucun collègue ne l’a vu partir. Sa fiche n’a jamais été clôturée.',
+    text: 'Ilya Voss, opérateur 911 de nuit, a quitté son poste le 3 septembre 2026 sans préavis. Aucun collègue ne l’a vu partir. Sa fiche n’a jamais été clôturée.',
   },
   lissage: {
     id: 'lissage',

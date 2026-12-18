@@ -244,7 +244,7 @@ export const NIGHTS: NightDef[] = [
   {
     night: 5,
     title: 'NOBODY IS HERE',
-    subtitle: 'Le bâtiment est vide. Le central, non.',
+    subtitle: 'Le bâtiment est vide. Le centre 911, non.',
     date: '16–17 novembre 2026',
     goal: 'Trouver Ilya. Comprendre la ligne 0.',
     ambient: ['n5_c03', 'n5_c09'],
@@ -345,7 +345,7 @@ export const NIGHTS: NightDef[] = [
     ambient: ['n6_c04', 'n6_c09'],
     briefing: [
       'Dernière nuit.',
-      'Le central est ouvert.',
+      'Le centre 911 est ouvert.',
       'La ligne 0 vous attend.',
     ],
     setup: (s) => {

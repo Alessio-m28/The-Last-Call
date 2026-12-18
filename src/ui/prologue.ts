@@ -67,10 +67,10 @@ const BEATS: PrologueBeat[] = [
   {
     kind: 'lines',
     eyebrow: '23 H 43',
-    title: 'LE 18',
+    title: 'LE 911',
     lines: [
-      { text: 'Vous décrochez et vous composez le 18. Vos doigts sont trop petits pour les trous du cadran.', sfx: 'click' },
-      { who: 'SYSTÈME', text: 'Centre de communications de Bellgrave. Votre appel est enregistré.' },
+      { text: 'Vous décrochez et vous composez le 911. Vos doigts sont trop petits pour les trous du cadran.', sfx: 'click' },
+      { who: 'SYSTÈME', text: 'Centre 911 de Bellgrave. Votre appel est enregistré.' },
       { who: 'SYSTÈME', text: 'Un opérateur va prendre votre communication. Veuillez patienter.' },
       { text: 'La voix est douce. Elle ressemble à celle d’une maîtresse d’école. Elle ne respire pas entre les mots.' },
     ],

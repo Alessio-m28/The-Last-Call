@@ -10,7 +10,7 @@ export const RECORDINGS: Record<string, RecordingDef> = {
     source: 'Archives poste 04',
     night: 1,
     lines: [
-      { t: '00:03', who: 'Opérateur', text: 'Centre de Bellgrave, bonsoir.' },
+      { t: '00:03', who: 'Opérateur', text: 'Centre 911 de Bellgrave, bonsoir.' },
       { t: '00:09', who: 'Mme Fontaine', text: 'Bonsoir monsieur. C’est encore moi. Le chat ne mange pas.' },
       { t: '00:22', who: 'Opérateur', text: 'Encore Joseph ? Il boude ?' },
       { t: '00:31', who: 'Mme Fontaine', text: 'Il boude. Vous vous souvenez de son nom. C’est gentil.' },
@@ -266,7 +266,7 @@ export const RECORDINGS: Record<string, RecordingDef> = {
     source: 'Ligne 2 — appel entrant',
     night: 3,
     lines: [
-      { t: '00:03', who: 'Opératrice', text: 'Centre de Bellgrave, bonsoir.' },
+      { t: '00:03', who: 'Opératrice', text: 'Centre 911 de Bellgrave, bonsoir.' },
       { t: '00:08', who: 'Mme Fontaine', text: 'Bonsoir. C’est madame Fontaine. Le chat ne mange pas.' },
       { t: '00:19', who: 'Opératrice', text: 'Madame Fontaine… Le fichier indique que vous êtes décédée le 4 août.' },
       { t: '00:27', who: 'Mme Fontaine', text: 'Ah. C’est vrai. On m’a dit.' },
@@ -293,7 +293,7 @@ export const RECORDINGS: Record<string, RecordingDef> = {
     night: 6,
     requires: 'archive_code',
     lines: [
-      { t: '00:00', who: 'Voix', text: 'Centre de communications de Bellgrave.' },
+      { t: '00:00', who: 'Voix', text: 'Centre 911 de Bellgrave.' },
       { t: '00:04', who: 'Enfant', text: 'Maman ?' },
       { t: '00:07', who: 'Voix', text: 'Ne quittez pas.' },
       { t: '00:12', who: 'Enfant', text: 'Je suis là. Je suis descendu. Il y a les voisins.' },
@@ -325,7 +325,7 @@ export const RECORDINGS: Record<string, RecordingDef> = {
       { t: '00:39', who: 'Médecin', text: 'Il a fallu sectionner le câble. Je répète : la main ne lâche pas le combiné.' },
       { t: '01:02', who: 'Médecin', text: 'Suie dans les voies respiratoires. Elle a respiré la fumée. Elle est morte avant l’arrivée des secours.' },
       { t: '01:24', who: 'Médecin', text: 'Sur le combiné, des empreintes plus petites. Un enfant. Elles sont dans la suie, pas dans le sang.' },
-      { t: '01:49', who: 'Médecin', text: 'Dernière chose. Le combiné émet encore un souffle. Le central est hors service. Le souffle continue.' },
+      { t: '01:49', who: 'Médecin', text: 'Dernière chose. Le combiné émet encore un souffle. Le centre 911 est hors service. Le souffle continue.' },
       { t: '02:12', who: 'Médecin', text: 'Je coupe l’enregistrement. On ne met pas ça dans le rapport.' },
     ],
     clue: 'mains_nora',
@@ -372,10 +372,11 @@ export const DOCS: Record<string, DocDef> = {
     date: 'Révision 11/2026',
     body: `## Unité de nuit
 
-Bienvenue au centre de communications de Bellgrave. Votre poste traite les appels entrants du secteur nord, la nuit, de 22:00 à 06:00.
+Bienvenue au centre 911 de Bellgrave. Votre poste traite les appels 911 du secteur nord, la nuit, de 22:00 à 06:00.
 
 **Règles de conduite**
-- Répondre avant la quatrième sonnerie. Se présenter : « Centre de communications de Bellgrave, bonsoir. »
+- Répondre avant la quatrième sonnerie. Se présenter : « Centre 911 de Bellgrave, bonsoir. »
+- Qualifier l’urgence : nature, adresse, victimes. Transmettre à la répartition : pompiers, police ou ambulance.
 - Ne jamais révéler votre nom de famille à un appelant.
 - Ne jamais rappeler un numéro interne depuis la ligne 0.
 - Les appels de la ligne 0 ne sont pas transférables.
@@ -421,7 +422,7 @@ _Rien n’indique que M. Voss ait rencontré un problème. Il n’a pas laissé 
     night: 1,
     body: `## VOSS Ilya
 Né le 12/04/1985 à Bellgrave.
-Embauche : 03/10/2023 — opérateur de nuit, poste 04.
+Embauche : 03/10/2023 — opérateur 911 de nuit, poste 04.
 
 **Évaluation 2024** : excellente qualité d’écoute. Capacité à « tenir la ligne » au-delà de la moyenne. A demandé à consulter le central historique. Demande refusée (motif : zone non accessible).
 
@@ -450,7 +451,7 @@ Trois victimes : Nora Vasseur (34 ans), Marc Delorme (61 ans), Lucie Delorme (58
 **Délai d’intervention**
 Le premier appel est enregistré à 23:41. Les secours sont engagés à 23:57. Le rapport de la compagnie de dispatching mentionne un « défaut de prise en charge » dans la file d’attente.
 
-Une version ultérieure du rapport indique que l’appel n’a pas été transféré au standard des secours et qu’aucun opérateur ne l’a traité. Le paragraphe a été retiré de la version publique à la demande du prestataire technique, la société SUTURE, alors en phase d’essai sur le site.
+Une version ultérieure du rapport indique que l’appel n’a pas été transféré à la répartition des secours et qu’aucun opérateur ne l’a traité. Le paragraphe a été retiré de la version publique à la demande du prestataire technique, la société SUTURE, alors en phase d’essai sur le site.
 
 Les secours décrivent Mme Vasseur retrouvée au palier du troisième étage, la main droite soudée au combiné d’un téléphone de palier. Le câble a été sectionné pour dégager le corps. Le combiné n’a pas été conservé dans les scellés.
 
@@ -469,7 +470,7 @@ _Le dossier a été classé sans suite administrative en 2012._`,
     body: `**Bâtie principale — niveau −1**
 
 Lignes 1 à 24 : réseau public, répartiteur SUTURE.
-Lignes internes 101–108 : postes opérateurs.
+Lignes internes 101–108 : postes opérateurs 911.
 **Ligne 0** : raccordement direct au central historique de Bellgrave (1974–1998). Non raccordée au réseau public. Alimentation indépendante.
 
 Le câble 0 est repéré en rouge sur le plan. Il traverse la dalle du local technique et aboutit à une bâtie manuelle à fiches, encore alimentée.
@@ -518,7 +519,7 @@ _Note du chef d’équipe : ne plus consigner la ligne 0. Les écarts sont des a
 23:43 — entrant — 01 44 08 93 06 — clôturé.
 …
 **23:55 — entrant — 01 44 08 31 10 — file d’attente 1 — TRANSFÉRÉ.**
-23:57 — sortant — 112 — opérateur 04 — 14 sec.
+23:57 — sortant — répartition incendie — opérateur 04 — 14 sec.
 
 Le registre présente une rupture de séquence entre 23:41 et 23:55. Les enregistrements de la ligne 0 pour cette période sont sur la bobine 6, non numérisée.
 
@@ -603,7 +604,7 @@ S. V.`,
 
 L’incident du 14 mars 2011 a mis en évidence un comportement non documenté du module de complétion : lorsqu’un appel n’est pas clôturé par le demandeur, le système conserve la session active et tente de la compléter par génération vocale.
 
-Le module a produit 14 minutes de dialogue synthétique avant l’arrêt du central. Les quatre dernières minutes ne contiennent aucun mot : un souffle d’enfant, un bruit de succion, et un choc répété contre une porte. Le contenu généré n’a pas été diffusé.
+Le module a produit 14 minutes de dialogue synthétique avant l’arrêt du système. Les quatre dernières minutes ne contiennent aucun mot : un souffle d’enfant, un bruit de succion, et un choc répété contre une porte. Le contenu généré n’a pas été diffusé.
 
 **Recommandation** : ne pas corriger le module. La fonctionnalité de complétion est utilisée par trois autres sites et améliore les indicateurs de continuité. Le dossier de l’incident sera clos pour continuité d’exploitation. Le prestataire indemnisera les familles à l’amiable.
 
@@ -624,11 +625,11 @@ _L’opérateur du poste 04 de l’époque, Mme N. Vasseur, figure parmi les vic
 Née le 18/07/1976.
 Embauche : 04/01/1999 — opératrice de nuit, central de Bellgrave, poste 04.
 
-**2010** : passage au centre de communications, poste 04. Charge de nuit. Fils unique, Léo, né en 2005.
+**2010** : passage au centre 911, poste 04. Charge de nuit. Fils unique, Léo, né en 2005.
 
 **14/03/2011** : décès. Brûlures profondes, main droite soudée au combiné du palier. Le dossier est clôturé. Le poste 04 est remis en service le 02/05/2011.
 
-**Note RH** : le fils de Mme Vasseur a appelé le central le soir de l’incident. L’appel n’a pas été traité. La direction a demandé que cet élément ne figure pas dans le rapport public.
+**Note RH** : le fils de Mme Vasseur a appelé le 911 le soir de l’incident. L’appel n’a pas été traité. La direction a demandé que cet élément ne figure pas dans le rapport public.
 
 **Pièce jointe** : photographie d’identité, 2010. Au dos : « Nora, 2009 ».
 
@@ -672,7 +673,7 @@ L’enfant n’a pas assisté à l’enterrement. Il a été suivi pendant deux 
 
 Les opérateurs sont invités à ne pas comparer les bandes entre elles. Toute comparaison doit faire l’objet d’une autorisation écrite.
 
-La ligne 0 est un équipement historique. Elle ne fait pas partie du réseau. Les appels provenant de la ligne 0 ne doivent pas être traités comme des appels d’urgence.
+La ligne 0 est un équipement historique. Elle ne fait pas partie du réseau. Les appels provenant de la ligne 0 ne doivent pas être traités comme des appels 911.
 
 **Après 03:00, le superviseur de site prend la responsabilité des écoutes.**`,
     requires: 'visit:bureau',
@@ -897,7 +898,7 @@ export const MONITOR_LINES: MonitorLineDef[] = [
   {
     id: 'line_n1_collegues',
     label: 'LIGNE 02 — Inès / Sonia',
-    note: 'Conversation entre opératrices. Ligne d’ambiance.',
+    note: 'Conversation entre opératrices 911. Ligne d’ambiance.',
     night: 1,
     transcript: [
       { who: 'ines', text: 'Il a dit quoi, Kessler, pour le nouveau ?' },
@@ -905,7 +906,7 @@ export const MONITOR_LINES: MonitorLineDef[] = [
       { who: 'ines', text: 'Compatible avec quoi ?' },
       { who: 'sonia', text: 'Avec la nuit, je suppose.' },
       { who: 'ines', text: 'Tu es toujours aussi rassurante. Tu sais que l’autre, Voss, il a arrêté d’un coup ? Même pas un mot.' },
-      { who: 'sonia', text: 'Les gens partent. C’est un centre d’appels.' },
+      { who: 'sonia', text: 'Les gens partent. C’est un centre 911.' },
       { who: 'ines', text: 'Il a laissé son manteau. Il l’aimait, ce manteau.' },
       { who: 'sonia', text: 'Arrête de regarder les manteaux des gens.' },
     ],
@@ -976,7 +977,7 @@ export const MONITOR_LINES: MonitorLineDef[] = [
       { who: 'appelant', text: 'Sa mère était en haut de l’escalier. Elle ne bougeait plus. Sa main pendait au-dessus du vide.' },
       { who: 'appelant', text: 'Il répétait « elle a dit de ne pas raccrocher ». Il avait six ans.' },
       { who: 'systeme', text: 'Un opérateur va prendre votre communication.' },
-      { who: 'appelant', text: 'Il n’a jamais eu personne. Le standard n’a pas répondu.' },
+      { who: 'appelant', text: 'Il n’a jamais eu personne. Le centre 911 n’a pas répondu.' },
       { who: 'appelant', text: 'À qui je parle, là ?' },
       { who: 'systeme', text: 'Session ouverte.' },
     ],
@@ -1025,7 +1026,7 @@ export const MONITOR_LINES: MonitorLineDef[] = [
     note: 'Ligne interne du poste 04. Aucune communication sortante enregistrée.',
     night: 5,
     transcript: [
-      { who: 'voix', text: 'Centre de communications de Bellgrave, bonsoir.' },
+      { who: 'voix', text: 'Centre 911 de Bellgrave, bonsoir.' },
       { who: 'voix', text: 'Je vous écoute.' },
       { who: 'voix', text: 'Je vous écoute.' },
       { who: 'voix', text: 'Je vous écoute.' },

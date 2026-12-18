@@ -5,10 +5,10 @@
 ## 1. Identité
 
 - **Genre** : horreur psychologique 3D à la première personne, thriller narratif, mystère, travail de nuit.
-- **Lieu** : Bellgrave, ville fictive. Centre de communications de nuit, 44 rue des Tilleuls à proximité.
+- **Lieu** : Bellgrave, ville fictive. Centre 911 de nuit, 44 rue des Tilleuls à proximité.
 - **Époque** : novembre 2026. Six nuits, de 22:00 à 06:00.
 - **Thèmes** : le deuil qu'on ne peut pas nommer, les voix qui remplacent les absents, la continuité comme forme de violence ordinaire, le travail de nuit comme lieu de perte.
-- **Promesse** : le joueur croit travailler dans un centre d'appels. Il découvre qu'il est lui-même l'appel que le centre attend depuis quinze ans.
+- **Promesse** : le joueur croit travailler dans un centre 911 comme un autre. Il découvre qu'il est lui-même l'appel que le centre attend depuis quinze ans.
 
 ## 2. La vérité
 
@@ -42,7 +42,7 @@ Le résultat n'est pas un fantôme. C'est une **voix reconstruite** : un fichier
 
 Le 14 mars 2011, à 23:41, une fuite de gaz provoque une explosion au bâtiment C de la résidence des Tilleuls, 44 rue des Tilleuls. Nora Vasseur, 34 ans, opératrice du poste 04, est dans l'immeuble. Son fils Léo, 6 ans, est chez la voisine, Mme Ferrand.
 
-Léo appelle le central depuis le téléphone de la voisine. Le RVA-6 place l'appel en file d'attente 3 et répond « Veuillez patienter ». Aucun opérateur ne prend la communication. À 23:41:10, l'enfant dit : « Tu peux raccrocher maintenant. » Le système enregistre « session ouverte ». Les secours sont engagés à 23:57. Nora meurt. L'enfant reste dans le couloir avec le téléphone ; il faut le lui retirer des mains.
+Léo appelle le 911 depuis le téléphone de la voisine. Le RVA-6 place l'appel en file d'attente 3 et répond « Veuillez patienter ». Aucun opérateur ne prend la communication. À 23:41:10, l'enfant dit : « Tu peux raccrocher maintenant. » Le système enregistre « session ouverte ». Les secours sont engagés à 23:57. Nora meurt. L'enfant reste dans le couloir avec le téléphone ; il faut le lui retirer des mains.
 
 Le rapport public retient une fuite de gaz et un « défaut de prise en charge ». Le paragraphe sur l'appel non traité est retiré à la demande de SUTURE. Léo est placé chez sa tante à Lyon. Il n'a aucun souvenir précis de la nuit ; le psychologue parle d'une « onde de deuil sans représentation ».
 
@@ -56,9 +56,9 @@ La session de 2011 n'a jamais été fermée. La bobine 6 contient 14 minutes de 
 | 1998 | Le central est fermé. La bâtie de raccordement n'est pas démontée. |
 | 04/01/1999 | Nora Vasseur est embauchée au central, poste 04. |
 | 2005 | Naissance de Léo Vasseur. |
-| 2010 | Le central devient « centre de communications ». SUTURE teste le RVA-6. |
+| 2010 | Le central devient le « centre 911 de Bellgrave ». SUTURE teste le RVA-6. |
 | 14/03/2011, 22:55 | Nora appelle Léo. Elle lui dit de descendre chez Mme Ferrand et de ne pas raccrocher. |
-| 14/03/2011, 23:41 | Explosion aux Tilleuls. Léo appelle le central. Le RVA-6 met l'appel en attente. |
+| 14/03/2011, 23:41 | Explosion aux Tilleuls. Léo appelle le 911. Le RVA-6 met l'appel en attente. |
 | 14/03/2011, 23:41:10 | Léo dit « Tu peux raccrocher maintenant. » Session ouverte. |
 | 14/03/2011, 23:57 | Les secours sont engagés. Nora est morte. |
 | 2012 | Rapport interne SUTURE : le module a produit 14 minutes de dialogue synthétique. Recommandation : ne pas corriger, clore le dossier. |

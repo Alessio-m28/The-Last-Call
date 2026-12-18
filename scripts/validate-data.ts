@@ -411,7 +411,7 @@ function playCallSim(s: GameState, call: CallDef): void {
       callId: call.id,
       night: s.night,
       clock: '00:00',
-      category: 'Information / renseignement',
+      category: 'Non-urgence / renseignement',
       anomaly: call.tone === 'odd' || call.tone === 'impossible',
       transferred: false,
       note: 'Validation automatique.',

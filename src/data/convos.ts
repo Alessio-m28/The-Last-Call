@@ -12,7 +12,7 @@ export const CONVOS: Record<string, ConvoDef> = {
   ines_n1: {
     id: 'ines_n1',
     title: 'Inès Ferrand',
-    subtitle: 'Opératrice — poste 02',
+    subtitle: 'Opératrice 911 — poste 02',
     who: 'ines',
     night: 1,
     start: 'a',
@@ -100,7 +100,7 @@ export const CONVOS: Record<string, ConvoDef> = {
   ines_n2: {
     id: 'ines_n2',
     title: 'Inès Ferrand',
-    subtitle: 'Opératrice — poste 02',
+    subtitle: 'Opératrice 911 — poste 02',
     who: 'ines',
     night: 2,
     start: 'a',
@@ -215,7 +215,7 @@ export const CONVOS: Record<string, ConvoDef> = {
   ines_n3: {
     id: 'ines_n3',
     title: 'Inès Ferrand',
-    subtitle: 'Opératrice — poste 02',
+    subtitle: 'Opératrice 911 — poste 02',
     who: 'ines',
     night: 3,
     start: 'a',
@@ -302,7 +302,7 @@ export const CONVOS: Record<string, ConvoDef> = {
   ines_n4: {
     id: 'ines_n4',
     title: 'Inès Ferrand',
-    subtitle: 'Opératrice — poste 02',
+    subtitle: 'Opératrice 911 — poste 02',
     who: 'ines',
     night: 4,
     start: 'a',
@@ -475,7 +475,7 @@ export const CONVOS: Record<string, ConvoDef> = {
         lines: [
           line('sonia', 'J’ai trouvé une page du carnet dans la gaine technique.'),
           line('vous', 'Voss ?'),
-          line('sonia', 'L’écriture est à lui. Il y a un dessin au dos : un standard, avec une fiche isolée. Sur la fiche, il a écrit ton nom.'),
+          line('sonia', 'L’écriture est à lui. Il y a un dessin au dos : un vieux standard, avec une fiche isolée. Sur la fiche, il a écrit ton nom.'),
           line('vous', 'Mon nom ?'),
           line('sonia', 'Vasseur. Il l’a écrit avant que tu arrives.'),
         ],
@@ -579,8 +579,8 @@ export const CONVOS: Record<string, ConvoDef> = {
         id: 'b2',
         lines: [
           line('superviseur', 'La ligne 0 n’est pas une ligne. C’est un reliquat du bâtiment. Le plan date de 1974.'),
-          line('vous', 'Elle apparaît sur le standard.'),
-          line('superviseur', 'Le standard affiche beaucoup de choses. Ne vous laissez pas impressionner.'),
+          line('vous', 'Elle apparaît sur la console 911.'),
+          line('superviseur', 'La console 911 affiche beaucoup de choses. Ne vous laissez pas impressionner.'),
           line('superviseur', 'Et ne descendez pas au niveau −1. Les archives sont un dépôt, pas une bibliothèque.'),
         ],
         effect: { clue: 'kessler_sait' },
@@ -621,7 +621,7 @@ export const CONVOS: Record<string, ConvoDef> = {
         lines: [
           line('superviseur', 'J’ai lu vos rapports. Vous êtes précis. C’est une qualité rare.'),
           line('vous', 'Vous avez vu l’appel de la ligne 3 ?'),
-          line('superviseur', 'Un bouclage. Une erreur de routage. Le central fait ça depuis 2019.'),
+          line('superviseur', 'Un bouclage. Une erreur de routage. Le système fait ça depuis 2019.'),
           line('vous', 'Il y avait deux voix. Identiques.'),
           line('superviseur', 'Une erreur de routage reproduit un signal. C’est sa définition même.'),
         ],
@@ -841,7 +841,7 @@ export const CONVOS: Record<string, ConvoDef> = {
   ilya_n5: {
     id: 'ilya_n5',
     title: 'Ilya Voss',
-    subtitle: 'Ancien opérateur — poste 04',
+    subtitle: 'Ancien opérateur 911 — poste 04',
     who: 'ilya',
     night: 5,
     start: 'a',
@@ -850,7 +850,7 @@ export const CONVOS: Record<string, ConvoDef> = {
         id: 'a',
         lines: [
           line('narrateur', 'Il est assis contre la bâtie, les jambes tendues, les mains à plat. Son regard met longtemps à se poser sur vous.'),
-          line('ilya', '… bonsoir. Centre de communications. Je vous écoute.'),
+          line('ilya', '… bonsoir. Centre 911. Je vous écoute.'),
           line('vous', 'Ilya ? Je suis Léo. Je travaille au poste 04.'),
           line('ilya', 'Poste quatre. Oui. Le quatre.'),
           line('vous', 'Vous m’entendez ?'),
@@ -906,7 +906,7 @@ export const CONVOS: Record<string, ConvoDef> = {
           line('vous', 'Je ne comprends pas.'),
           line('ilya', 'Elle a une session ouverte. Un appel qui n’a jamais été fermé. Pour le fermer, il faut la voix du demandeur.'),
           line('vous', 'Le demandeur de 2011 ?'),
-          line('ilya', 'Un enfant. Il a appelé le central. Le système l’a mis en attente. Personne n’est venu.'),
+          line('ilya', 'Un enfant. Il a appelé le 911. Le système l’a mis en attente. Personne n’est venu.'),
           line('vous', 'Et la voix ?'),
           line('ilya', 'L’enfant a grandi.'),
           line('narrateur', 'Il vous regarde. Pour la première fois, son regard n’est pas celui de quelqu’un qui répète.'),
@@ -1029,7 +1029,7 @@ export const CONVOS: Record<string, ConvoDef> = {
   ilya_n6: {
     id: 'ilya_n6',
     title: 'Ilya Voss',
-    subtitle: 'Ancien opérateur — poste 04',
+    subtitle: 'Ancien opérateur 911 — poste 04',
     who: 'ilya',
     night: 6,
     start: 'a',

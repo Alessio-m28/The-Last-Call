@@ -72,8 +72,12 @@ const HOLD_LIMIT = 30;
 const HOLD_WARN = 15;
 /** Seconds to connect a transfer. */
 const TRANSFER_TIME = 1.4;
+type TransferTarget = 'pompiers' | 'police' | 'ambulance' | 'kessler' | 'suture';
+
 const TRANSFER_LABEL: Record<string, string> = {
-  secours: 'Standard des secours (112)',
+  pompiers: 'Pompiers — répartition incendie',
+  police: 'Police — répartition secteur nord',
+  ambulance: 'Ambulance — répartition médicale',
   kessler: 'Superviseur de site — R. Kessler',
   suture: 'Cellule technique SUTURE',
 };
@@ -123,8 +127,8 @@ export class DeskScreen {
     this.stressEl = h('span', { class: 'chip opt' }, [h('span', { text: 'ÉTAT' }), h('b', { text: '—' })]);
     const header = h('header', { class: 'desk__header' }, [
       h('div', { class: 'desk__id' }, [
-        h('span', { class: 'no', text: 'POSTE 04' }),
-        h('span', { class: 'who', text: `${this.rt.state.playerName.toUpperCase()} — UNITÉ DE NUIT` }),
+        h('span', { class: 'no', text: 'POSTE 04 · CENTRE 911' }),
+        h('span', { class: 'who', text: `${this.rt.state.playerName.toUpperCase()} — OPÉRATEUR 911 DE NUIT` }),
       ]),
       h('div', { class: 'desk__stats' }, [
         h('span', { class: 'chip' }, [h('span', { text: 'NUIT' }), h('b', { text: String(this.rt.state.night).padStart(2, '0') })]),
@@ -190,7 +194,7 @@ export class DeskScreen {
     this.rt.save(true);
   }
 
-  /** Keyboard control of the phone: Enter picks up, Space reads the next line, 1–9 (top row or numpad) answers. */
+  /** Keyboard control of the 911 console: Enter picks up, Space reads the next line, 1–9 (top row or numpad) answers. */
   private onKey = (e: KeyboardEvent): void => {
     if (this.destroyed) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -227,7 +231,7 @@ export class DeskScreen {
 
   private renderTabs(): void {
     const tabs: { key: DeskTab; label: string; n: string }[] = [
-      { key: 'appels', label: 'Appels', n: '01' },
+      { key: 'appels', label: 'Appels 911', n: '01' },
       { key: 'lignes', label: 'Lignes', n: '02' },
       { key: 'archives', label: 'Archives', n: '03' },
       { key: 'ordinateur', label: 'Système', n: '04' },
@@ -450,9 +454,10 @@ export class DeskScreen {
     const wrap = h('div', { class: 'callwrap' });
     const left = h('div', { class: 'call call--ringing' }, [
       this.callHead(s),
+      this.callSteps(s),
       h('div', { class: 'callwait' }, [
-        h('div', { class: 'ringpulse' }, [h('i'), h('i'), h('span', { class: 'ringpulse__core', text: 'LIGNE 1' })]),
-        h('div', { class: 'mono red', text: 'APPEL ENTRANT' }),
+        h('div', { class: 'ringpulse' }, [h('i'), h('i'), h('span', { class: 'ringpulse__core', text: 'LIGNE 1 · 911' })]),
+        h('div', { class: 'mono red', text: 'APPEL 911 ENTRANT' }),
         h('div', { class: 'big', text: def.from }),
         h('div', { class: 'call__num', text: `${def.number}${def.label ? ` — ${def.label}` : ''}` }),
         def.briefing
@@ -467,7 +472,7 @@ export class DeskScreen {
         ]),
         h('div', { class: 'call__hint', text: 'Entrée : décrocher' }),
         this.scriptCallPending === def.id
-          ? h('div', { class: 'mono small', style: 'color:#5c6a66', text: 'APPEL ATTENDU — DÉCROCHEZ POUR CONTINUER' })
+          ? h('div', { class: 'mono small', style: 'color:#5c6a66', text: 'APPEL 911 ATTENDU — DÉCROCHEZ POUR CONTINUER' })
           : null,
       ]),
     ]);
@@ -524,13 +529,13 @@ export class DeskScreen {
     }
     if (!list.childElementCount) {
       list.appendChild(
-        h('div', { class: 'queue__empty', text: 'Aucun appel en attente. Le central est calme. Profitez-en pour consulter les lignes ou vos dossiers.' }),
+        h('div', { class: 'queue__empty', text: 'Aucun appel 911 en attente. La console est calme. Profitez-en pour consulter les lignes ou vos dossiers.' }),
       );
     }
     const count = list.querySelectorAll('.qitem').length;
     q.appendChild(
       h('div', { class: 'queue__head' }, [
-        h('span', { text: 'File d’attente' }),
+        h('span', { text: 'File des appels 911' }),
         h('span', { class: 'mono small', text: count ? `${count} actif${count > 1 ? 's' : ''}` : '0' }),
       ]),
     );
@@ -543,9 +548,9 @@ export class DeskScreen {
     left.appendChild(
       h('div', { class: 'call__head' }, [
         h('div', { class: 'call__who' }, [
-          h('div', { class: 'call__tags' }, [h('span', { class: 'call__linepill', text: 'LIGNE 1 · LIBRE' })]),
-          h('div', { class: 'call__name', text: 'Poste 04 — disponible' }),
-          h('div', { class: 'call__num', text: 'AUCUN APPEL EN COURS' }),
+          h('div', { class: 'call__tags' }, [h('span', { class: 'call__linepill', text: 'LIGNE 1 · 911 · LIBRE' })]),
+          h('div', { class: 'call__name', text: 'Poste 04 — opérateur 911 disponible' }),
+          h('div', { class: 'call__num', text: 'AUCUN APPEL 911 EN COURS' }),
         ]),
         h('div', { class: 'call__status' }, [
           h('div', { class: 'call__timer', text: '--:--' }),
@@ -554,18 +559,19 @@ export class DeskScreen {
       ]),
     );
     const wait = h('div', { class: 'callwait' }, [
-      h('div', { class: 'mono', text: 'CENTRE DE COMMUNICATIONS DE BELLGRAVE' }),
-      h('div', { class: 'big', text: 'Le téléphone ne sonne pas.' }),
-      h('div', { class: 'small dim', text: 'Un appel de l’histoire sonne tout seul. La ligne 2 peut sonner après un silence. Entre deux appels, consultez les lignes, les archives ou le système.' }),
+      h('div', { class: 'call__dial', 'aria-hidden': 'true' }, [h('strong', { text: '911' }), h('span', { text: 'URGENCES' })]),
+      h('div', { class: 'mono', text: 'CENTRE 911 DE BELLGRAVE' }),
+      h('div', { class: 'big', text: 'Le téléphone 911 ne sonne pas.' }),
+      h('div', { class: 'small dim', text: 'Un appel 911 de l’histoire sonne tout seul. La ligne 2 peut sonner après un silence. Entre deux appels, consultez les lignes, les archives ou le système.' }),
     ]);
     if (ambient) {
       const def = CALLS[ambient];
-      wait.appendChild(button('Prendre l’appel suivant', 'primary', () => this.startRinging(ambient)));
+      wait.appendChild(button('Prendre l’appel 911 suivant', 'primary', () => this.startRinging(ambient)));
       wait.appendChild(h('div', { class: 'call__hint', text: `Ligne 2 — ${def?.from ?? ''}${def?.number ? ` · ${def.number}` : ''}` }));
     }
     if (this.scriptCallPending) {
       const def = CALLS[this.scriptCallPending];
-      wait.appendChild(button('Répondre à l’appel en attente', 'primary', () => this.startRinging(this.scriptCallPending!, true)));
+      wait.appendChild(button('Répondre à l’appel 911 en attente', 'primary', () => this.startRinging(this.scriptCallPending!, true)));
       wait.appendChild(h('div', { class: 'call__hint', text: `Ligne 1 — ${def?.from ?? ''}` }));
     }
     left.appendChild(wait);
@@ -591,7 +597,7 @@ export class DeskScreen {
     return h('div', { class: `call__head ${s.phase}` }, [
       h('div', { class: 'call__who' }, [
         h('div', { class: 'call__tags' }, [
-          h('span', { class: 'call__linepill', text: s.phase === 'ringing' ? 'LIGNE 1 · APPEL ENTRANT' : 'LIGNE 1' }),
+          h('span', { class: 'call__linepill', text: s.phase === 'ringing' ? 'LIGNE 1 · APPEL 911 ENTRANT' : 'LIGNE 1 · 911' }),
         ]),
         h('div', { class: 'call__name', text: def.from }),
         h('div', { class: 'call__num', text: `${def.number}${def.label ? ` — ${def.label}` : ''}` }),
@@ -604,18 +610,33 @@ export class DeskScreen {
     ]);
   }
 
+  /** 911 procedure bar: shows where the operator is in the call. */
+  private callSteps(s: CallSession): HTMLElement {
+    const steps = ['Décrocher', 'Écouter', 'Répondre', 'Transférer', 'Clôturer'];
+    let current = 1;
+    if (s.phase === 'ringing') current = 0;
+    else if (s.phase === 'ended' || s.transferred) current = 4;
+    else if (s.connecting) current = 3;
+    else if (s.phase === 'active' && s.choices) current = 2;
+    const bar = h('ol', { class: 'call__steps', 'aria-label': 'Procédure 911' });
+    steps.forEach((label, i) => {
+      bar.appendChild(h('li', { class: i < current ? 'done' : i === current ? 'on' : '' }, [h('b', { text: String(i + 1) }), h('span', { text: label })]));
+    });
+    return h('div', { class: 'call__stepbar' }, [h('span', { class: 'call__stepbar-tag', text: 'PROCÉDURE 911' }), bar]);
+  }
+
   private renderHold(s: CallSession): HTMLElement {
     const low = s.holdLeft <= HOLD_WARN;
     const pct = Math.max(0, Math.min(100, (s.holdLeft / HOLD_LIMIT) * 100));
     return h('div', { class: `callwait holdwait ${low ? 'low' : ''}` }, [
-      h('div', { class: 'mono amber', text: 'LIGNE 1 — EN ATTENTE' }),
+      h('div', { class: 'mono amber', text: 'LIGNE 1 · 911 — EN ATTENTE' }),
       h('div', { class: 'big', text: s.def.from }),
       h('div', { class: 'holdwait__time', 'data-hold-time': '1', text: this.formatTime(s.holdLeft) }),
       h('div', { class: `patience ${low ? 'low' : ''}`, 'data-hold-patience': '1' }, [h('i', { 'data-hold-bar': '1', style: `width:${pct}%` })]),
       h('div', {
         class: 'small dim holdwait__msg',
         'data-hold-msg': '1',
-        text: s.holdWarned ? 'Le correspondant s’impatiente. Reprenez la ligne.' : 'Le correspondant patiente. Vous pouvez consulter les dossiers, les archives ou le système : la ligne reste en attente.',
+        text: s.holdWarned ? 'Le correspondant s’impatiente. Reprenez la ligne.' : 'Le correspondant patiente. Vous pouvez consulter les dossiers, les archives ou le système : la ligne 911 reste en attente.',
       }),
       button('Reprendre l’appel', 'primary', () => this.resumeHold()),
       h('div', { class: 'call__hint', text: `Passé ${HOLD_LIMIT} s d’attente, le correspondant raccroche.` }),
@@ -626,6 +647,7 @@ export class DeskScreen {
     const s = this.session!;
     const def = s.def;
     left.appendChild(this.callHead(s));
+    left.appendChild(this.callSteps(s));
 
     if (s.phase === 'hold') {
       left.appendChild(this.renderHold(s));
@@ -696,8 +718,8 @@ export class DeskScreen {
                 s.outcome === 'operator'
                   ? 'Vous avez raccroché.'
                   : s.outcome === 'transferred'
-                    ? `Appel transféré — ${TRANSFER_LABEL[s.transferTo ?? ''] ?? 'standard'}.`
-                    : 'Le correspondant a raccroché. Clôturez l’appel pour enregistrer la ligne.',
+                    ? `Appel transféré — ${TRANSFER_LABEL[s.transferTo ?? ''] ?? 'service'}.`
+                    : 'Le correspondant a raccroché. Clôturez l’appel pour enregistrer la fiche 911.',
             }),
           ]),
         );
@@ -710,8 +732,8 @@ export class DeskScreen {
     if (s.phase === 'hold') {
       actions.appendChild(button('Raccrocher', 'small danger', () => this.confirmHangup()));
     } else if (s.phase === 'active' && !s.connecting) {
-      actions.appendChild(button('Attente', 'small', () => this.holdCall(), { title: 'Mettre la ligne en attente' }));
-      actions.appendChild(button('Transférer', 'small', () => this.transferCall()));
+      actions.appendChild(button('Attente', 'small', () => this.holdCall(), { title: 'Mettre l’appel 911 en attente' }));
+      actions.appendChild(button('Transférer', 'small', () => this.transferCall(), { title: 'Transférer aux secours' }));
       actions.appendChild(button('Raccrocher', 'small danger', () => this.confirmHangup()));
     }
     if (actions.childElementCount) left.appendChild(actions);
@@ -1088,7 +1110,7 @@ export class DeskScreen {
     this.el.querySelectorAll<HTMLElement>('.holdwait, .holdbar__dot').forEach((el) => el.classList.toggle('low', low));
     const msg = s.holdWarned
       ? 'Le correspondant s’impatiente. Reprenez la ligne.'
-      : 'Le correspondant patiente. Vous pouvez consulter les dossiers, les archives ou le système : la ligne reste en attente.';
+      : 'Le correspondant patiente. Vous pouvez consulter les dossiers, les archives ou le système : la ligne 911 reste en attente.';
     this.el.querySelectorAll<HTMLElement>('[data-hold-msg]').forEach((el) => (el.textContent = msg));
   }
 
@@ -1154,7 +1176,7 @@ export class DeskScreen {
     this.holdbar.append(
       h('div', { class: `holdbar__dot ${low ? 'low' : ''}` }),
       h('div', { class: 'holdbar__txt' }, [
-        h('div', { class: 'mono small amber', text: 'LIGNE 1 — EN ATTENTE' }),
+        h('div', { class: 'mono small amber', text: 'LIGNE 1 · 911 — EN ATTENTE' }),
         h('div', { class: 'holdbar__who', text: s.def.from }),
         h('div', { class: `patience ${low ? 'low' : ''}` }, [h('i', { 'data-hold-bar': '1', style: `width:${pct}%` })]),
       ]),
@@ -1179,14 +1201,16 @@ export class DeskScreen {
       this.resumeTimers();
     };
     this.modal(
-      'Transférer l’appel',
+      'Transférer l’appel 911',
       `${s.def.from} — ${s.def.number}`,
       h('div', {}, [
-        h('p', { class: 'small dim', text: 'Choisissez le destinataire. Le transfert retire l’appel de votre ligne et clôt la communication sur le poste 04.' }),
+        h('p', { class: 'small dim', text: 'Choisissez le service. Le transfert retire l’appel 911 de votre ligne et clôt la communication sur le poste 04.' }),
         h('div', { class: 'xfer' }, [
-          this.modalChoice('Standard des secours — 112', 'Urgences médicales, secours, sécurité', () => this.doTransfer('secours')),
+          this.modalChoice('Pompiers — répartition incendie', 'Incendie, fumée, odeur de gaz, accident', () => this.doTransfer('pompiers')),
+          this.modalChoice('Police — répartition secteur nord', 'Danger, agression, personne disparue', () => this.doTransfer('police')),
+          this.modalChoice('Ambulance — répartition médicale', 'Blessé, malaise, détresse vitale', () => this.doTransfer('ambulance')),
           this.modalChoice('Superviseur de site — R. Kessler', 'Incidents internes, consignes, hiérarchie', () => this.doTransfer('kessler')),
-          this.modalChoice('Cellule technique SUTURE', 'Anomalies, ligne 0, défauts du central', () => this.doTransfer('suture')),
+          this.modalChoice('Cellule technique SUTURE', 'Anomalies, ligne 0, défauts de la console 911', () => this.doTransfer('suture')),
         ]),
       ]),
       button('Annuler', 'ghost', cancel),
@@ -1208,7 +1232,7 @@ export class DeskScreen {
     return b;
   }
 
-  private doTransfer(target: 'secours' | 'kessler' | 'suture'): void {
+  private doTransfer(target: TransferTarget): void {
     const s = this.session;
     if (!s || s.phase !== 'active') return;
     const label = TRANSFER_LABEL[target];
@@ -1269,8 +1293,8 @@ export class DeskScreen {
         h('p', {
           class: 'small dim',
           text: s.ending
-            ? 'La communication est terminée. Clôturez l’appel pour l’enregistrer.'
-            : 'La communication sera interrompue. L’appel sera enregistré comme raccroché par l’opérateur et la suite de l’échange sera perdue.',
+            ? 'La communication est terminée. Clôturez l’appel pour enregistrer la fiche 911.'
+            : 'La communication sera interrompue. L’appel sera enregistré comme raccroché par l’opérateur 911 et la suite de l’échange sera perdue.',
         }),
         h('div', { class: 'rep-summary' }, [
           h('div', {}, [h('span', { class: 'mono small', text: 'DURÉE' }), h('strong', { text: this.formatTime(this.elapsed) })]),
@@ -1350,7 +1374,7 @@ export class DeskScreen {
     if (def.requiresReport && !this.rt.state.reports.some((r) => r.callId === def.id)) {
       this.openReport(after);
     } else {
-      this.rt.toast('Appel clôturé', `${def.from} — ${clockString(this.rt.state.clock)}`);
+      this.rt.toast('Appel 911 clôturé', `${def.from} — ${clockString(this.rt.state.clock)}`);
       after();
     }
   }
@@ -1367,14 +1391,21 @@ export class DeskScreen {
       after?.();
       return;
     }
-    const cats = ['Information / renseignement', 'Urgence médicale', 'Sécurité / secours', 'Anomalie technique', 'Détresse psychologique', 'Autre'];
+    const cats = ['Urgence médicale', 'Incendie / secours', 'Sécurité / police', 'Détresse psychologique', 'Non-urgence / renseignement', 'Anomalie technique', 'Autre'];
     const hint = def.reportHint ?? '';
     const odd = def.tone === 'odd' || def.tone === 'impossible';
+    const medical = /médical|malaise|bless|détresse vitale|ambulance/i.test(hint);
+    const fire = /gaz|incendie|explosion|fumée|secours|accident/i.test(hint);
+    const police = /sécurité|police|agression|dispar|danger/i.test(hint);
     let category = odd
       ? 'Anomalie technique'
-      : def.tone === 'urgent' || /gaz|secours|accident|incendie|explosion|sécurité/i.test(hint)
-        ? 'Sécurité / secours'
-        : 'Information / renseignement';
+      : medical
+        ? 'Urgence médicale'
+        : fire
+          ? 'Incendie / secours'
+          : def.tone === 'urgent' || police
+            ? 'Sécurité / police'
+            : 'Non-urgence / renseignement';
     const catRow = h('div', { class: 'rep-cats', role: 'group', 'aria-label': 'Catégorie du rapport' });
     const catButtons: HTMLButtonElement[] = [];
     const selectCat = (c: string) => {
@@ -1391,22 +1422,22 @@ export class DeskScreen {
       catRow.appendChild(b);
     }
     const anomaly = h('input', { type: 'checkbox' }) as HTMLInputElement;
-    const note = h('textarea', { placeholder: 'Note factuelle : heure, propos, incohérences, action prise.' }) as HTMLTextAreaElement;
+    const note = h('textarea', { placeholder: 'Note factuelle : heure, nature de l’urgence, adresse, action prise.' }) as HTMLTextAreaElement;
     const transferred = h('input', { type: 'checkbox' }) as HTMLInputElement;
     transferred.checked = !!this.session?.transferred;
     const outcomeTxt =
       s?.outcome === 'transferred'
-        ? 'Transféré'
+        ? `Transféré — ${TRANSFER_LABEL[s.transferTo ?? ''] ?? 'service'}`
         : s?.outcome === 'operator'
-          ? 'Raccroché par l’opérateur'
+          ? 'Raccroché par l’opérateur 911'
           : s?.outcome === 'dropped'
             ? 'Correspondant raccroché'
             : 'Terminé';
     const summary = h('div', { class: 'rep-summary' }, [
       h('div', {}, [
-        h('span', { class: 'mono small', text: 'APPEL' }),
+        h('span', { class: 'mono small', text: 'APPEL 911' }),
         h('strong', { text: def.from }),
-        h('div', { class: 'small faint', text: `${def.number} — ${def.label ?? 'LIGNE EXTERNE'}` }),
+        h('div', { class: 'small faint', text: `${def.number} — ${def.label ?? 'APPEL 911'}` }),
       ]),
       h('div', {}, [
         h('span', { class: 'mono small', text: 'DURÉE' }),
@@ -1417,21 +1448,21 @@ export class DeskScreen {
     const body = h('div', {}, [
       summary,
       hint
-        ? h('div', { class: 'anomaly-note' }, [h('strong', { text: 'Fiche appelant. ' }), h('span', { text: hint })])
+        ? h('div', { class: 'anomaly-note' }, [h('strong', { text: 'Fiche de prise d’appel 911. ' }), h('span', { text: hint })])
         : null,
       h('div', { class: 'field' }, [h('label', { text: 'Catégorie' }), catRow]),
       h('label', { class: 'check' }, [anomaly, h('span', { text: 'Signaler une anomalie (incohérence, voix, numéro impossible)' })]),
-      h('label', { class: 'check' }, [transferred, h('span', { text: 'Dossier transféré au superviseur' })]),
+      h('label', { class: 'check' }, [transferred, h('span', { text: 'Appel transféré à un service (secours, superviseur, technique)' })]),
       h('div', { class: 'field', style: 'margin-top:8px' }, [h('label', { text: 'Note d’appel' }), note]),
       h('p', {
         class: 'small faint',
         style: 'margin:-6px 0 8px;line-height:1.45',
         text: 'Un rapport incomplet peut être « corrigé » automatiquement par le système. Rédigez ce que vous avez réellement entendu.',
       }),
-      h('p', { class: 'mono small', style: 'margin-top:8px;color:#5c6a66', text: 'Rapport AT-44-08 / SUTURE' }),
+      h('p', { class: 'mono small', style: 'margin-top:8px;color:#5c6a66', text: 'Fiche 911 — AT-44-08 / SUTURE' }),
     ]);
     this.modal(
-      'Rapport d’appel',
+      'Fiche 911 — rapport d’appel',
       `${def.from} — ${def.number}`,
       body,
       h('div', { class: 'btn-row', style: 'margin-top:12px' }, [
@@ -1455,7 +1486,7 @@ export class DeskScreen {
           this.rt.effect({ flags: { [`reported:${def.id}`]: true }, stress: -2 });
           this.rt.save(true);
           this.closeModal();
-          this.rt.toast('Rapport transmis', `AT-44-08 / ${rec.clock} — archivé.`);
+          this.rt.toast('Fiche 911 transmise', `AT-44-08 / ${rec.clock} — archivée.`);
           after?.();
         }),
         button('Plus tard', 'ghost', () => {
@@ -1961,7 +1992,7 @@ export class DeskScreen {
   }
 
   private renderCallers(main: HTMLElement): void {
-    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: 'Base appelants' }), h('span', { class: 'mono small', text: 'EXTRAIT LOCAL' })]));
+    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: 'Base appelants 911' }), h('span', { class: 'mono small', text: 'EXTRAIT LOCAL' })]));
     const input = h('input', { placeholder: 'Rechercher un nom, un numéro, une adresse…', value: this.search }) as HTMLInputElement;
     const search = h('div', { class: 'search' }, [input]);
     input.addEventListener('input', () => {
@@ -1990,7 +2021,7 @@ export class DeskScreen {
       const row = h('div', { class: 'person' }, [
         h('div', {}, [
           h('div', { class: 'pn', text: c.from }),
-          h('div', { class: 'pr', text: `${c.number} — ${c.label ?? 'LIGNE EXTERNE'}` }),
+          h('div', { class: 'pr', text: `${c.number} — ${c.label ?? 'APPEL 911'}` }),
           h('div', { class: 'small faint', style: 'margin-top:4px', text: this.callerNote(c.id) }),
         ]),
         h('span', { class: 'st active', text: 'FICHE' }),
@@ -2007,12 +2038,12 @@ export class DeskScreen {
   }
 
   private renderCallHistory(main: HTMLElement): void {
-    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: 'Historique des appels' }), h('span', { class: 'mono small', text: `NUIT ${this.rt.state.night}` })]));
+    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: 'Historique des appels 911' }), h('span', { class: 'mono small', text: `NUIT ${this.rt.state.night}` })]));
     const done = Object.keys(this.rt.state.flags)
       .filter((k) => k.startsWith('call_done:'))
       .map((k) => k.replace('call_done:', ''));
     const table = h('table', { class: 'reports-table' }, [
-      h('thead', {}, [h('tr', {}, [h('th', { text: 'Heure' }), h('th', { text: 'Appelant' }), h('th', { text: 'Durée' }), h('th', { text: 'Rapport' })])]),
+      h('thead', {}, [h('tr', {}, [h('th', { text: 'Heure' }), h('th', { text: 'Appelant' }), h('th', { text: 'Durée' }), h('th', { text: 'Fiche 911' })])]),
     ]);
     const tbody = h('tbody', {});
     for (const id of done) {
@@ -2070,7 +2101,7 @@ export class DeskScreen {
   }
 
   private renderReports(main: HTMLElement): void {
-    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: 'Rapports transmis' }), h('span', { class: 'mono small', text: `${this.rt.state.reports.length} ENTRÉES` })]));
+    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: 'Fiches 911 transmises' }), h('span', { class: 'mono small', text: `${this.rt.state.reports.length} ENTRÉES` })]));
     const table = h('table', { class: 'reports-table' }, [
       h('thead', {}, [
         h('tr', {}, [h('th', { text: 'Réf.' }), h('th', { text: 'Heure' }), h('th', { text: 'Catégorie' }), h('th', { text: 'Note' }), h('th', { text: 'État' })]),
@@ -2189,7 +2220,7 @@ export class DeskScreen {
     for (const n of state.notes) notes.appendChild(h('div', { class: 'note', text: n }));
     if (!state.notes.length) notes.appendChild(h('div', { class: 'queue__empty', text: 'Aucune note personnelle.' }));
     right.appendChild(notes);
-    right.appendChild(h('div', { class: 'panel-title', style: 'margin-top:18px' }, [h('span', { text: 'Rapports' })]));
+    right.appendChild(h('div', { class: 'panel-title', style: 'margin-top:18px' }, [h('span', { text: 'Fiches 911' })]));
     right.appendChild(
       h('div', { class: 'small dim' }, [
         h('div', { text: `Anomalies signalées : ${Number(state.flags.report_true ?? 0)}` }),
