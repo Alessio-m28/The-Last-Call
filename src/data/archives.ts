@@ -785,6 +785,39 @@ Le maintien en attente prend fin lorsque la session est fermée par le demandeur
     clue: 'anchor',
     requires: 'visit:technique',
   },
+  // ── v4.5 — REJOUER : document caché, change le sens de la présence d’Inès ──
+  lettre_nora_ines: {
+    id: 'lettre_nora_ines',
+    folder: 'rh',
+    title: 'Lettre de Nora à Inès — 2011',
+    night: 5,
+    date: '14/03/2011',
+    requires: 'secret_lettre_ines',
+    secret: true,
+    optional: true,
+    effect: {
+      flags: { lettre_ines_lue: true, ines_verite: true },
+      relation: { ines: 1 },
+      note: 'Lettre de Nora à Inès : Nora lui a demandé de veiller sur Léo. Inès est revenue au centre pour tenir cette promesse.',
+    },
+    body: `**Lettre non envoyée — retrouvée dans le casier 04 du personnel**
+
+Inès,
+
+Tu as onze ans et tu lis déjà mieux que moi. Si cette lettre te parvient un jour, c’est que je n’ai pas pu sortir du central.
+
+Ce soir, Léo est chez ta mère. Moi, je suis au poste 04. Un appel est arrivé à 23 h 41 : le nôtre. Je n’ai pas réussi à le passer. Je ne sais pas ce qui bloque la ligne. Je sais seulement que le petit va appeler, et que quelqu’un doit rester pour lui répondre.
+
+Tu ne peux pas répondre à ma place. Tu es trop petite. Mais plus tard, quand tu seras grande, si tu entends parler d’un poste 04 ou d’une ligne qu’on n’a jamais fermée, va voir. Ne laisse pas le centre oublier qu’il a laissé un enfant sans voix.
+
+Je ne te demande pas de me pardonner. Je te demande de ne pas croire que le silence était vide.
+
+— Nora Vasseur
+
+_P.-S. : Léo a peur du noir. Laisse-lui la veilleuse._
+
+**Note RH ajoutée en 2011** : lettre saisie dans le casier de Mme Vasseur. Non remise à la destinataire. Dossier scellé jusqu’à la majorité de l’enfant.`,
+  },
 };
 
 export const MAILS: Record<string, MailDef> = {

@@ -6,6 +6,7 @@ import { NIGHT4_CALLS } from './calls/night4';
 import { NIGHT5_CALLS } from './calls/night5';
 import { NIGHT6_CALLS } from './calls/night6';
 import { EXTRA_CALLS } from './calls/extra';
+import { SECRET_CALLS } from './calls/secrets';
 import { NIGHTS } from './nights';
 
 const allCalls: CallDef[] = [
@@ -16,6 +17,7 @@ const allCalls: CallDef[] = [
   ...NIGHT5_CALLS,
   ...NIGHT6_CALLS,
   ...EXTRA_CALLS,
+  ...SECRET_CALLS,
 ];
 
 export const CALLS: Record<string, CallDef> = Object.fromEntries(allCalls.map((c) => [c.id, c]));

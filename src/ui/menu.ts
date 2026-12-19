@@ -4,12 +4,16 @@ import type { SaveMeta, Settings } from '../core/types';
 import { dateString, durationString, h } from '../core/util';
 import { button } from './common';
 import { NIGHT_TITLES } from '../data/characters';
-import { ENDINGS } from '../data';
+import { ENDINGS, CALLS } from '../data';
 import { ENDING_COUNT } from '../data/endings';
 import { ACHIEVEMENTS } from '../data/achievements';
+import { CLUES } from '../data/clues';
+import { endingRecord, loadCareer } from '../core/career';
+import { REPLAY_ENDING_ORDER, replayVariantFor } from '../core/replay';
 
 export interface MenuActions {
   onNewGame: (slot: number) => void;
+  onNewGamePlus: (slot: number, variantId: string) => void;
   onContinue: () => void;
   onStory: () => void;
   onLoad: (slot: number) => void;
@@ -29,6 +33,7 @@ export class Menus {
 
   private settingsScreen: (() => void) | null = null;
   private ringTimer: number | null = null;
+  private pendingReplay: string | null = null;
 
   stopMenuAmbience(): void {
     if (this.ringTimer) window.clearInterval(this.ringTimer);
@@ -36,6 +41,7 @@ export class Menus {
   }
 
   showMain(): void {
+    this.pendingReplay = null;
     this.host.innerHTML = '';
     Audio.music('menu');
     Audio.setNight(1);
@@ -48,6 +54,7 @@ export class Menus {
     const wave = h('div', { class: 'menu__wave' }, Array.from({ length: 34 }, (_, i) => h('i', { style: `animation-delay:${(i % 9) * 0.18}s;height:${12 + ((i * 37) % 60)}%` })));
     const found = this.readEndings();
     const achievements = this.readAchievements();
+    const career = loadCareer(found);
     const root = h('div', { class: 'menu' }, [
       h('div', { class: 'menu__bg', style: `background-image:url('${import.meta.env.BASE_URL}art/v3-menu.jpg')` }),
       h('div', { class: 'menu__rain', 'aria-hidden': 'true' }),
@@ -70,20 +77,22 @@ export class Menus {
         h('p', { class: 'menu__line', text: 'Bellgrave, 23 h 00. Un enfant a appelé pendant l’incendie de 2011. Personne n’a décroché. Quinze ans plus tard, il prend le poste. La ligne est toujours ouverte.' }),
         h('div', { class: 'menu__actions' }, [
           button('Continuer la partie', 'primary', () => this.actions.onContinue()),
+          found.length > 0 ? button('Nouvelle partie +', 'ngplus', () => this.showReplay()) : null,
           button('Nouvelle partie', '', () => this.showSlots('new')),
           button('L’histoire jusqu’ici', '', () => this.actions.onStory()),
           button('Guide du poste 04', '', () => this.actions.onGuide()),
           button('Sauvegardes', '', () => this.showSlots('load')),
           button('Paramètres', '', () => this.showSettings()),
           button('Fins découvertes', '', () => this.showEndings()),
-          button('Succès', '', () => this.showAchievements()),
+          button('Succès & carrière', '', () => this.showAchievements()),
           button('Crédits', '', () => this.showCredits()),
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: 'THE LAST CALL — v4.4 LA PRÉSENCE · NIGHTMARE CUT 3D' }),
+        h('span', { text: 'THE LAST CALL — v4.5 REJOUER · NIGHTMARE CUT 3D' }),
         h('span', { text: `FINS ${found.length} / ${ENDING_COUNT}` }),
         h('span', { text: `SUCCÈS ${achievements.length} / ${ACHIEVEMENTS.length}` }),
+        h('span', { text: `CARRIÈRE ${career.runsCompleted} PARTIE${career.runsCompleted > 1 ? 'S' : ''}` }),
         h('span', { text: 'Aucune connexion requise • Sauvegarde locale' }),
         h('span', { text: 'Casque recommandé' }),
       ]),
@@ -105,22 +114,28 @@ export class Menus {
   }
 
   showSlots(mode: 'new' | 'load' | 'save'): void {
+    if (mode !== 'new') this.pendingReplay = null;
+    const replay = mode === 'new' && this.pendingReplay ? replayVariantFor(this.pendingReplay) : null;
     this.host.innerHTML = '';
     Audio.music('menu');
     const root = h('div', { class: 'screen' });
     root.appendChild(
       h('div', { class: 'topbar' }, [
-        h('div', { class: 'topbar__brand' }, [h('span', { class: 'topbar__title', text: 'THE LAST CALL' }), h('span', { class: 'topbar__sub', text: 'SÉLECTION DE SAUVEGARDE' })]),
+        h('div', { class: 'topbar__brand' }, [
+          h('span', { class: 'topbar__title', text: 'THE LAST CALL' }),
+          h('span', { class: 'topbar__sub', text: replay ? 'NOUVELLE PARTIE + — ÉCHO' : 'SÉLECTION DE SAUVEGARDE' }),
+        ]),
         button('Retour', 'ghost small', () => this.showMain()),
       ]),
     );
-    const page = h('div', { class: 'page' });
+    const page = h('div', { class: 'page', 'data-replay': replay ? replay.ending : '' });
     page.appendChild(
       h('div', { class: 'page__head' }, [
-        h('h2', { text: mode === 'new' ? 'Nouvelle partie' : 'Sauvegardes' }),
+        h('h2', { text: replay ? `Nouvelle partie + — ${replay.title}` : mode === 'new' ? 'Nouvelle partie' : 'Sauvegardes' }),
         h('p', {
-          text:
-            mode === 'new'
+          text: replay
+            ? `${replay.tagline} Choisissez un emplacement : les six nuits recommencent avec cet écho, sans le prologue. Une sauvegarde existante n’est écrasée qu’après confirmation.`
+            : mode === 'new'
               ? 'Choisissez un emplacement. La progression est sauvegardée automatiquement dans cet emplacement. Une sauvegarde existante n’est écrasée qu’après confirmation.'
               : 'Les sauvegardes sont stockées dans ce navigateur. Elles ne sont pas synchronisées entre appareils.',
         }),
@@ -161,12 +176,14 @@ export class Menus {
 
   private slotRow(slot: number, meta: SaveMeta | undefined, mode: 'new' | 'load' | 'save'): HTMLElement {
     const actions: HTMLElement[] = [];
+    const replayId = mode === 'new' && this.pendingReplay && replayVariantFor(this.pendingReplay) ? this.pendingReplay : null;
+    const launch = () => (replayId ? this.actions.onNewGamePlus(slot, replayId) : this.actions.onNewGame(slot));
     if (meta) {
       if (mode !== 'new') actions.push(button('Charger', 'small primary', () => this.actions.onLoad(slot)));
       if (mode === 'new')
         actions.push(
-          button('Nouvelle partie', 'small', () => {
-            if (confirm(`Écraser la sauvegarde de l’emplacement ${slot} ?`)) this.actions.onNewGame(slot);
+          button(replayId ? 'Nouvelle partie +' : 'Nouvelle partie', 'small', () => {
+            if (confirm(`Écraser la sauvegarde de l’emplacement ${slot} ?`)) launch();
           }),
         );
       actions.push(button('Effacer', 'small danger', () => {
@@ -175,7 +192,7 @@ export class Menus {
         }
       }));
     } else if (mode !== 'load' || true) {
-      actions.push(button('Commencer', 'small primary', () => this.actions.onNewGame(slot)));
+      actions.push(button(replayId ? 'Relancer ici' : 'Commencer', 'small primary', () => launch()));
     }
     void mode;
     return h('div', { class: 'slot' }, [
@@ -210,14 +227,87 @@ export class Menus {
     }
   }
 
+  /** v4.5 — Nouvelle partie + : choisir l'écho d'une fin déjà obtenue. */
+  showReplay(): void {
+    this.pendingReplay = null;
+    this.host.innerHTML = '';
+    Audio.music('menu');
+    const found = this.readEndings();
+    const foundSet = new Set(found);
+    loadCareer(found);
+    const root = h('div', { class: 'screen' });
+    root.appendChild(
+      h('div', { class: 'topbar' }, [
+        h('div', { class: 'topbar__brand' }, [
+          h('span', { class: 'topbar__title', text: 'NOUVELLE PARTIE +' }),
+          h('span', { class: 'topbar__sub', text: 'ÉCHOS DES FINS' }),
+        ]),
+        button('Retour', 'ghost small', () => this.showMain()),
+      ]),
+    );
+    const page = h('div', { class: 'page' });
+    page.appendChild(
+      h('div', { class: 'page__head' }, [
+        h('h2', { text: 'Rejouer les six nuits autrement' }),
+        h(
+          'p',
+          {
+            text: 'Chaque fin déjà obtenue ouvre un écho : les appels et l’histoire restent les mêmes, mais un personnage agit autrement, un appel arrive plus tôt ou plus tard, un indice d’écho s’ajoute au carnet et la silhouette est plus rapide et plus discrète. Le prologue est sauté.',
+          },
+        ),
+      ]),
+    );
+    const available = REPLAY_ENDING_ORDER.filter((id) => foundSet.has(id));
+    const grid = h('div', { class: 'replay-grid' });
+    for (const id of available) {
+      const v = replayVariantFor(id);
+      if (!v) continue;
+      const clueTitle = CLUES[v.extraClue]?.title ?? v.extraClue;
+      const call = CALLS[v.callId];
+      const card = h('div', { class: 'replay-card', 'data-echo': v.ending }, [
+        h('div', { class: 'ending-card__no', text: `ÉCHO — FIN « ${ENDINGS[id]?.title ?? id} »` }),
+        h('div', { class: 'replay-card__title', text: v.title }),
+        h('p', { class: 'replay-card__tag', text: v.tagline }),
+        h('ul', { class: 'replay-lines' }, [
+          h('li', { 'data-variation': 'character' }, [h('b', { text: 'PERSONNAGE · ' }), h('span', { text: `${v.characterName} — ${v.characterShift}` })]),
+          h('li', { 'data-variation': 'call' }, [
+            h('b', { text: `APPEL ${v.callShift === 'early' ? 'AVANCÉ' : 'RETARDÉ'} · ` }),
+            h('span', { text: `${v.callShiftText} (${call?.label ?? v.callLabel})` }),
+          ]),
+          h('li', { 'data-variation': 'clue' }, [h('b', { text: 'INDICE AJOUTÉ · ' }), h('span', { text: `${clueTitle} — ${CLUES[v.extraClue]?.text ?? ''}` })]),
+          h('li', { 'data-variation': 'presence' }, [h('b', { text: 'SILHOUETTE · ' }), h('span', { text: v.presenceText })]),
+        ]),
+        button('Relancer les six nuits', 'primary small', () => {
+          this.pendingReplay = v.ending;
+          this.showSlots('new');
+        }),
+      ]);
+      grid.appendChild(card);
+    }
+    page.appendChild(grid);
+    if (!available.length) {
+      page.appendChild(h('div', { class: 'notice', text: 'Aucun écho disponible. Obtenez d’abord une fin pour débloquer la Nouvelle partie +.' }));
+    }
+    page.appendChild(
+      h('div', { class: 'notice', style: 'margin-top:22px' }, [
+        h('strong', { text: `${available.length} écho${available.length > 1 ? 's' : ''} disponible${available.length > 1 ? 's' : ''}. ` }),
+        h('span', { text: 'Chaque écho est lié à une fin déjà vue. Votre carrière et vos fins restent enregistrées dans ce navigateur.' }),
+      ]),
+    );
+    root.appendChild(page);
+    this.host.appendChild(root);
+  }
+
   showAchievements(): void {
     this.host.innerHTML = '';
     Audio.music('menu');
     const found = new Set(this.readAchievements());
+    const foundEndings = this.readEndings();
+    const career = loadCareer(foundEndings);
     const root = h('div', { class: 'screen' });
     root.appendChild(
       h('div', { class: 'topbar' }, [
-        h('div', { class: 'topbar__brand' }, [h('span', { class: 'topbar__title', text: 'SUCCÈS' }), h('span', { class: 'topbar__sub', text: 'THE LAST CALL' })]),
+        h('div', { class: 'topbar__brand' }, [h('span', { class: 'topbar__title', text: 'SUCCÈS & CARRIÈRE' }), h('span', { class: 'topbar__sub', text: 'THE LAST CALL' })]),
         button('Retour', 'ghost small', () => this.showMain()),
       ]),
     );
@@ -225,7 +315,27 @@ export class Menus {
     page.appendChild(
       h('div', { class: 'page__head' }, [
         h('h2', { text: 'Ce que la ligne a retenu' }),
-        h('p', { text: 'Les succès sont enregistrés dans ce navigateur. Ils ne modifient ni l’histoire ni les sauvegardes.' }),
+        h('p', { text: 'Les succès et la carrière sont enregistrés dans ce navigateur. Ils ne modifient ni l’histoire ni les sauvegardes.' }),
+      ]),
+    );
+    const stats: Array<{ key: string; label: string; value: string }> = [
+      { key: 'runs', label: 'PARTIES TERMINÉES', value: String(career.runsCompleted) },
+      { key: 'calls', label: 'APPELS TRAITÉS', value: String(career.callsHandled) },
+      { key: 'clues', label: 'INDICES DÉCOUVERTS', value: `${career.uniqueClues.length} / ${Object.keys(CLUES).length}` },
+      { key: 'endings', label: 'FINS VUES', value: `${foundEndings.length} / ${ENDING_COUNT}` },
+      { key: 'time', label: 'TEMPS DE JEU', value: durationString(career.playSeconds) },
+      { key: 'replays', label: 'NOUVELLES PARTIES +', value: String(career.replaysStarted) },
+    ];
+    page.appendChild(
+      h('div', { class: 'career-band', 'aria-label': 'Statistiques de carrière' }, [
+        h('div', { class: 'career-band__title', text: 'CARRIÈRE' }),
+        h(
+          'div',
+          { class: 'career-grid' },
+          stats.map((stat) =>
+            h('div', { class: 'career-stat', 'data-stat': stat.key }, [h('span', { text: stat.label }), h('b', { text: stat.value })]),
+          ),
+        ),
       ]),
     );
     const grid = h('div', { class: 'endings-grid' });
@@ -233,7 +343,7 @@ export class Menus {
       const unlocked = found.has(achievement.id);
       const hidden = !unlocked && achievement.secret;
       grid.appendChild(
-        h('div', { class: `ending-card${unlocked ? '' : ' locked'}` }, [
+        h('div', { class: `ending-card achievement-card${unlocked ? '' : ' locked'}`, 'data-achievement': achievement.id }, [
           h('div', { class: 'ending-card__no', text: `SUCCÈS ${String(i + 1).padStart(2, '0')}` }),
           h('div', { class: 'ending-card__title', text: hidden ? '???' : achievement.title }),
           h('div', { class: 'ending-card__sub', text: hidden ? 'Succès secret' : achievement.description }),
@@ -245,21 +355,24 @@ export class Menus {
     page.appendChild(
       h('div', { class: 'notice', style: 'margin-top:22px' }, [
         h('strong', { text: `${found.size} / ${ACHIEVEMENTS.length} succès. ` }),
-        h('span', { text: 'Rejouez les nuits pour compléter la collection.' }),
+        h('span', { text: `${career.runsCompleted} partie${career.runsCompleted > 1 ? 's' : ''} terminée${career.runsCompleted > 1 ? 's' : ''}, ${durationString(career.playSeconds)} de jeu cumulé. Rejouez les nuits pour compléter la collection.` }),
       ]),
     );
     root.appendChild(page);
     this.host.appendChild(root);
   }
 
+  /** v4.5 — galerie complète : résumé, condition et partie d'obtention ; indices pour les fins masquées. */
   showEndings(): void {
     this.host.innerHTML = '';
     Audio.music('menu');
-    const found = new Set(this.readEndings());
+    const foundArr = this.readEndings();
+    const found = new Set(foundArr);
+    const career = loadCareer(foundArr);
     const root = h('div', { class: 'screen' });
     root.appendChild(
       h('div', { class: 'topbar' }, [
-        h('div', { class: 'topbar__brand' }, [h('span', { class: 'topbar__title', text: 'FINS DÉCOUVERTES' }), h('span', { class: 'topbar__sub', text: 'THE LAST CALL' })]),
+        h('div', { class: 'topbar__brand' }, [h('span', { class: 'topbar__title', text: 'GALERIE DES FINS' }), h('span', { class: 'topbar__sub', text: 'THE LAST CALL' })]),
         button('Retour', 'ghost small', () => this.showMain()),
       ]),
     );
@@ -267,27 +380,52 @@ export class Menus {
     page.appendChild(
       h('div', { class: 'page__head' }, [
         h('h2', { text: 'Ce que la ligne a gardé' }),
-        h('p', { text: 'Chaque fin est un raccrochage différent. Les fins non découvertes restent masquées pour ne pas gâcher la première écoute.' }),
+        h('p', { text: 'Chaque fin vue affiche son résumé, sa condition et le numéro de la partie où elle a été obtenue. Les fins non découvertes restent floues, avec un indice pour les chercher.' }),
       ]),
     );
-    const grid = h('div', { class: 'endings-grid' });
+    const grid = h('div', { class: 'endings-grid gallery' });
     Object.values(ENDINGS).forEach((e, i) => {
       const unlocked = found.has(e.id);
-      grid.appendChild(
-        h('div', { class: `ending-card${unlocked ? '' : ' locked'}` }, [
-          h('div', { class: 'ending-card__no', text: `FIN ${String(i + 1).padStart(2, '0')}` }),
-          h('div', { class: 'ending-card__title', text: unlocked ? e.title : '???' }),
-          h('div', { class: 'ending-card__sub', text: unlocked ? e.subtitle : 'Non découverte' }),
-          unlocked && e.secret ? h('span', { class: 'tag amber', text: 'SECRÈTE' }) : null,
-          unlocked && e.id === 'taken' ? h('span', { class: 'tag', text: 'MAUVAISE' }) : null,
-        ]),
-      );
+      const rec = endingRecord(career, e.id);
+      const runText = rec ? rec.run : 1;
+      const card = h('div', {
+        class: `ending-card gallery-card${unlocked ? '' : ' locked unseen-card'}`,
+        'data-ending': e.id,
+        'data-seen': unlocked ? '1' : '0',
+        'data-run': unlocked ? String(runText) : '',
+      });
+      card.appendChild(h('div', { class: 'ending-card__no', text: `FIN ${String(i + 1).padStart(2, '0')}` }));
+      if (unlocked) {
+        card.append(
+          h('div', { class: 'ending-card__title', text: e.title }),
+          h('div', { class: 'ending-card__sub', text: e.subtitle }),
+          ...(e.secret ? [h('span', { class: 'tag amber', text: 'SECRÈTE' })] : []),
+          ...(e.id === 'taken' ? [h('span', { class: 'tag', text: 'MAUVAISE' })] : []),
+          h('p', { class: 'ending-card__summary', text: e.summary ?? '' }),
+          h('div', { class: 'ending-card__condition' }, [h('b', { text: 'CONDITION' }), h('span', { text: e.condition ?? '' })]),
+          h('div', { class: 'ending-card__run' }, [
+            h('b', { text: 'OBTENUE' }),
+            h('span', { text: `PARTIE ${runText}${rec?.legacy ? ' — archive v4.4' : ''}` }),
+          ]),
+        );
+      } else {
+        card.append(
+          h('div', { class: 'ending-blur', 'aria-hidden': 'true' }, [
+            h('div', { class: 'ending-card__title', text: 'FIN MASQUÉE' }),
+            h('div', { class: 'ending-blur__line' }),
+            h('div', { class: 'ending-blur__line short' }),
+          ]),
+          h('span', { class: 'tag', text: 'À DÉCOUVRIR' }),
+          h('div', { class: 'ending-hint' }, [h('b', { text: 'INDICE' }), h('span', { text: e.hint ?? 'Rejouez les six nuits pour découvrir cette fin.' })]),
+        );
+      }
+      grid.appendChild(card);
     });
     page.appendChild(grid);
     page.appendChild(
       h('div', { class: 'notice', style: 'margin-top:22px' }, [
         h('strong', { text: `${found.size} / ${ENDING_COUNT} fins. ` }),
-        h('span', { text: 'Les fins découvertes restent enregistrées dans ce navigateur, même après avoir effacé une sauvegarde.' }),
+        h('span', { text: 'Les fins découvertes restent enregistrées dans ce navigateur, même après avoir effacé une sauvegarde. Le numéro de partie est celui de leur première obtention.' }),
       ]),
     );
     root.appendChild(page);
@@ -502,7 +640,7 @@ export class Menus {
     );
     const page = h('div', { class: 'page credits' });
     page.append(
-      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v4.4 La Présence · Nightmare Cut' })]),
+      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v4.5 Rejouer · Nightmare Cut' })]),
       h('div', {}, [
         h('h3', { text: 'Conception & écriture' }),
         h('p', { text: 'Scénario original, personnages, six nuits et sept fins écrits pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),

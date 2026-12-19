@@ -71,6 +71,13 @@ export function normalizeLoadedState(state: GameState): GameState {
   }
   s.playSeconds = Number.isFinite(s.playSeconds) ? s.playSeconds : 0;
   s.lastSavedAt = Number.isFinite(s.lastSavedAt) ? s.lastSavedAt : 0;
+  // v4.5 — replay echo is optional: v4.4 saves simply load without it.
+  const rp = s.replay as Partial<GameState['replay']> | undefined;
+  if (rp && typeof rp === 'object' && typeof rp.variant === 'string' && rp.variant) {
+    s.replay = { variant: rp.variant, run: Number.isFinite(rp.run) ? Math.max(1, Number(rp.run)) : 1 };
+  } else {
+    delete s.replay;
+  }
   // v4.3 — journal is optional: v4.2 saves simply load without one.
   const j = s.journal as Partial<GameState['journal']> | undefined;
   if (j && typeof j === 'object' && typeof j.night === 'number') {

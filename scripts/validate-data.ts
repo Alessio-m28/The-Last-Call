@@ -79,7 +79,7 @@ const terminal = (node: { end?: boolean; next?: string; choices?: unknown[] }): 
 for (const [id, call] of Object.entries(CALLS)) {
   if (call.id !== id) fail(`Call key ${id} != id ${call.id}`);
   if (!Number.isInteger(call.night) || call.night < 1 || call.night > 6) fail(`${id}: bad night ${call.night}`);
-  if (!usedCalls.has(id) && !ambientCalls.has(id)) warn(`${id}: call never scheduled`);
+  if (!usedCalls.has(id) && !ambientCalls.has(id) && !call.bonus) warn(`${id}: call never scheduled`);
   const ids = new Set<string>();
   for (const node of call.nodes) {
     if (ids.has(node.id)) fail(`${id}: duplicate node "${node.id}"`);
@@ -838,6 +838,18 @@ for (const inspectId of INSPECT_IDS) {
 // v4.4 — indices obtenus par les signes lus de la silhouette (côté app).
 noteClue('ronde_silhouette', 'presence: 3 signes lus');
 noteClue('veilleuse_nom', 'presence: trace froide / confrontation comprise');
+// v4.5 — sept indices d'écho, accordés au début d'une Nouvelle partie + (côté app/runner).
+for (const [id, ending] of [
+  ['echo_raccroche', 'disconnect'],
+  ['echo_poste_bleu', 'wrongline'],
+  ['echo_maelle', 'lastmessage'],
+  ['echo_standard', 'relay'],
+  ['echo_je_suis_la', 'firstword'],
+  ['echo_ronde', 'taken'],
+  ['echo_ronde_faite', 'vigil'],
+] as const) {
+  noteClue(id, `replay: écho de la fin ${ending}`);
+}
 const unsourced = Object.keys(CLUES).filter((id) => !(clueSources.get(id) ?? []).length);
 if (unsourced.length) fail(`clues with no source in the content: ${unsourced.join(', ')}`);
 const notCollected = Object.keys(CLUES).filter((id) => !state.clues.includes(id));

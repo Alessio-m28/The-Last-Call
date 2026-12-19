@@ -103,6 +103,8 @@ export interface CallDef {
   briefing?: string;
   /** Ambient calls can surface through the random queue. */
   ambient?: boolean;
+  /** v4.5 — hidden bonus call, only surfaced under its unlock condition. */
+  bonus?: boolean;
 }
 
 export interface RecLine {
@@ -230,6 +232,10 @@ export interface EndingDef {
   lines: string[];
   art?: string;
   secret?: boolean;
+  /** v4.5 — gallery metadata. */
+  summary?: string;
+  condition?: string;
+  hint?: string;
 }
 
 export interface Relations {
@@ -294,6 +300,8 @@ export interface GameState {
   lastSavedAt: number;
   /** Last computed night journal (v4.3). */
   journal?: NightJournal;
+  /** v4.5 — Nouvelle partie + echo. Optional for v4.4 save compatibility. */
+  replay?: { variant: string; run: number };
 }
 
 export type TextSize = 's' | 'm' | 'l';

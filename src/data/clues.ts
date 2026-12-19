@@ -5,6 +5,8 @@ export interface ClueDef {
   secret?: boolean;
   /** Optional clues are needed for the secret ending. */
   optional?: boolean;
+  /** v4.5 — echo clue granted in the New Game + run of this ending. */
+  replay?: string;
 }
 
 export const CLUES: Record<string, ClueDef> = {
@@ -238,6 +240,57 @@ export const CLUES: Record<string, ClueDef> = {
     title: 'La veilleuse',
     text: 'Sur la trace froide du couloir, une main s’est posée dans la buée. En dessous, un prénom a été écrit du bout du doigt : « Nora ». La silhouette n’est pas venue prendre le poste 04 : elle vérifie chaque nuit que quelqu’un répond encore. Elle veille sur les appels que le centre a laissés sans voix.',
     optional: true,
+  },
+
+  // ── v4.5 — REJOUER : sept indices d’écho, un par fin (Nouvelle partie +) ──
+  echo_raccroche: {
+    id: 'echo_raccroche',
+    title: 'L’écho du raccrochage',
+    text: 'Quand Léo est parti, la ligne 0 n’a pas cessé d’appeler son ancien poste. Elle n’a pas besoin de lui : elle a besoin d’une voix. Chaque fois qu’on raccroche, un autre téléphone se met à sonner ailleurs.',
+    optional: true,
+    replay: 'disconnect',
+  },
+  echo_poste_bleu: {
+    id: 'echo_poste_bleu',
+    title: 'L’écho du badge bleu',
+    text: 'Kessler recrute toujours l’opérateur qui a tenu jusqu’au matin. Le poste 04 n’est pas maudit : c’est un entretien d’embauche qui dure six nuits. Celui qui reste devient superviseur.',
+    optional: true,
+    replay: 'wrongline',
+  },
+  echo_maelle: {
+    id: 'echo_maelle',
+    title: 'L’écho de Maëlle',
+    text: 'Ilya n’est sorti du local que lorsqu’il a entendu sa fille. Ce n’était pas la machine qui le retenait : c’était le silence. Une voix connue peut rouvrir une porte que quinze ans de peur avaient condamnée.',
+    optional: true,
+    replay: 'lastmessage',
+  },
+  echo_standard: {
+    id: 'echo_standard',
+    title: 'L’écho du standard',
+    text: 'Quand un opérateur s’assoit dans la chaise technique, sa voix ne meurt pas. Elle devient la tonalité du centre. Le relais ne supprime personne : il ajoute une voix à la file d’attente.',
+    optional: true,
+    replay: 'relay',
+  },
+  echo_je_suis_la: {
+    id: 'echo_je_suis_la',
+    title: 'L’écho du premier mot',
+    text: 'La ligne 0 n’attendait ni un nom ni une explication. Elle attendait qu’un enfant dise « je suis là » et qu’un adulte l’entende. La phrase n’était pas un mot de passe : c’était une promesse.',
+    optional: true,
+    replay: 'firstword',
+  },
+  echo_ronde: {
+    id: 'echo_ronde',
+    title: 'L’écho de la ronde',
+    text: 'Si la silhouette prend le poste, elle continue sa ronde. Ce n’est pas elle qui gagne : c’est le bâtiment qui n’a plus personne à vérifier. Le froid ne s’arrête que lorsqu’une voix répond.',
+    optional: true,
+    replay: 'taken',
+  },
+  echo_ronde_faite: {
+    id: 'echo_ronde_faite',
+    title: 'L’écho de la ronde faite',
+    text: 'Nora ne cherchait pas un coupable. Chaque nuit, elle vérifiait que le centre tenait encore debout. Quand la ronde est faite avec elle, elle n’a plus besoin de revenir : quelqu’un a compté les pièces à sa place.',
+    optional: true,
+    replay: 'vigil',
   },
 };
 

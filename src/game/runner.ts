@@ -1,10 +1,14 @@
 import { Audio } from '../core/audio';
 import { ambientLogKey, buildNightJournal, parseAmbientLog, serializeJournalSnapshot } from '../core/journal';
 import { endPresenceNight, parsePresenceLog, preparePresenceNight, presenceLogKey } from '../core/presence';
+import { replayBeatsFor, replayVariantOf } from '../core/replay';
+import { hiddenDocUnlocked, HIDDEN_DOC_ID } from '../core/secrets';
 import { applyEffect, goalDone, unlockedRooms } from '../core/state';
 import type { Beat, GameState } from '../core/types';
 import { CINEMATICS, NIGHTS } from '../data';
+import { DOCS } from '../data/archives';
 import { NIGHT_TITLES } from '../data/characters';
+import { CLUES } from '../data/clues';
 import type { Runtime } from '../ui/runtime';
 
 export class Runner {
@@ -14,9 +18,14 @@ export class Runner {
     return NIGHTS[this.rt.state.night - 1];
   }
 
-  beat(): Beat | undefined {
+  /** v4.5 — beat list of the current night, shifted in a New Game + echo. */
+  beats(): Beat[] {
     const n = this.night;
-    return n?.beats[this.rt.state.beat];
+    return n ? replayBeatsFor(n, this.rt.state) : [];
+  }
+
+  beat(): Beat | undefined {
+    return this.beats()[this.rt.state.beat];
   }
 
   run(): void {
@@ -24,21 +33,23 @@ export class Runner {
     const night = this.night;
     if (!night) return;
     this.prepareNight(s);
+    const beats = this.beats();
     if (!s.flags[`card:${night.night}`]) {
       s.flags[`card:${night.night}`] = true;
       void this.rt.save(true);
+      // v4.5 — la carte de la nuit 1 affiche l'écho (App.showNightCard).
       this.rt.showNightCard(night, () => this.run());
       return;
     }
-    if (s.night === 6 && s.beat >= night.beats.length) {
+    if (s.night === 6 && s.beat >= beats.length) {
       this.rt.openFinale();
       return;
     }
-    if (s.beat >= night.beats.length) {
+    if (s.beat >= beats.length) {
       this.finishNight();
       return;
     }
-    const beat = night.beats[s.beat];
+    const beat = beats[s.beat];
     switch (beat.kind) {
       case 'cine': {
         const cine = CINEMATICS[beat.id];
@@ -105,6 +116,26 @@ export class Runner {
     s.flags[`ambient_base:${night.night}`] = s.playSeconds;
     s.flags[`ambient_fired:${night.night}`] = 0;
     preparePresenceNight(s, night.night);
+    // v4.5 — Nouvelle partie + : indice d’écho, puis document caché aux nuits 5–6.
+    const variant = replayVariantOf(s);
+    if (variant && night.night === 1 && !s.flags.replay_echo_granted) {
+      const clue = CLUES[variant.extraClue];
+      s.flags.replay_echo_granted = true;
+      if (clue && !s.flags[`clue_lost:${clue.id}`]) {
+        applyEffect(s, { clue: clue.id, note: `Écho de « ${variant.title} » : ${clue.title}. ${clue.text}` });
+        this.rt.toast('Écho de la partie précédente', `${variant.title} — indice ajouté : ${clue.title}.`, 'secret');
+        this.rt.sfx('chime');
+      }
+    }
+    if (hiddenDocUnlocked(s) && !s.flags.secret_lettre_ines) {
+      s.flags.secret_lettre_ines = true;
+      this.rt.toast(
+        'Dossier scellé ouvert',
+        `Un document caché est apparu dans le classeur RH : ${DOCS[HIDDEN_DOC_ID]?.title ?? 'Lettre de Nora à Inès'}.`,
+        'secret',
+      );
+      this.rt.sfx('chime');
+    }
     Audio.setNight(s.night);
     Audio.music(s.night <= 2 ? 'night' : s.night <= 4 ? 'tension' : 'void');
     Audio.ambience_(s.night >= 4 ? 'deep' : 'night');

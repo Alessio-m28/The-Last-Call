@@ -11,6 +11,7 @@ import type { GameState } from './types';
 import { NIGHTS } from '../data/nights';
 import { DOCS } from '../data/archives';
 import { CLUES, SECRET_REQUIRED } from '../data/clues';
+import { replayBeatsFor } from './replay';
 
 export type PresenceSignKind = 'trace' | 'cold' | 'light' | 'sound';
 export type PresenceConsequence = 'doc' | 'degrade' | 'clue' | 'lost';
@@ -38,6 +39,15 @@ export interface PresenceSignInfo {
   text: string;
   cue: string;
   room: string;
+}
+
+export interface PresencePace {
+  /** Multiplier for the first arrival delay (default 1). */
+  firstFactor?: number;
+  /** Multiplier for the gap between two steps (default 1). */
+  gapFactor?: number;
+  /** New Game + : the silhouette is tracked less precisely on the HUD. */
+  discreet?: boolean;
 }
 
 export interface PresencePlan {
@@ -135,12 +145,19 @@ export function presenceRoute(night: number): string[] {
   return [...(PRESENCE_ROUTES[clampNight(night)] ?? PRESENCE_ROUTES[1])];
 }
 
-/** Deterministic schedule for one night (always 5 steps, min gap 48 s). */
-export function presenceSchedule(night: number): PresenceStep[] {
+function paceFactor(value: number | undefined): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 1;
+  return Math.min(1, Math.max(0.4, value));
+}
+
+/** Deterministic schedule for one night (always 5 steps, default gap ≥ 48 s). */
+export function presenceSchedule(night: number, pace: PresencePace = {}): PresenceStep[] {
   const n = clampNight(night);
   const route = presenceRoute(n);
   const r = rng(n * 2246822519 + 0x2545f491);
-  let at = PRESENCE_FIRST_MIN + Math.round(r() * (PRESENCE_FIRST_MAX - PRESENCE_FIRST_MIN));
+  const firstFactor = paceFactor(pace.firstFactor);
+  const gapFactor = paceFactor(pace.gapFactor);
+  let at = Math.round((PRESENCE_FIRST_MIN + Math.round(r() * (PRESENCE_FIRST_MAX - PRESENCE_FIRST_MIN))) * firstFactor);
   const out: PresenceStep[] = [];
   for (let i = 0; i < route.length - 1 && i < PRESENCE_MAX_STEPS; i++) {
     const from = route[i];
@@ -161,7 +178,7 @@ export function presenceSchedule(night: number): PresenceStep[] {
       omenSfx: copy.cue,
       label: `Présence — ${copy.label} (${fromName})`,
     });
-    at += PRESENCE_GAP_MIN + Math.round(r() * (PRESENCE_GAP_MAX - PRESENCE_GAP_MIN));
+    at += Math.round((PRESENCE_GAP_MIN + Math.round(r() * (PRESENCE_GAP_MAX - PRESENCE_GAP_MIN))) * gapFactor);
   }
   return out;
 }
@@ -326,8 +343,9 @@ export function ignoredConsequence(ignoredCount: number): PresenceConsequence {
 export function pickNextCall(s: GameState, night: number): string | null {
   const def = NIGHTS[clampNight(night) - 1];
   if (!def) return null;
-  for (let i = Math.max(0, s.beat); i < def.beats.length; i++) {
-    const beat = def.beats[i];
+  const beats = replayBeatsFor(def, s);
+  for (let i = Math.max(0, s.beat); i < beats.length; i++) {
+    const beat = beats[i];
     if (beat.kind !== 'call') continue;
     if (s.flags[`call_done:${beat.id}`] || s.flags[`call_lost:${beat.id}`]) continue;
     return beat.id;

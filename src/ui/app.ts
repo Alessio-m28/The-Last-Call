@@ -2,6 +2,9 @@ import { Audio } from '../core/audio';
 import { ambientEnabled, ambientSchedule, type AmbientCue } from '../core/ambient-events';
 import { ambientLogKey, journalClueTitles, journalDocTitles, journalRecordingTitles, parseAmbientLog } from '../core/journal';
 import { fearForState, fearTypingSpeed } from '../core/fear';
+import { beginRun, completeRun, loadCareer, saveCareer, type CareerStats } from '../core/career';
+import { presencePaceFor, replayVariantFor, replayVariantOf, withReplayEcho } from '../core/replay';
+import { AFTERWORD, AFTERWORD_ID, BONUS_CALL_ID, bonusCallUnlocked } from '../core/secrets';
 import {
   CLUE_READS,
   ROOM_PLAN,
@@ -90,6 +93,7 @@ export class App implements Runtime {
   private pauseEl: HTMLElement | null = null;
   private endings: string[] = [];
   private achievements: string[] = [];
+  private career: CareerStats | null = null;
   private audioReady = false;
   private menuOpen = true;
   private sessionStarted = false;
@@ -137,6 +141,8 @@ export class App implements Runtime {
 
     this.endings = this.readEndings();
     this.achievements = this.readAchievements();
+    this.career = loadCareer(this.endings);
+    saveCareer(this.career);
     this.applySettings(this.settings);
     this.menus = new Menus(this.uiEl, this.menuActions(), this.settings);
     this.menus.showMain();
@@ -258,11 +264,14 @@ export class App implements Runtime {
   }
 
   openConvo(id: string, onDone?: () => void): void {
-    const convo = CONVOS[id];
-    if (!convo) {
+    const rawConvo = CONVOS[id];
+    if (!rawConvo) {
       this.toast('Dialogue indisponible', id, 'warning');
       return;
     }
+    // v4.5 — Nouvelle partie + : le personnage de l'écho agit autrement.
+    const variant = replayVariantOf(this.state);
+    const convo = variant && rawConvo.who === variant.character ? withReplayEcho(rawConvo, variant) : rawConvo;
     this.dialogue?.destroy();
     this.dialogue = new DialogueView(this, convo, () => {
       this.state.flags[`convo:${id}`] = true;
@@ -327,6 +336,11 @@ export class App implements Runtime {
     this.setHudVisible(false);
     this.world?.setVisible(false);
     this.state.flags.__ending = def.id;
+    // v4.5 — carrière : charger avant d'ajouter la fin pour enregistrer la partie exacte.
+    const career = loadCareer(this.endings);
+    const runInfo = completeRun(career, this.state, def.id, Date.now());
+    this.career = career;
+    saveCareer(career);
     if (!this.state.endings.includes(def.id)) this.state.endings.push(def.id);
     if (!this.endings.includes(def.id)) {
       this.endings.push(def.id);
@@ -341,6 +355,33 @@ export class App implements Runtime {
     const stats = this.endingStats();
     const memories = epilogueFor(def.id, this.state);
     const endingNo = Object.keys(ENDINGS).indexOf(def.id) + 1;
+    const afterwordSlot = h('div', { class: 'ending-afterword-slot' });
+    const showAfterword = () => {
+      afterwordSlot.innerHTML = '';
+      afterwordSlot.appendChild(
+        h('div', { class: 'ending-afterword', 'data-afterword': AFTERWORD.endingId }, [
+          h('div', { class: 'ending-afterword__eyebrow', text: AFTERWORD.eyebrow }),
+          h('div', { class: 'ending-afterword__title', text: AFTERWORD.title }),
+          ...AFTERWORD.paragraphs.map((p) => h('p', { text: p })),
+          h('div', { class: 'ending-afterword__sign', text: AFTERWORD.signature }),
+        ]),
+      );
+    };
+    if (def.id === AFTERWORD_ID) {
+      if (this.state.flags.afterword_read) showAfterword();
+      else
+        afterwordSlot.appendChild(
+          button('Écouter le dernier message', 'primary small', () => {
+            if (!this._state) return;
+            this.state.flags.afterword_read = true;
+            showAfterword();
+            this.checkAchievements();
+            Audio.sfx('chime');
+            this.toast('Dernier message', 'Un message attendait après la fermeture de la ligne.', 'secret');
+            void this.save(true);
+          }),
+        );
+    }
     const root = h('div', { class: 'ending' });
     const inner = h('div', { class: 'ending__inner' }, [
       h('div', {
@@ -356,8 +397,10 @@ export class App implements Runtime {
           h('div', { class: 'ending__memory' }, [h('span', { text: m.label }), h('p', { text: m.text })]),
         ),
       ]),
+      afterwordSlot,
       h('div', { class: 'ending__stats' }, [
         h('span', {}, [h('span', { text: 'FINS DÉCOUVERTES ' }), h('b', { text: `${this.endings.length} / ${ENDING_COUNT}` })]),
+        h('span', {}, [h('span', { text: 'PARTIE ' }), h('b', { text: String(runInfo.run) })]),
         h('span', {}, [h('span', { text: 'INDICES ' }), h('b', { text: `${this.state.clues.length} / ${Object.keys(CLUES).length}` })]),
         h('span', {}, [h('span', { text: 'TEMPS ' }), h('b', { text: stats.time })]),
         h('span', {}, [h('span', { text: 'RAPPORTS ' }), h('b', { text: String(this.state.reports.length) })]),
@@ -368,6 +411,11 @@ export class App implements Runtime {
           this.openFinale();
         }),
         button('Menu principal', 'primary', () => this.leaveToMenu()),
+        button('Nouvelle partie +', 'ngplus', () => {
+          root.remove();
+          this.leaveToMenu();
+          this.menus.showReplay();
+        }),
         button('Nouvelle partie', 'ghost', () => {
           root.remove();
           // The empty overlay must not swallow clicks meant for the menu.
@@ -498,9 +546,25 @@ export class App implements Runtime {
   }
 
   nextAmbientCall(): string | null {
-    const night = NIGHTS[this.state.night - 1];
+    const s = this.state;
+    const night = NIGHTS[s.night - 1];
     if (!night) return null;
-    const candidates = night.ambient.filter((id) => CALLS[id] && !this.state.flags[`call_done:${id}`] && !this.state.flags[`call_lost:${id}`]);
+    // v4.5 — appel bonus caché : prioritaire quand sa condition est remplie.
+    if (
+      CALLS[BONUS_CALL_ID] &&
+      bonusCallUnlocked(s) &&
+      !s.flags[`call_done:${BONUS_CALL_ID}`] &&
+      !s.flags[`call_lost:${BONUS_CALL_ID}`]
+    ) {
+      if (!s.flags.bonus_call_seen) {
+        s.flags.bonus_call_seen = true;
+        this.toast('Ligne 2 — un appel oublié', 'Nora Vasseur attend sur une ligne qui ne figure sur aucun standard.', 'secret');
+        Audio.sfx('chime');
+        void this.save(true);
+      }
+      return BONUS_CALL_ID;
+    }
+    const candidates = night.ambient.filter((id) => CALLS[id] && !s.flags[`call_done:${id}`] && !s.flags[`call_lost:${id}`]);
     if (!candidates.length) return null;
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
@@ -644,6 +708,7 @@ export class App implements Runtime {
   private menuActions() {
     return {
       onNewGame: (slot: number) => void this.startNew(slot),
+      onNewGamePlus: (slot: number, variantId: string) => void this.startNew(slot, variantId),
       onContinue: () => void this.continueGame(),
       onStory: () => this.showStory(),
       onLoad: (slot: number) => void this.loadSlot(slot),
@@ -660,10 +725,24 @@ export class App implements Runtime {
     };
   }
 
-  private async startNew(slot: number): Promise<void> {
+  private async startNew(slot: number, replayId?: string): Promise<void> {
     Audio.init(this.settings);
     this.audioReady = true;
+    // v4.5 — Nouvelle partie + : uniquement avec une fin déjà obtenue.
+    const career = loadCareer(this.endings);
+    let variant = replayId ? replayVariantFor(replayId) : null;
+    if (variant && !this.endings.includes(variant.ending)) variant = null;
+    const runId = beginRun(career, !!variant);
+    this.career = career;
+    saveCareer(career);
     this._state = newGame(slot, this.settings);
+    this.state.flags.run_id = runId;
+    if (variant) {
+      this.state.replay = { variant: variant.ending, run: runId };
+      this.state.flags.replay_active = true;
+      this.state.flags.prologue_done = true;
+      this.state.flags.prologue_skipped = true;
+    }
     this.roomId = 'accueil';
     await SaveSystem.save(this.state);
     this.beginSession();
@@ -931,6 +1010,7 @@ export class App implements Runtime {
     this.overlayEl.querySelectorAll('.nightcard').forEach((el) => el.remove());
     const facts = knownShorts(s, 3);
     const unknown = nextTruth(s);
+    const echo = replayVariantOf(s);
     const close = () => {
       document.removeEventListener('keydown', key);
       card.remove();
@@ -950,6 +1030,16 @@ export class App implements Runtime {
         h('div', { class: 'nightcard__k', text: `NUIT ${String(def.night).padStart(2, '0')} — ${def.date}` }),
         h('h1', { class: 'nightcard__title', text: def.title }),
         h('p', { class: 'nightcard__sub', text: def.subtitle }),
+        ...(echo && def.night === 1
+          ? [
+              h('div', { class: 'nightcard__echo', 'data-night-echo': echo.ending }, [
+                h('span', { class: 'nightcard__label', text: 'NOUVELLE PARTIE +' }),
+                h('strong', { text: echo.title }),
+                h('p', { text: echo.tagline }),
+                h('p', { class: 'nightcard__echo-clue', text: `Indice d’écho ajouté : ${CLUES[echo.extraClue]?.title ?? echo.extraClue}` }),
+              ]),
+            ]
+          : []),
         h('div', { class: 'nightcard__fact' }, [
           h('span', { class: 'nightcard__label', text: facts.length ? 'CE QUE VOUS SAVEZ' : 'CE QUE PERSONNE NE VOUS DIT' }),
           ...(facts.length ? facts : ['Le poste 04 est libre. C’est tout ce qu’on vous a dit.']).map((f) => h('p', { text: f })),
@@ -1192,7 +1282,7 @@ export class App implements Runtime {
       return;
     }
     const elapsed = s.playSeconds - (s.flags[baseKey] as number);
-    const schedule = presenceSchedule(night);
+    const schedule = presenceSchedule(night, presencePaceFor(s));
     const fired = presenceFired(s, night);
     if (fired < 0 || fired >= schedule.length) return;
     const step = schedule[fired];
@@ -1207,7 +1297,9 @@ export class App implements Runtime {
     if (res.ignoredPrev !== null) this.applyIgnoredSign(night, res.ignoredPrev);
     Audio.sfx(step.omenSfx);
     this.world?.presenceCue(step.sign);
-    this.showHint(step.omen, 5200);
+    // v4.5 — en Nouvelle partie +, la silhouette est plus discrète : indice voilé.
+    if (replayVariantOf(s)) this.showHint('Quelque chose a bougé dans le bâtiment. Le plan s’est modifié.', 3800);
+    else this.showHint(step.omen, 5200);
     const roomName = ROOM_PLAN[step.room]?.name ?? step.room;
     this.world?.presenceAppear(roomName, this.roomId === step.room);
     // Si le joueur est dans la pièce où elle arrive (mauvais moment) ou dans
@@ -1220,7 +1312,7 @@ export class App implements Runtime {
   private applyIgnoredSign(night: number, prevIndex: number): void {
     const s = this._state;
     if (!s) return;
-    const prev = presenceSchedule(night)[prevIndex];
+    const prev = presenceSchedule(night, presencePaceFor(s))[prevIndex];
     s.flags.presence_ignored = presenceIgnoredCount(s) + 1;
     const ignored = presenceIgnoredCount(s);
     s.flags.presence_emprise = presenceEmprise(s) + 1;
@@ -1691,6 +1783,15 @@ export class App implements Runtime {
         ]),
         h('span', { class: 'chip opt' }, [h('span', { text: 'NUIT' }), h('b', { text: String(this.state.night).padStart(2, '0') })]),
       ];
+      const replay = replayVariantOf(this.state);
+      if (replay) {
+        chips.push(
+          h('span', { class: 'chip echo', title: `Nouvelle partie + — ${replay.title}` }, [
+            h('span', { text: 'ÉCHO' }),
+            h('b', { text: ENDINGS[replay.ending]?.title ?? replay.ending }),
+          ]),
+        );
+      }
       this.statsEl.append(...chips);
     }
     this.fxEl.classList.toggle('stress-high', this.state.stress > 65);
@@ -1709,6 +1810,9 @@ export class App implements Runtime {
     const s = this._state;
     if (!el || !s) return;
     const plan = presencePlan(s, s.night, this.roomId);
+    const variant = replayVariantOf(s);
+    const hideSilhouette = !!variant?.presenceDiscreet && this.roomId !== plan.silhouette;
+    el.dataset.discreet = variant?.presenceDiscreet ? '1' : '0';
     el.innerHTML = '';
     el.append(
       h('div', { class: 'presence-plan__head' }, [
@@ -1738,7 +1842,7 @@ export class App implements Runtime {
           }, [h('i', { text: glyph[sign.kind] ?? '•' })]),
         );
       }
-      if (plan.silhouette === id && visited) {
+      if (plan.silhouette === id && visited && !hideSilhouette) {
         map.appendChild(
           h('span', {
             class: 'plan-sil',
@@ -1917,7 +2021,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: 'v4.4 — LA PRÉSENCE' }),
+          h('span', { text: 'v4.5 — REJOUER' }),
           h('span', { text: 'AUDIO WEB SYNTHÉTISÉ' }),
           h('span', { text: 'SAUVEGARDE LOCALE' }),
         ]),

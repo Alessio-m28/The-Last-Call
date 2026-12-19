@@ -516,3 +516,86 @@ Les cinq fins historiques (`disconnect`, `wrongline`, `lastmessage`, `relay`, `f
 - `scripts/validate-v44.ts` couvre 5 groupes : planning déterministe (6 routes, 30 pas, 4 signes par nuit, écart ≥ 48 s, pièces ouvertes et présentes sur le plan), conséquences et récompenses (emprise, 4 conséquences cycliques, lecture unique, seuils, 42 indices, `trace_veilleuse`, journal, 7 fins et verrous de `taken`/`vigil`), peur (paliers, vitesse de frappe, plancher), sauvegardes v4.3/v4.4 et 28 contrôles de câblage.
 - `scripts/validate-data.ts` simule en plus la lecture de 4 signes, la trace froide et l'emprise 4, et prouve 42/42 indices, 7 fins (`firstword`, `vigil`) + `taken` à 4 d'emprise. `scripts/validate-v43.ts` reste compatible (≥ 40 indices, cache et version v4.4).
 - Fichiers touchés : `src/core/presence.ts` (nouveau), `src/core/fear.ts` (nouveau), `src/data/clues.ts`, `src/data/inspect.ts`, `src/data/endings.ts`, `src/data/epilogues.ts`, `src/core/state.ts`, `src/core/audio.ts`, `src/core/journal.ts`, `src/game/runner.ts`, `src/ui/app.ts`, `src/ui/runtime.ts`, `src/ui/dialogue.ts`, `src/ui/cinematic.ts`, `src/ui/prologue.ts`, `src/ui/desk.ts`, `src/ui/menu.ts`, `src/world/rooms.ts`, `src/world/rooms3d.ts`, `src/world/textures3d.ts`, `src/world/scene.ts`, `src/world/view.ts`, `src/v4.css`, `public/sw.js` (`tlc-shell-v4-4-0`), `index.html`, `package.json` (`4.4.0`), `README.md`, `scripts/validate-v44.ts` (nouveau), `scripts/validate-v43.ts`, `scripts/validate-data.ts`.
+
+---
+
+## 14. v4.5 — REJOUER
+
+### 14.1 Principe de la Nouvelle partie +
+
+Une fin obtenue n'est plus une fin de partie : elle devient un **écho** proposé dans le menu principal (`Nouvelle partie +`) et sur l'écran de fin. Les six nuits, les appels, les objectifs, les textes et les fins restent identiques. Quatre variations déterministes, dérivées de la fin source, donnent au joueur une seconde écoute différente sans le perdre :
+
+1. **Un personnage agit autrement** : la première réplique de chaque conversation avec le personnage de l'écho est précédée d'une ligne d'écho (`withReplayEcho`). Les données de conversation d'origine ne sont pas modifiées.
+2. **Un appel arrive plus tôt ou plus tard** : le beat de l'appel cible est déplacé avant l'exploration la plus proche (avancé) ou après elle (retardé) par `shiftReplayBeats` / `replayBeatsFor`. La liste des beats garde exactement les mêmes entrées et le même nombre de pas ; le décalage est relu depuis la sauvegarde.
+3. **Un indice supplémentaire apparaît** : un indice d'écho optionnel (marqué `replay: <fin>` dans `CLUES`) est ajouté au carnet au début de la nuit 1 par `Runner.prepareNight`, avec note au journal et toast « Écho de la partie précédente ».
+4. **La silhouette est plus rapide et plus discrète** : `presenceSchedule(nuit, pace)` multiplie le premier délai et l'écart par les facteurs de l'écho (0,62 à 0,75), sans changer les pièces ni les signes. Dans le HUD, le marqueur de silhouette reste masqué tant qu'elle n'est pas dans la pièce du joueur, l'indice de passage est voilé et le chip `ÉCHO · <FIN>` rappelle la partie en cours.
+
+`startNew(slot, replayId)` n'accepte un écho que si la fin correspondante figure dans `tlc.endings`. La Nouvelle partie + saute le prologue (`prologue_done`, `prologue_skipped`), conserve les 6 nuits et la sauvegarde dans l'emplacement choisi. La carte de la nuit 1 affiche un bloc d'écho dédié (titre, phrase et nom de l'indice ajouté) au-dessus du briefing habituel.
+
+| Fin source | Écho | Personnage | Appel décalé | Indice d'écho | Délais silhouette (1er / écart) |
+| --- | --- | --- | --- | --- | --- |
+| `disconnect` | L'ÉCHO DE LA DÉCONNEXION | Inès : elle savait que la ligne vous ramènerait | `n1_c02` avancé avant le dialogue avec Inès | `echo_raccroche` | ×0,72 / ×0,78 |
+| `wrongline` | L'ÉCHO DE LA MAUVAISE LIGNE | Kessler : il vous parle comme à un futur collègue | `n2_c04` retardé après Sonia | `echo_poste_bleu` | ×0,70 / ×0,76 |
+| `lastmessage` | L'ÉCHO DU DERNIER MESSAGE | Ilya : il évoque Maëlle sans attendre | `n5_c01` avancé avant la bobine | `echo_maelle` | ×0,68 / ×0,75 |
+| `relay` | L'ÉCHO DU RELAIS | Sonia : votre voix sonne déjà comme le local technique | `n2_c01` avancé avant la ligne 3 | `echo_standard` | ×0,75 / ×0,80 |
+| `firstword` | L'ÉCHO DU PREMIER MOT | Inès : elle connaît le prénom Nora | `n6_c02` avancé avant la photo de la salle de repos | `echo_je_suis_la` | ×0,66 / ×0,72 |
+| `taken` | L'ÉCHO DE LA SILHOUETTE | Kessler : inquiet, il vous prévient pour le local technique | `n6_c01` retardé après le dossier de Nora | `echo_ronde` | ×0,64 / ×0,70 |
+| `vigil` | L'ÉCHO DE LA RONDE | Inès : elle parle de la ronde et de Nora sans détour | `n3_c04` retardé après Kessler | `echo_ronde_faite` | ×0,62 / ×0,68 |
+
+Les sept indices d'écho (`echo_raccroche`, `echo_poste_bleu`, `echo_maelle`, `echo_standard`, `echo_je_suis_la`, `echo_ronde`, `echo_ronde_faite`) sont **optionnels** et n'entrent pas dans `SECRET_REQUIRED` : le total passe de 42 à **49 indices** sans toucher aux 42 historiques.
+
+### 14.2 Carrière locale et 26 succès
+
+`src/core/career.ts` gère une carrière locale (`localStorage`, clé `tlc.career.v1`), distincte des sauvegardes :
+
+- `runsStarted` / `runsCompleted` : parties commencées / terminées ;
+- `callsHandled` : somme des appels traités (`call_done:*`) à la clôture d'une partie ;
+- `cluesFound` et `uniqueClues` : indices rassemblés (cumul et liste distincte) ;
+- `playSeconds` : temps de jeu cumulé des parties terminées ;
+- `replaysStarted` : Nouvelles parties + lancées ;
+- `endingRecords` : pour chaque fin, `{ id, run, at, legacy? }` — la **partie de première obtention**.
+
+Une partie ne compte qu'une fois, même si le joueur revient au dernier choix pour voir plusieurs fins (`state.flags.career_counted`). Une fin déjà enregistrée garde son numéro de partie. Les fins présentes dans `tlc.endings` avant la v4.5 sont migrées avec `run: 1, legacy: true` (« archive v4.4 »). Une sauvegarde v4.4 sans `run_id` reçoit son numéro de partie à la première fin atteinte.
+
+La page **Succès & carrière** affiche six statistiques (`PARTIES TERMINÉES`, `APPELS TRAITÉS`, `INDICES DÉCOUVERTS`, `FINS VUES`, `TEMPS DE JEU`, `NOUVELLES PARTIES +`) puis la grille des succès (16 historiques + 10 nouveaux = **26**) :
+
+| Succès v4.5 | Titre | Action précise |
+| --- | --- | --- |
+| `difficult_call` | Déchiffrer l'impossible | Traiter jusqu'au bout un appel de ton `impossible`. |
+| `caller_saved` | Les secours sont en route | Envoyer pompiers ou ambulance à Yanis Kaddour (`yanis_pompiers` / `yanis_ambulance`). |
+| `silhouette_understood` | Sans la fuir | Réunir les conditions de la fin cachée (`hiddenEndingUnlocked`). |
+| `all_recordings` | Bande originale | Écouter les 15 bandes magnétiques. |
+| `all_docs` | Toute la paperasse | Lire les 19 documents, document caché compris. |
+| `all_clues` | Carnet complet | Rassembler les 49 indices, échos compris. |
+| `replay_started` | Deuxième écoute | Lancer une Nouvelle partie +. |
+| `hidden_call` | La ligne oubliée | Répondre à `n6_bonus_nora`. |
+| `hidden_doc` | La lettre de Nora | Lire `lettre_nora_ines` (`lettre_ines_lue`). |
+| `afterword` | Le dernier message | Écouter le message d'après `firstword`. |
+
+### 14.3 Galerie des fins
+
+La galerie (`showEndings`) affiche les 7 fins dans l'ordre de `ENDINGS`. Chaque fin **vue** montre son titre, son sous-titre, ses tags, son **résumé** (`summary`), sa **condition** (`condition`) et `OBTENUE — PARTIE n` (numéro de première obtention, mention « archive v4.4 » pour les fins migrées). Chaque fin **non vue** reste floue (bloc `.ending-blur`, titre masqué) et affiche un **indice** (`hint`) pour la chercher. Les sept métadonnées sont définies dans `src/data/endings.ts` :
+
+| Fin | Résumé | Condition | Indice (fin masquée) |
+| --- | --- | --- | --- |
+| `disconnect` | Vous arrachez la fiche et quittez Bellgrave ; la ligne vous retrouve à 02:14. | Choisir « Arracher la fiche de la ligne 0 et sortir du bâtiment » au local technique. | Au local technique, il reste toujours la porte de sortie. La ligne vous suivra peut-être. |
+| `wrongline` | Vous remettez le dossier à Kessler et acceptez son poste. | Appeler Kessler au local technique et accepter sa proposition. | Kessler cherche quelqu'un de stable au poste 04. Laissez-lui le dossier. |
+| `lastmessage` | Vous rejouez l'appel d'Ilya à sa fille ; il sort, le centre non. | Rejouer l'appel d'Ilya jusqu'au bout depuis le local technique. | La voix de Maëlle tient dans une bande. Rendez-la à Ilya. |
+| `relay` | Vous branchez votre voix dans la bâtie et prenez la place de la ligne 0. | Prendre sa place et devenir la voix qui répond. | La chaise technique tend les bras. Asseyez-vous et décrochez. |
+| `firstword` | **La meilleure fin** : vous dites à l'enfant les mots qu'il attend depuis 2011. | Cinq indices secrets + bande complète + Ilya, puis dire « Je suis là ». | La machine attend une phrase d'enfant. Il faut avoir écouté la face B et retrouvé Ilya. |
+| `taken` | La silhouette s'assoit au poste 04 à votre place. | Emprise 4/4 (signes ignorés ou confrontations) puis céder au local technique. | Ignorez les signes, laissez le froid monter, et le poste 04 finira par se libérer. |
+| `vigil` | Vous appelez Nora par son nom et faites la ronde avec elle. | Emprise < 4, l'avoir vue de près, son nom lu et ≥ 4 signes, puis faire la ronde. | Lisez les signes sans laisser l'emprise monter. Le nom est écrit dans la buée du couloir. |
+
+### 14.4 Les trois secrets cachés
+
+1. **Appel bonus `n6_bonus_nora`** (`src/data/calls/secrets.ts`, 47e appel) — `bonusCallUnlocked(state)` exige : Nouvelle partie + active, nuit 6, au moins 2 signes lus (`presence_read_total ≥ 2`) et emprise < 4. Il n'entre pas dans `NIGHTS[5].ambient` : `App.nextAmbientCall` le renvoie en priorité quand la condition est vraie, avec un toast « Ligne 2 — un appel oublié ». Nora Vasseur y appelle depuis la ligne 2. Le choix « Je vous écoute, madame Vasseur » pose `bonus_lettre` et `secret_lettre_ines`, ajoute le document `lettre_nora_ines` et +1 Inès ; le refus (`bonus_refusee`, `bonus_brusque`) termine l'appel sans document.
+2. **Document caché `lettre_nora_ines`** (dossier RH, nuit 5, `requires: 'secret_lettre_ines'`, `secret`, `optional`) — `hiddenDocUnlocked(state)` l'ouvre dans les échos `firstword` et `vigil` à partir de la nuit 5 ; `Runner.prepareNight` pose alors `secret_lettre_ines` et prévient par un toast. La lettre, écrite par Nora à Inès en 2011 et jamais envoyée, change le sens d'Inès : elle n'est pas une collègue qui enquête par hasard, elle est l'enfant des Tilleuls à qui Nora demandait de veiller sur Léo et de lui laisser la veilleuse. Le lire pose `lettre_ines_lue`, `ines_verite`, +1 Inès et une note ; il ne donne aucun indice compté.
+3. **Dernier message après la meilleure fin** — `AFTERWORD` (`src/core/secrets.ts`, « DERNIER MESSAGE — 06:03 », « La dernière ronde », 3 paragraphes signés Nora Vasseur) n'apparaît que sur l'écran de la fin `firstword`, derrière le bouton « Écouter le dernier message ». Le clic pose `afterword_read`, affiche le message, débloque le succès `afterword` et sauvegarde. Nora y explique qu'elle faisait la ronde pour vérifier que le centre tenait debout, demande une dernière ronde (accueil, couloir, archives, local technique) puis de dormir.
+
+### 14.5 Compatibilité, validation et fichiers v4.5
+
+- **Intacts** : 46 appels historiques, 42 indices historiques, 7 fins (5 historiques + `taken` + `vigil`), 12 pièces, 37 objets, 15 bandes, 24 cinématiques, 17 conversations, 8 vérités. Nouveaux totaux : **47 appels**, **49 indices**, **19 documents**, **26 succès**, **7 échos**, **3 secrets**.
+- **Sauvegardes** : une sauvegarde v4.4 (sans `replay`, sans `run_id`, avec ses flags de présence, ses indices et ses documents) se valide, se sérialise, se restaure et se normalise sans altération ; `replay` reste absent. Une sauvegarde v4.5 conserve `replay: { variant, run }`, les flags de carrière, l'appel bonus, le document caché, le dernier message et le décalage d'appel ; un champ `replay` malformé est retiré au chargement.
+- `scripts/validate-v45.ts` couvre 5 groupes : (1) les 7 échos (personnage, 7 appels décalés tôt/tard sans perte de beat, 7 indices optionnels, 7 personnages/conversations, rythme de silhouette compressé déterministe, 4 personnages et 7 appels distincts) ; (2) carrière (comptage unique par partie, numéro de première obtention, migration, persistance), 26 succès et galerie ; (3) les 3 secrets et leurs verrous ; (4) sauvegardes v4.4/v4.5 ; (5) 20 contrôles de câblage et de version.
+- `scripts/validate-v44.ts` accepte les 49 indices (42 v4.4 + 7 échos) et reste vert ; `scripts/validate-v43.ts` vérifie la version 4.5.0 et le cache `tlc-shell-v4-5-0` ; `scripts/validate-data.ts` simule toujours les deux parcours complets et note les sources des 7 indices d'écho.
+- **Fichiers touchés** : `src/core/career.ts` (nouveau), `src/core/replay.ts` (nouveau), `src/core/secrets.ts` (nouveau), `src/core/presence.ts` (rythme paramétrable, beats décalés pour les conséquences), `src/core/save.ts`, `src/core/types.ts`, `src/data/clues.ts`, `src/data/archives.ts`, `src/data/endings.ts`, `src/data/achievements.ts`, `src/data/calls/secrets.ts` (nouveau), `src/data/index.ts`, `src/game/runner.ts`, `src/ui/app.ts`, `src/ui/menu.ts`, `src/v4.css`, `public/sw.js` (`tlc-shell-v4-5-0`), `index.html`, `package.json` (`4.5.0`), `package-lock.json`, `README.md`, `docs/bible-narrative.md`, `scripts/validate-v45.ts` (nouveau), `scripts/validate-data.ts`, `scripts/validate-v43.ts`, `scripts/validate-v44.ts`.

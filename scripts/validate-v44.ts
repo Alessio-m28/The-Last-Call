@@ -159,7 +159,8 @@ function expect(cond: boolean, label: string): void {
   expect(SUPPORT_READS === 2 && CLUE_READS === 3 && HIDDEN_MIN_READS === 4 && SILHOUETTE_WIN === 4, 'thresholds changed unexpectedly');
   expect(CLUES.ronde_silhouette?.optional && CLUES.veilleuse_nom?.optional, 'new clues must be optional');
   expect(!SECRET_REQUIRED.includes('ronde_silhouette') && !SECRET_REQUIRED.includes('veilleuse_nom'), 'new clues must not block the secret ending');
-  expect(Object.keys(CLUES).length === 42, `expected 42 clues (40 + 2 v4.4), got ${Object.keys(CLUES).length}`);
+  expect(Object.keys(CLUES).length === 49, `expected 49 clues (42 v4.4 + 7 échos v4.5), got ${Object.keys(CLUES).length}`);
+  expect(Object.values(CLUES).filter((c) => c.replay).length === 7 && Object.values(CLUES).every((c) => !c.replay || c.optional), '7 echo clues must be optional and tagged with replay');
   expect(INSPECT_IDS.includes('trace_veilleuse'), 'trace_veilleuse missing from inspections');
   const traceDef = getInspect('trace_veilleuse', s);
   expect(traceDef.effect?.clue === 'veilleuse_nom' && !!traceDef.effect?.flags?.presence_observed, 'trace_veilleuse must grant veilleuse_nom + presence_observed');
@@ -252,7 +253,7 @@ function expect(cond: boolean, label: string): void {
   secretState.flags['heard_rec:rec_2011_appel'] = true;
   secretState.flags.ilya_found = true;
   expect(secretEndingUnlocked(secretState) && availableEndingIds(secretState).includes('firstword'), 'secret ending firstword must still unlock');
-  ok(`conséquences: emprise/ignorés/lectures, 4 conséquences cyclées, 2 indices (42), trace_veilleuse, journal, 7 fins (5 intactes + taken + vigil)`);
+  ok(`conséquences: emprise/ignorés/lectures, 4 conséquences cyclées, 2 indices v4.4 (49 avec les échos v4.5), trace_veilleuse, journal, 7 fins (5 intactes + taken + vigil)`);
 }
 
 function presenceFiredCheck(s: ReturnType<typeof newGame>, night: number): boolean {
@@ -367,7 +368,7 @@ function presenceFiredCheck(s: ReturnType<typeof newGame>, night: number): boole
   const bible = read('docs/bible-narrative.md');
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: Record<string, string> };
   const wiring: Array<[boolean, string]> = [
-    [appSrc.includes('tickPresence()') && appSrc.includes('presenceSchedule(night)') && appSrc.includes('applyPresenceStep('), 'app.ts: presence clock/schedule not wired'],
+    [appSrc.includes('tickPresence()') && appSrc.includes('presenceSchedule(night, presencePaceFor(s))') && appSrc.includes('applyPresenceStep('), 'app.ts: presence clock/schedule not wired'],
     [appSrc.includes('resolvePresenceInRoom(') && appSrc.includes('this.resolvePresenceInRoom(id, true)'), 'app.ts: room sign/confrontation resolution missing'],
     [appSrc.includes('applyIgnoredSign(') && appSrc.includes('applyPresenceConsequence(') && appSrc.includes('ignoredConsequence('), 'app.ts: ignored sign consequences missing'],
     [appSrc.includes("doc_lost:${id}") && appSrc.includes("call_degraded:") && appSrc.includes("call_lost:${id}") && appSrc.includes("clue_lost:${id}"), 'app.ts: consequence flags missing'],
@@ -388,11 +389,11 @@ function presenceFiredCheck(s: ReturnType<typeof newGame>, night: number): boole
     [presenceSrc.includes('export function presenceSchedule') && presenceSrc.includes('export function hiddenEndingUnlocked') && presenceSrc.includes('export function pickLostDoc'), 'presence.ts: core API incomplete'],
     [fearSrc.includes('export function fearState') && fearSrc.includes('export function fearTypingSpeed'), 'fear.ts: core API incomplete'],
     [cssSrc.includes('.presence-plan') && cssSrc.includes('.plan-sil') && cssSrc.includes('.presence-apparition') && cssSrc.includes('.call-degraded') && cssSrc.includes('.fx.fear-panique'), 'v4.css: v4.4 styles missing'],
-    [swSrc.includes("const CACHE = 'tlc-shell-v4-4-0'"), 'sw.js: cache not bumped to v4.4.0'],
-    [pkg.version === '4.4.0', `package.json version is ${pkg.version}, expected 4.4.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v4-5-0'"), 'sw.js: cache not bumped to v4.5.0'],
+    [pkg.version === '4.5.0', `package.json version is ${pkg.version}, expected 4.5.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v44.ts'), 'package.json: validate script must run validate-v44'],
-    [htmlSrc.includes('v4.4'), 'index.html: meta description not updated to v4.4'],
-    [menuSrc.includes('ENDING_COUNT') && menuSrc.includes('v4.4 LA PRÉSENCE') && !menuSrc.includes('/ 5 fins'), 'menu.ts: dynamic ending count/version missing'],
+    [htmlSrc.includes('v4.5'), 'index.html: meta description not updated to v4.5'],
+    [menuSrc.includes('ENDING_COUNT') && menuSrc.includes('v4.5 REJOUER') && !menuSrc.includes('/ 5 fins'), 'menu.ts: dynamic ending count/version missing'],
     [readme.includes('v4.4') && readme.includes('LA PRÉSENCE') && readme.includes('42'), 'README.md: v4.4 section/counters missing'],
     [bible.includes('v4.4') && bible.includes('LA PRÉSENCE'), 'docs/bible-narrative.md: v4.4 section missing'],
   ];
