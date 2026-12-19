@@ -13,6 +13,82 @@ const AFTER: Record<string, string> = {
   firstword: 'Le silence, ce matin, n’attendait plus rien. La main de Nora était froide. La ligne, non.',
 };
 
+/** v4.1 — closing lines that change with the ending and the clues found. */
+const SUTURE_VARIANT: Record<string, string> = {
+  disconnect:
+    'Hélène Ferrand a signé une attestation. Le rapport de 2012 et la souche du chèque de 2011 sont partis chez un journaliste de Lyon. SUTURE a démenti. Vous, vous avez changé de numéro.',
+  wrongline:
+    'Sur votre nouveau bureau, une chemise attend : « Hélène Ferrand — à classer ». Vous la classez. C’est votre travail, maintenant.',
+  lastmessage:
+    'Hélène Ferrand a reconnu la voix d’Ilya sur le répondeur. Elle a dit : « Lui, au moins, on ne l’a pas oublié. »',
+  relay:
+    'La déposition d’Hélène Ferrand repose sur la console. La ligne 04 la lit à voix haute, chaque nuit, à la même heure.',
+  firstword:
+    'Hélène Ferrand a rouvert sa porte le matin. Sur la table, deux tasses. Le chèque de SUTURE est resté dans son enveloppe, jamais encaissé.',
+};
+
+/**
+ * One variable memory per ending. It never replaces the canonical text: it
+ * shows which calls and clues were heard during the run.
+ */
+export function epilogueVariant(ending: string, state: GameState): EpilogueLine | null {
+  const clue = (id: string) => state.clues.includes(id);
+  const flag = (id: string) => !!state.flags[id];
+
+  if (clue('ferrand_temoin') && clue('preuve_suture')) {
+    return { label: 'SUTURE', text: SUTURE_VARIANT[ending] ?? SUTURE_VARIANT.disconnect };
+  }
+  if (flag('lettre_nora')) {
+    return {
+      label: 'LA LETTRE',
+      text: 'La lettre de Nora est restée quinze ans dans le tiroir d’Hélène Ferrand. Elle commence par : « Léo, si tu lis ça, tu as déjà raccroché. » Elle finit par : « Va dormir. »',
+    };
+  }
+  if (clue('bande_sonia')) {
+    return {
+      label: 'LA CAMÉRA 3',
+      text: 'La copie de Sonia montre le poste 04 occupé le 14 mars 2011 à 23 h 41. Un homme en veste SUTURE y décroche le combiné. Son badge porte un matricule gratté. On ne voit jamais son visage.',
+    };
+  }
+  if (clue('suture_2011') && clue('badge_continuite')) {
+    return {
+      label: 'L’HOMME DE 2011',
+      text: 'Léo a reconnu le badge rond et le stylo tiède. La feuille de service nomme J. Ruel et R. Kessler. Le dossier n’a jamais été rouvert. Le tampon vert, lui, est toujours lisible.',
+    };
+  }
+  if (clue('ferrand_temoin')) {
+    return {
+      label: 'HÉLÈNE FERRAND',
+      text: 'Hélène Ferrand n’a pas gardé le silence. Elle a raconté l’homme au carton d’archives, la décharge et les 3 000 euros. Sa voix tremble moins quand elle parle de votre mère que de SUTURE.',
+    };
+  }
+  if (clue('milo_comptage')) {
+    return {
+      label: 'LES TILLEULS',
+      text: 'Milo Dufresne compte jusqu’à quatorze avant de s’endormir. Le mur ne compte plus. Sa mère a fait changer le radiateur. Le nouveau ne sait compter que jusqu’à midi.',
+    };
+  }
+  if (clue('canular_cabine')) {
+    return {
+      label: 'LA CABINE 2',
+      text: 'La cabine 2 du parking des Tilleuls a été décrochée par un agent de la voirie. La ligne 0 affiche « hors service ». Lucas n’a plus répondu à aucun pari.',
+    };
+  }
+  if (clue('voiture_suture')) {
+    return {
+      label: 'LA CAMIONNETTE',
+      text: 'La camionnette blanche de SUTURE n’a jamais été retrouvée. Yanis Kaddour a gardé le numéro de plaque qu’il avait lu à l’envers dans son rétroviseur : 2011.',
+    };
+  }
+  if (clue('delcourt_2341')) {
+    return {
+      label: '23 H 41',
+      text: 'À 23 h 41, dans une cuisine des Tilleuls, le téléphone de Mme Delcourt sonne toujours un coup. Elle ne décroche plus. Elle dit que c’est bon, maintenant : quelqu’un a répondu.',
+    };
+  }
+  return null;
+}
+
 /**
  * Personal memories shown after the canonical ending text.
  * They never replace the ending: they show what the player changed.
@@ -21,7 +97,12 @@ export function epilogueFor(ending: string, state: GameState): EpilogueLine[] {
   const personal: EpilogueLine[] = [];
   const rel = state.relations;
 
-  if (state.flags.ines_in_line) {
+  if (state.flags.ines_mere_confiee) {
+    personal.push({
+      label: 'INÈS',
+      text: 'Inès a quitté le centre avec une enveloppe pour sa mère : la copie de la feuille de service et une photo de Nora. Hélène Ferrand a décroché son téléphone de cuisine pour la première fois depuis quinze ans. Elle n’a pas appelé le 911. Elle a appelé sa fille.',
+    });
+  } else if (state.flags.ines_in_line) {
     personal.push({
       label: 'INÈS',
       text: 'Inès est restée dans la ligne 05. Parfois, à 03:00, le haut-parleur du poste 02 grésille et prononce votre nom. Vous répondez. Elle ne vous répond jamais deux fois de la même voix.',
@@ -53,7 +134,12 @@ export function epilogueFor(ending: string, state: GameState): EpilogueLine[] {
     });
   }
 
-  if (state.flags.ilya_trust || state.flags.ilya_ready) {
+  if (state.flags.ilya_maelle) {
+    personal.push({
+      label: 'ILYA',
+      text: 'Ilya a écrit le prénom de Maëlle sur la fiche 085, puis l’a effacé avec le pouce. Il a demandé qu’on lui dise, à elle, qu’il n’avait pas arrêté de parler. Le reste, c’est la machine qui l’a inventé.',
+    });
+  } else if (state.flags.ilya_trust || state.flags.ilya_ready) {
     personal.push({
       label: 'ILYA',
       text: 'Ilya a dit le nom de sa fille à voix haute, une fois, sans que la ligne réponde. Il a souri comme un homme qui apprend à respirer. Ses mains n’ont pas guéri. Il ne les regarde plus.',
@@ -82,7 +168,14 @@ export function epilogueFor(ending: string, state: GameState): EpilogueLine[] {
     });
   }
 
-  if (state.flags.kessler_confessed) {
+  if (state.flags.kessler_2011) {
+    personal.push({
+      label: 'KESSLER',
+      text: state.flags.kessler_cle
+        ? 'La clé plate n’était plus dans le tiroir de Kessler. Sur le buvard, une ligne manuscrite : « Trappe du local technique. Je n’ai pas eu le courage de descendre. »'
+        : 'Kessler a porté le dossier de 2011 à la direction. On lui a demandé de le refermer. Il l’a refermé, mais il en a gardé une copie dans sa poche de manteau.',
+    });
+  } else if (state.flags.kessler_confessed) {
     personal.push({
       label: 'KESSLER',
       text: 'Kessler a envoyé un formulaire de départ. Il l’a signé sans commentaire. En bas de page, une ligne manuscrite : « Je n’aurais pas dû vous laisser seul. » Il n’a pas dit comment réparer.',
@@ -114,5 +207,10 @@ export function epilogueFor(ending: string, state: GameState): EpilogueLine[] {
   }
 
   const picked = personal.slice(0, 2);
-  return [...picked, { label: 'APRÈS', text: AFTER[ending] ?? 'La ligne est restée ouverte. Elle attend.' }];
+  const variant = epilogueVariant(ending, state);
+  return [
+    ...picked,
+    ...(variant ? [variant] : []),
+    { label: 'APRÈS', text: AFTER[ending] ?? 'La ligne est restée ouverte. Elle attend.' },
+  ];
 }

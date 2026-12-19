@@ -1,4 +1,5 @@
-import type { EndingDef } from '../core/types';
+import type { EndingDef, GameState } from '../core/types';
+import { SECRET_REQUIRED } from './clues';
 
 /**
  * Les cinq fins canoniques. Les identifiants, les titres et les sous-titres
@@ -75,3 +76,21 @@ export const ENDINGS: Record<string, EndingDef> = {
     secret: true,
   },
 };
+
+export type CanonicalEndingId = 'disconnect' | 'wrongline' | 'lastmessage' | 'relay' | 'firstword';
+
+/** The secret ending needs the five optional clues, the full tape and Ilya. */
+export function secretEndingUnlocked(state: GameState): boolean {
+  return (
+    SECRET_REQUIRED.every((c) => state.clues.includes(c)) &&
+    !!state.flags['heard_rec:rec_2011_appel'] &&
+    !!state.flags.ilya_found
+  );
+}
+
+/** Endings offered to the player at the finale for this state. */
+export function availableEndingIds(state: GameState): CanonicalEndingId[] {
+  const ids: CanonicalEndingId[] = ['disconnect', 'wrongline', 'lastmessage', 'relay'];
+  if (secretEndingUnlocked(state)) ids.push('firstword');
+  return ids;
+}

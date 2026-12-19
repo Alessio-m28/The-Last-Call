@@ -1789,7 +1789,7 @@ export class DeskScreen {
       ]),
       h('div', { class: 'btn-row', style: 'margin-top:10px' }, [
         button('Recouper', 'primary', () => {
-          const deduction = findDeduction(selectA.value, selectB.value);
+          const deduction = findDeduction(selectA.value, selectB.value, state);
           this.closeModal();
           if (!deduction) {
             this.rt.toast('Aucun lien net', 'Ces deux informations ne se répondent pas encore.', 'info');

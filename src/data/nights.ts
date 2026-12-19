@@ -51,6 +51,7 @@ export const NIGHTS: NightDef[] = [
       },
       { kind: 'call', id: 'n1_c02' },
       { kind: 'call', id: 'n1_c04' },
+      { kind: 'call', id: 'n1_c10' },
       {
         kind: 'explore',
         goal: {
@@ -125,6 +126,7 @@ export const NIGHTS: NightDef[] = [
         },
       },
       { kind: 'call', id: 'n2_c06' },
+      { kind: 'call', id: 'n2_c10' },
       { kind: 'call', id: 'n2_c07' },
       { kind: 'cine', id: 'n2_outro' },
     ],
@@ -173,6 +175,8 @@ export const NIGHTS: NightDef[] = [
         },
       },
       { kind: 'cine', id: 'n3_tape' },
+      { kind: 'cine', id: 'n3_suture' },
+      { kind: 'call', id: 'n3_c10' },
       { kind: 'call', id: 'n3_c04' },
       {
         kind: 'explore',
@@ -221,6 +225,7 @@ export const NIGHTS: NightDef[] = [
           spot: 'banc',
         },
       },
+      { kind: 'call', id: 'n4_c10' },
       { kind: 'call', id: 'n4_c02' },
       { kind: 'cine', id: 'n4_rings' },
       { kind: 'cine', id: 'n4_blood' },
@@ -309,6 +314,7 @@ export const NIGHTS: NightDef[] = [
       },
       { kind: 'call', id: 'n5_c01' },
       { kind: 'call', id: 'n5_c02' },
+      { kind: 'call', id: 'n5_c10' },
       { kind: 'cine', id: 'n5_corridor' },
       {
         kind: 'explore',
@@ -332,6 +338,7 @@ export const NIGHTS: NightDef[] = [
           spot: 'talk:ilya',
         },
       },
+      { kind: 'cine', id: 'n5_leo' },
       { kind: 'cine', id: 'n5_outro' },
     ],
   },
@@ -384,6 +391,7 @@ export const NIGHTS: NightDef[] = [
       },
       { kind: 'call', id: 'n6_c02' },
       { kind: 'call', id: 'n6_c03' },
+      { kind: 'call', id: 'n6_c10' },
       { kind: 'cine', id: 'n6_batie' },
       { kind: 'cine', id: 'n6_corpse' },
       { kind: 'cine', id: 'n6_final' },

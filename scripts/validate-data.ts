@@ -22,10 +22,13 @@ import {
   COMPARE_PAIRS,
 } from '../src/data/index';
 import { CLUES, SECRET_REQUIRED } from '../src/data/clues';
+import { DEDUCTIONS } from '../src/data/deductions';
+import { getConvoFor } from '../src/data/convos';
+import { availableEndingIds } from '../src/data/endings';
 import { INSPECT_IDS, getInspect } from '../src/data/inspect';
 import { ROOMS } from '../src/world/rooms';
 import { applyEffect, choiceAvailable, DEFAULT_SETTINGS, goalDone, newGame, unlockedRooms } from '../src/core/state';
-import type { CallDef, Effect, GameState, Goal, NightDef } from '../src/core/types';
+import type { CallDef, Choice, Effect, GameState, Goal, NightDef } from '../src/core/types';
 
 const problems: string[] = [];
 const warnings: string[] = [];
@@ -130,7 +133,8 @@ for (const night of NIGHTS) for (const beat of night.beats) if (beat.kind === 'c
 for (const [id, cine] of Object.entries(CINEMATICS)) {
   if (cine.id !== id) fail(`Cinematic key ${id} != id ${cine.id}`);
   if (!cine.scenes.length) fail(`${id}: no scenes`);
-  if (!usedCines.has(id)) warn(`${id}: cinematic never scheduled`);
+  // prologue_2011 is played by PrologueView before night 1, not by a night beat.
+  if (!usedCines.has(id) && id !== 'prologue_2011') warn(`${id}: cinematic never scheduled`);
   checkEffect(cine.effect, `cine ${id}`);
   for (const scene of cine.scenes) {
     if (!scene.text.trim()) fail(`${id}: empty scene text`);
@@ -216,6 +220,47 @@ for (const pair of COMPARE_PAIRS) {
 }
 
 for (const id of SECRET_REQUIRED) if (!CLUES[id]) fail(`SECRET_REQUIRED has unknown clue "${id}"`);
+
+// v4.1 — conditional deductions and new content coverage.
+for (const d of DEDUCTIONS) {
+  if (!CLUES[d.a]) fail(`deduction ${d.id}: unknown clue "${d.a}"`);
+  if (!CLUES[d.b]) fail(`deduction ${d.id}: unknown clue "${d.b}"`);
+  if (d.requires?.clue && !CLUES[d.requires.clue]) fail(`deduction ${d.id}: unknown required clue "${d.requires.clue}"`);
+}
+const conditionalDeductions = DEDUCTIONS.filter((d) => d.requires && (d.requires.flag || d.requires.clue || d.requires.notFlag));
+if (conditionalDeductions.length < 3) fail(`expected at least 3 conditional deductions, got ${conditionalDeductions.length}`);
+const extraCallIds = ['n1_c10', 'n2_c10', 'n3_c10', 'n4_c10', 'n5_c10', 'n6_c10'];
+for (const id of extraCallIds) {
+  const call = CALLS[id];
+  if (!call) fail(`missing v4.1 call ${id}`);
+  else if (!usedCalls.has(id)) fail(`v4.1 call ${id} is never scheduled in a night`);
+  else if (!call.requiresReport) warn(`v4.1 call ${id} has no 911 report`);
+}
+if (Object.keys(CALLS).length < 46) fail(`expected at least 46 calls, got ${Object.keys(CALLS).length}`);
+if (Object.keys(CINEMATICS).length < 24) fail(`expected at least 24 cinematics, got ${Object.keys(CINEMATICS).length}`);
+if (Object.keys(CLUES).length < 33) fail(`expected at least 33 clues, got ${Object.keys(CLUES).length}`);
+
+// v4.1 — the four new character scenes must be reachable by the selector.
+const convoProbes: Array<{ who: string; night: number; expected: string; setup?: (s: GameState) => void }> = [
+  { who: 'ines', night: 3, expected: 'ines_mere' },
+  { who: 'sonia', night: 4, expected: 'sonia_n4' },
+  { who: 'kessler', night: 4, expected: 'kessler_2011', setup: (s) => { if (!s.clues.includes('suture_2011')) s.clues.push('suture_2011'); } },
+  { who: 'ilya', night: 6, expected: 'ilya_apres', setup: (s) => { s.flags['convo:ilya_n6'] = true; } },
+];
+for (const probe of convoProbes) {
+  if (!CONVOS[probe.expected]) {
+    fail(`missing v4.1 conversation ${probe.expected}`);
+    continue;
+  }
+  const ps = newGame(1, DEFAULT_SETTINGS);
+  ps.night = probe.night;
+  probe.setup?.(ps);
+  const picked = getConvoFor(probe.who, ps);
+  if (picked !== probe.expected) fail(`conversation selector for ${probe.who} night ${probe.night}: expected ${probe.expected}, got ${picked}`);
+}
+for (const mailId of ['mail_ines_mere', 'mail_sonia_cam', 'mail_kessler_2011', 'mail_ilya_maelle']) {
+  if (!MAILS[mailId]) fail(`missing v4.1 mail ${mailId}`);
+}
 
 // ── nights ──────────────────────────────────────────────────────────────────
 
@@ -388,7 +433,20 @@ function readDocSim(s: GameState, id: string, skipFlagCheck = false): void {
   else if (doc.clue) applyEffect(s, { clue: doc.clue });
 }
 
-function playCallSim(s: GameState, call: CallDef): void {
+type ChoicePicker = (choices: Choice[], s: GameState) => Choice | undefined;
+
+const pickFirst: ChoicePicker = (choices, s) => choices.find((c) => choiceAvailable(c, s));
+const pickSmart: ChoicePicker = (choices, s) => {
+  const available = choices.filter((c) => choiceAvailable(c, s));
+  if (!available.length) return undefined;
+  const withClue = available.find((c) => c.effect?.clue);
+  if (withClue) return withClue;
+  const withFlag = available.find((c) => c.effect?.flags && Object.keys(c.effect.flags).length > 0);
+  if (withFlag) return withFlag;
+  return available[0];
+};
+
+function playCallSim(s: GameState, call: CallDef, picker: ChoicePicker = pickFirst): void {
   let nodeId: string | undefined = call.start;
   let guard = 0;
   while (nodeId && guard++ < 200) {
@@ -396,7 +454,7 @@ function playCallSim(s: GameState, call: CallDef): void {
     if (!node) break;
     applyEffect(s, node.effect);
     if (node.end) break;
-    const choice = node.choices?.find((c) => choiceAvailable(c, s));
+    const choice = picker(node.choices ?? [], s);
     if (choice) {
       applyEffect(s, choice.effect);
       nodeId = choice.next ?? node.next;
@@ -419,7 +477,7 @@ function playCallSim(s: GameState, call: CallDef): void {
   }
 }
 
-function playConvoSim(s: GameState, id: string): boolean {
+function playConvoSim(s: GameState, id: string, picker: ChoicePicker = pickFirst): boolean {
   const convo = CONVOS[id];
   if (!convo) return false;
   let nodeId: string | undefined = convo.start;
@@ -429,7 +487,7 @@ function playConvoSim(s: GameState, id: string): boolean {
     if (!node) break;
     applyEffect(s, node.effect);
     if (node.end) break;
-    const choice = node.choices?.find((c) => choiceAvailable(c, s));
+    const choice = picker(node.choices ?? [], s);
     if (choice) {
       applyEffect(s, choice.effect);
       nodeId = choice.next ?? node.next;
@@ -485,7 +543,7 @@ function canSetFlag(s: GameState, flag: string): string | null {
   return null;
 }
 
-function satisfyExplore(s: GameState, goal: Goal): string | null {
+function satisfyExplore(s: GameState, goal: Goal, picker: ChoicePicker = pickFirst): string | null {
   if (goal.room && unlockedRooms(s.night).includes(goal.room)) {
     s.flags[`visit:${goal.room}`] = true;
     s.flags.__room = goal.room;
@@ -521,22 +579,16 @@ function satisfyExplore(s: GameState, goal: Goal): string | null {
       return goalDone(s, goal) ? null : 'line effect did not set the goal';
     }
     case 'convo': {
-      const convoId = (() => {
-        if (goal.value === 'ines') return s.night === 1 ? 'ines_n1' : s.night === 2 ? 'ines_n2' : s.night === 3 ? 'ines_n3' : 'ines_n4';
-        if (goal.value === 'sonia') return s.night === 2 ? 'sonia_n2' : 'sonia_n3';
-        if (goal.value === 'kessler') return s.night === 1 ? 'kessler_n1' : s.night === 2 ? 'kessler_n2' : s.night === 3 ? 'kessler_n3' : 'kessler_n4';
-        if (goal.value === 'ilya') return s.night >= 6 ? 'ilya_n6' : 'ilya_n5';
-        return '';
-      })();
+      const convoId = getConvoFor(goal.value, s);
       if (!convoId || !CONVOS[convoId]) return `no conversation for ${goal.value} on night ${s.night}`;
-      playConvoSim(s, convoId);
+      playConvoSim(s, convoId, picker);
       return goalDone(s, goal) ? null : `conversation ${convoId} did not set the goal`;
     }
     case 'flag': {
       if (s.flags[goal.value]) return null;
       const source = canSetFlag(s, goal.value);
       if (!source) return `no reachable action sets flag "${goal.value}" on night ${s.night}`;
-      if (source.startsWith('convo:')) playConvoSim(s, source.slice('convo:'.length));
+      if (source.startsWith('convo:')) playConvoSim(s, source.slice('convo:'.length), picker);
       else {
         const id = source.slice(source.indexOf('inspect:') + 'inspect:'.length);
         applyEffect(s, getInspect(id, s).effect);
@@ -572,74 +624,103 @@ function finishNight(s: GameState): void {
   }
 }
 
-const state = newGame(1, DEFAULT_SETTINGS);
-const playLog: string[] = [];
-let endingReached = false;
+function readMailSim(s: GameState, id: string): void {
+  const mail = MAILS[id];
+  if (!mail) return;
+  if (mail.night > s.night) return;
+  if (mail.requires && !s.flags[mail.requires]) return;
+  if (s.flags[`mail_read:${id}`]) return;
+  s.flags[`mail_read:${id}`] = true;
+  if (!s.mails.includes(id)) s.mails.push(id);
+  if (mail.clue) applyEffect(s, { clue: mail.clue });
+}
 
-for (const night of NIGHTS) {
-  prepareNight(state, night);
-  state.beat = 0;
-  for (let index = 0; index < night.beats.length; index++) {
-    const beat = night.beats[index];
-    state.beat = index;
-    const label = `night ${night.night} beat ${index + 1}/${night.beats.length} (${beat.kind})`;
-    if (beat.kind === 'cine') {
-      const cine = CINEMATICS[beat.id];
-      if (!cine) fail(`${label}: missing cinematic`);
-      else applyEffect(state, cine.effect);
-    } else if (beat.kind === 'call') {
-      const call = CALLS[beat.id];
-      if (!call) fail(`${label}: missing call`);
-      else if (call.night !== night.night) fail(`${label}: call is tagged night ${call.night}`);
-      else playCallSim(state, call);
-    } else if (beat.kind === 'explore') {
-      const error = satisfyExplore(state, beat.goal);
-      if (error) fail(`${label}: ${error}`);
-      if (!goalDone(state, beat.goal)) fail(`${label}: goal not satisfied after the action`);
-      state.goal = undefined;
-      state.beat = index + 1;
-    } else if (beat.kind === 'ending') {
-      endingReached = true;
-      state.flags.__ending = 'pending';
-      state.beat = index + 1;
+function runPlaythrough(picker: ChoicePicker): { s: GameState; endingReached: boolean; log: string[] } {
+  const s = newGame(1, DEFAULT_SETTINGS);
+  const log: string[] = [];
+  let ending = false;
+  for (const night of NIGHTS) {
+    prepareNight(s, night);
+    s.beat = 0;
+    for (let index = 0; index < night.beats.length; index++) {
+      const beat = night.beats[index];
+      s.beat = index;
+      const label = `night ${night.night} beat ${index + 1}/${night.beats.length} (${beat.kind})`;
+      if (beat.kind === 'cine') {
+        const cine = CINEMATICS[beat.id];
+        if (!cine) fail(`${label}: missing cinematic`);
+        else applyEffect(s, cine.effect);
+      } else if (beat.kind === 'call') {
+        const call = CALLS[beat.id];
+        if (!call) fail(`${label}: missing call`);
+        else if (call.night !== night.night) fail(`${label}: call is tagged night ${call.night}`);
+        else playCallSim(s, call, picker);
+      } else if (beat.kind === 'explore') {
+        const error = satisfyExplore(s, beat.goal, picker);
+        if (error) fail(`${label}: ${error}`);
+        if (!goalDone(s, beat.goal)) fail(`${label}: goal not satisfied after the action`);
+        s.goal = undefined;
+        s.beat = index + 1;
+      } else if (beat.kind === 'ending') {
+        ending = true;
+        s.flags.__ending = 'pending';
+        s.beat = index + 1;
+      }
+      log.push(`${label} — ok`);
     }
-    playLog.push(`${label} — ok`);
+    // Ambient calls are optional but all of them can be taken from the desk.
+    for (const ambientId of night.ambient) {
+      const call = CALLS[ambientId];
+      if (!call) continue;
+      if (!s.flags[`call_done:${ambientId}`]) playCallSim(s, call, picker);
+    }
+    if (night.night < 6) finishNight(s);
+    for (const doc of Object.values(DOCS)) {
+      if (doc.night <= s.night && (!doc.requires || s.flags[doc.requires])) readDocSim(s, doc.id);
+    }
   }
-  // Ambient calls are optional but all of them can be taken from the desk.
-  for (const ambientId of night.ambient) {
-    const call = CALLS[ambientId];
-    if (!call) continue;
-    if (!state.flags[`call_done:${ambientId}`]) playCallSim(state, call);
-  }
-  if (night.night < 6) finishNight(state);
-  for (const doc of Object.values(DOCS)) {
-    if (doc.night <= state.night && (!doc.requires || state.flags[doc.requires])) readDocSim(state, doc.id);
+  return { s, endingReached: ending, log };
+}
+
+// Completionist pass: read every available document, mail, recording, line,
+// comparison, convo and inspection so the secret ending and all clue paths can
+// be checked.
+function completionistPass(s: GameState, picker: ChoicePicker): void {
+  for (let pass = 0; pass < 10; pass++) {
+    for (const doc of Object.values(DOCS)) {
+      if (doc.night <= s.night && (!doc.requires || s.flags[doc.requires])) readDocSim(s, doc.id);
+    }
+    for (const rec of Object.values(RECORDINGS)) {
+      if (rec.night <= s.night && (!rec.requires || s.flags[rec.requires])) hearRecordingSim(s, rec.id);
+    }
+    for (const line of MONITOR_LINES) {
+      if (line.night <= s.night && (!line.requires || s.flags[line.requires])) hearLineSim(s, line.id);
+    }
+    for (const mail of Object.values(MAILS)) readMailSim(s, mail.id);
+    for (const pair of COMPARE_PAIRS) {
+      if (!pair.clue) continue;
+      if (s.flags[`heard_rec:${pair.a}`] && s.flags[`heard_rec:${pair.b}`]) applyEffect(s, { clue: pair.clue });
+    }
+    for (const convo of Object.values(CONVOS)) {
+      if (convo.night !== undefined && convo.night > s.night) continue;
+      playConvoSim(s, convo.id, picker);
+    }
+    for (const room of Object.values(ROOMS)) {
+      for (const spot of room.hotspots) {
+        if (!spot.action.startsWith('inspect:')) continue;
+        if (spot.nights && !spot.nights.includes(s.night)) continue;
+        if (spot.requiresFlag && !s.flags[spot.requiresFlag]) continue;
+        applyEffect(s, getInspect(spot.action.slice('inspect:'.length), s).effect);
+      }
+    }
   }
 }
 
-if (!endingReached) fail('No ending beat in night 6');
-
-// Completionist pass: read every available document/recording/line/inspection
-// so the secret ending requirements can be checked.
-for (let pass = 0; pass < 8; pass++) {
-  for (const doc of Object.values(DOCS)) {
-    if (doc.night <= state.night && (!doc.requires || state.flags[doc.requires])) readDocSim(state, doc.id);
-  }
-  for (const rec of Object.values(RECORDINGS)) {
-    if (rec.night <= state.night && (!rec.requires || state.flags[rec.requires])) hearRecordingSim(state, rec.id);
-  }
-  for (const line of MONITOR_LINES) {
-    if (line.night <= state.night && (!line.requires || state.flags[line.requires])) hearLineSim(state, line.id);
-  }
-  for (const room of Object.values(ROOMS)) {
-    for (const spot of room.hotspots) {
-      if (!spot.action.startsWith('inspect:')) continue;
-      if (spot.nights && !spot.nights.includes(state.night)) continue;
-      if (spot.requiresFlag && !state.flags[spot.requiresFlag]) continue;
-      applyEffect(state, getInspect(spot.action.slice('inspect:'.length), state).effect);
-    }
-  }
-}
+const main = runPlaythrough(pickFirst);
+const state = main.s;
+const playLog = main.log;
+if (!main.endingReached) fail('No ending beat in night 6');
+completionistPass(state, pickSmart);
 
 const missingSecret = SECRET_REQUIRED.filter((id) => !state.clues.includes(id));
 if (missingSecret.length) {
@@ -650,6 +731,30 @@ if (!state.flags['ilya_found']) fail('secret ending: ilya_found never set');
 if (Object.keys(ENDINGS).length !== 5) fail(`expected 5 endings, got ${Object.keys(ENDINGS).length}`);
 for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword']) {
   if (!ENDINGS[id]) fail(`missing ending "${id}"`);
+}
+
+// Alternate run: another set of choices, to prove that clues depend on choices
+// and that several endings and conditional deductions are reachable.
+const alt = runPlaythrough(pickSmart);
+if (!alt.endingReached) fail('alternate run: no ending beat in night 6');
+completionistPass(alt.s, pickSmart);
+const reachableClueIds = new Set([...state.clues, ...alt.s.clues]);
+const reachableClues = Object.keys(CLUES).filter((id) => reachableClueIds.has(id));
+if (reachableClues.length < 31) {
+  fail(`only ${reachableClues.length} clues reachable across two runs (need at least 31)`);
+}
+const baseEndings = availableEndingIds(newGame(1, DEFAULT_SETTINGS));
+const fullEndings = availableEndingIds(state);
+if (baseEndings.length < 4) fail(`only ${baseEndings.length} base endings available`);
+if (fullEndings.length < 5) fail(`only ${fullEndings.length} endings reachable (need 5)`);
+for (const id of fullEndings) if (!ENDINGS[id]) fail(`available ending "${id}" missing from ENDINGS`);
+const triggeredConditional = conditionalDeductions.filter((d) => {
+  if (!reachableClueIds.has(d.a) || !reachableClueIds.has(d.b)) return false;
+  const req = { label: '', requires: d.requires };
+  return choiceAvailable(req, state) || choiceAvailable(req, alt.s);
+});
+if (triggeredConditional.length < 3) {
+  fail(`only ${triggeredConditional.length} conditional deductions reachable across two runs (need at least 3)`);
 }
 
 // ── clue sources ────────────────────────────────────────────────────────────
@@ -681,11 +786,13 @@ for (const doc of Object.values(DOCS)) {
   scanEffectClues(doc.effect, `doc ${doc.id}`);
   noteClue(doc.clue, `doc ${doc.id}`);
 }
+for (const cine of Object.values(CINEMATICS)) scanEffectClues(cine.effect, `cinematic ${cine.id}`);
 for (const doc of Object.keys(specialDocEffects)) {
   scanEffectClues(specialDocEffects[doc], `doc ${doc} (read)`);
 }
 for (const rec of Object.values(RECORDINGS)) noteClue(rec.clue, `recording ${rec.id}`);
 for (const line of MONITOR_LINES) noteClue(line.clue, `line ${line.id}`);
+for (const mail of Object.values(MAILS)) noteClue(mail.clue, `mail ${mail.id}`);
 for (const pair of COMPARE_PAIRS) noteClue(pair.clue, `compare ${pair.a}/${pair.b}`);
 for (const inspectId of INSPECT_IDS) {
   scanEffectClues(getInspect(inspectId, { ...state, night: 1 }).effect, `inspect ${inspectId} (night 1)`);
@@ -702,10 +809,11 @@ for (const id of notCollected) {
 
 // ── report ──────────────────────────────────────────────────────────────────
 
-ok(`${Object.keys(CALLS).length} calls, ${Object.keys(CONVOS).length} conversations, ${Object.keys(CINEMATICS).length} cinematics`);
+ok(`${Object.keys(CALLS).length} calls, ${Object.keys(CONVOS).length} conversations, ${Object.keys(CINEMATICS).length} cinematics, ${Object.keys(MAILS).length} mails`);
 ok(`${Object.values(ROOMS).length} rooms, ${Object.keys(DOCS).length} documents, ${Object.keys(RECORDINGS).length} recordings`);
-ok(`${Object.keys(CLUES).length} clues, ${Object.keys(ENDINGS).length} endings`);
-ok(`playthrough: nights 1-6, ${playLog.length} beats, ${state.clues.length} clues on the completionist run`);
+ok(`${Object.keys(CLUES).length} clues, ${DEDUCTIONS.length} deductions (${conditionalDeductions.length} conditional), ${Object.keys(ENDINGS).length} endings`);
+ok(`playthrough: nights 1-6, ${playLog.length} beats, ${state.clues.length} clues on the main run, ${alt.s.clues.length} on the alternate run`);
+ok(`reachability: ${reachableClues.length}/${Object.keys(CLUES).length} clues, ${triggeredConditional.length}/${conditionalDeductions.length} conditional deductions, ${fullEndings.length}/5 endings`);
 
 if (warnings.length) {
   console.log(`\n${warnings.length} warning(s):`);
@@ -720,5 +828,7 @@ if (problems.length) {
   for (const c of checks) console.log(`  ✓ ${c}`);
   const secret = missingSecret.length === 0 && state.flags['heard_rec:rec_2011_appel'] && state.flags['ilya_found'];
   console.log(`  ✓ secret ending reachable: ${secret ? 'yes' : 'no'}`);
-  console.log(`  ✓ final clue count (completionist): ${state.clues.length}/${Object.keys(CLUES).length}`);
+  console.log(`  ✓ final clue count (main completionist): ${state.clues.length}/${Object.keys(CLUES).length}`);
+  console.log(`  ✓ clues reachable (main + alternate): ${reachableClues.length}/${Object.keys(CLUES).length}`);
+  console.log(`  ✓ endings reachable: ${fullEndings.length}/5 (${fullEndings.join(', ')})`);
 }

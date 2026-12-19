@@ -817,4 +817,110 @@ export const CINEMATICS: Record<string, CinematicDef> = {
       },
     ],
   },
+
+  // ── v4.1 — le passé de Léo et le rôle de SUTURE ──────────────────────────
+  n3_suture: {
+    id: 'n3_suture',
+    night: 3,
+    title: 'LA CELLULE DE CONTINUITÉ',
+    subtitle: 'Archives — carton 11-44-08',
+    scenes: [
+      {
+        art: 'art/v3-switchboard.jpg',
+        text: 'Dans le carton 11-44-08, une chemise cartonnée que le registre ne mentionne pas. En haut, un tampon vert : SUTURE — CELLULE DE CONTINUITÉ. Date : 14 mars 2011.',
+        fx: 'scan',
+        sfx: 'paper',
+      },
+      {
+        text: 'Une feuille de service, remplie à la main. 22 h 40 : cellule activée sur site. 23 h 41 : appel entrant, file 3. 23 h 41 min 10 s : session ouverte. 23 h 57 : secours engagés. 00 h 20 : intervalle scellé.',
+        tone: 'mono',
+        fx: 'scan',
+      },
+      {
+        speaker: 'SYSTÈME',
+        text: 'Opérateur de permanence : J. Ruel. Superviseur de site : R. Kessler, agent de continuité.',
+        tone: 'mono',
+        fx: ['scan', 'glitch'],
+        sfx: 'static',
+      },
+      {
+        art: 'art/incident.jpg',
+        text: 'En marge, une note manuscrite de Kessler : « L’appel n’a pas été pris. Ne pas corriger la durée. Classer en incident technique. » La signature est ferme. Il avait trente-sept ans.',
+        tone: 'dark',
+        fx: 'static',
+      },
+      {
+        text: 'Plus bas, une ligne dactylographiée : « Le demandeur est un mineur de six ans. Prévoir accompagnement psychologique. Éviter tout contact avec la famille. »',
+        tone: 'dark',
+        fx: 'whisper',
+      },
+      {
+        speaker: 'J. RUEL',
+        text: 'On ne répare pas un appel. On le range.',
+        tone: 'mono',
+        fx: ['glitch', 'whisper'],
+        sfx: 'whisper',
+      },
+      {
+        text: 'Léo referme la chemise. Sur la couverture, quelqu’un a ajouté au crayon, plus tard : « dossier rouvert 2026 — poste 04 ». Son nom n’y est pas. Son poste, si.',
+        tone: 'red',
+        fx: ['flicker', 'shake'],
+        sfx: 'heart',
+      },
+    ],
+    effect: { clue: 'suture_2011', stress: 5 },
+  },
+
+  n5_leo: {
+    id: 'n5_leo',
+    night: 5,
+    title: 'L’ENFANT AU PALIER',
+    subtitle: 'Local technique — 03 h 58',
+    scenes: [
+      {
+        art: 'art/v3-fire.jpg',
+        text: 'Léo est assis contre la bâtie. La main d’Ilya est à quelques centimètres de la sienne. Le souffle du central ralentit, puis prend le rythme d’un enfant qui compte.',
+        fx: 'fire',
+        sfx: 'heart',
+      },
+      {
+        text: 'Il se souvient. Pas de l’incendie : du palier. Le carrelage froid sous ses pieds nus. Le téléphone de Mme Ferrand dans sa main, trop grand pour lui.',
+        tone: 'mono',
+        fx: ['static', 'scan'],
+        sfx: 'static',
+      },
+      {
+        text: 'En haut de l’escalier, sa mère tient la rampe. Elle ne crie pas. Elle dit : « Descends. Ne raccroche pas. »',
+        tone: 'red',
+        fx: ['fire', 'shake'],
+        sfx: 'fire',
+      },
+      {
+        art: 'art/v3-mother.jpg',
+        text: 'Un homme en veste SUTURE est déjà en bas des marches. Un badge rond, un stylo tiède, un carton d’archives sous le bras. Il regarde sa montre. Il ne regarde pas le feu.',
+        tone: 'dark',
+        fx: 'scan',
+      },
+      {
+        speaker: 'HOMME SUTURE',
+        text: 'L’appel est en file. On gère.',
+        tone: 'mono',
+        fx: ['glitch', 'static'],
+        sfx: 'static',
+      },
+      {
+        text: 'Il prend le combiné des mains de l’enfant. Ses doigts sentent le café et le métal. L’enfant se souvient du badge : un rond vert, un matricule gratté, et trois lettres brodées : SUTURE.',
+        tone: 'dark',
+        fx: ['scan', 'whisper'],
+        sfx: 'whisper',
+      },
+      {
+        text: 'Quinze ans plus tard, dans le local technique, Léo ouvre les yeux. Ilya le regarde. Le téléphone noir n’a pas sonné. Sur la bâtie, une fiche porte une étiquette neuve : « 04 — CONTINUITÉ ».',
+        tone: 'red',
+        fx: ['flicker', 'glitch'],
+        sfx: 'heart',
+      },
+    ],
+    effect: { clue: 'badge_continuite', stress: 6 },
+  },
 };

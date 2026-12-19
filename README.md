@@ -2,13 +2,15 @@
 
 Jeu d'horreur psychologique 3D à la première personne en six nuits. Vous êtes opérateur 911 de nuit au centre 911 de Bellgrave. Vous remplacez quelqu'un qui n'est jamais parti.
 
+**Nightmare Cut v4.1 — L'HISTOIRE** : six nouveaux appels 911 (un par nuit), huit nouveaux indices, cinq recoupements conditionnels, deux cinématiques sur le passé de Léo et SUTURE, quatre scènes de personnages et des épilogues qui changent selon les appels et les choix. Toutes les fins, la fin secrète, les sauvegardes et les compteurs restent compatibles avec la v4.0.
+
 **Nightmare Cut v4.0 — graphismes & interface** : le monde 3D en WebGL 2 maison reçoit un éclairage retravaillé (plafonnier du poste, néons du couloir, suspensions de la salle, lueur froide des fenêtres, lampe torche), du post-traitement léger (flou de champ, grain, vignette, aberration chromatique liée à la peur) et une ambiance propre à chaque nuit : couleur, brouillard, intensité, lampes mortes et détails qui se dégradent. Les matériaux procéduraux se multiplient (béton, carrelage, bois de bureau, écran du central, affiches). Toute l'interface est refaite avec une police d'affichage serif, une police de lecture système, des animations sobres et une mise en page propre sur mobile : menu, paramètres, pause, console 911, carnet, fiches, cinématiques, cartes de nuit, prologue et fins.
 
 - **Techno** : TypeScript, moteur 3D WebGL 2 maison (aucune bibliothèque 3D), DOM/CSS (interface, dialogues, ordinateur), Vite.
 - **Plateformes** : navigateurs de bureau et mobiles avec WebGL 2 (clavier/souris, manette, tactile).
 - **Sauvegardes** : IndexedDB, avec repli localStorage. 1 sauvegarde automatique + 3 emplacements manuels. Les sauvegardes restent dans le navigateur et ne se synchronisent pas entre appareils. Le format des sauvegardes ne change pas.
 - **PWA** : installable depuis le navigateur. Ce n'est pas une application native ; le jeu s'installe et fonctionne hors ligne après un premier chargement complet.
-- **Contenu** : prologue jouable, six nuits, cinq fins (dont une secrète), 40 appels, 22 cinématiques, 27 indices, 8 vérités, 10 recoupements et 16 succès locaux.
+- **Contenu** : prologue jouable, six nuits, cinq fins (dont une secrète), 46 appels, 24 cinématiques, 35 indices, 15 recoupements, 17 conversations, 8 vérités et 16 succès locaux.
 - **Avertissement** : le jeu contient du deuil, de la détresse psychologique et de la violence graphique fictive (incendie, corps, sang). Le réglage **Gore et effets sanglants** réduit les effets visuels ; l'histoire ne change pas.
 
 ## Lancer le jeu
@@ -27,6 +29,15 @@ npm run preview    # http://localhost:4173
 - **Clavier et souris** : ZQSD ou WASD pour marcher (claviers AZERTY, QWERTY et QWERTZ : sur QWERTZ, **Z** avance et **Q** va à gauche ; **W**, **A**, **S**, **D** marchent aussi), **Maj** pour courir, **Ctrl** ou **C** pour s'accroupir, souris pour regarder, **E**, **Entrée** ou clic pour interagir, **F** pour la lampe torche, **Échap** pour la pause. Un clic dans la vue capture la souris ; si la capture est refusée, glissez la souris pour regarder.
 - **Manette** : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe, B pour la pause.
 - **Mobile** : moitié gauche de l'écran pour marcher (joystick), glisser à droite pour regarder, boutons à l'écran pour interagir, courir et allumer la lampe. Le jeu se joue en paysage ou en portrait.
+
+## Nouveautés v4.1 — L'HISTOIRE
+
+- **Six nouveaux appels, un par nuit** : Suzanne Delcourt, 86 ans, ex-standardiste réveillée chaque soir à 23 h 41 (nuit 1) ; Yanis Kaddour et la camionnette SUTURE sans plaque (nuit 2) ; Milo, 8 ans, qui compte jusqu'à quatorze derrière son radiateur (nuit 3) ; l'appel interne de Sonia et la caméra 3 datée du 14 mars 2011 (nuit 4) ; le canular de la cabine 2 débranchée qui a joint la ligne 0 (nuit 5) ; Hélène Ferrand, voisine de Nora en 2011, et son chèque de 3 000 euros (nuit 6). Chaque appel a sa fiche 911, ses choix, ses flags et ses conséquences.
+- **Huit nouveaux indices** (35 au total) et **cinq recoupements conditionnels** (15 au total) : `meme_minute`, `quatorze_murs`, `camera_2011`, `cabine_morte`, `temoin_achete` ne s'ouvrent que si le joueur a écouté l'appel ou fait le choix correspondant.
+- **Deux cinématiques** : « La cellule de continuité » (nuit 3, Kessler agent de continuité en 2011) et « L'enfant au palier » (nuit 5, l'homme de SUTURE dans l'escalier des Tilleuls). Elles utilisent les effets existants (scan, statique, murmures, glitch, clignotement, flammes, secousse).
+- **Personnages approfondis** : Inès parle de sa mère Hélène Ferrand (`ines_mere`), Sonia de son père mort devant le central en 1997 (`sonia_n4`), Kessler de la feuille de service signée à 37 ans (`kessler_2011`), Ilya de Maëlle et de sa promesse (`ilya_apres`). Quatre nouveaux mails prolongent ces scènes.
+- **Épilogues variables** : les cinq fins gardent leur texte, mais une ligne de mémoire s'ajoute selon les indices trouvés et les choix (déposition d'Hélène Ferrand, lettre de Nora, caméra 3, comptage de Milo, cabine, 23 h 41, etc.). Détail dans `docs/bible-narrative.md`.
+- **Validation** : `npm run validate` simule deux parcours (choix normaux et alternatifs) et vérifie 35/35 indices atteignables, 5/5 recoupements conditionnels, 5/5 fins (fin secrète incluse) et les 46 appels, 24 cinématiques, 17 conversations et 14 mails.
 
 ## Nouveautés v4.0 — graphismes & interface
 

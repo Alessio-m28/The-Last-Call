@@ -1,3 +1,5 @@
+import type { ChoiceRequirement, GameState } from '../core/types';
+
 export interface DeductionDef {
   id: string;
   a: string;
@@ -5,6 +7,11 @@ export interface DeductionDef {
   title: string;
   text: string;
   stress?: number;
+  /**
+   * Optional condition checked in addition to the two clues. Used by the v4.1
+   * deductions that only open after a specific call choice.
+   */
+  requires?: ChoiceRequirement;
 }
 
 /**
@@ -92,8 +99,64 @@ export const DEDUCTIONS: DeductionDef[] = [
     text: 'Un appel a été passé avec la voix de Léo. Le double appel prouve que le système peut produire deux versions. La voix de Léo est peut-être une pièce, pas une preuve.',
     stress: 3,
   },
+  // ── v4.1 — recoupements conditionnels, ouverts par certains appels ou choix ──
+  {
+    id: 'meme_minute',
+    a: 'delcourt_2341',
+    b: 'enregistrement_2011',
+    title: 'La même minute',
+    text: 'Le 14 mars 2011 à 23 h 41, Suzanne Delcourt a entendu un enfant compter sur sa ligne. Ce n’est pas un souvenir : c’est l’appel de Léo qui a débordé sur toutes les lignes du quartier. L’ancienne standardiste a entendu la session s’ouvrir.',
+    stress: 3,
+    requires: { flag: 'delcourt_ecoute' },
+  },
+  {
+    id: 'quatorze_murs',
+    a: 'milo_comptage',
+    b: 'enregistrement_2011',
+    title: 'Quatorze dans le mur',
+    text: 'L’enfant de 2011 comptait jusqu’à quatorze avant de dire « tu peux raccrocher ». Quatorze ans plus tard, Milo entend le même comptage dans le bâtiment reconstruit. Le RVA-6 n’est pas resté dans les archives : il compte encore dans les murs des Tilleuls.',
+    stress: 4,
+    requires: { flag: 'milo_ecoute' },
+  },
+  {
+    id: 'camera_2011',
+    a: 'bande_sonia',
+    b: 'enregistrement_2011',
+    title: 'L’image qui contredit le registre',
+    text: 'Le registre dit que l’appel de 23 h 41 n’a jamais été traité. La caméra 3 montre pourtant le poste 04 occupé à cette minute, avec le badge de Léo. Quelqu’un a pris l’appel — ou le système a fabriqué l’opérateur.',
+    stress: 4,
+    requires: { flag: 'sonia_cam_copy' },
+  },
+  {
+    id: 'cabine_morte',
+    a: 'canular_cabine',
+    b: 'ligne_0',
+    title: 'La cabine morte',
+    text: 'La cabine 2 du parking n’a plus de câble depuis 2004. Pourtant, elle a joint la ligne 0. Le central historique ne passe pas par le réseau : il rejoint directement les postes téléphoniques abandonnés du quartier. Les adolescents ont appelé un standard qui n’a jamais été éteint.',
+    stress: 3,
+    requires: { flag: 'canular_attente' },
+  },
+  {
+    id: 'temoin_achete',
+    a: 'ferrand_temoin',
+    b: 'preuve_suture',
+    title: 'Le chèque du 15 mars',
+    text: 'Le rapport de 2012 parle d’une indemnisation « à l’amiable » des familles. Hélène Ferrand, elle, a signé une décharge de 3 000 euros le lendemain de l’incendie, contre le silence et l’abandon du téléphone de cuisine. SUTURE a acheté la seule témoin avant même l’enquête.',
+    stress: 4,
+    requires: { flag: 'ferrand_temoin_lu' },
+  },
 ];
 
-export function findDeduction(a: string, b: string): DeductionDef | undefined {
-  return DEDUCTIONS.find((d) => (d.a === a && d.b === b) || (d.a === b && d.b === a));
+function requirementMet(req: ChoiceRequirement | undefined, state?: GameState): boolean {
+  if (!req || !state) return true;
+  if (req.flag !== undefined && !state.flags[req.flag]) return false;
+  if (req.notFlag !== undefined && state.flags[req.notFlag]) return false;
+  if (req.clue !== undefined && !state.clues.includes(req.clue)) return false;
+  return true;
+}
+
+export function findDeduction(a: string, b: string, state?: GameState): DeductionDef | undefined {
+  return DEDUCTIONS.find(
+    (d) => ((d.a === a && d.b === b) || (d.a === b && d.b === a)) && requirementMet(d.requires, state),
+  );
 }

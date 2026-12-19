@@ -154,6 +154,46 @@ export const CLUES: Record<string, ClueDef> = {
     optional: true,
     secret: true,
   },
+  delcourt_2341: {
+    id: 'delcourt_2341',
+    title: 'L’appel de 23 h 41',
+    text: 'Suzanne Delcourt, 86 ans, ancienne standardiste du central manuel de Bellgrave, reçoit chaque soir un appel muet à 23 h 41. Le 14 mars 2011, à la même minute, elle a entendu un enfant compter et la machine répondre « Veuillez patienter ». Sa ligne n’a jamais fini l’appel.',
+  },
+  voiture_suture: {
+    id: 'voiture_suture',
+    title: 'La camionnette sans plaque',
+    text: 'Yanis Kaddour a été forcé dans le fossé, route de Mireval, par une camionnette de service SUTURE. Le conducteur a retiré la plaque avant avec un tournevis. Un siège d’enfant vide était installé à l’arrière.',
+  },
+  milo_comptage: {
+    id: 'milo_comptage',
+    title: 'Le comptage dans le mur',
+    text: 'Milo Dufresne, 8 ans, habite le bâtiment D des Tilleuls, reconstruit après l’incendie. Derrière le radiateur de la cuisine, une voix compte jusqu’à quatorze, s’interrompt, puis recommence. Le 14 mars 2011, l’enfant de la bobine 6 comptait aussi jusqu’à quatorze.',
+  },
+  bande_sonia: {
+    id: 'bande_sonia',
+    title: 'La caméra 3',
+    text: 'Sonia Varga a vu sur la caméra 3 le poste 04 occupé, avec Léo assis devant. L’image porte la date du 14 mars 2011, 23 h 41. Elle en a gardé une copie dans la gaine des sanitaires.',
+  },
+  canular_cabine: {
+    id: 'canular_cabine',
+    title: 'La cabine du parking',
+    text: 'Des adolescents ont appelé le 911 depuis la cabine 2 du parking des Tilleuls, débranchée depuis 2004. Ils ont composé le 0 et ont entendu une voix d’enfant répondre « allô madame ». La ligne 0 avait décroché.',
+  },
+  ferrand_temoin: {
+    id: 'ferrand_temoin',
+    title: 'Le témoin de 2011',
+    text: 'Hélène Ferrand, la voisine qui gardait Léo le 14 mars 2011, affirme qu’un homme de SUTURE est venu le lendemain avec un carton d’archives. Il lui a fait signer une décharge de « préjudice moral » de 3 000 euros et a emporté le téléphone de cuisine.',
+  },
+  suture_2011: {
+    id: 'suture_2011',
+    title: 'La cellule de continuité',
+    text: 'Une feuille de service de SUTURE, datée du 14 mars 2011, montre qu’une « cellule de continuité » était sur site. J. Ruel l’a dirigée ; R. Kessler, agent de continuité, a scellé l’intervalle à 00 h 20.',
+  },
+  badge_continuite: {
+    id: 'badge_continuite',
+    title: 'L’homme de la cage d’escalier',
+    text: 'Léo se souvient d’un homme en veste SUTURE, dans l’escalier des Tilleuls, le soir de l’incendie. Un badge rond, un stylo tiède, un carton sous le bras. Il a pris le combiné des mains de l’enfant et dit : « L’appel est en file. On gère. »',
+  },
 };
 
 export const CLUE_ORDER = Object.keys(CLUES);

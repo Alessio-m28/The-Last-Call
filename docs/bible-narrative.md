@@ -91,11 +91,15 @@ La cinquantaine. Superviseur de site. Professionnel, parfois paternaliste. Il co
 
 Sa lâcheté est ordinaire : il préfère un rapport propre à une vérité qui coûte cher. Il ne croit pas que le centre soit hanté. Il croit que le système est un outil, et que les gens sont remplaçables.
 
+**v4.1 — ce qu'il cache depuis 2011** : Kessler avait 37 ans le 14 mars 2011. Il était agent de continuité pour SUTURE. À 00 h 20, il a signé la feuille de service 11-44-08 qui scellait l'intervalle et classait l'appel de 23 h 41. Dans la scène `kessler_2011` (nuit 4, si le joueur a l'indice `suture_2011`), il tend à Léo la clé plate de la trappe du local technique et dit : « Je n'ai pas oublié le petit garçon dans l'escalier. » Il ne demande pas pardon ; il demande à Léo de faire mieux que lui.
+
 ### Inès Ferrand — la collègue sympathique
 
 27 ans. Opératrice au poste 02. Chaleureuse, drôle, directe. Elle a perdu un proche et a été recrutée par le même dispositif de résonance, sans le savoir. Elle fait le même rêve que Léo : un couloir blanc, un téléphone qui sonne. Elle a préparé une lettre de démission qu'elle n'a jamais déposée : « Ici, on n'entend pas les gens. On les répète. »
 
 Elle disparaît pendant l'incident de la nuit 4. On retrouve sa chaise renversée, son casque encore sur le bureau, un appel en cours à 00:00. Elle n'est pas morte à l'écran : elle est devenue une voix de plus dans le central. La ligne 05 de la nuit 4 la fait entendre une dernière fois.
+
+**v4.1 — sa mère, Hélène Ferrand** : Inès a grandi aux Tilleuls, dans le bâtiment voisin de celui de Nora. Sa mère a signé une décharge de 3 000 euros avec SUTURE le lendemain de l'incendie et n'a jamais encaissé le chèque. Dans la scène `ines_mere` (nuit 3 ou 4), Inès explique qu'elle a pris ce poste pour retrouver la feuille de service enterrée, et pourquoi elle veut partir avant de finir comme les voix du central. Le mail `mail_ines_mere` prolonge la scène : elle demande à Léo de ne pas donner sa voix au local technique. Dans l'appel `n6_c10`, elle n'est pas présente : c'est sa mère qui décroche.
 
 ### Sonia Varga — la collègue méfiante
 
@@ -103,11 +107,15 @@ Elle disparaît pendant l'incident de la nuit 4. On retrouve sa chaise renversé
 
 Sa phrase : « Le nouvel opérateur est l'appel. » Elle prétend ne pas savoir ce que ça veut dire. Elle le sait.
 
+**v4.1 — son père et la caméra 3** : le père de Sonia réparait les lignes du vieux central. Il est mort devant en 1997 ; le rapport officiel a parlé de négligence. Dans la scène `sonia_n4` (nuit 4), elle montre à Léo l'image de la caméra 3 : le poste 04 occupé à 23 h 41 le 14 mars 2011, avec Léo assis devant. L'appel interne `n4_c10` permet d'en garder une copie (`sonia_cam_copy`), planquée dans la gaine des sanitaires (mail `mail_sonia_cam`). Selon le choix, Sonia doute, efface la bande, devient une alliée ou quitte le centre avant l'aube.
+
 ### Ilya Voss — l'ancien employé
 
 41 ans. Né le 12/04/1985. Opérateur de nuit au poste 04 de 2023 à 2026. Sa fille Maëlle est hospitalisée depuis 2019. Il a pris le poste de nuit pour être joignable si elle appelait. Il a découvert la bobine 6 et compris que le système utilisait sa voix pour compléter des appels. Il a refusé de dire les mots. Il a tenté de couper le câble. Le centre l'a « maintenu en attente » dans le local technique : vivant, diminué, incapable de partir. Sa voix passe dans la ligne 0.
 
 Il n'est pas un fantôme. C'est un homme que le bâtiment garde. La procédure interne parle de « sujet non conforme », de « température stable », de « conversations courtes ». C'est une tombe administrative.
+
+**v4.1 — Maëlle** : dans la scène `ilya_apres` (nuit 6, après `ilya_n6`), Ilya demande à Léo de dire à sa fille qu'il n'a pas arrêté de parler, et que c'est la machine qui a menti avec sa voix. Le mail `mail_ilya_maelle` (lisible après la visite du local technique) est la lettre qu'il n'a jamais envoyée. La lettre reste dans l'ordinateur du centre ; le joueur la lit après avoir entendu Ilya.
 
 ### Nora Vasseur — la mère
 
@@ -210,6 +218,20 @@ Et s'il a :
 
 Les cinq indices facultatifs sont dispersés : la bande 6, le dossier RH de Nora, la photo de la salle de repos, la lettre de Voss ou l'enregistrement pour Maëlle, et la bande complète / le carnet de Voss. Le joueur doit Explorer, comparer et écouter. La fin secrète n'est pas un choix « magique » : c'est la récompense de la compréhension.
 
+**v4.1 — inchangé, mais vérifié par le validateur** : les cinq indices facultatifs, `rec_2011_appel` et `ilya_found` restent les seules conditions (`secretEndingUnlocked` dans `src/data/endings.ts`). `availableEndingIds` expose les 4 fins de base sur un état neuf et les 5 fins sur l'état completionist. `npm run validate` le vérifie sur deux parcours (choix normaux puis choix alternatifs).
+
+### Variation de fin et d'épilogue (v4.1)
+
+Les cinq fins gardent leur texte canonique. `epilogueFor` ajoute désormais une ligne de mémoire variable (`epilogueVariant` dans `src/data/epilogues.ts`), affichée avant la ligne « APRÈS » :
+
+1. `ferrand_temoin` + `preuve_suture` → une ligne « SUTURE » propre à chaque fin (déposition d'Hélène Ferrand, enquête, réouverture du dossier de 2011, etc.) ;
+2. `lettre_nora` (choix « lire la lettre » dans `n6_c10`) → la lettre de Nora restée dans le tiroir d'Hélène ;
+3. `bande_sonia` (copie de la caméra 3) → ce que montre l'image de 2011 ;
+4. `suture_2011` + `badge_continuite` → le badge rond et la feuille de service ;
+5. `ferrand_temoin`, puis `milo_comptage`, `canular_cabine`, `voiture_suture`, `delcourt_2341` → une ligne pour chaque appel marquant.
+
+Des lignes personnelles s'ajoutent aussi pour `ines_mere_confiee` (Inès et sa mère), `kessler_2011` (Kessler et le dossier) et `ilya_maelle` (Ilya et sa fille). Deux runs qui n'ont pas pris les mêmes appels ni les mêmes choix n'affichent donc pas le même épilogue.
+
 ## 7. Carte des indices
 
 | Indice | Où le trouver | Nuit |
@@ -236,6 +258,14 @@ Les cinq indices facultatifs sont dispersés : la bande 6, le dossier RH de Nora
 | `mot_de_passe` | Fiche de maintenance / terminal d'archives | 3 |
 | `derniere_parole` (optionnel) | Bande complète / carnet / appel de Nora / ligne 0 | 5–6 |
 | `ines_depart` | Poste d'Inès / ligne 05 | 1–4 |
+| `delcourt_2341` (v4.1) | Appel `n1_c10` de Suzanne Delcourt | 1 |
+| `voiture_suture` (v4.1) | Appel `n2_c10` de Yanis Kaddour | 2 |
+| `milo_comptage` (v4.1) | Appel `n3_c10` de Milo Dufresne | 3 |
+| `bande_sonia` (v4.1) | Appel interne `n4_c10` (Sonia, caméra 3) | 4 |
+| `canular_cabine` (v4.1) | Appel `n5_c10` (cabine 2 du parking) | 5 |
+| `ferrand_temoin` (v4.1) | Appel `n6_c10` d'Hélène Ferrand | 6 |
+| `suture_2011` (v4.1) | Cinématique `n3_suture` — La cellule de continuité | 3 |
+| `badge_continuite` (v4.1) | Cinématique `n5_leo` — L'enfant au palier | 5 |
 
 ## 8. Règles de cohérence
 
@@ -272,3 +302,57 @@ Les cinq indices facultatifs sont dispersés : la bande 6, le dossier RH de Nora
 | 6 | Il faut choisir. | La phrase qui ferme la ligne est « Je suis là. » |
 
 La révélation doit être préparée : chaque indice du chemin secret est disponible avant la fin, mais aucun n'est obligatoire pour comprendre l'histoire principale. Le secret récompense l'attention, pas la chance.
+
+## 11. v4.1 — L'HISTOIRE
+
+Cette version n'efface rien de la v4.0 : elle ajoute six appels, huit indices, cinq recoupements conditionnels, deux cinématiques, quatre scènes de personnages, quatre mails et une mémoire d'épilogue. Les identifiants existants, les flags, les compteurs et les sauvegardes ne changent pas.
+
+### 11.1 Les six appels de nuit (`src/data/calls/extra.ts`)
+
+| Nuit | Appel | Qui appelle | Ce que l'appel ajoute | Indice / conséquence |
+| --- | --- | --- | --- | --- |
+| 1 | `n1_c10` | Suzanne Delcourt, 86 ans, ancienne standardiste du central manuel | Sa ligne sonne chaque soir à 23 h 41. Le 14 mars 2011, elle a entendu un enfant compter et la machine dire « Veuillez patienter ». | `delcourt_2341` (choix écouter). La raccrocher trop vite pose `delcourt_brusque` ; la calmer pose `delcourt_apaisee`. |
+| 2 | `n2_c10` | Yanis Kaddour, 19 ans, dans le fossé route de Mireval | Une camionnette blanche SUTURE l'a forcé hors de la route. Le conducteur retire la plaque avant ; un siège d'enfant vide est à l'arrière. | `voiture_suture`. Le choix « SUTURE » (`yanis_suture`) n'est disponible que si l'indice est déjà obtenu. Autres choix : `yanis_vexe`, `yanis_pompiers`, `yanis_ambulance`. |
+| 3 | `n3_c10` | Milo Dufresne, 8 ans, bâtiment D des Tilleuls | Derrière son radiateur, une voix compte jusqu'à quatorze, s'arrête, recommence. Milo compte pour ne pas l'écouter. | `milo_comptage` (choix écouter). Autres flags : `milo_compteur`, `milo_peur`, `milo_couloir`, `milo_police`. |
+| 4 | `n4_c10` | Sonia Varga, appel interne depuis son poste | La caméra 3 montre le poste 04 occupé le 14 mars 2011 à 23 h 41, avec Léo devant. Sonia veut une preuve avant de fuir. | `bande_sonia` (choix copie, `sonia_cam_copy`). Autres flags : `sonia_doute`, `sonia_efface`, `sonia_ally`, `sonia_partie`. Débloque le mail `mail_sonia_cam`. |
+| 5 | `n5_c10` | Lucas, 15 ans, cabine 2 du parking des Tilleuls | Un canular au 911 depuis une cabine débranchée depuis 2004. En composant le 0, ils ont entendu un enfant répondre « allô madame ». Lucas veut savoir si c'est vrai. | `canular_cabine` (choix attendre, `canular_attente`). Autres flags : `canular_raccroche`, `lucas_curieux`, `lucas_cabine`, `canular_renvoye`, `canular_pendu`. |
+| 6 | `n6_c10` | Hélène Ferrand, voisine de Nora en 2011 | Un homme de SUTURE est venu le lendemain de l'incendie avec un carton d'archives. Il lui a fait signer une décharge de 3 000 euros et emporter le téléphone de cuisine. Elle a gardé une lettre de Nora. | `ferrand_temoin` (`ferrand_temoin_lu`). Choix lus : `ferrand_pardon`, `lettre_nora`, `ferrand_brusque`, `ferrand_apaise`, `promesse_ferrand`. |
+
+### 11.2 Indices v4.1 (total 35)
+
+Huit nouveaux indices, tous atteignables sur le parcours principal ou alternatif :
+
+- appels : `delcourt_2341`, `voiture_suture`, `milo_comptage`, `bande_sonia`, `canular_cabine`, `ferrand_temoin` ;
+- cinématiques : `suture_2011` (`n3_suture`, jouée juste après la bobine 6), `badge_continuite` (`n5_leo`, jouée après le dialogue avec Ilya, avant l'outro de la nuit 5).
+
+`SECRET_REQUIRED` reste `['enfant_2011', 'nora_vasseur', 'photo_mere', 'lettre_ilya', 'derniere_parole']`.
+
+### 11.3 Recoupements conditionnels (5 sur 15)
+
+`DeductionDef.requires` accepte `flag`, `notFlag` et `clue`. `findDeduction(a, b, state)` vérifie la condition au moment du recoupement.
+
+| Déduction | Indices comparés | Condition | Lecture |
+| --- | --- | --- | --- |
+| `meme_minute` | `delcourt_2341` + `enregistrement_2011` | `delcourt_ecoute` | À 23 h 41, l'appel de Léo a débordé sur toutes les lignes du quartier ; Delcourt a entendu la session s'ouvrir. |
+| `quatorze_murs` | `milo_comptage` + `enregistrement_2011` | `milo_ecoute` | Le RVA-6 compte encore dans les murs reconstruits des Tilleuls. |
+| `camera_2011` | `bande_sonia` + `enregistrement_2011` | `sonia_cam_copy` | Le registre dit que l'appel n'a jamais été traité ; l'image montre le poste 04 occupé à cette minute. |
+| `cabine_morte` | `canular_cabine` + `ligne_0` | `canular_attente` | Une cabine sans câble depuis 2004 a joint la ligne 0 : le central rejoint directement les postes abandonnés du quartier. |
+| `temoin_achete` | `ferrand_temoin` + `preuve_suture` | `ferrand_temoin_lu` | SUTURE a acheté la seule témointe avant même l'enquête de 2012. |
+
+### 11.4 Cinématiques et scènes de personnages
+
+- `n3_suture` — **« LA CELLULE DE CONTINUITÉ »** (archives, carton 11-44-08) : la feuille de service de SUTURE datée du 14 mars 2011. J. Ruel dirige la cellule ; R. Kessler, agent de continuité, scelle l'intervalle à 00 h 20. Elle donne `suture_2011` et ouvre la scène `kessler_2011` en nuit 4. Effets : `scan`, `static`, `whisper`, `glitch`, `flicker`.
+- `n5_leo` — **« L'ENFANT AU PALIER »** (local technique, 03 h 58) : Léo se souvient de l'homme en veste SUTURE dans l'escalier des Tilleuls, du badge rond, du stylo tiède, du combiné pris des mains de l'enfant. Il donne `badge_continuite`. Effets : `fire`, `shake`, `static`, `whisper`, `flicker`.
+- `ines_mere` (Inès, nuits 3–4) : sa mère, Hélène Ferrand, la décharge de 3 000 euros, la feuille de service cachée. Mail `mail_ines_mere` après la scène.
+- `sonia_n4` (Sonia, nuits 4+) : son père mort devant le central en 1997, la caméra 3, la clé de la gaine des sanitaires. Mail `mail_sonia_cam` si copie de la bande.
+- `kessler_2011` (Kessler, nuit 4, si `suture_2011`) : les 37 ans de Kessler, la signature de 00 h 20, la clé plate de la trappe. Mail `mail_kessler_2011` après la scène.
+- `ilya_apres` (Ilya, nuit 6, après l'avoir retrouvé) : Maëlle, la promesse, la voix qui n'a pas arrêté de parler. Mail `mail_ilya_maelle` lisible après la visite du local technique.
+
+### 11.5 Validation et équilibre
+
+`npm run validate` simule deux parcours complets (choix normaux, puis choix alternatifs qui privilégient indices et flags), lit tous les documents, mails, bandes, comparaisons, conversations et inspections, et vérifie :
+
+- 46 appels (dont les 6 appels `n*_c10` planifiés et dotés d'une fiche 911), 24 cinématiques, 17 conversations, 14 mails ;
+- 35 indices, dont au moins 31 atteignables entre les deux parcours (en pratique 35/35) ;
+- 15 recoupements, dont au moins 3 conditionnels déclenchables (en pratique 5/5) ;
+- 4 fins disponibles sur un état neuf, 5 sur l'état completionist (secrète incluse).

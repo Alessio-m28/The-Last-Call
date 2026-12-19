@@ -1157,31 +1157,412 @@ export const CONVOS: Record<string, ConvoDef> = {
       },
     ],
   },
+  // ── v4.1 — scènes de personnages : motivations lisibles sans document annexe ──
+  ines_mere: {
+    id: 'ines_mere',
+    title: 'Inès Ferrand',
+    subtitle: 'Opératrice 911 — poste 02',
+    who: 'ines',
+    night: 3,
+    start: 'a',
+    nodes: [
+      {
+        id: 'a',
+        lines: [
+          line('ines', 'Tu as encore les yeux sur les bandes de 2011. Tu ne dors pas, toi non plus.'),
+          line('vous', 'J’ai trouvé un nom dans les archives. Ferrand.'),
+          line('narrateur', 'Elle repose sa tasse. Le café déborde un peu sur le bureau. Elle ne l’essuie pas.'),
+          line('ines', '… Ma mère. Hélène Ferrand. Elle habitait au rez-de-chaussée des Tilleuls.'),
+          line('vous', 'C’est elle qui m’a gardé, cette nuit-là.'),
+          line('ines', 'Je sais. J’ai compris quand tu es arrivé. Tu avais six ans. Moi, j’en avais onze. Je vivais chez mon père, à Mireval. Je n’étais pas là.'),
+        ],
+        choices: [
+          { label: '« Tu savais que c’était moi ? »', next: 'b', tag: 'question' },
+          { label: '« Tu n’es pas obligée de rester ici. »', next: 'b2', tag: 'doux', effect: { relation: { ines: 1 } } },
+          { label: '« Pourquoi tu ne m’as rien dit ? »', next: 'b3', tag: 'question' },
+        ],
+      },
+      {
+        id: 'b',
+        lines: [
+          line('ines', 'Pas au début. Puis tu as dit « ne pas raccrocher » en dormant, derrière la cloison. C’est la phrase qu’elle répète, ma mère.'),
+          line('vous', 'Elle en parle encore ?'),
+          line('ines', 'Elle ne parle pas. Elle garde le téléphone de cuisine dans le placard, débranché. Elle dit que si elle le jette, elle n’aura plus rien à attendre.'),
+        ],
+        next: 'c',
+      },
+      {
+        id: 'b2',
+        lines: [
+          line('ines', 'J’ai perdu mon père en 2010. Ma mère n’a jamais recommencé à vivre après 2011. Alors non, je ne suis pas obligée. Mais je veux comprendre ce qu’ils ont fait à ma famille.'),
+          line('vous', 'Et tu crois que le poste 04 va te le dire ?'),
+          line('ines', 'Ce poste parle tout seul. Il suffit de rester.'),
+        ],
+        next: 'c',
+      },
+      {
+        id: 'b3',
+        lines: [
+          line('ines', 'Parce que je ne savais pas si tu étais là pour répondre ou pour refermer la porte.'),
+          line('vous', 'Je suis là pour travailler.'),
+          line('ines', 'C’est ce qu’ils disent tous. Puis la ligne 0 sonne, et ils restent.'),
+        ],
+        next: 'c',
+      },
+      {
+        id: 'c',
+        lines: [
+          line('ines', 'SUTURE a payé ma mère pour qu’elle signe une décharge. Trois mille euros. Elle n’a jamais encaissé le chèque. Elle dit que c’est le prix d’un silence, et qu’elle n’a pas les moyens de se taire.'),
+          line('ines', 'Moi, j’ai pris ce poste pour lire ce qu’ils avaient enterré. Je n’ai pas trouvé grand-chose. Juste des noms barrés et un couloir blanc dans mes rêves.'),
+          line('ines', 'Tu comprends pourquoi je veux partir ? Je ne veux pas finir comme elle, à attendre qu’un téléphone sonne. Je veux juste qu’elle sache que quelqu’un a répondu, cette fois.'),
+        ],
+        choices: [
+          { label: '« Je répondrai. Je te le promets. »', next: 'd', tag: 'doux', effect: { relation: { ines: 2 }, flags: { ines_mere_confiee: true, ines_pact: true } } },
+          { label: '« Pars. Je reste jusqu’à la fin. »', next: 'd2', tag: 'calme', effect: { relation: { ines: 1 }, flags: { ines_mere_confiee: true } } },
+          { label: '« On ne peut pas réparer 2011. »', next: 'd3', tag: 'ferme', effect: { relation: { ines: -1 } } },
+        ],
+      },
+      {
+        id: 'd',
+        lines: [
+          line('ines', 'Merci, Léo.'),
+          line('narrateur', 'Elle pose sa main sur votre manche, une seconde. Elle ne dit pas « le petit ». Elle dit votre nom.'),
+          line('ines', 'Si tu descends au local technique, ne leur donne pas ta voix. Donne-leur seulement ce qu’ils attendent, et referme la porte derrière toi.'),
+        ],
+        effect: { flags: { ines_mere_confiee: true, ines_pact: true }, stress: -3 },
+        end: true,
+      },
+      {
+        id: 'd2',
+        lines: [
+          line('ines', 'Tu es plus courageux que moi.'),
+          line('vous', 'Non. Je suis juste plus fatigué.'),
+          line('ines', 'C’est pareil, ici.'),
+          line('narrateur', 'Elle sourit, mais ses yeux restent sur la porte du couloir.'),
+        ],
+        effect: { flags: { ines_mere_confiee: true } },
+        end: true,
+      },
+      {
+        id: 'd3',
+        lines: [
+          line('ines', 'Je sais. Ce n’est pas 2011 que je voudrais réparer.'),
+          line('narrateur', 'Elle reprend sa tasse et boit son café froid. Vous n’ajoutez rien.'),
+        ],
+        end: true,
+      },
+    ],
+  },
+
+  sonia_n4: {
+    id: 'sonia_n4',
+    title: 'Sonia Varga',
+    subtitle: 'Opératrice 911 — surveillance',
+    who: 'sonia',
+    night: 4,
+    start: 'a',
+    nodes: [
+      {
+        id: 'a',
+        lines: [
+          line('sonia', 'Vous êtes venu jusqu’à la surveillance. Il n’y a plus personne devant les écrans. Juste moi.'),
+          line('vous', 'J’ai reçu votre appel.'),
+          line('sonia', 'Alors vous savez pour la caméra 3. Mon père réparait les lignes du vieux central. Il disait qu’une ligne ne s’éteint jamais vraiment, qu’elle attend qu’on décroche.'),
+          line('vous', 'Vous avez trouvé le carnet de Voss.'),
+          line('sonia', 'Dans la gaine. Il avait noté les mêmes choses que moi, en plus propre.'),
+        ],
+        choices: [
+          { label: '« Pourquoi vous n’êtes pas partie ? »', next: 'b', tag: 'question' },
+          {
+            label: '« Vous avez une copie de la bande ? »',
+            next: 'b2',
+            tag: 'calme',
+            requires: { flag: 'sonia_cam_copy' },
+            effect: { flags: { sonia_ally: true }, relation: { sonia: 1 } },
+          },
+          { label: '« Vous auriez dû partir quand vous avez compris. »', next: 'b3', tag: 'ferme', effect: { relation: { sonia: -1 } } },
+        ],
+      },
+      {
+        id: 'b',
+        lines: [
+          line('sonia', 'Parce que quelqu’un doit rester pour témoigner. Mon père est mort devant ce central en 1997. Une chute. Le rapport dit « négligence ».'),
+          line('sonia', 'Le central, lui, n’a jamais cessé de bourdonner. Je ne pars pas tant que je n’ai pas la preuve que ce bâtiment a tué deux fois.'),
+        ],
+        next: 'c',
+      },
+      {
+        id: 'b2',
+        lines: [
+          line('sonia', 'Oui. Une clé bleue, dans la gaine des sanitaires, derrière le troisième lavabo. Si je disparais, prenez-la.'),
+          line('vous', 'Vous croyez vraiment que Kessler effacerait la bande ?'),
+          line('sonia', 'Je crois qu’il l’a déjà fait une fois. En 2011, personne n’avait de caméra dans le couloir. Aujourd’hui, il y en a trois.'),
+        ],
+        next: 'c',
+      },
+      {
+        id: 'b3',
+        lines: [
+          line('sonia', 'Je pars demain. Avec ou sans vous.'),
+          line('vous', 'Je ne vous demande pas de rester.'),
+          line('sonia', 'Je sais. C’est bien ça qui m’énerve.'),
+        ],
+        next: 'c',
+      },
+      {
+        id: 'c',
+        lines: [
+          line('sonia', 'Vous avez une heure. Après trois heures, les portes se ferment et je ne réponds plus de rien.'),
+          line('sonia', 'Si je ne suis pas à l’arrêt de bus à 05 h 10, ne me cherchez pas. Prenez la clé et finissez ce que Voss a commencé.'),
+        ],
+        choices: [
+          { label: '« Je partirai avec vous. »', next: 'd', tag: 'doux', effect: { relation: { sonia: 2 }, flags: { sonia_ally: true, sonia_pact: true } } },
+          { label: '« Je dois rester jusqu’à la fin. »', next: 'd2', tag: 'calme', effect: { relation: { sonia: 1 }, flags: { sonia_ally: true } } },
+          { label: '« Vous ne partez pas. Vous avez trop peur. »', next: 'd3', tag: 'ferme', effect: { relation: { sonia: -1 } } },
+        ],
+      },
+      {
+        id: 'd',
+        lines: [
+          line('sonia', 'On verra. Les promesses, ici, ça se perd.'),
+          line('narrateur', 'Elle vous tend une page arrachée du carnet de Voss. Elle la reprend avant que vous la lisiez.'),
+          line('sonia', 'Plus tard. Quand je serai partie.'),
+        ],
+        end: true,
+      },
+      {
+        id: 'd2',
+        lines: [
+          line('sonia', 'Alors restez vivant. C’est tout ce que je vous demande.'),
+          line('vous', 'Et vous, partez vivante.'),
+          line('narrateur', 'Elle hoche la tête. C’est la première fois que vous la voyez sourire sans ironie.'),
+        ],
+        end: true,
+      },
+      {
+        id: 'd3',
+        lines: [
+          line('sonia', 'Peut-être. Mais je pars quand même.'),
+          line('narrateur', 'Elle détourne les yeux vers les écrans. La caméra 3 est éteinte.'),
+        ],
+        end: true,
+      },
+    ],
+  },
+
+  kessler_2011: {
+    id: 'kessler_2011',
+    title: 'Roland Kessler',
+    subtitle: 'Superviseur de site — 2011',
+    who: 'kessler',
+    night: 4,
+    start: 'a',
+    nodes: [
+      {
+        id: 'a',
+        lines: [
+          line('superviseur', 'Vous avez trouvé la feuille de service.'),
+          line('vous', 'J. Ruel. Et votre nom en dessous.'),
+          line('superviseur', 'J’avais trente-sept ans. J’étais agent de continuité. Ce soir-là, on m’a dit de protéger le contrat, pas les gens.'),
+          line('vous', 'Vous avez scellé l’intervalle.'),
+          line('superviseur', 'J’ai signé une ligne. Une seule. Le reste, ce sont d’autres mains.'),
+        ],
+        choices: [
+          { label: '« Pourquoi être resté au centre toutes ces années ? »', next: 'b', tag: 'question' },
+          { label: '« Vous auriez pu tout arrêter. »', next: 'b2', tag: 'ferme', effect: { relation: { kessler: -1 } } },
+          { label: '« Vous avez une famille ? »', next: 'b3', tag: 'doux', effect: { relation: { kessler: 1 } } },
+        ],
+      },
+      {
+        id: 'b',
+        lines: [
+          line('superviseur', 'Parce qu’un autre aurait pris ma place. Et que les autres ne préviennent pas les opérateurs quand la ligne 0 sonne à 23 h 41.'),
+          line('superviseur', 'Je vous ai embauché parce que je pensais pouvoir vous tenir à l’écart. J’ai échoué.'),
+          line('vous', 'Vous m’avez laissé seul avec elle.'),
+          line('superviseur', 'Je vous ai laissé le poste. C’était la seule chose que je pouvais encore donner.'),
+        ],
+        next: 'c',
+      },
+      {
+        id: 'b2',
+        lines: [
+          line('superviseur', 'Non. J’aurais signé, et quelqu’un d’autre aurait signé après moi. C’est ce que je me répète depuis quinze ans.'),
+          line('vous', 'Ça ne vous rend pas innocent.'),
+          line('superviseur', 'Je n’ai jamais dit que j’étais innocent. J’ai dit que j’étais employé.'),
+        ],
+        next: 'c',
+      },
+      {
+        id: 'b3',
+        lines: [
+          line('superviseur', 'Une fille. Elle a vingt-quatre ans. Elle croit que je fais un métier ennuyeux dans un bureau sans fenêtre.'),
+          line('vous', 'Vous préférez ça ?'),
+          line('superviseur', 'Oui. Je préfère qu’elle dorme.'),
+        ],
+        next: 'c',
+      },
+      {
+        id: 'c',
+        lines: [
+          line('superviseur', 'Demain, quoi qu’il arrive, l’un de nous deux devra porter le dossier. Si c’est vous, faites-le proprement. Si c’est moi, partez et ne revenez pas.'),
+          line('narrateur', 'Il ouvre le tiroir de son bureau. Dedans, une clé plate sans étiquette, posée sur un buvard propre.'),
+        ],
+        choices: [
+          { label: '« Je ne partirai pas sans la vérité. »', next: 'd', tag: 'calme', effect: { flags: { kessler_2011: true, kessler_cle: true } } },
+          { label: '« Je vous laisse le dossier. »', next: 'd2', tag: 'mentir', effect: { flags: { kessler_2011: true }, relation: { kessler: 1 } } },
+          { label: '« Vous auriez dû me prévenir avant de m’embaucher. »', next: 'd3', tag: 'ferme', effect: { flags: { kessler_2011: true }, relation: { kessler: -1 } } },
+        ],
+      },
+      {
+        id: 'd',
+        lines: [
+          line('superviseur', 'Alors prenez aussi ceci.'),
+          line('narrateur', 'Il vous tend la clé plate. Elle ouvre la trappe du local technique, sous la bâtie.'),
+          line('superviseur', 'Je ne vous demande pas de me pardonner. Je vous demande de ne pas faire comme moi.'),
+        ],
+        effect: { flags: { kessler_2011: true, kessler_cle: true } },
+        end: true,
+      },
+      {
+        id: 'd2',
+        lines: [
+          line('superviseur', 'Vous êtes plus intelligent que moi au même âge.'),
+          line('narrateur', 'Il referme le tiroir. La clé plate reste dessous, invisible.'),
+        ],
+        effect: { flags: { kessler_2011: true }, relation: { kessler: 1 } },
+        end: true,
+      },
+      {
+        id: 'd3',
+        lines: [
+          line('superviseur', 'Oui. J’aurais dû.'),
+          line('narrateur', 'Il ne dit rien de plus. Sur le buvard, une tache d’encre en forme de point.'),
+        ],
+        effect: { flags: { kessler_2011: true }, relation: { kessler: -1 } },
+        end: true,
+      },
+    ],
+  },
+
+  ilya_apres: {
+    id: 'ilya_apres',
+    title: 'Ilya Voss',
+    subtitle: 'Ancien opérateur 911 — poste 04',
+    who: 'ilya',
+    night: 6,
+    start: 'a',
+    nodes: [
+      {
+        id: 'a',
+        lines: [
+          line('narrateur', 'Ilya a ramassé un éclat de bakélite sur le sol. Il le tourne entre ses doigts sans se couper.'),
+          line('ilya', 'Vous avez la même façon de tenir le combiné que votre mère. La main gauche, le petit doigt levé.'),
+          line('vous', 'Vous l’avez entendue ?'),
+          line('ilya', 'Toutes les nuits. Enfin, sa voix. Ce n’est pas elle. C’est la machine qui a appris comment elle disait « ne quittez pas ».'),
+          line('ilya', 'Moi, j’ai pris ce poste pour que Maëlle puisse m’appeler de l’hôpital. Elle n’a jamais appelé ici. Elle appelait le répondeur.'),
+        ],
+        choices: [
+          { label: '« Racontez-moi Maëlle. »', next: 'b', tag: 'doux', effect: { flags: { ilya_maelle: true } } },
+          { label: '« Comment on ferme la ligne ? »', next: 'b2', tag: 'question' },
+          { label: '« Vous avez peur ? »', next: 'b3', tag: 'calme' },
+        ],
+      },
+      {
+        id: 'b',
+        lines: [
+          line('ilya', 'Elle avait treize ans quand elle est entrée à l’hôpital. Elle en a vingt aujourd’hui. Elle m’envoie des photos de chiens. Je ne sais pas si elle sait que je suis ici.'),
+          line('ilya', 'Dans la fin que vous choisirez, dites-lui que je n’ai pas arrêté de parler. C’est la machine qui a menti.'),
+        ],
+        next: 'c',
+        effect: { flags: { ilya_maelle: true } },
+      },
+      {
+        id: 'b2',
+        lines: [
+          line('ilya', 'La voix du demandeur. La phrase du demandeur. Pas celle qu’on lui souffle.'),
+          line('ilya', 'Votre mère l’a dite, une fois : « Je t’aime. Descends. » Elle ne suffit pas. C’est à vous, ce que la ligne attend.'),
+        ],
+        next: 'c',
+      },
+      {
+        id: 'b3',
+        lines: [
+          line('ilya', 'Peur de quoi ? Je ne peux plus partir. C’est vous qui pouvez encore.'),
+          line('narrateur', 'Il dit cela sans envie. Comme on constate l’heure.'),
+        ],
+        next: 'c',
+      },
+      {
+        id: 'c',
+        lines: [
+          line('ilya', 'Quand vous sortirez d’ici, si vous sortez, laissez la porte de la bâtie ouverte. Maëlle n’a jamais aimé les pièces fermées.'),
+        ],
+        choices: [
+          { label: '« Je vous le promets. »', next: 'd', tag: 'doux', effect: { flags: { ilya_maelle: true, ilya_ready: true }, stress: -3 } },
+          { label: '« Je ne peux rien vous promettre. »', next: 'd2', tag: 'calme', effect: { stress: -1 } },
+        ],
+      },
+      {
+        id: 'd',
+        lines: [
+          line('narrateur', 'Il hoche la tête. Ses doigts trouvent une fiche libre sur la bâtie et la branchent. Le central fait un bruit doux, presque un soupir.'),
+          line('ilya', 'Alors on rappelle nos mères.'),
+        ],
+        effect: { flags: { ilya_maelle: true, ilya_ready: true } },
+        end: true,
+      },
+      {
+        id: 'd2',
+        lines: [
+          line('ilya', 'C’est déjà bien. Les promesses, ici, ça n’engage que ceux qui partent.'),
+          line('narrateur', 'Il repose l’éclat de bakélite sur le béton, à côté de la fiche 085.'),
+        ],
+        end: true,
+      },
+    ],
+  },
 };
 
 export function getConvoFor(who: string, state: GameState): string | null {
   if (who === 'ines') {
-    if (state.night === 1) return 'ines_n1';
-    if (state.night === 2) return 'ines_n2';
-    if (state.night === 3) return 'ines_n3';
-    if (state.night === 4) return 'ines_n4';
+    if (state.night === 1) return state.flags['convo:ines_n1'] ? null : 'ines_n1';
+    if (state.night === 2) return state.flags['convo:ines_n2'] ? null : 'ines_n2';
+    if (state.night === 3) {
+      if (!state.flags['convo:ines_mere']) return 'ines_mere';
+      if (!state.flags['convo:ines_n3']) return 'ines_n3';
+      return null;
+    }
+    if (state.night === 4) {
+      if (!state.flags['convo:ines_mere']) return 'ines_mere';
+      if (!state.flags['convo:ines_n4']) return 'ines_n4';
+      return null;
+    }
     return null;
   }
   if (who === 'sonia') {
-    if (state.night === 2) return 'sonia_n2';
-    if (state.night === 3) return 'sonia_n3';
+    if (state.night === 2) return state.flags['convo:sonia_n2'] ? null : 'sonia_n2';
+    if (state.night === 3) return state.flags['convo:sonia_n3'] ? null : 'sonia_n3';
+    if (state.night >= 4) return state.flags['convo:sonia_n4'] ? null : 'sonia_n4';
     return null;
   }
   if (who === 'kessler') {
-    if (state.night === 1) return 'kessler_n1';
-    if (state.night === 2) return 'kessler_n2';
-    if (state.night === 3) return 'kessler_n3';
-    if (state.night === 4) return 'kessler_n4';
+    if (state.night === 1) return state.flags['convo:kessler_n1'] ? null : 'kessler_n1';
+    if (state.night === 2) return state.flags['convo:kessler_n2'] ? null : 'kessler_n2';
+    if (state.night === 3) return state.flags['convo:kessler_n3'] ? null : 'kessler_n3';
+    if (state.night === 4) {
+      if (state.clues.includes('suture_2011') && !state.flags['convo:kessler_2011']) return 'kessler_2011';
+      if (!state.flags['convo:kessler_n4']) return 'kessler_n4';
+      return null;
+    }
     return null;
   }
   if (who === 'ilya') {
-    if (state.night >= 6) return 'ilya_n6';
-    if (state.night >= 5) return 'ilya_n5';
+    if (state.night >= 6) {
+      if (!state.flags['convo:ilya_n6']) return 'ilya_n6';
+      if (!state.flags['convo:ilya_apres']) return 'ilya_apres';
+      return null;
+    }
+    if (state.night >= 5) return state.flags['convo:ilya_n5'] ? null : 'ilya_n5';
     return null;
   }
   return null;

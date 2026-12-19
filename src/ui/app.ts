@@ -6,7 +6,8 @@ import { clamp, clockString, enterFullscreen, exitFullscreen, fullscreenSupporte
 import { CALLS, CINEMATICS, CONVOS, DOCS, ENDINGS, NIGHTS, RECORDINGS } from '../data';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { epilogueFor } from '../data/epilogues';
-import { CLUES, SECRET_REQUIRED } from '../data/clues';
+import { secretEndingUnlocked } from '../data/endings';
+import { CLUES } from '../data/clues';
 import { NIGHT_DATES, NIGHT_TITLES, speakerName } from '../data/characters';
 import { getConvoFor } from '../data/convos';
 import { getInspect } from '../data/inspect';
@@ -475,10 +476,7 @@ export class App implements Runtime {
     this.world?.setVisible(false);
     this.menuOpen = false;
     Audio.music('void');
-    const secret =
-      SECRET_REQUIRED.every((c) => this.state.clues.includes(c)) &&
-      !!this.state.flags['heard_rec:rec_2011_appel'] &&
-      !!this.state.flags['ilya_found'];
+    const secret = secretEndingUnlocked(this.state);
     const root = h('div', { class: 'ending', id: 'finale' });
     const choices = h('div', { class: 'choices', style: 'max-width:640px' });
     const add = (label: string, next: () => void, tag = 'choisir') => {
@@ -558,6 +556,16 @@ export class App implements Runtime {
     if (this.state.flags.photo_seen) {
       echoes.push(
         'La photo de Nora est dans votre poche. Vous ne l’avez pas montrée à Ilya. Pas encore.',
+      );
+    }
+    if (this.state.flags.ferrand_temoin_lu) {
+      echoes.push(
+        'Hélène Ferrand a signé une décharge de 3 000 euros le lendemain de l’incendie. Elle a gardé la souche du chèque. Elle attend que quelqu’un la lise.',
+      );
+    }
+    if (this.state.flags.kessler_2011) {
+      echoes.push(
+        'Kessler a signé la feuille de service à 00 h 20. Il avait trente-sept ans. Il n’a pas oublié le petit garçon dans l’escalier.',
       );
     }
     return echoes.slice(0, 2);

@@ -892,6 +892,79 @@ Nous parlerons demain, si vous êtes encore là.
 R. Kessler`,
     clue: 'kessler_sait',
   },
+  // ── v4.1 — messages des personnages ────────────────────────────────────────
+  mail_ines_mere: {
+    id: 'mail_ines_mere',
+    from: 'Inès Ferrand',
+    to: 'Poste 04',
+    subject: 'Ma mère et les Tilleuls',
+    date: '14/11/2026 03:42',
+    night: 3,
+    requires: 'convo:ines_mere',
+    body: `Léo,
+
+Je n’ai pas tout dit tout à l’heure. Ma mère garde le téléphone de cuisine dans son placard, débranché. Elle dit que jeter un téléphone, c’est jeter la personne qui aurait pu appeler.
+
+SUTURE lui a fait signer une décharge de trois mille euros. Elle ne l’a jamais encaissée. Moi, j’ai pris ce poste pour retrouver la feuille de service qu’ils ont cachée. Je n’ai trouvé que des noms barrés.
+
+Si tu descends au local technique, ne leur donne pas ta voix. Donne-leur juste ce qu’ils attendent, et referme la porte derrière toi.
+
+Inès`,
+  },
+  mail_sonia_cam: {
+    id: 'mail_sonia_cam',
+    from: 'S. Varga',
+    to: 'Poste 04',
+    subject: 'La clé de la gaine',
+    date: '15/11/2026 03:25',
+    night: 4,
+    requires: 'sonia_cam_copy',
+    body: `Léo.
+
+La copie est faite. Clé bleue, gaine des sanitaires, derrière le troisième lavabo. Ne l’ouvrez pas au poste 04 : la caméra 3 voit le poste 04.
+
+Mon père réparait les lignes du vieux central. Il est mort devant en 1997. Le rapport a dit « négligence ». Le central, lui, n’a jamais arrêté de bourdonner.
+
+Si je ne suis pas à l’arrêt de bus à 05 h 10, prenez la clé et montrez la bande à quelqu’un de l’extérieur. Quelqu’un qui n’a pas de badge SUTURE.
+
+Sonia`,
+  },
+  mail_kessler_2011: {
+    id: 'mail_kessler_2011',
+    from: 'R. Kessler',
+    to: 'Poste 04',
+    subject: 'Feuille de service 11-44-08',
+    date: '16/11/2026 04:20',
+    night: 4,
+    requires: 'kessler_2011',
+    body: `Léo,
+
+J’ai signé la feuille de service le 15 mars 2011, à 00 h 20. J. Ruel m’a dit que c’était une formalité pour la continuité de l’exploitation.
+
+Je n’ai pas oublié Nora Vasseur. Je l’ai croisée tous les matins pendant douze ans. Je n’ai pas non plus oublié le petit garçon dans l’escalier.
+
+Si vous lisez ce message, c’est que je n’ai pas eu le courage de vous le dire en face. Demain, l’un de nous deux devra porter le dossier. Faites-le mieux que moi.
+
+R. Kessler`,
+  },
+  mail_ilya_maelle: {
+    id: 'mail_ilya_maelle',
+    from: 'I. Voss',
+    to: 'Maëlle',
+    subject: 'Ne jamais raccrocher',
+    date: '16/11/2026 04:31',
+    night: 5,
+    requires: 'visit:technique',
+    body: `Maëlle,
+
+J’ai pris le poste de nuit pour que tu puisses m’appeler de l’hôpital, si jamais tu avais besoin de moi. Tu n’as jamais appelé ici. Tu appelais le répondeur. C’était mieux ainsi.
+
+Je n’ai pas arrêté de parler. C’est la machine qui a menti avec ma voix. Un jour, quelqu’un descendra dans ce local et te dira que je n’étais pas d’accord.
+
+Ce quelqu’un s’appelle Léo. Il tient le combiné de la main gauche, avec le petit doigt levé. Sa mère faisait pareil.
+
+Papa`,
+  },
 };
 
 export const MONITOR_LINES: MonitorLineDef[] = [
