@@ -20,11 +20,13 @@ import {
   NIGHTS,
   RECORDINGS,
   COMPARE_PAIRS,
+  INTERLUDES,
+  INTERLUDE_ORDER,
 } from '../src/data/index';
 import { CLUES, SECRET_REQUIRED } from '../src/data/clues';
 import { DEDUCTIONS } from '../src/data/deductions';
 import { getConvoFor } from '../src/data/convos';
-import { availableEndingIds } from '../src/data/endings';
+import { availableEndingIds, echoZeroUnlocked, ECHO_ZERO_FLAGS, OPTIONAL_CALL_CLUES } from '../src/data/endings';
 import { INSPECT_IDS, getInspect } from '../src/data/inspect';
 import { ROOMS } from '../src/world/rooms';
 import { applyEffect, choiceAvailable, DEFAULT_SETTINGS, goalDone, newGame, unlockedRooms } from '../src/core/state';
@@ -661,6 +663,9 @@ function runPlaythrough(picker: ChoicePicker): { s: GameState; endingReached: bo
         if (!goalDone(s, beat.goal)) fail(`${label}: goal not satisfied after the action`);
         s.goal = undefined;
         s.beat = index + 1;
+      } else if (beat.kind === 'interlude' as string) {
+        const ilId = (beat as { id: string }).id;
+        if (!INTERLUDES[ilId]) fail(`${label}: missing interlude`);
       } else if (beat.kind === 'ending') {
         ending = true;
         s.flags.__ending = 'pending';
@@ -748,8 +753,8 @@ if (missingSecret.length) {
 }
 if (!state.flags['heard_rec:rec_2011_appel']) fail('secret ending: rec_2011_appel never heard');
 if (!state.flags['ilya_found']) fail('secret ending: ilya_found never set');
-if (Object.keys(ENDINGS).length !== 7) fail(`expected 7 endings (5 historical + 2 v4.4), got ${Object.keys(ENDINGS).length}`);
-for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil']) {
+if (Object.keys(ENDINGS).length !== 8) fail(`expected 8 endings (7 v5.0 + echo_zero v5.1), got ${Object.keys(ENDINGS).length}`);
+for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil', 'echo_zero']) {
   if (!ENDINGS[id]) fail(`missing ending "${id}"`);
 }
 for (const [id, title] of [
@@ -761,6 +766,16 @@ for (const [id, title] of [
 ] as const) {
   if (ENDINGS[id]?.title !== title) fail(`historical ending "${id}" changed`);
 }
+if (ENDINGS.echo_zero?.title !== 'LE DERNIER APPEL') fail('v5.1 ending echo_zero title changed');
+// v5.1 — six interludes, chacun placé une seule fois dans les nuits.
+if (INTERLUDE_ORDER.length !== 6) fail(`expected 6 interludes, got ${INTERLUDE_ORDER.length}`);
+for (const id of INTERLUDE_ORDER) if (!INTERLUDES[id]) fail(`missing interlude "${id}"`);
+const beatInterludes = NIGHTS.flatMap((n) => n.beats.filter((b) => b.kind === 'interlude').map((b) => (b as { id: string }).id));
+if (beatInterludes.length !== 6) fail(`expected 6 interlude beats in nights, got ${beatInterludes.length}`);
+for (const id of INTERLUDE_ORDER) {
+  if (beatInterludes.filter((x) => x === id).length !== 1) fail(`interlude "${id}" must appear exactly once in nights`);
+}
+if (new Set(beatInterludes).size !== beatInterludes.length) fail('duplicate interlude beats across nights');
 
 // Alternate run: another set of choices, to prove that clues depend on choices
 // and that several endings and conditional deductions are reachable.
@@ -778,6 +793,22 @@ if (baseEndings.length < 4) fail(`only ${baseEndings.length} base endings availa
 if (fullEndings.length < 5) fail(`only ${fullEndings.length} endings reachable (need 5)`);
 if (!fullEndings.includes('firstword')) fail('secret ending firstword not reachable in completionist run');
 if (!fullEndings.includes('vigil')) fail('hidden v4.4 ending vigil not reachable in completionist run');
+// v5.1 — la 8e fin exige les 5 appels optionnels écoutés, leurs 5 indices,
+// la fin secrète et la silhouette comprise : jamais disponible sur une partie neuve.
+if (!fullEndings.includes('echo_zero')) fail('v5.1 hidden ending echo_zero not reachable in completionist run');
+if (availableEndingIds(newGame(1, DEFAULT_SETTINGS)).includes('echo_zero')) fail('echo_zero must stay locked on a fresh game');
+if (!OPTIONAL_CALL_CLUES.every((c) => state.clues.includes(c))) fail('optional call clues missing in completionist run');
+if (!ECHO_ZERO_FLAGS.every((f) => !!state.flags[f])) fail('optional call listen flags missing in completionist run');
+for (const id of OPTIONAL_CALL_CLUES) {
+  const probe = { ...state, clues: state.clues.filter((c) => c !== id) };
+  if (echoZeroUnlocked(probe)) fail(`echo_zero must stay locked without optional clue ${id}`);
+}
+for (const f of ECHO_ZERO_FLAGS) {
+  const probe = { ...state, flags: { ...state.flags, [f]: false } };
+  if (echoZeroUnlocked(probe)) fail(`echo_zero must stay locked without flag ${f}`);
+}
+const noVigil = { ...state, flags: { ...state.flags, presence_observed: false } };
+if (echoZeroUnlocked(noVigil)) fail('echo_zero must stay locked without hiddenEndingUnlocked');
 const winningProbe = { ...state, flags: { ...state.flags, presence_emprise: 4 } };
 if (!availableEndingIds(winningProbe).includes('taken')) fail('bad v4.4 ending taken not unlockable at emprise 4');
 for (const id of fullEndings) if (!ENDINGS[id]) fail(`available ending "${id}" missing from ENDINGS`);

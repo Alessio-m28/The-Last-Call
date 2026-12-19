@@ -159,7 +159,7 @@ function expect(cond: boolean, label: string): void {
   expect(SUPPORT_READS === 2 && CLUE_READS === 3 && HIDDEN_MIN_READS === 4 && SILHOUETTE_WIN === 4, 'thresholds changed unexpectedly');
   expect(CLUES.ronde_silhouette?.optional && CLUES.veilleuse_nom?.optional, 'new clues must be optional');
   expect(!SECRET_REQUIRED.includes('ronde_silhouette') && !SECRET_REQUIRED.includes('veilleuse_nom'), 'new clues must not block the secret ending');
-  expect(Object.keys(CLUES).length === 49, `expected 49 clues (42 v4.4 + 7 échos v4.5), got ${Object.keys(CLUES).length}`);
+  expect(Object.keys(CLUES).length === 54, `expected 54 clues (49 historiques + 5 optionnels v5.1), got ${Object.keys(CLUES).length}`);
   expect(Object.values(CLUES).filter((c) => c.replay).length === 7 && Object.values(CLUES).every((c) => !c.replay || c.optional), '7 echo clues must be optional and tagged with replay');
   expect(INSPECT_IDS.includes('trace_veilleuse'), 'trace_veilleuse missing from inspections');
   const traceDef = getInspect('trace_veilleuse', s);
@@ -213,7 +213,7 @@ function expect(cond: boolean, label: string): void {
 
   // Endings: 5 historical intact + 2 new.
   const keys = Object.keys(ENDINGS);
-  expect(keys.length === 7, `expected 7 endings, got ${keys.length}`);
+  expect(keys.length === 8, `expected 8 endings (7 v5.0 + echo_zero v5.1), got ${keys.length}`);
   expect(keys.slice(0, 5).join(',') === 'disconnect,wrongline,lastmessage,relay,firstword', 'the 5 historical endings must keep their order');
   const historicalTitles: Record<string, string> = {
     disconnect: 'DÉCONNEXION',
@@ -230,6 +230,7 @@ function expect(cond: boolean, label: string): void {
   expect(ENDINGS.taken.subtitle.toLowerCase().includes('mauvaise'), 'taken must be labelled as the bad ending');
   expect(ENDINGS.vigil?.title === 'LA RONDE' && ENDINGS.vigil.secret === true && ENDINGS.vigil.lines.length >= 6, 'hidden ending vigil missing');
   expect(ENDINGS.vigil.subtitle.toLowerCase().includes('cachée'), 'vigil must be labelled as hidden');
+  expect(ENDINGS.echo_zero?.title === 'LE DERNIER APPEL' && ENDINGS.echo_zero.secret === true && ENDINGS.echo_zero.lines.length >= 6, 'hidden ending echo_zero v5.1 missing');
 
   const base = newGame(1, DEFAULT_SETTINGS);
   const baseAvail = availableEndingIds(base);
@@ -389,11 +390,11 @@ function presenceFiredCheck(s: ReturnType<typeof newGame>, night: number): boole
     [presenceSrc.includes('export function presenceSchedule') && presenceSrc.includes('export function hiddenEndingUnlocked') && presenceSrc.includes('export function pickLostDoc'), 'presence.ts: core API incomplete'],
     [fearSrc.includes('export function fearState') && fearSrc.includes('export function fearTypingSpeed'), 'fear.ts: core API incomplete'],
     [cssSrc.includes('.presence-plan') && cssSrc.includes('.plan-sil') && cssSrc.includes('.presence-apparition') && cssSrc.includes('.call-degraded') && cssSrc.includes('.fx.fear-panique'), 'v4.css: v4.4 styles missing'],
-    [swSrc.includes("const CACHE = 'tlc-shell-v5-0-0'"), 'sw.js: cache not bumped to v5.0.0'],
-    [pkg.version === '5.0.0', `package.json version is ${pkg.version}, expected 5.0.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v5-1-0'"), 'sw.js: cache not bumped to v5.0.0'],
+    [pkg.version === '5.1.0', `package.json version is ${pkg.version}, expected 5.0.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v44.ts'), 'package.json: validate script must run validate-v44'],
-    [htmlSrc.includes('v5.0'), 'index.html: meta description not updated to v5.0'],
-    [menuSrc.includes('ENDING_COUNT') && menuSrc.includes('v5.0 ÉDITION DÉFINITIVE') && !menuSrc.includes('/ 5 fins'), 'menu.ts: dynamic ending count/version missing'],
+    [htmlSrc.includes('v5.1'), 'index.html: meta description not updated to v5.1'],
+    [menuSrc.includes('ENDING_COUNT') && menuSrc.includes('v5.1 ÉDITION DÉFINITIVE') && !menuSrc.includes('/ 5 fins'), 'menu.ts: dynamic ending count/version missing'],
     [readme.includes('v4.4') && readme.includes('LA PRÉSENCE') && readme.includes('42'), 'README.md: v4.4 section/counters missing'],
     [bible.includes('v4.4') && bible.includes('LA PRÉSENCE'), 'docs/bible-narrative.md: v4.4 section missing'],
   ];

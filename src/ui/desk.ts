@@ -114,6 +114,10 @@ export class DeskScreen {
   private lineReveal = 0;
   private lineTimer: number | null = null;
   private search = '';
+  /** v5.1 — recherche, filtre par type et nouveautés du carnet. */
+  private carnetQuery = '';
+  private carnetFilter: 'all' | 'clues' | 'deductions' | 'notes' | 'docs' = 'all';
+  private carnetNew = new Set<string>();
   private log: string[] = [];
   private destroyed = false;
   /** v4.6 — portrait phones see a clear, dismissible "turn the phone" notice above calls. */
@@ -2215,7 +2219,7 @@ export class DeskScreen {
 
   private renderJournal(panel: HTMLElement): void {
     const state = this.rt.state;
-    const journal = h('div', { class: 'journal' });
+    const journal = h('div', { class: 'journal carnet-v51' });
     const left = h('div', {});
     left.appendChild(
       h('div', { class: 'panel-title' }, [h('span', { text: 'Carnet de nuit' }), h('span', { class: 'stamp', text: `NUIT ${state.night}` })]),
@@ -2227,6 +2231,26 @@ export class DeskScreen {
         ]),
       );
     }
+
+    // v5.1 — marques de nouveauté : un élément jamais consulté dans le carnet reste « NOUVEAU »
+    // pendant toute la session d'ouverture du poste, puis son drapeau est enregistré.
+    let dirtySeen = false;
+    const markNew = (key: string): boolean => {
+      if (this.carnetNew.has(key)) return true;
+      if (!state.flags[`carnet_seen:${key}`]) {
+        this.carnetNew.add(key);
+        state.flags[`carnet_seen:${key}`] = true;
+        dirtySeen = true;
+        return true;
+      }
+      return false;
+    };
+    const norm = (value: string): string => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const matches = (haystack: string): boolean => {
+      const q = norm(this.carnetQuery.trim());
+      return !q || norm(haystack).includes(q);
+    };
+
     const truths = knownTruths(state);
     const progress = truthProgress(state);
     const pending = nextTruth(state);
@@ -2252,40 +2276,162 @@ export class DeskScreen {
       dossier.appendChild(details);
     }
     left.appendChild(dossier);
+
     const clues = state.clues.map((id) => CLUES[id]).filter(Boolean);
-    left.appendChild(h('div', { class: 'panel-title', style: 'margin-top:10px' }, [h('span', { text: 'Indices' }), h('span', { class: 'mono small', text: `${clues.length} / ${Object.keys(CLUES).length}` })]));
-    const list = h('div', { class: 'clues' });
-    clues.forEach((c, i) => {
-      list.appendChild(
-        h('div', { class: `clue ${c.optional ? 'secret' : ''}` }, [
-          h('div', { class: 'n', text: String(i + 1).padStart(2, '0') }),
-          h('div', {}, [h('strong', { text: c.title }), h('div', { style: 'margin-top:2px', text: c.text }), c.optional ? h('small', { text: 'INDICE FACULTATIF — UTILE POUR UNE AUTRE FIN' }) : null]),
-        ]),
-      );
-    });
-    if (!clues.length) list.appendChild(h('div', { class: 'queue__empty', text: 'Aucun indice pour l’instant. Écoutez, comparez, lisez.' }));
-    left.appendChild(list);
     const foundDeductions = DEDUCTIONS.filter((d) => state.flags[`deduction:${d.id}`]);
-    left.appendChild(
-      h('div', { class: 'panel-title', style: 'margin-top:18px' }, [
-        h('span', { text: 'Recoupements' }),
-        h('span', { class: 'mono small', text: `${foundDeductions.length} / ${DEDUCTIONS.length}` }),
-      ]),
-    );
-    const deductions = h('div', { class: 'deductions' });
-    deductions.appendChild(button('Recouper deux indices', 'ghost small', () => this.openDeduction()));
-    for (const d of foundDeductions) {
-      deductions.appendChild(
-        h('div', { class: 'deduction' }, [h('strong', { text: d.title }), h('p', { text: d.text })]),
-      );
+    const docsRead = state.docs.map((id) => DOCS[id]).filter(Boolean);
+    for (const c of clues) markNew(`clue:${c.id}`);
+    for (const d of foundDeductions) markNew(`ded:${d.id}`);
+    docsRead.forEach((doc, i) => markNew(`doc:${doc.id}`));
+    state.notes.forEach((n, i) => markNew(`note:${i}:${n.length}`));
+    if (dirtySeen) void this.rt.save(true);
+
+    const filters: { key: 'all' | 'clues' | 'deductions' | 'notes' | 'docs'; label: string }[] = [
+      { key: 'all', label: 'Tout' },
+      { key: 'clues', label: 'Indices' },
+      { key: 'deductions', label: 'Recoupements' },
+      { key: 'notes', label: 'Notes' },
+      { key: 'docs', label: 'Documents' },
+    ];
+    const countEl = h('span', { class: 'carnet__count mono small', 'aria-live': 'polite' });
+    const searchInput = h('input', {
+      type: 'search',
+      class: 'carnet__input',
+      placeholder: 'Rechercher un indice, un document, une note…',
+      'aria-label': 'Rechercher dans le carnet',
+      autocomplete: 'off',
+      spellcheck: 'false',
+      value: this.carnetQuery,
+    }) as HTMLInputElement;
+    const chips = h('div', { class: 'carnet__filters', role: 'group', 'aria-label': 'Filtrer le carnet par type' });
+    const filterBtns: HTMLButtonElement[] = [];
+    const updateChips = (): void => {
+      filterBtns.forEach((b) => {
+        const on = b.dataset.filter === this.carnetFilter;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    };
+    for (const f of filters) {
+      const chip = h('button', {
+        class: 'carnet__chip',
+        type: 'button',
+        text: f.label,
+        'data-filter': f.key,
+        'aria-pressed': this.carnetFilter === f.key ? 'true' : 'false',
+      }) as HTMLButtonElement;
+      chip.addEventListener('click', () => {
+        this.carnetFilter = f.key;
+        updateChips();
+        renderBody();
+        Audio.sfx('click');
+      });
+      filterBtns.push(chip);
+      chips.appendChild(chip);
     }
-    if (!foundDeductions.length) {
-      deductions.appendChild(
-        h('div', { class: 'queue__empty', text: 'Croisez deux indices pour faire apparaître ce qu’ils cachent.' }),
-      );
-    }
-    left.appendChild(deductions);
-    journal.appendChild(left);
+    const tools = h('div', { class: 'carnet__tools' }, [
+      h('div', { class: 'carnet__search' }, [searchInput]),
+      chips,
+      countEl,
+    ]);
+    left.appendChild(tools);
+    const body = h('div', { class: 'carnet__body' });
+    left.appendChild(body);
+
+    const addSection = (title: string, count: string, node: HTMLElement): void => {
+      const section = h('section', { class: 'carnet__section' }, [
+        h('div', { class: 'panel-title', style: 'margin-top:16px' }, [h('span', { text: title }), h('span', { class: 'mono small', text: count })]),
+        node,
+      ]);
+      body.appendChild(section);
+    };
+    const newBadge = (isNew: boolean): HTMLElement | null => (isNew ? h('span', { class: 'carnet__new', text: 'NOUVEAU' }) : null);
+
+    const renderBody = (): void => {
+      body.innerHTML = '';
+      const f = this.carnetFilter;
+      let hits = 0;
+      if (f === 'all' || f === 'clues') {
+        const visible = clues.filter((c) => matches(`${c.title} ${c.text}`));
+        hits += visible.length;
+        const list = h('div', { class: 'clues' });
+        visible.forEach((c, i) => {
+          const isNew = this.carnetNew.has(`clue:${c.id}`);
+          list.appendChild(
+            h('div', { class: `clue ${c.optional ? 'secret' : ''}${isNew ? ' is-new' : ''}`, 'data-clue': c.id }, [
+              h('div', { class: 'n', text: String(clues.indexOf(c) + 1).padStart(2, '0') }),
+              h('div', {}, [
+                h('strong', {}, [h('span', { text: c.title }), newBadge(isNew) || '']),
+                h('div', { style: 'margin-top:2px', text: c.text }),
+                c.optional ? h('small', { text: 'INDICE FACULTATIF — UTILE POUR UNE AUTRE FIN' }) : null,
+              ]),
+            ]),
+          );
+          void i;
+        });
+        if (!visible.length) list.appendChild(h('div', { class: 'queue__empty', text: clues.length ? 'Aucun indice ne correspond à votre recherche.' : 'Aucun indice pour l’instant. Écoutez, comparez, lisez.' }));
+        addSection('Indices', `${visible.length} / ${clues.length}`, list);
+      }
+      if (f === 'all' || f === 'deductions') {
+        const visible = foundDeductions.filter((d) => matches(`${d.title} ${d.text}`));
+        hits += visible.length;
+        const deductions = h('div', { class: 'deductions' });
+        deductions.appendChild(button('Recouper deux indices', 'ghost small', () => this.openDeduction()));
+        for (const d of visible) {
+          const isNew = this.carnetNew.has(`ded:${d.id}`);
+          deductions.appendChild(
+            h('div', { class: `deduction${isNew ? ' is-new' : ''}`, 'data-deduction': d.id }, [
+              h('strong', {}, [h('span', { text: d.title }), newBadge(isNew) || '']),
+              h('p', { text: d.text }),
+            ]),
+          );
+        }
+        if (!visible.length) {
+          deductions.appendChild(
+            h('div', { class: 'queue__empty', text: foundDeductions.length ? 'Aucun recoupement ne correspond à votre recherche.' : 'Croisez deux indices pour faire apparaître ce qu’ils cachent.' }),
+          );
+        }
+        addSection('Recoupements', `${visible.length} / ${foundDeductions.length}`, deductions);
+      }
+      if (f === 'all' || f === 'notes') {
+        const indexed = state.notes.map((text, idx) => ({ text, idx })).filter((n) => matches(n.text));
+        hits += indexed.length;
+        const notes = h('div', { class: 'notes-list' });
+        for (const n of indexed) {
+          const isNew = this.carnetNew.has(`note:${n.idx}:${n.text.length}`);
+          notes.appendChild(
+            h('div', { class: `note${isNew ? ' is-new' : ''}` }, [newBadge(isNew) || '', h('span', { text: n.text })]),
+          );
+        }
+        if (!indexed.length) notes.appendChild(h('div', { class: 'queue__empty', text: state.notes.length ? 'Aucune note ne correspond à votre recherche.' : 'Aucune note personnelle.' }));
+        addSection('Notes', `${indexed.length} / ${state.notes.length}`, notes);
+      }
+      if (f === 'all' || f === 'docs') {
+        const visible = docsRead.filter((doc) => matches(`${doc.title} ${doc.body}`));
+        hits += visible.length;
+        const docs = h('div', { class: 'carnet__docs' });
+        for (const doc of visible) {
+          const isNew = this.carnetNew.has(`doc:${doc.id}`);
+          const content = h('div', { class: 'carnet__doc-body' });
+          content.innerHTML = richText(doc.body);
+          docs.appendChild(
+            h('details', { class: `dossier__item carnet__doc${isNew ? ' is-new' : ''}`, 'data-doc': doc.id }, [
+              h('summary', {}, [h('span', { text: doc.title }), newBadge(isNew) || '']),
+              content,
+            ]),
+          );
+        }
+        if (!visible.length) docs.appendChild(h('div', { class: 'queue__empty', text: docsRead.length ? 'Aucun document ne correspond à votre recherche.' : 'Aucun document lu pour l’instant.' }));
+        addSection('Documents lus', `${visible.length} / ${docsRead.length}`, docs);
+      }
+      countEl.textContent = `${hits} résultat${hits > 1 ? 's' : ''}`;
+    };
+    searchInput.addEventListener('input', () => {
+      this.carnetQuery = searchInput.value;
+      renderBody();
+    });
+    renderBody();
+    updateChips();
 
     const right = h('div', {});
     right.appendChild(h('div', { class: 'panel-title' }, [h('span', { text: 'État du poste' })]));
@@ -2311,6 +2457,7 @@ export class DeskScreen {
         h('div', { text: `Fausses alertes : ${Number(state.flags.false_alarm ?? 0)}` }),
       ]),
     );
+    journal.appendChild(left);
     journal.appendChild(right);
     panel.appendChild(journal);
   }

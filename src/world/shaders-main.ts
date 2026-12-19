@@ -69,6 +69,8 @@ uniform float uFogDensity;
 uniform vec3 uAmbSky;
 uniform vec3 uAmbGround;
 uniform float uTime;
+uniform float uGlassLayer;
+uniform vec3 uWeather;
 uniform float uAlphaMode;
 uniform float uShadowEnable;
 uniform float uFlashOn;
@@ -279,6 +281,54 @@ void main() {
   } else if (vMisc.z < -0.5) {
     int li = int(-vMisc.z - 0.5);
     if (li >= 0 && li < uLightCount) color += albedo * uLightEmit[li];
+  }
+
+  // v5.1 — pluie, neige et éclairs procéduraux sur les vitres (même source que les sons).
+  if (abs(vLayer - uGlassLayer) < 0.5) {
+    vec2 guv = clamp(vUV, vec2(0.0), vec2(1.0));
+    vec3 skyRef = uAmbSky * 3.0 + vec3(0.02, 0.028, 0.042);
+    float sheen = pow(1.0 - clamp(abs(dot(normalize(Nm), normalize(V))), 0.0, 1.0), 2.0);
+    color = mix(color, skyRef * (0.75 + sheen * 0.8) + color * 0.35, 0.62);
+    float rainK = uWeather.x;
+    float snowK = uWeather.y;
+    float skyFlash = uWeather.z;
+    if (rainK > 0.01) {
+      float drops = 0.0;
+      for (int layer = 0; layer < 2; layer++) {
+        float fl = float(layer);
+        float cols = layer == 0 ? 20.0 : 34.0;
+        float spd = layer == 0 ? 0.85 : 1.45;
+        float gx = guv.x * cols + fl * 0.37;
+        float ci = floor(gx);
+        float rnd = hash12(vec2(ci, 5.3 + fl));
+        float gy = guv.y * 2.4 - uTime * spd * (0.65 + rnd * 0.55) + rnd * 7.0;
+        float fy = fract(gy) - 0.5;
+        float fx = fract(gx) - 0.5 - (rnd - 0.5) * 0.35;
+        float head = smoothstep(0.14, 0.03, abs(fx)) * smoothstep(0.26, 0.02, abs(fy + 0.12));
+        float tail = smoothstep(0.055, 0.0, abs(fx)) * smoothstep(0.0, 0.12, fy) * smoothstep(0.46, 0.1, fy);
+        drops += (head + tail * 0.55) * step(0.32, rnd);
+      }
+      float mist = (hash12(floor(guv * vec2(90.0, 55.0))) - 0.5) * 0.05 + smoothstep(0.22, 0.0, guv.y) * 0.12;
+      color += rainK * drops * (vec3(0.36, 0.52, 0.74) * (0.7 + skyFlash * 4.0) + uAmbSky * 2.2);
+      color += rainK * mist * vec3(0.35, 0.45, 0.58) * (0.5 + skyFlash);
+    }
+    if (snowK > 0.01) {
+      float flakes = 0.0;
+      for (int layer = 0; layer < 2; layer++) {
+        float fl = float(layer);
+        vec2 st = vec2(guv.x * (14.0 + fl * 10.0) + uTime * 0.05 * (1.0 + fl), guv.y * (9.0 + fl * 6.0) + uTime * (0.16 + fl * 0.12));
+        vec2 id = floor(st);
+        vec2 f = fract(st) - 0.5;
+        float rnd = hash12(id + 3.1 + fl * 7.0);
+        vec2 off = vec2(hash12(id + 11.2) - 0.5, hash12(id + 23.7) - 0.5) * 0.55;
+        float d = length(f - off);
+        flakes += smoothstep(0.14, 0.04, d) * step(0.36, rnd);
+      }
+      float drift = smoothstep(0.26, 0.0, guv.y) * (0.55 + 0.25 * hash12(floor(guv * vec2(42.0, 22.0))));
+      color += snowK * flakes * vec3(0.62, 0.72, 0.88) * 0.8;
+      color += snowK * drift * vec3(0.42, 0.5, 0.62);
+    }
+    color += vec3(0.34, 0.42, 0.56) * skyFlash * (0.45 + 0.55 * guv.y);
   }
 
   // Height fog + cheap in-scattering halo around emitters.

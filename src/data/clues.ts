@@ -292,6 +292,43 @@ export const CLUES: Record<string, ClueDef> = {
     optional: true,
     replay: 'vigil',
   },
+
+  // ── v5.1 — cinq indices des appels optionnels (ligne 2, nuits 2 à 6) ───────
+  opt_cafe_minuit: {
+    id: 'opt_cafe_minuit',
+    title: 'La tasse de 03 h 12',
+    text: 'La machine à café de la salle de repos verse seule un gobelet chaque nuit à 03 h 12. La mousse porte les initiales N. V. Le café reste chaud jusqu’à l’aube, même quand la salle est vide et que la machine est débranchée.',
+    optional: true,
+    secret: true,
+  },
+  opt_neige_comptait: {
+    id: 'opt_neige_comptait',
+    title: 'La neige qui comptait',
+    text: 'Les nuits de neige, un enfant compte les flocons sur la ligne 2 jusqu’à quatorze. Il dit que tant qu’il neige, la ligne 0 se tait, et qu’une main se pose sur la vitre pour effacer les pas de quelqu’un qui ne peut plus partir.',
+    optional: true,
+    secret: true,
+  },
+  opt_orage_2011: {
+    id: 'opt_orage_2011',
+    title: 'L’éclair de 2011',
+    text: 'Chaque éclair de l’orage rouvre le couloir tel qu’il était le 14 mars 2011 : murs jaunes, aucune caméra, affiches datées. Une femme au téléphone noir s’y tient, poste quatre, et chaque éclair la rapproche d’une pièce.',
+    optional: true,
+    secret: true,
+  },
+  opt_bande_zero: {
+    id: 'opt_bande_zero',
+    title: 'La bande sans fin',
+    text: 'La cassette 11-44-08 tourne sans alimentation et son compteur reste bloqué sur 14:03. Elle ne passe à 14:04 que lorsqu’un opérateur reste en ligne jusqu’au bout. La voix d’enfant demande « Veuillez patienter » ; une femme compte pour que la ligne reste ouverte.',
+    optional: true,
+    secret: true,
+  },
+  opt_derniere_sonnerie: {
+    id: 'opt_derniere_sonnerie',
+    title: 'La dernière sonnerie',
+    text: 'Sur la ligne 2, une voix qui ressemble à une bande à vide annonce la dernière sonnerie de la ligne 0. Elle demande de répondre « Ici le poste quatre » avec ses propres mots, et non ceux de la machine, pour que la ligne puisse enfin se taire.',
+    optional: true,
+    secret: true,
+  },
 };
 
 export const CLUE_ORDER = Object.keys(CLUES);

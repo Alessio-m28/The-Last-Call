@@ -2036,6 +2036,63 @@ function genDecalFrost(): RawLayer {
   );
 }
 
+// v5.1 — flaque d’eau réfléchissante et coulure murale (pluie, fuites).
+function genDecalPuddle(): RawLayer {
+  return drawn(
+    MAT_SIZE,
+    (ctx) => {
+      const g = ctx.createRadialGradient(128, 132, 10, 128, 132, 124);
+      g.addColorStop(0, 'rgba(34, 52, 66, 0.78)');
+      g.addColorStop(0.62, 'rgba(28, 42, 56, 0.6)');
+      g.addColorStop(0.9, 'rgba(24, 36, 48, 0.22)');
+      g.addColorStop(1, 'rgba(24, 36, 48, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(128, 132, 118, 86, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(150, 194, 222, 0.3)';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.ellipse(108 + i * 22, 128 + i * 9, 24 + i * 12, 10 + i * 5, 0.2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(196, 228, 246, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(86, 108, 34, 11, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    },
+    true,
+  );
+}
+
+function genDecalDrip(): RawLayer {
+  return drawn(
+    MAT_SIZE,
+    (ctx) => {
+      for (let i = 0; i < 9; i++) {
+        const x = 34 + hash(i, 1, 111) * 188;
+        const len = 70 + hash(i, 2, 113) * 150;
+        const w = 5 + hash(i, 3, 117) * 14;
+        const top = 8 + hash(i, 4, 119) * 40;
+        const g = ctx.createLinearGradient(0, top, 0, top + len);
+        g.addColorStop(0, 'rgba(38, 30, 22, 0.55)');
+        g.addColorStop(0.4, 'rgba(46, 36, 26, 0.36)');
+        g.addColorStop(1, 'rgba(54, 44, 34, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(x, top + len / 2, w, len / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(22, 18, 14, 0.5)';
+        ctx.beginPath();
+        ctx.ellipse(x, top + 2, w * 1.3, w * 0.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    },
+    true,
+  );
+}
+
 function genMarkerAmber(): RawLayer {
   return paint(
     MAT_SIZE,
@@ -2182,6 +2239,8 @@ const SPECS: Spec[] = [
   { name: 'decal_grime', rough: 0.55, make: genDecalGrime },
   { name: 'decal_wet', rough: 0.12, make: genDecalWet },
   { name: 'decal_frost', rough: 0.25, make: genDecalFrost },
+  { name: 'decal_puddle', rough: 0.05, metal: 0.15, make: genDecalPuddle },
+  { name: 'decal_drip', rough: 0.35, make: genDecalDrip },
   { name: 'marker_amber', rough: 0.3, emit: 1.2, make: genMarkerAmber },
   { name: 'candle_flame', rough: 0.4, emit: 2.4, make: genCandleFlame },
 ];

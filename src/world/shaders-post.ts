@@ -347,6 +347,7 @@ uniform float uContrast;
 uniform float uAOStr;
 uniform float uTonemap;
 uniform float uStress;
+uniform float uFearProx;
 uniform vec3 uShadowTint;
 uniform vec3 uHighTint;
 uniform vec3 uLift;
@@ -368,9 +369,17 @@ void main() {
   vec2 c = vUv - 0.5;
   float r2 = dot(c, c);
   vec2 uv = clamp(0.5 + c * (1.0 + r2 * 0.014), vec2(0.001), vec2(0.999));
+  // v5.1 — la présence proche tord l’image (ondes lentes + pulsation cardiaque).
+  float prox = clamp(uFearProx, 0.0, 1.0);
+  float pulse = 0.72 + 0.28 * sin(uTime * 6.4);
+  vec2 warp = vec2(
+    sin(uv.y * 34.0 + uTime * 4.6) + 0.5 * sin(uv.y * 71.0 - uTime * 3.1),
+    cos(uv.x * 27.0 - uTime * 4.1) + 0.5 * cos(uv.x * 59.0 + uTime * 2.7)
+  ) * (0.0065 * prox * pulse * (0.35 + r2 * 4.0));
+  uv = clamp(uv + warp, vec2(0.001), vec2(0.999));
   // v4.0 — chromatic aberration grows with fear and breathes slightly.
   float fear = uStress * (0.75 + 0.25 * sin(uTime * 17.0));
-  vec2 ca = c * r2 * (uCA * (1.0 + fear * 5.0) + fear * 0.0007);
+  vec2 ca = c * r2 * (uCA * (1.0 + fear * 5.0 + prox * 2.6) + fear * 0.0007 + prox * 0.0005);
   vec3 col;
   col.r = texture(uScene, clamp(uv + ca, vec2(0.001), vec2(0.999))).r;
   col.g = texture(uScene, uv).g;
@@ -447,14 +456,15 @@ void main() {
   col = mix(vec3(l2), col, uSaturation);
   col += uLift * (1.0 - col);
 
-  float vig = smoothstep(1.12, 0.3, sqrt(r2) * uVignette);
-  col *= mix(0.26, 1.0, vig);
+  float vig = smoothstep(1.12, 0.3, sqrt(r2) * (uVignette + prox * 0.14 * pulse));
+  col *= mix(0.26 - prox * 0.1, 1.0, vig);
 
   float g = hash12(vUv * uRes + fract(uTime) * 137.0) - 0.5;
-  col += g * uGrain * (0.42 + 0.58 * (1.0 - clamp(l2, 0.0, 1.0))) * (1.0 + uStress * 0.9);
+  col += g * uGrain * (0.42 + 0.58 * (1.0 - clamp(l2, 0.0, 1.0))) * (1.0 + max(uStress, prox) * 0.9);
 
   float edge = smoothstep(0.1, 0.52, sqrt(r2));
-  col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(1.08, 0.86, 0.84), uStress * 0.42 * edge);
+  col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(1.08, 0.86, 0.84), uStress * 0.42 * edge + prox * 0.18 * edge);
+  col = mix(col, vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.92, 0.96, 1.04), prox * 0.16);
   col += uFlashCol * edge;
 
   col += (hash12(gl_FragCoord.xy + 17.0) - 0.5) / 255.0;

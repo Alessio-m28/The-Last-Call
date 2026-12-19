@@ -88,6 +88,7 @@ export class PostludeView {
       firstword: 'LE PREMIER MOT',
       taken: 'ELLE A PRIS LE POSTE',
       vigil: 'LA RONDE',
+      echo_zero: 'LE DERNIER APPEL',
     };
     return labels[this.endingId] ?? this.endingId.toUpperCase();
   }

@@ -195,6 +195,8 @@ export class WorldController {
   private ambientFlashUntil = 0;
   private nextLightningAt = Infinity;
   private lightningUntil = 0;
+  /** v5.1 — lissé 0..1 de la proximité de la silhouette (post-traitement de peur). */
+  private fearProx = 0;
   private nextEntityAt = Infinity;
   private entityActive = false;
   private entitySeenOnce = false;
@@ -618,7 +620,8 @@ export class WorldController {
     this.now = now;
     this.nextBlackoutAt = st.night >= 4 ? now + rrange(26000, 44000) : Infinity;
     this.blackoutUntil = 0;
-    this.nextLightningAt = this.built.rain ? now + rrange(9000, 17000) : Infinity;
+    this.nextLightningAt = this.built.weather === 2 ? now + rrange(7000, 14000) : Infinity;
+    this.fearProx = 0;
     this.lightningUntil = 0;
     this.entityActive = false;
     this.entitySeenOnce = false;
@@ -1310,10 +1313,10 @@ export class WorldController {
         this.shake(0.0012, 140);
       }
     }
-    // Lightning in rain rooms.
-    if (this.built.rain && now >= this.nextLightningAt) {
-      this.nextLightningAt = now + rrange(9000, 17000);
-      this.lightningUntil = now + 200;
+    // Lightning on the storm night only (night 4), synced with window glass + thunder.
+    if (this.built.weather === 2 && now >= this.nextLightningAt) {
+      this.nextLightningAt = now + rrange(7000, 14000);
+      this.lightningUntil = now + 240;
       Audio.sfx('thunder');
       this.shake(0.0022, 220);
     }
@@ -1489,6 +1492,11 @@ export class WorldController {
     const camZ = this.pz + rz * bobSide;
     const camY = this.eyeY + eyeBob + breathe;
 
+    // v5.1 — peur de proximité : la silhouette qui approche tord l’image.
+    const entD = this.entityActive ? Math.hypot(camX - this.entX, camZ - this.entZ) : 99;
+    const proxTarget = this.entityActive ? clamp(1 - (entD - ENT_SCARE_DIST) / 8.5, 0, 1) : 0;
+    this.fearProx += (proxTarget - this.fearProx) * (1 - Math.exp(-Math.max(0.001, this.dtCur) * 5.5));
+
     const night = st.night;
     const mood = nightMood(night);
     const ambient = mood.ambient * (1 - clamp(st.stress / 320, 0, 0.3));
@@ -1571,6 +1579,8 @@ export class WorldController {
       night,
       flashYawLag: this.flashYaw - yaw,
       flashPitchLag: this.flashPitch - pitch,
+      weather: this.built.weather,
+      fearProx: reduceMotion ? 0 : this.fearProx,
     };
     renderer.render(
       {
@@ -1607,6 +1617,9 @@ export class WorldController {
       marker: this.marker,
       characters: this.built?.characters.map((c) => ({ key: c.key, kind: c.kind, x: c.x, z: c.z, yaw: c.yaw })) ?? [],
       entityActive: this.entityActive,
+      fearProx: this.fearProx,
+      weather: this.built?.weather ?? 0,
+      rain: this.built?.rain ?? false,
       entity: this.built?.entitySpawn ? { x: this.entX, z: this.entZ, yaw: this.entYaw, gait: this.entGait, t: this.entT } : null,
       presenceAppear: this.presenceEl?.classList.contains('show') ?? false,
     };

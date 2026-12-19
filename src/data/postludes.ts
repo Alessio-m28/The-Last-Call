@@ -494,4 +494,68 @@ export const POSTLUDES: Record<string, PostludeDef> = {
     ],
     closing: 'Vous ne l’avez pas fermée. Vous ne l’avez pas fuie. Vous l’avez écoutée. Cette nuit-là, Bellgrave a dormi.',
   },
+
+  // ── v5.1 — épilogue de la 8e fin « LE DERNIER APPEL » ──────────────────────
+  echo_zero: {
+    ending: 'echo_zero',
+    title: 'Le standard éteint',
+    place: 'Centre 911 de Bellgrave — hall d’entrée, à l’aube',
+    time: 'Lendemain, 06:04',
+    intro: [
+      'Vous avez quitté le local technique sans vous retourner. Dans le couloir, plus une ampoule ne grésille. La buée a séché sur le mur, et la main n’y revient pas.',
+      'Le hall d’entrée est baigné par la lumière grise du matin. Derrière la baie vitrée, la pluie a cessé. Le comptoir de garde est vide, le badge de service posé dessus porte encore votre nom.',
+      'Pour la première fois depuis votre arrivée, le bâtiment ne semble pas vous attendre. Il vous laisse partir. Il reste seulement quelques objets à regarder une dernière fois.',
+    ],
+    interactions: [
+      {
+        id: 'switchboard',
+        label: 'L’ancien standard sous la bâche',
+        sfx: 'switch',
+        text: [
+          'Sous la bâche, les fiches de l’ancien central manuel sont toutes débranchées. La ligne 0 n’y figure plus. À sa place, quelqu’un a glissé une fiche cartonnée avec un seul mot à l’encre bleue : « Répondu ».',
+          'Vous passez le doigt dessus. Le carton est tiède, comme un combiné qu’on vient de reposer.',
+        ],
+      },
+      {
+        id: 'glass',
+        label: 'La baie vitrée de l’accueil',
+        sfx: 'drip',
+        text: [
+          'Sur la vitre, quelques gouttes de pluie glissent encore. Aucune trace de main, aucune buée. Dehors, un lampadaire s’éteint parce que le jour se lève, et non parce que quelqu’un l’a soufflé.',
+          'Dans le reflet, vous êtes seul. C’est la première fois que votre reflet ne vous semble pas suivi.',
+        ],
+      },
+      {
+        id: 'badge',
+        label: 'Votre badge sur le comptoir',
+        sfx: 'paper',
+        text: [
+          'Le badge porte votre nom et la mention « Poste 04 — opérateur de nuit ». Vous le retournez. Au verso, une ligne a été ajoutée au stylo bille : « Ici le poste quatre. » L’écriture est la vôtre, un peu plus droite.',
+          'Vous le laissez sur le comptoir. Il n’appartient plus à la ligne 0. Il appartient au matin.',
+        ],
+      },
+    ],
+    prompt: 'Le jour se lève sur Bellgrave. Que faites-vous de la ligne 0 avant de sortir ?',
+    choices: [
+      {
+        id: 'leave_open',
+        label: 'Laisser la porte du local ouverte',
+        sfx: 'door',
+        text: 'Vous remontez une dernière fois le couloir et vous poussez la porte du local technique en grand. Le téléphone noir est sur le capot, silencieux, le combiné posé à côté. Vous laissez la lumière allumée pour la femme de ménage de six heures. En redescendant, vous croisez Kessler dans l’escalier. Il vous demande si la nuit a été calme. Vous répondez : « Oui. La ligne a eu une réponse. » Il hoche la tête, et pour la première fois son stylo SUTURE reste dans sa poche.',
+      },
+      {
+        id: 'call_ilya',
+        label: 'Sortir avec Ilya et l’emmener prendre un café',
+        sfx: 'click',
+        text: 'Ilya vous attend près de la baie vitrée, les mains dans les poches. Dehors, la rue est mouillée et le jour monte entre les immeubles. Vous marchez jusqu’au bistrot du coin, celui qui ouvre à six heures. Ilya commande deux cafés et regarde la tasse comme s’il redécouvrait qu’un café peut être chaud sans qu’on ait besoin de le mériter. Vous restez là jusqu’à ce que le patron allume l’enseigne. Personne ne vous appelle.',
+      },
+      {
+        id: 'erase',
+        label: 'Effacer votre nom du tableau de service',
+        sfx: 'chime',
+        text: 'Vous entrez dans la salle des opérateurs, vous prenez la brosse et vous effacez votre ligne sur le tableau. Sous la poussière de craie, une phrase plus ancienne réapparaît, écrite par une standardiste il y a quinze ans : « La nuit, quelqu’un répond. » Vous laissez la phrase. Vous posez la brosse. Dans le couloir, la veilleuse s’éteint d’elle-même au lever du jour, et cette fois personne ne la rallume.',
+      },
+    ],
+    closing: 'La ligne 0 ne sonnera plus. Ce n’est pas un silence vide : c’est un appel enfin terminé.',
+  },
 };

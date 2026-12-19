@@ -504,6 +504,129 @@ export function buildCharacterMesh(style: CharStyle, pose: CharPose = 'stand'): 
 
   buildHead(1.648 * k, 0, [0, 1.46 * k, -0.004], [0, 1.565 * k, 0.008], 1);
 
+  // ── v5.1 — vêtements et détails : poches, badge, revers, boucles, coutures ──
+  if (!style.blanket) {
+    use(BONE.SPINE);
+    const torsoZ = (yy: number): number => {
+      const tt = clamp((yy / k - 0.98) / 0.36, 0, 1);
+      return (0.1 + 0.024 * Math.sin(tt * Math.PI * 0.82)) * bu;
+    };
+    if (style.veil) {
+      // Silhouette v5.1 : lés déchirés, voile effiloché et ongles interminables.
+      const strips: [number, number, number][] = [
+        [-0.185, 0.82, 0.62], [-0.1, 0.74, 0.46], [-0.03, 0.66, 0.36], [0.05, 0.72, 0.44],
+        [0.13, 0.78, 0.54], [0.2, 0.86, 0.34], [-0.22, 0.9, 0.3], [0.0, 0.8, 0.22],
+      ];
+      for (const [sx, sy, sz] of strips) {
+        const top: Vec3 = [sx * bu, sy * k, (sx < 0 ? 0.065 : sx > 0.1 ? -0.055 : 0.02) * bu];
+        const bot: Vec3 = [sx * bu * 1.06 + 0.015 * Math.sin(sx * 19), (sy - 0.48) * k, top[2] + sz * 0.11];
+        lim(top, bot, 0.032 * bu, 0.006, style.top, { ao: 0.88, segments: 8 });
+        lim([top[0], top[1] - 0.04, top[2]], [bot[0], bot[1] + 0.07, bot[2]], 0.011, 0.002, 'cloth_dark', { ao: 0.7, segments: 6, emit: 0 });
+      }
+      // Lambeaux sur les bras.
+      for (const side of [-1, 1]) {
+        const isL = side < 0;
+        const a = armPoints(style, side);
+        use(isL ? BONE.FOREARM_L : BONE.FOREARM_R);
+        const m: Vec3 = [(a.el[0] + a.wr[0]) / 2, (a.el[1] + a.wr[1]) / 2, (a.el[2] + a.wr[2]) / 2];
+        lim([m[0] + side * 0.025, m[1], m[2]], [m[0] + side * 0.05, m[1] - 0.3 * k, m[2] + 0.03], 0.026 * bu, 0.004, style.top, { ao: 0.86, segments: 8 });
+        lim([m[0] - side * 0.01, m[1] - 0.02, m[2] + 0.01], [m[0] - side * 0.005, m[1] - 0.24 * k, m[2] + 0.055], 0.017 * bu, 0.003, 'cloth_dark', { ao: 0.72, segments: 7, emit: 0 });
+        // Griffes : quatre doigts fins et démesurés, articulés sur la main.
+        const hd = a.hd;
+        use(isL ? BONE.FINGERS_L : BONE.FINGERS_R);
+        for (let f = 0; f < 4; f++) {
+          const off = (f - 1.5) * 0.017 * bu;
+          lim(
+            [hd[0] + off, hd[1] - 0.022 * k, hd[2] + 0.012],
+            [hd[0] + off * 1.5, hd[1] - (0.17 + f * 0.014) * k, hd[2] + 0.075 + f * 0.01],
+            0.0105 * bu,
+            0.002,
+            style.skin,
+            { ao: 0.96, segments: 7 },
+          );
+        }
+        lim([hd[0] - side * 0.032 * bu, hd[1] - 0.01, hd[2] + 0.01], [hd[0] - side * 0.07 * bu, hd[1] - 0.13 * k, hd[2] + 0.05], 0.011 * bu, 0.002, style.skin, { ao: 0.95, segments: 7 });
+      }
+      // Orbites creusées et larmes noires pour un visage lisible dans le noir.
+      use(BONE.HEAD);
+      for (const side of [-1, 1]) {
+        ell(side * 0.033, 1.648 * k + 0.008 * k, 0.106, 0.0205, 0.0155, 0.006, 'cloth_dark', { seg: 12, rings: 6, ao: 0.25, emit: 0 });
+        ell(side * 0.033, 1.648 * k - 0.028 * k, 0.103, 0.0065, 0.046 * k, 0.006, 'cloth_dark', { seg: 8, rings: 5, ao: 0.3, emit: 0 });
+        ell(side * 0.033, 1.648 * k + 0.008 * k, 0.11, 0.0068, 0.0068, 0.003, 'eye_sclera', { seg: 9, rings: 5, ao: 1, emit: 0.7 });
+      }
+      ell(0, 1.648 * k - 0.098 * k, 0.075, 0.032, 0.026, 0.02, 'cloth_dark', { seg: 10, rings: 6, ao: 0.3, emit: 0 });
+      band(0.98 * k, 0.164 * bu, 0.112 * bu, 0.02, 0.03, 'cloth_dark', { ao: 0.86, emit: 0 });
+    } else {
+      // Poche poitrine + badge nominatif retenu par un cordon.
+      const px = -0.088 * bu;
+      const py = 1.285 * k;
+      const pz = torsoZ(py) + 0.004;
+      ell(px, py, pz, 0.036 * bu, 0.008, 0.007, style.collar === 'jacket' ? 'fabric_dark' : 'cloth_dark', { seg: 10, rings: 5, ao: 0.86 });
+      ell(px, py + 0.016, pz + 0.006, 0.021, 0.03, 0.006, 'plastic_white', { seg: 10, rings: 6, ao: 0.95 });
+      ell(px, py + 0.02, pz + 0.011, 0.011, 0.012, 0.002, 'metal_steel', { seg: 8, rings: 4, ao: 0.95 });
+      lim([-0.062 * bu, 1.47 * k, torsoZ(1.47 * k) + 0.012], [px, py + 0.04, pz + 0.006], 0.0065, 0.005, 'fabric_dark', { ao: 0.86, segments: 7 });
+      lim([0.062 * bu, 1.47 * k, torsoZ(1.47 * k) + 0.012], [px, py + 0.04, pz + 0.006], 0.0065, 0.005, 'fabric_dark', { ao: 0.86, segments: 7 });
+      // Revers et poches basses.
+      if (style.collar === 'jacket' || style.collar === 'closed') {
+        for (const side of [-1, 1]) {
+          const lapTop: Vec3 = [side * 0.058 * bu, 1.46 * k, torsoZ(1.46 * k) + 0.008];
+          const lapBot: Vec3 = [side * 0.102 * bu, 1.29 * k, torsoZ(1.29 * k) + 0.009];
+          lim(lapTop, lapBot, 0.018 * bu, 0.014 * bu, style.top, { ao: 0.95, segments: 8 });
+          lim([lapBot[0], lapBot[1] - 0.02, lapBot[2] - 0.004], [lapBot[0] + side * 0.012, lapBot[1] - 0.17 * k, lapBot[2] - 0.012], 0.011, 0.009, 'cloth_dark', { ao: 0.84, segments: 7 });
+        }
+        const hy = 1.075 * k;
+        for (const side of [-1, 1]) {
+          ell(side * 0.105 * bu, hy, torsoZ(hy) - 0.004, 0.052 * bu, 0.015, 0.011, style.top, { seg: 10, rings: 5, ao: 0.9 });
+        }
+      }
+      // Passants de ceinture et ourlet de veste / gilet.
+      if (style.belt) {
+        for (const lx of [-0.115, -0.06, 0.06, 0.115]) {
+          ell(lx * bu, 1.0 * k, torsoZ(1.0 * k) + 0.006, 0.011, 0.032, 0.012, style.bottom, { seg: 8, rings: 5, ao: 0.86 });
+        }
+      }
+      band(0.985 * k, 0.168 * bu, 0.111 * bu, 0.014, 0.038, style.top, { ao: 0.9 });
+      // Petit gilet / cardigan pour Inès et Sonia : bordure et boutons.
+      if (style.collar === 'open') {
+        for (let i = 0; i < 3; i++) {
+          const yy = (1.1 + i * 0.095) * k;
+          ell(0.022 * bu, yy, torsoZ(yy) + 0.008, 0.009, 0.009, 0.006, i % 2 === 0 ? 'metal_steel' : 'plastic_white', { seg: 8, rings: 4, ao: 0.95 });
+        }
+        lim([-0.03 * bu, 1.44 * k, torsoZ(1.44 * k) + 0.01], [-0.005 * bu, 1.08 * k, torsoZ(1.08 * k) + 0.008], 0.011, 0.009, 'cloth_dark', { ao: 0.9, segments: 7 });
+      }
+      // Kessler : lunettes à monture sombre et montre au poignet.
+      if (style.collar === 'closed' && style.hairStyle === 'short') {
+        use(BONE.HEAD);
+        const ey = 1.648 * k + 0.008 * k;
+        for (const side of [-1, 1]) {
+          ell(side * 0.033, ey, 0.108, 0.023, 0.017, 0.003, 'metal_dark', { seg: 12, rings: 5, ao: 0.9 });
+          ell(side * 0.033, ey, 0.1105, 0.017, 0.011, 0.002, 'glass_window', { seg: 12, rings: 5, ao: 1, emit: 0.16 });
+          lim([side * 0.056, ey + 0.003, 0.106], [side * 0.083, ey + 0.006, 0.086], 0.0035, 0.003, 'metal_dark', { ao: 0.9, segments: 6 });
+        }
+        lim([-0.011, ey, 0.109], [0.011, ey, 0.109], 0.0035, 0.0035, 'metal_dark', { ao: 0.9, segments: 6 });
+        const wa = armPoints(style, -1);
+        use(BONE.FOREARM_L);
+        ell(wa.wr[0], wa.wr[1] + 0.055, wa.wr[2] - 0.006, 0.044 * bu, 0.016, 0.041 * bu, 'metal_dark', { seg: 10, rings: 5, ao: 0.95 });
+        ell(wa.wr[0], wa.wr[1] + 0.055, wa.wr[2] + 0.035, 0.02, 0.02, 0.006, 'metal_steel', { seg: 8, rings: 4, ao: 0.95 });
+      }
+      // Léo : fermeture éclair, col montant et écusson d’épaule.
+      if (style.collar === 'jacket') {
+        for (let i = 0; i < 4; i++) {
+          const yy = (1.08 + i * 0.09) * k;
+          ell(0.006 * bu, yy, torsoZ(yy) + 0.009, 0.004, 0.005, 0.005, 'metal_steel', { seg: 6, rings: 4, ao: 0.95 });
+        }
+        const a = armPoints(style, 1);
+        use(BONE.ARM_R);
+        ell(a.sh[0] + 0.03, a.sh[1] + 0.01, a.sh[2] + 0.025, 0.045, 0.05, 0.02, 'cloth_dark', { seg: 10, rings: 5, ao: 0.9 });
+      }
+      // Chaussures : lacets et reflet de pointe.
+      for (const side of [-1, 1]) {
+        use(side < 0 ? BONE.FOOT_L : BONE.FOOT_R);
+        ell(side * 0.1 * bu, 0.085, 0.088, 0.026, 0.007, 0.032, 'cloth_light', { seg: 8, rings: 4, ao: 0.86 });
+      }
+    }
+  }
+
   if (style.blanket) {
     use(BONE.SPINE);
     loft(

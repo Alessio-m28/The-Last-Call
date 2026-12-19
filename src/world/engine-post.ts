@@ -91,6 +91,8 @@ export interface PostInput {
   bloomStrength: number;
   grade: GradeSettings;
   stress: number;
+  /** v5.1 — 0..1 proximity of the pale figure (distortion, vignette, grain). */
+  fearProx?: number;
   flashCol: [number, number, number];
 }
 
@@ -224,9 +226,11 @@ export function runPost(gl: WebGL2RenderingContext, p: PostInput): void {
   fn.f('uExposure', p.exposure);
   fn.f('uBloomStrength', bloomOn ? p.bloomStrength : 0);
   const calm = p.low || p.reduceMotion;
-  fn.f('uGrain', calm ? 0.014 : 0.04);
-  fn.f('uVignette', 1.03);
-  fn.f('uCA', calm ? 0.002 : 0.011);
+  const prox = p.reduceMotion ? 0 : p.low ? (p.fearProx ?? 0) * 0.55 : (p.fearProx ?? 0);
+  fn.f('uGrain', (calm ? 0.014 : 0.04) + prox * 0.02);
+  fn.f('uVignette', 1.03 + prox * 0.1);
+  fn.f('uCA', (calm ? 0.002 : 0.011) + prox * 0.008);
+  fn.f('uFearProx', prox);
   fn.f('uDof', calm ? 0 : 0.8);
   fn.f('uFocus', 4.4);
   fn.f('uSaturation', p.grade.saturation);

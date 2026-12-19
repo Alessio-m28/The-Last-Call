@@ -50,6 +50,7 @@ export const NIGHTS: NightDef[] = [
         },
       },
       { kind: 'call', id: 'n1_c02' },
+      { kind: 'interlude', id: 'il_couloir' },
       { kind: 'call', id: 'n1_c04' },
       { kind: 'call', id: 'n1_c10' },
       {
@@ -76,7 +77,7 @@ export const NIGHTS: NightDef[] = [
     subtitle: 'Certains numéros ne devraient pas exister.',
     date: '13–14 novembre 2026',
     goal: 'Tenir la ligne. Ne pas poser de questions.',
-    ambient: ['n2_c03', 'n2_c05', 'n2_c07', 'n2_c09'],
+    ambient: ['n2_opt_machine', 'n2_c03', 'n2_c05', 'n2_c07', 'n2_c09'],
     briefing: [
       'Deuxième nuit.',
       'Le superviseur vous demande de rester sur les appels externes.',
@@ -101,6 +102,7 @@ export const NIGHTS: NightDef[] = [
       },
       { kind: 'call', id: 'n2_c01' },
       { kind: 'call', id: 'n2_c02' },
+      { kind: 'interlude', id: 'il_cafe' },
       {
         kind: 'explore',
         goal: {
@@ -138,7 +140,7 @@ export const NIGHTS: NightDef[] = [
     subtitle: 'La bande dit autre chose que le rapport.',
     date: '14–15 novembre 2026',
     goal: 'Comprendre ce qui cloche dans les archives.',
-    ambient: ['n3_c02', 'n3_c05', 'n3_c09'],
+    ambient: ['n3_opt_neige', 'n3_c02', 'n3_c05', 'n3_c09'],
     briefing: [
       'Troisième nuit.',
       'Un opérateur a demandé les archives. Le superviseur a refusé.',
@@ -163,6 +165,7 @@ export const NIGHTS: NightDef[] = [
         },
       },
       { kind: 'call', id: 'n3_c03' },
+      { kind: 'interlude', id: 'il_vitre' },
       {
         kind: 'explore',
         goal: {
@@ -201,7 +204,7 @@ export const NIGHTS: NightDef[] = [
     subtitle: '03:03 — toutes les lignes sonnent.',
     date: '15–16 novembre 2026',
     goal: 'Survivre à la nuit.',
-    ambient: ['n4_c03', 'n4_c09'],
+    ambient: ['n4_opt_eclair', 'n4_c03', 'n4_c09'],
     briefing: [
       'Quatrième nuit.',
       'Ne pas répondre à la ligne 0.',
@@ -226,6 +229,7 @@ export const NIGHTS: NightDef[] = [
         },
       },
       { kind: 'call', id: 'n4_c10' },
+      { kind: 'interlude', id: 'il_orage' },
       { kind: 'call', id: 'n4_c02' },
       { kind: 'cine', id: 'n4_rings' },
       { kind: 'cine', id: 'n4_blood' },
@@ -252,7 +256,7 @@ export const NIGHTS: NightDef[] = [
     subtitle: 'Le bâtiment est vide. Le centre 911, non.',
     date: '16–17 novembre 2026',
     goal: 'Trouver Ilya. Comprendre la ligne 0.',
-    ambient: ['n5_c03', 'n5_c09'],
+    ambient: ['n5_c09', 'n5_c03', 'n5_opt_bande'],
     briefing: [
       'Cinquième nuit.',
       'Aucun superviseur. Aucun opérateur.',
@@ -314,6 +318,7 @@ export const NIGHTS: NightDef[] = [
       },
       { kind: 'call', id: 'n5_c01' },
       { kind: 'call', id: 'n5_c02' },
+      { kind: 'interlude', id: 'il_magneto' },
       { kind: 'call', id: 'n5_c10' },
       { kind: 'cine', id: 'n5_corridor' },
       {
@@ -349,7 +354,7 @@ export const NIGHTS: NightDef[] = [
     subtitle: 'Il ne reste qu’une ligne à fermer.',
     date: '17–18 novembre 2026',
     goal: 'Prendre une décision.',
-    ambient: ['n6_c04', 'n6_c09'],
+    ambient: ['n6_opt_sonnerie', 'n6_c04', 'n6_c09'],
     briefing: [
       'Dernière nuit.',
       'Le centre 911 est ouvert.',
@@ -390,6 +395,7 @@ export const NIGHTS: NightDef[] = [
         },
       },
       { kind: 'call', id: 'n6_c02' },
+      { kind: 'interlude', id: 'il_chaise' },
       { kind: 'call', id: 'n6_c03' },
       { kind: 'call', id: 'n6_c10' },
       { kind: 'cine', id: 'n6_batie' },

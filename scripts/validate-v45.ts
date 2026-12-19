@@ -81,9 +81,11 @@ function replayState(variant: string, night = 6): GameState {
 {
   expect(REPLAY_VARIANT_COUNT === 7, `expected 7 replay echoes, got ${REPLAY_VARIANT_COUNT}`);
   expect(REPLAY_ENDING_ORDER.length === 7 && Object.keys(REPLAY_VARIANTS).length === 7, 'replay variants map/order mismatch');
-  for (const ending of Object.keys(ENDINGS)) {
+  // v5.1 — les 7 fins historiques gardent leur écho ; la 8e fin cachée (echo_zero) n'en a pas.
+  for (const ending of Object.keys(ENDINGS).filter((id) => id !== 'echo_zero')) {
     expect(REPLAY_ENDING_ORDER.includes(ending as never), `ending ${ending}: no New Game + echo`);
   }
+  expect(!REPLAY_ENDING_ORDER.includes('echo_zero' as never), 'v5.1 hidden ending must not alter the 7 historical echoes');
   const seenCharacters = new Set<string>();
   const seenCalls = new Set<string>();
   const seenClues = new Set<string>();
@@ -306,7 +308,7 @@ function replayState(variant: string, night = 6): GameState {
   expect(Object.keys(DOCS).length === 19 && check('all_docs', docs), 'all_docs must unlock with all 19 documents');
   const everyClue = newGame(1, DEFAULT_SETTINGS);
   everyClue.clues = Object.keys(CLUES);
-  expect(Object.keys(CLUES).length === 49 && check('all_clues', everyClue), 'all_clues must unlock with all 49 clues');
+  expect(Object.keys(CLUES).length === 54 && check('all_clues', everyClue), 'all_clues must unlock with all 54 clues');
   const replay = replayState('disconnect');
   expect(check('replay_started', replay), 'replay_started must unlock in New Game +');
   const bonusDone = newGame(1, DEFAULT_SETTINGS);
@@ -325,16 +327,18 @@ function replayState(variant: string, night = 6): GameState {
   noWord.endings = ['disconnect'];
   expect(!check('afterword', noWord), 'afterword must require the best ending');
   const six = newGame(1, DEFAULT_SETTINGS);
-  expect(!check('all_endings', six, Object.keys(ENDINGS).slice(0, 6)), 'all_endings must need all seven endings');
-  expect(check('all_endings', six, Object.keys(ENDINGS)), 'all_endings must unlock with seven endings');
+  expect(!check('all_endings', six, Object.keys(ENDINGS).slice(0, 6)), 'all_endings must need all eight endings');
+  expect(!check('all_endings', six, Object.keys(ENDINGS).filter((id) => id !== 'echo_zero')), 'all_endings must need the v5.1 hidden ending too');
+  expect(check('all_endings', six, Object.keys(ENDINGS)), 'all_endings must unlock with eight endings');
   ok('carrière: parties terminées, appels, indices distincts, fins vues, temps, Nouvelles parties +, numéro de partie par fin ; 26 succès vérifiés ; galerie complète (résumé, condition, indice)');
 }
 
 // ── 3. Secrets cachés : appel bonus, document caché, dernier message ─────────
 
 {
-  expect(Object.keys(CALLS).length === 47, `expected 47 calls (46 + 1 bonus), got ${Object.keys(CALLS).length}`);
-  expect(Object.values(CALLS).filter((c) => !c.bonus).length === 46, 'the 46 historical calls must stay intact');
+  expect(Object.keys(CALLS).length === 52, `expected 52 calls (46 historiques + 1 bonus + 5 optionnels v5.1), got ${Object.keys(CALLS).length}`);
+  expect(Object.values(CALLS).filter((c) => !c.bonus && !c.optional).length === 46, 'the 46 historical calls must stay intact');
+  expect(Object.values(CALLS).filter((c) => c.optional === true).length === 5, 'the 5 v5.1 optional calls must be present');
   for (const id of ['n1_c01', 'n2_c01', 'n3_c01', 'n4_c01', 'n5_c01', 'n6_c01', 'n6_c10']) {
     expect(!!CALLS[id], `historical call ${id} missing`);
   }
@@ -471,12 +475,12 @@ function replayState(variant: string, night = 6): GameState {
     [menuSrc.includes('showReplay()') && menuSrc.includes("button('Nouvelle partie +'") && menuSrc.includes('replay-grid') && menuSrc.includes('data-variation'), 'menu.ts: New Game + chooser missing'],
     [menuSrc.includes('career-band') && menuSrc.includes('career-stat') && menuSrc.includes('FINS VUES') && menuSrc.includes('TEMPS DE JEU'), 'menu.ts: career stats missing'],
     [menuSrc.includes('ending-card__summary') && menuSrc.includes('ending-card__condition') && menuSrc.includes('ending-card__run') && menuSrc.includes('ending-blur') && menuSrc.includes('ending-hint'), 'menu.ts: complete ending gallery missing'],
-    [menuSrc.includes('v5.0 ÉDITION DÉFINITIVE') && menuSrc.includes('ENDING_COUNT') && menuSrc.includes('Succès & carrière'), 'menu.ts: footer/counters missing'],
+    [menuSrc.includes('v5.1 ÉDITION DÉFINITIVE') && menuSrc.includes('ENDING_COUNT') && menuSrc.includes('Succès & carrière'), 'menu.ts: footer/counters missing'],
     [cssSrc.includes('.replay-grid') && cssSrc.includes('.replay-card') && cssSrc.includes('.career-band') && cssSrc.includes('.ending-blur') && cssSrc.includes('.ending-hint') && cssSrc.includes('.ending-afterword') && cssSrc.includes('.btn.ngplus'), 'v4.css: v4.5 styles missing'],
-    [swSrc.includes("const CACHE = 'tlc-shell-v5-0-0'"), 'sw.js: cache not bumped to v5.0.0'],
-    [pkg.version === '5.0.0', `package.json version is ${pkg.version}, expected 5.0.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v5-1-0'"), 'sw.js: cache not bumped to v5.0.0'],
+    [pkg.version === '5.1.0', `package.json version is ${pkg.version}, expected 5.0.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v45.ts'), 'package.json: validate script must run validate-v45'],
-    [htmlSrc.includes('v5.0') && htmlSrc.includes('47 appels') && htmlSrc.includes('26 succès') && htmlSrc.includes('Nouvelle partie +'), 'index.html: meta description not updated to v5.0'],
+    [htmlSrc.includes('v5.1') && htmlSrc.includes('52 appels') && htmlSrc.includes('54 indices') && htmlSrc.includes('8 fins') && htmlSrc.includes('26 succès') && htmlSrc.includes('Nouvelle partie +'), 'index.html: meta description not updated to v5.1'],
     [readme.includes('v4.5') && readme.includes('REJOUER') && readme.includes('Nouvelle partie +') && readme.includes('26 succès') && readme.includes('49 indices') && readme.includes('47 appels'), 'README.md: v4.5 section/counters missing'],
     [bible.includes('v4.5') && bible.includes('REJOUER') && bible.includes('Nouvelle partie +') && bible.includes('n6_bonus_nora') && bible.includes('lettre_nora_ines') && bible.includes('DERNIER MESSAGE'), 'docs/bible-narrative.md: v4.5 section missing'],
   ];

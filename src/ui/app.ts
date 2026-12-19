@@ -49,7 +49,8 @@ import { auditLayout as runLayoutAudit, type LayoutAuditReport } from '../core/l
 import { applyEffect, loadSettings, newGame, saveSettings, settingsDomState, stressLabel, unlockedRooms } from '../core/state';
 import type { CallDef, CinematicDef, Effect, GameState, Goal, NightDef, NightJournal, Settings } from '../core/types';
 import { clamp, clockString, enterFullscreen, exitFullscreen, fullscreenSupported, h, isFullscreen, isStandalone, isTouch, richText } from '../core/util';
-import { CALLS, CINEMATICS, CONVOS, DOCS, ENDINGS, NIGHTS, RECORDINGS } from '../data';
+import { CALLS, CINEMATICS, CONVOS, DOCS, ENDINGS, INTERLUDES, NIGHTS, RECORDINGS } from '../data';
+import { InterludeView } from './interlude';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { epilogueFor } from '../data/epilogues';
 import { ENDING_COUNT, availableEndingIds, secretEndingUnlocked } from '../data/endings';
@@ -81,6 +82,8 @@ export class App implements Runtime {
   private captionsEl: HTMLElement;
   private captionTimer = 0;
   private postlude: PostludeView | null = null;
+  /** v5.1 — interlude de nuit en cours (~30 s). */
+  private interlude: InterludeView | null = null;
   private fxEl: HTMLElement;
   private menus!: Menus;
   private world: WorldView | null = null;
@@ -282,6 +285,34 @@ export class App implements Runtime {
     return { ...report, name };
   }
 
+  /** v5.1 — interlude de nuit court (~30 s) entre deux appels. */
+  openInterlude(id: string, onDone: () => void): void {
+    const def = INTERLUDES[id];
+    if (!def) {
+      onDone();
+      return;
+    }
+    this.closeAllOverlays();
+    this.setHudVisible(false);
+    this.world?.setVisible(false);
+    this.uiEl.style.pointerEvents = 'none';
+    this.overlayEl.style.pointerEvents = 'auto';
+    let finished = false;
+    const view = new InterludeView(def, {
+      onDone: () => {
+        if (finished) return;
+        finished = true;
+        view.destroy();
+        if (this.interlude === view) this.interlude = null;
+        this.overlayEl.innerHTML = '';
+        this.overlayEl.style.pointerEvents = 'none';
+        onDone();
+      },
+    });
+    this.interlude = view;
+    view.mount(this.overlayEl);
+  }
+
   /** v5.0 — ouvre un épilogue jouable (depuis une fin ou depuis la galerie). */
   openPostlude(endingId: string): void {
     const def = POSTLUDES[endingId];
@@ -293,6 +324,8 @@ export class App implements Runtime {
       return;
     }
     this.closeAllOverlays();
+    this.interlude?.destroy();
+    this.interlude = null;
     this.postlude?.destroy();
     this.postlude = null;
     this.setHudVisible(false);
@@ -505,7 +538,7 @@ export class App implements Runtime {
     const inner = h('div', { class: 'ending__inner' }, [
       h('div', {
         class: 'ending__eyebrow',
-        text: `FIN ${endingNo} / ${ENDING_COUNT} — ${def.secret ? 'FIN SECRÈTE' : def.id === 'taken' ? 'FIN MAUVAISE' : 'FIN'}`,
+        text: `FIN ${endingNo} / ${ENDING_COUNT} — ${def.id === 'echo_zero' ? 'FIN ULTIME' : def.secret ? 'FIN SECRÈTE' : def.id === 'taken' ? 'FIN MAUVAISE' : 'FIN'}`,
       }),
       h('h1', { class: 'ending__title', tabindex: '-1', text: def.title }),
       h('div', { class: 'ending__sub', text: def.subtitle }),
@@ -688,6 +721,9 @@ export class App implements Runtime {
     }
     const candidates = night.ambient.filter((id) => CALLS[id] && !s.flags[`call_done:${id}`] && !s.flags[`call_lost:${id}`]);
     if (!candidates.length) return null;
+    // v5.1 — l'appel optionnel de la nuit (ligne 2) passe avant les appels d'ambiance.
+    const optional = candidates.find((id) => CALLS[id]?.optional);
+    if (optional) return optional;
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
 
@@ -760,6 +796,13 @@ export class App implements Runtime {
         'Ne pas fuir. Décrocher et l’appeler par son nom : faire la ronde avec elle.',
         () => this.finishEnding('vigil'),
         'veiller',
+      );
+    }
+    if (available.includes('echo_zero')) {
+      add(
+        'Décrocher et répondre avec vos propres mots : « Ici le poste quatre. » Fermer la ligne 0.',
+        () => this.finishEnding('echo_zero'),
+        'dernier appel',
       );
     }
     const inner = h('div', { class: 'ending__inner' }, [
@@ -2337,7 +2380,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: 'v5.0 — ÉDITION DÉFINITIVE' }),
+          h('span', { text: 'v5.1 — PLUS BEAU, PLUS VIVANT' }),
           h('span', { text: 'AUDIO WEB SYNTHÉTISÉ' }),
           h('span', { text: 'SAUVEGARDE LOCALE' }),
         ]),
@@ -2348,7 +2391,7 @@ export class App implements Runtime {
     this.root.appendChild(el);
     let p = 0;
     const timer = window.setInterval(() => {
-      p = Math.min(100, p + 4 + Math.random() * 7);
+      p = Math.min(100, p + 9 + Math.random() * 10);
       bar.style.width = `${p}%`;
       pct.textContent = String(Math.round(p)).padStart(2, '0');
       const active = p < 30 ? 0 : p < 60 ? 1 : p < 85 ? 2 : p < 100 ? 3 : 4;
@@ -2370,7 +2413,7 @@ export class App implements Runtime {
         window.clearInterval(timer);
         el.classList.add('ready');
       }
-    }, 90);
+    }, 60);
     const start = () => {
       if (el.classList.contains('out')) return;
       window.clearInterval(timer);
@@ -2587,6 +2630,8 @@ export class App implements Runtime {
     this.dialogue = null;
     this.cinematic?.destroy();
     this.cinematic = null;
+    this.interlude?.destroy();
+    this.interlude = null;
     this.world?.destroy();
     this.world = null;
     this.pauseEl?.remove();
@@ -2630,6 +2675,7 @@ export class App implements Runtime {
       !!this.desk ||
       !!this.dialogue ||
       !!this.cinematic ||
+      !!this.interlude ||
       !!this.overlayEl.querySelector('.modal-layer')
     );
   }
@@ -2648,7 +2694,7 @@ export class App implements Runtime {
 
   private refreshOverlayPointer(): void {
     const any =
-      !!this.desk || !!this.dialogue || !!this.cinematic || !!this.overlayEl.querySelector('.modal-layer');
+      !!this.desk || !!this.dialogue || !!this.cinematic || !!this.interlude || !!this.overlayEl.querySelector('.modal-layer');
     this.overlayEl.style.pointerEvents = any ? 'auto' : 'none';
   }
 
@@ -2660,6 +2706,8 @@ export class App implements Runtime {
     this.cinematic = null;
     this.pauseEl?.remove();
     this.pauseEl = null;
+    this.interlude?.destroy();
+    this.interlude = null;
     this.overlayEl.innerHTML = '';
   }
 
@@ -2747,6 +2795,7 @@ export class App implements Runtime {
       firstword: { flags: { ending_truth: true, secret_ending: true } },
       taken: { flags: { ending_silenced: true } },
       vigil: { flags: { ending_vigil: true, presence_observed: true } },
+      echo_zero: { flags: { ending_echo_zero: true, ending_last_call: true, secret_ending2: true } },
     };
     this.effect(effects[id]);
     this.openEnding(id);

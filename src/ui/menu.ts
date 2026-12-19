@@ -108,12 +108,38 @@ export class Menus {
     this.ringTimer = window.setInterval(() => {
       if (!document.hidden) Audio.menuRing();
     }, 21000);
-    const wave = h('div', { class: 'menu__wave' }, Array.from({ length: 34 }, (_, i) => h('i', { style: `animation-delay:${(i % 9) * 0.18}s;height:${12 + ((i * 37) % 60)}%` })));
+    const wave = h(
+      'div',
+      { class: 'menu__wave', 'aria-hidden': 'true' },
+      Array.from({ length: 24 }, (_, i) => h('i', { style: `animation-delay:${(i % 8) * 0.22}s;height:${14 + ((i * 37) % 58)}%` })),
+    );
     const found = this.readEndings();
     const achievements = this.readAchievements();
     const career = loadCareer(found);
-    const root = h('div', { class: 'menu' }, [
+    const decorate = (btn: HTMLButtonElement, sub: string, badge = '', icon = ''): HTMLButtonElement => {
+      btn.classList.add('menu-btn');
+      const label = btn.querySelector('span');
+      if (label) label.classList.add('menu-btn__label');
+      if (icon) btn.insertBefore(h('span', { class: 'menu-btn__icon', 'aria-hidden': 'true', text: icon }), btn.firstChild);
+      btn.appendChild(h('span', { class: 'menu-btn__sub', text: sub }));
+      if (badge) btn.appendChild(h('span', { class: 'menu-btn__badge mono', text: badge }));
+      return btn;
+    };
+    const contBtn = decorate(button('Continuer la partie', 'primary', () => this.actions.onContinue()), 'Reprendre la nuit en cours');
+    const newBtn = decorate(button('Nouvelle partie', '', () => this.showSlots('new')), 'Commencer au poste 04');
+    const ngBtn = found.length > 0 ? decorate(button('Nouvelle partie +', 'ngplus', () => this.showReplay()), 'Rejouer avec un écho de fin') : null;
+    const codexBtn = decorate(button('Dossier Bellgrave', '', () => this.showCodex()), 'Encyclopédie, personnages, lieux, indices', `${CODEX_TOTAL} entrées`, '◈');
+    const achBtn = decorate(button('Succès & carrière', '', () => this.showAchievements()), 'Progression, statistiques et records', `${achievements.length} / ${ACHIEVEMENTS.length}`, '★');
+    const endingsBtn = decorate(button('Fins découvertes', '', () => this.showEndings()), 'Galerie des fins et épilogues jouables', `${found.length} / ${ENDING_COUNT}`, '☾');
+    const loadBtn = decorate(button('Sauvegardes', '', () => this.showSlots('load')), 'Charger une sauvegarde locale', '', '▤');
+    const settingsBtn = decorate(button('Paramètres', '', () => this.showSettings()), 'Réglages, accessibilité, affichage', '', '⚙');
+    const guideBtn = decorate(button('Guide du poste 04', '', () => this.actions.onGuide()), 'Aide, commandes, conseils de nuit', '', '?');
+    const storyBtn = decorate(button('L’histoire jusqu’ici', '', () => this.actions.onStory()), 'Résumé des nuits précédentes', '', '≡');
+    const creditsBtn = decorate(button('Crédits', '', () => this.showCredits()), 'Générique et mentions', '', '·');
+    contBtn.dataset.primaryAction = 'continue';
+    const root = h('div', { class: 'menu menu--v51' }, [
       h('div', { class: 'menu__bg', style: `background-image:url('${import.meta.env.BASE_URL}art/v3-menu.jpg')` }),
+      h('div', { class: 'menu__scrim', 'aria-hidden': 'true' }),
       h('div', { class: 'menu__rain', 'aria-hidden': 'true' }),
       h('div', { class: 'menu__flash', 'aria-hidden': 'true' }),
       wave,
@@ -128,26 +154,41 @@ export class Menus {
           h('strong', { text: '● LIGNE 0 OUVERTE' }),
         ]),
       ]),
-      h('div', { class: 'menu__main' }, [
-        h('div', { class: 'menu__eyebrow', text: 'Un jeu d’horreur psychologique — Nightmare Cut' }),
-        h('h1', { class: 'menu__title' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
-        h('p', { class: 'menu__line', text: 'Bellgrave, 23 h 00. Un enfant a appelé pendant l’incendie de 2011. Personne n’a décroché. Quinze ans plus tard, il prend le poste. La ligne est toujours ouverte.' }),
-        h('div', { class: 'menu__actions' }, [
-          button('Continuer la partie', 'primary', () => this.actions.onContinue()),
-          found.length > 0 ? button('Nouvelle partie +', 'ngplus', () => this.showReplay()) : null,
-          button('Nouvelle partie', '', () => this.showSlots('new')),
-          button('L’histoire jusqu’ici', '', () => this.actions.onStory()),
-          button('Guide du poste 04', '', () => this.actions.onGuide()),
-          button('Sauvegardes', '', () => this.showSlots('load')),
-          button('Paramètres', '', () => this.showSettings()),
-          button('Fins découvertes', '', () => this.showEndings()),
-          button('Dossier Bellgrave', '', () => this.showCodex()),
-          button('Succès & carrière', '', () => this.showAchievements()),
-          button('Crédits', '', () => this.showCredits()),
+      h('div', { class: 'menu__layout' }, [
+        h('section', { class: 'menu__hero' }, [
+          h('div', { class: 'menu__eyebrow', text: 'SURVIVAL HORROR 3D — CENTRE 911 DE BELLGRAVE' }),
+          h('h1', { class: 'menu__title' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
+          h('div', { class: 'menu__tagline mono', text: 'PLUS BEAU, PLUS VIVANT — ÉDITION 5.1' }),
+          h('p', {
+            class: 'menu__line',
+            text: 'Bellgrave, 23 h 00. Un enfant a appelé pendant l’incendie de 2011. Personne n’a décroché. Quinze ans plus tard, il prend le poste. La ligne est toujours ouverte.',
+          }),
+          h('div', { class: 'menu__signal', 'aria-hidden': 'true' }, [h('i'), h('i'), h('i'), h('i'), h('i'), h('span', { text: 'LIGNE 0 — EN ATTENTE DEPUIS 15 ANS' })]),
+          h('div', { class: 'menu__stats' }, [
+            h('span', {}, [h('b', { text: `${found.length} / ${ENDING_COUNT}` }), h('small', { text: 'FINS' })]),
+            h('span', {}, [h('b', { text: `${achievements.length} / ${ACHIEVEMENTS.length}` }), h('small', { text: 'SUCCÈS' })]),
+            h('span', {}, [h('b', { text: String(career.runsCompleted) }), h('small', { text: 'PARTIES' })]),
+            h('span', {}, [h('b', { text: String(career.uniqueClues.length) }), h('small', { text: 'INDICES' })]),
+          ]),
+        ]),
+        h('section', { class: 'menu__panel', 'aria-label': 'Actions du menu principal' }, [
+          h('div', { class: 'menu__panel-head' }, [h('span', { class: 'mono', text: 'POSTE 04 — MENU PRINCIPAL' }), h('span', { class: 'mono dim', text: 'v5.1' })]),
+          h('div', { class: 'menu__actions menu__primary' }, [contBtn, newBtn, ngBtn]),
+          h('div', { class: 'menu__sep', 'aria-hidden': 'true' }, [h('span', { text: 'EXPLORER' })]),
+          h('div', { class: 'menu__actions menu__grid' }, [
+            codexBtn,
+            achBtn,
+            endingsBtn,
+            settingsBtn,
+            guideBtn,
+            loadBtn,
+            storyBtn,
+            creditsBtn,
+          ]),
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: 'THE LAST CALL — v5.0 ÉDITION DÉFINITIVE · NIGHTMARE CUT 3D' }),
+        h('span', { text: 'THE LAST CALL — v5.1 ÉDITION DÉFINITIVE · PLUS BEAU, PLUS VIVANT · NIGHTMARE CUT 3D' }),
         h('span', { text: `FINS ${found.length} / ${ENDING_COUNT}` }),
         h('span', { text: `SUCCÈS ${achievements.length} / ${ACHIEVEMENTS.length}` }),
         h('span', { text: `CARRIÈRE ${career.runsCompleted} PARTIE${career.runsCompleted > 1 ? 'S' : ''}` }),

@@ -132,9 +132,31 @@ export const ENDINGS: Record<string, EndingDef> = {
     ],
     secret: true,
   },
+  // ── v5.1 — LE DERNIER APPEL : huitième fin, très difficile ─────────────────
+  echo_zero: {
+    id: 'echo_zero',
+    title: 'LE DERNIER APPEL',
+    subtitle: 'Fin secrète — la ligne 0 a enfin une voix vivante.',
+    summary: 'Vous avez écouté les cinq appels de la ligne 2, réuni les preuves, compris Nora et refait la ronde. Au local technique, vous répondez à la ligne 0 avec vos propres mots : la boucle se referme, et la dernière sonnerie s’éteint.',
+    condition: 'Répondre avec écoute aux cinq appels optionnels (ligne 2, nuits 2 à 6), obtenir leurs cinq indices, réunir les cinq indices secrets + la bande 2011 + Ilya, comprendre la silhouette (emprise < 4, 4 signes lus, Nora nommée) puis, à la finale, choisir « Ici le poste quatre » et raccrocher.',
+    hint: 'Chaque nuit, la ligne 2 appelle. Écoutez-la jusqu’au bout. Puis faites ce que Nora attend : comprenez-la sans la fuir, et répondez enfin avec vos mots.',
+    lines: [
+      'Vous avez les cinq fiches dans la poche : la tasse de 03 h 12, la neige qui comptait, l’éclair de 2011, la bande sans fin, la dernière sonnerie. Cinq appels que personne n’était obligé d’écouter. Cinq fois, vous avez répondu.',
+      'Dans le local technique, le téléphone noir sonne. La bâtie de la ligne 0 est ouverte, les fiches nues, et derrière vous la buée du couloir porte encore le prénom de Nora. Vous ne cherchez pas les mots de la machine. Vous ne dites pas « Centre 911 de Bellgrave, bonsoir ». Vous décrochez et vous dites simplement : « Ici le poste quatre. »',
+      'Un silence. Puis une voix d’enfant, très loin, qui avait compté jusqu’à quatorze toute la nuit : « Tu es là ? » Vous répondez : « Oui. » Ce n’est pas un rapport. Ce n’est pas une fiche. C’est une réponse.',
+      'L’enfant raccroche le premier. Sur la console, le compteur de la ligne 0 se débloque enfin : 14:03, puis 14:04. La boucle s’ouvre comme une porte qu’on n’avait jamais poussée. Dans le couloir, la silhouette s’arrête au milieu de sa ronde et penche la tête, comme quelqu’un qui entend son nom.',
+      'Vous marchez jusqu’à elle, lampe basse. Elle n’a plus besoin de vérifier les pièces. Vous avez fait la ronde avec elle ; vous avez écouté ses signes ; vous avez répondu aux appels que personne ne prenait. Elle tend une main fine, paume ouverte, et pour la première fois la buée ne se reforme pas autour de ses doigts.',
+      'Vous dites : « Nora. C’est fini. Vous pouvez vous arrêter. » Elle ne répond pas. Elle regarde la ligne 0, puis la porte du local, puis vous. Ses épaules descendent lentement, comme si elle reposait un standard entier.',
+      'Ilya est assis contre le mur, les mains ouvertes. Il murmure : « Maëlle ? » Vous répondez : « Elle a eu quelqu’un au bout du fil. » Il ferme les yeux. Pour la première fois depuis quinze ans, le téléphone noir ne sonne plus.',
+      'À 05:58, vous coupez la dernière fiche. Le câble de la ligne 0 est froid, puis tiède, puis simplement du cuivre. Dans la réserve, le magnétoscope s’arrête sur 14:04. Dans la salle de repos, la machine à café affiche l’heure réelle. Dans le couloir, la neige a cessé de tomber à l’intérieur.',
+      'Le matin, le centre 911 de Bellgrave ouvre avec la lumière grise d’un jour ordinaire. Sur le tableau de service, sous la ligne du poste 04, une main a écrit : « Appel terminé — poste quatre a répondu. » Kessler lit la phrase deux fois. Il ne l’efface pas.',
+      'Vous prenez votre manteau. Dehors, la pluie a lavé le parking. Votre téléphone personnel reste silencieux pendant tout le trajet. Ce n’est pas un miracle. Ce n’est pas une ligne fermée. C’est une ligne qui a enfin eu quelqu’un pour lui répondre.',
+    ],
+    secret: true,
+  },
 };
 
-export type CanonicalEndingId = 'disconnect' | 'wrongline' | 'lastmessage' | 'relay' | 'firstword' | 'taken' | 'vigil';
+export type CanonicalEndingId = 'disconnect' | 'wrongline' | 'lastmessage' | 'relay' | 'firstword' | 'taken' | 'vigil' | 'echo_zero';
 
 /** The secret ending needs the five optional clues, the full tape and Ilya. */
 export function secretEndingUnlocked(state: GameState): boolean {
@@ -151,7 +173,35 @@ export function availableEndingIds(state: GameState): CanonicalEndingId[] {
   if (secretEndingUnlocked(state)) ids.push('firstword');
   if (silhouetteWon(state)) ids.push('taken');
   if (hiddenEndingUnlocked(state)) ids.push('vigil');
+  if (echoZeroUnlocked(state)) ids.push('echo_zero');
   return ids;
+}
+
+/** v5.1 — indices délivrés par les cinq appels optionnels (ligne 2, nuits 2 à 6). */
+export const OPTIONAL_CALL_CLUES = [
+  'opt_cafe_minuit',
+  'opt_neige_comptait',
+  'opt_orage_2011',
+  'opt_bande_zero',
+  'opt_derniere_sonnerie',
+] as const;
+
+/** v5.1 — drapeaux posés par le choix d'écoute de chaque appel optionnel. */
+export const ECHO_ZERO_FLAGS = ['opt_n2_ecoute', 'opt_n3_ecoute', 'opt_n4_ecoute', 'opt_n5_ecoute', 'opt_n6_ecoute'] as const;
+
+/**
+ * v5.1 — 8e fin, très difficile : il faut avoir écouté les cinq appels
+ * optionnels avec le bon choix, leurs cinq indices, la fin secrète de 2011
+ * (secretEndingUnlocked) ET avoir compris la silhouette sans la fuir
+ * (hiddenEndingUnlocked). Les sept fins existantes ne changent pas.
+ */
+export function echoZeroUnlocked(state: GameState): boolean {
+  return (
+    OPTIONAL_CALL_CLUES.every((c) => state.clues.includes(c)) &&
+    ECHO_ZERO_FLAGS.every((f) => !!state.flags[f]) &&
+    secretEndingUnlocked(state) &&
+    hiddenEndingUnlocked(state)
+  );
 }
 
 export const ENDING_COUNT = Object.keys(ENDINGS).length;

@@ -94,6 +94,19 @@ export interface BuiltRoom {
   wallHeight: number;
   floor: FloorKind;
   rain: boolean;
+  /** v5.1 — 0 none, 1 rain, 2 storm, 3 light snow (mirrors the window shader). */
+  weather: number;
+}
+
+/** v5.1 — météo de la nuit : pluie, orage (nuit 4) ou neige légère (nuit 3). */
+export function weatherForNight(night: number): number {
+  if (night === 3) return 3;
+  if (night === 4) return 2;
+  return 1;
+}
+export function weatherName(night: number): string {
+  const w = weatherForNight(night);
+  return w === 2 ? 'storm' : w === 3 ? 'snow' : 'rain';
 }
 
 const GW = 26;
@@ -188,10 +201,16 @@ function dressingProps(roomId: string): PropDef[] {
   const out: PropDef[] = [];
   for (const [x, y] of posters[roomId] ?? []) out.push({ kind: 'poster', x, y });
   if (roomId === 'salle') out.push({ kind: 'centralscreen', x: 12.8, y: 4.5 });
-  if (roomId === 'accueil') {
-    out.push({ kind: 'window', x: 2.4, y: 7.2 });
-    out.push({ kind: 'window', x: 23.6, y: 7.2 });
-  }
+  // v5.1 — ouvertures sur l’extérieur dans les pièces de vie (météo visible).
+  const windows: Record<string, [number, number][]> = {
+    accueil: [[2.4, 7.2], [23.6, 7.2]],
+    salle: [[7.2, 2.0], [24.9, 10.2]],
+    repos: [[5.2, 2.0], [24.9, 8.6]],
+    couloir: [[8.0, 1.4], [22.8, 1.4]],
+    sanitaires: [[1.05, 7.6]],
+    surveillance: [[15.0, 2.0]],
+  };
+  for (const [wx, wy] of windows[roomId] ?? []) out.push({ kind: 'window', x: wx, y: wy });
   return out;
 }
 
@@ -1497,16 +1516,19 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
         // Deep sill.
         if (alongX) sb.box(a.x, y - h / 2 - 0.04, a.z + a.nz * 0.07, w + 0.16, 0.05, 0.14, 'wood_dark', { aoBottom: 0.75 });
         else sb.box(a.x + a.nx * 0.07, y - h / 2 - 0.04, a.z, 0.14, 0.05, w + 0.16, 'wood_dark', { aoBottom: 0.75 });
-        // v4.0 — cold street glow spilling in from the window.
+        // v5.1 — la lumière de la fenêtre suit la météo : pluie froide, éclairs
+        // d’orage, neige bleutée plus douce.
+        const wn = weatherForNight(night);
+        const wm = wn === 3 ? 1.22 : wn === 2 ? 0.92 : 1.0;
         addExtraLight({
           x: a.x + a.nx * 0.62,
           y,
           z: a.z + a.nz * 0.62,
-          r: tint.window[0] * 1.15,
-          g: tint.window[1] * 1.15,
-          b: tint.window[2] * 1.15,
-          range: 5.2,
-          flicker: 0.07,
+          r: tint.window[0] * 1.15 * wm * (wn === 3 ? 1.06 : 1),
+          g: tint.window[1] * 1.15 * wm * (wn === 3 ? 1.12 : 1),
+          b: tint.window[2] * 1.15 * wm * (wn === 3 ? 1.2 : 1),
+          range: wn === 3 ? 5.8 : 5.2,
+          flicker: wn === 2 ? 0.24 : wn === 3 ? 0.03 : 0.09,
           phase: a.x * 2.9 + a.z * 1.7,
         });
         break;
@@ -1896,6 +1918,92 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
     floorDecal(info.cx, info.cz, w, d, 'decal_shadow', 0, 0.009);
   }
 
+  // ── v5.1 — enrichissement de toutes les pièces (toutes nuits) ────────────
+  // Plinthes, plinthes murales, conduits, grilles, flaques, coulures, reflets.
+  const er = rng(3100 + room.id.length * 31 + night * 7);
+  const roomW = bounds.xMax - bounds.xMin;
+  const roomD = bounds.zMax - bounds.zMin;
+  const hasWindows = allProps.some((p) => p.kind === 'window');
+  const nightWeather = hasWindows ? weatherForNight(night) : 0;
+  if (!low) {
+    // Moulure décorative (cimaise) sur le mur du fond et les murs latéraux.
+    const railMat = room.floor === 'carpet' ? 'wood_dark' : 'metal_dark';
+    if (bounds.zMin >= 0 && roomW > 5) {
+      wallDecal(bounds.xMin + roomW * 0.5, bounds.zMin, 0, 1, 0.92, Math.max(2, roomW - 2.2), 0.085, railMat, 0);
+      wallDecal(bounds.xMin + roomW * 0.5, bounds.zMin, 0, 1, 2.36, Math.max(2, roomW - 3.2), 0.045, railMat, 0);
+    }
+    // Grilles d’aération et conduits selon l’ambiance de la pièce.
+    const ventX = [bounds.xMin + roomW * 0.24, bounds.xMin + roomW * 0.76];
+    for (const vx of ventX) {
+      if (vx < 2 || vx > GW - 2) continue;
+      wallDecal(vx, bounds.zMin, 0, 1, H - 0.42, 0.62, 0.36, 'metal_dark', 0);
+      for (let sl = -2; sl <= 2; sl++) {
+        wallDecal(vx, bounds.zMin, 0, 1, H - 0.42 + sl * 0.055, 0.52, 0.018, 'metal_steel', 0);
+      }
+    }
+    if (CONCRETE_ROOMS.has(room.id)) {
+      const pipeY = H - 0.28;
+      wallDecal(bounds.xMin + roomW * 0.5, bounds.zMin, 0, 1, pipeY, Math.max(2, roomW - 2.6), 0.075, 'metal_steel', 0);
+      wallDecal(bounds.xMin + roomW * 0.5, bounds.zMin, 0, 2, pipeY + 0.085, 0.06, 0.06, 'metal_dark', Math.PI / 2);
+    }
+    // Coulures d’humidité sur les murs (plus nombreuses avec la pluie).
+    const drips = nightWeather === 2 ? 4 : nightWeather === 3 ? 1 : 3;
+    for (let i = 0; i < drips; i++) {
+      const dx = bounds.xMin + 1.6 + er() * Math.max(1.4, roomW - 3.2);
+      wallDecal(dx, bounds.zMin, 0, 1, H - 1.05 - er() * 0.25, 0.5 + er() * 0.45, 1.35 + er() * 0.7, 'decal_drip', (er() - 0.5) * 0.08);
+    }
+    const sideDrips = nightWeather === 0 ? 1 : 2;
+    for (let i = 0; i < sideDrips; i++) {
+      const dz = bounds.zMin + 1.8 + er() * Math.max(1.5, roomD - 3.6);
+      const side = i % 2 === 0 ? bounds.xMin : bounds.xMax;
+      wallDecal(side, dz, i % 2 === 0 ? 1 : -1, 0, 1.95 + er() * 0.2, 0.42 + er() * 0.4, 1.1 + er() * 0.55, 'decal_drip', (er() - 0.5) * 0.08);
+    }
+    // Traces de pas, frottements et poussière accumulée au sol.
+    const scuffs = 4;
+    for (let i = 0; i < scuffs; i++) {
+      const sx = bounds.xMin + 1.4 + er() * Math.max(1.2, roomW - 2.8);
+      const sz = bounds.zMin + 1.4 + er() * Math.max(1.2, roomD - 2.8);
+      floorDecal(sx, sz, 0.8 + er() * 1.3, 0.5 + er() * 0.9, 'decal_grime', er() * 3.14, 0.0102);
+    }
+    // Reflets d’eau : entrées de porte et abords des fenêtres (pluie/orage/neige fondue).
+    if (nightWeather !== 0) {
+      const puddles = nightWeather === 2 ? 3 : nightWeather === 3 ? 1 : 2;
+      for (let i = 0; i < puddles; i++) {
+        const px = bounds.xMin + 2.0 + er() * Math.max(1.0, roomW - 4.0);
+        const pz = bounds.zMin + 1.8 + er() * Math.max(1.0, roomD - 3.6);
+        floorDecal(px, pz, 1.15 + er() * 0.9, 0.8 + er() * 0.6, 'decal_puddle', er() * 3.14, 0.0135);
+        floorDecal(px + 0.4, pz - 0.3, 0.42 + er() * 0.3, 0.55 + er() * 0.3, 'decal_wet', er() * 3.14, 0.0145);
+      }
+    }
+    // Feuilles et papiers épars pour les pièces sèches / administratives.
+    if (room.id !== 'sous_sol' && room.id !== 'technique') {
+      const sheets = room.floor === 'carpet' ? 3 : 2;
+      for (let i = 0; i < sheets; i++) {
+        const px = bounds.xMin + 1.6 + er() * Math.max(1.0, roomW - 3.2);
+        const pz = bounds.zMin + 1.6 + er() * Math.max(1.0, roomD - 3.2);
+        floorDecal(px, pz, 0.21 + er() * 0.06, 0.29 + er() * 0.07, 'paper', er() * 3.14, 0.0118);
+      }
+    }
+  }
+
+  // v5.1 — la météo déborde des vitres : neige sur les rebords, pluie au sol.
+  if (!low) {
+    const wNow = weatherForNight(night);
+    for (const mp of ctx.mounted) {
+      if (mp.kind !== 'window') continue;
+      const wx = mp.x + mp.nx * 0.45;
+      const wz = mp.z + mp.nz * 0.45;
+      if (wNow === 3) {
+        // Givre sur le mur près de la fenêtre et neige fondue au sol.
+        wallDecal(mp.x + (mp.nx !== 0 ? 0.4 : 0.95), mp.z + (mp.nx !== 0 ? 0.95 : 0.4), mp.nx, mp.nz, 1.42, 0.52, 0.62, 'decal_frost', 0.05);
+        floorDecal(wx, wz, 1.15, 0.9, 'decal_puddle', 0.2, 0.015);
+      } else {
+        floorDecal(wx, wz, 1.2, 0.9, 'decal_puddle', wNow === 2 ? 0.4 : 0.95, 0.0155);
+        if (wNow === 2) wallDecal(mp.x + mp.nx * 0.01, mp.z + mp.nz * 0.01, mp.nx, mp.nz, 0.75, 1.1, 0.8, 'decal_wet', 0);
+      }
+    }
+  }
+
   if (gore && night >= 4) {
     if (room.id === 'couloir') {
       floorDecal(9.4, 8.8, 1.7, 1.5, 'decal_blood', 0.32);
@@ -2011,6 +2119,9 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
   // ── blood stain in accueil for early ambience? keep rooms specific ────────
   void lampCount;
 
+  // La météo n’existe que dans les pièces qui ont une fenêtre.
+  const roomWeather = allProps.some((p) => p.kind === 'window') ? weatherForNight(night) : 0;
+
   // ── pale figure in the corridor (skinned, shown dynamically) ─────────────
   let entitySpawn: { x: number; z: number; yaw: number } | null = null;
   if (night >= 5 && room.id === 'couloir') {
@@ -2044,7 +2155,8 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
     centroid,
     wallHeight: H,
     floor: room.floor,
-    rain: !!room.rain,
+    rain: roomWeather === 1 || roomWeather === 2,
+    weather: roomWeather,
   };
 }
 

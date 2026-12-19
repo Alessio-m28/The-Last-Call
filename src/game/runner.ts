@@ -89,6 +89,11 @@ export class Runner {
       case 'event':
         this.rt.openEvent(beat.id, () => this.complete());
         break;
+      case 'interlude':
+        s.goal = undefined;
+        this.rt.setGoal(undefined);
+        this.rt.openInterlude(beat.id, () => this.complete());
+        break;
       case 'ending':
         this.rt.openFinale();
         break;

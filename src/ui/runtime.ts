@@ -26,6 +26,8 @@ export interface Runtime {
   openEnding(id: string): void;
   openFinale(): void;
   openEvent(id: string, onDone: () => void): void;
+  /** v5.1 — interlude de nuit court (~30 s) entre deux appels. */
+  openInterlude(id: string, onDone: () => void): void;
   /** v4.3 — discreet recap shown at the end of each night. */
   showNightJournal(journal: NightJournal, onDone: () => void): void;
   openComputer(app?: string): void;

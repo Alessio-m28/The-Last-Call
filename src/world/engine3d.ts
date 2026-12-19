@@ -8,7 +8,7 @@
  * A low-quality mode and an LDR fallback (no float render targets) are kept.
  */
 import type { MeshData } from './geo3d';
-import { LOW_MAT_SIZE, MAT_SIZE, MATERIAL_COUNT, generateDetailTexture, generateLensDirt, generateMaterials } from './textures3d';
+import { LOW_MAT_SIZE, MAT_SIZE, MATERIAL_COUNT, generateDetailTexture, generateLensDirt, generateMaterials, mat } from './textures3d';
 import { mat4Invert, mat4LookAt, mat4Multiply, mat4Perspective, type Mat4 } from './glmath';
 import {
   Prog, destroySceneTarget, destroyTarget, freeMesh, makeSceneTarget, makeTarget, uploadMesh,
@@ -30,7 +30,9 @@ const NEAR = 0.045;
 const FAR = 70;
 const CUBE_NEAR = 0.08;
 const CUBE_FAR = 26;
-const DUST_COUNT = 460;
+const DUST_COUNT = 640;
+/** Texture-array layer of window glass (weather shader hook). */
+const GLASS_LAYER = mat('glass_window').layer;
 const CONE_INNER = Math.cos(0.19);
 const CONE_OUTER = Math.cos(0.4);
 
@@ -97,6 +99,10 @@ export interface FrameParams {
   /** Extra yaw/pitch (radians) applied to the flashlight beam only. */
   flashYawLag?: number;
   flashPitchLag?: number;
+  /** v5.1 — 0 none, 1 rain, 2 storm (rain + lightning), 3 light snow. */
+  weather?: number;
+  /** v5.1 — 0..1 proximity of the pale figure for the fear post-process. */
+  fearProx?: number;
   grade?: Partial<GradeSettings>;
 }
 
@@ -584,6 +590,9 @@ export class Renderer3D {
     mp.m4('uView', view);
     mp.m4('uShadowVP', shadowVP);
     mp.f('uTime', time);
+    mp.f('uGlassLayer', GLASS_LAYER);
+    const wk = params.weather ?? 0;
+    mp.v3('uWeather', wk === 1 ? 1 : wk === 2 ? 1.25 : 0, wk === 3 ? 1 : 0, wk === 2 ? params.flashSky : 0);
     mp.f('uSkinned', 0);
     mp.v3('uCamPos', eye[0], eye[1], eye[2]);
     mp.v3('uFogColor', params.fogColor[0], params.fogColor[1], params.fogColor[2]);
@@ -712,6 +721,7 @@ export class Renderer3D {
       bloomStrength: params.bloomStrength,
       grade,
       stress,
+      fearProx: params.fearProx ?? 0,
       flashCol: [params.flashSky * 0.1, params.flashSky * 0.12, params.flashSky * 0.13],
     });
   }

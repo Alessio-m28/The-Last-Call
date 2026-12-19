@@ -105,6 +105,8 @@ export interface CallDef {
   ambient?: boolean;
   /** v4.5 — hidden bonus call, only surfaced under its unlock condition. */
   bonus?: boolean;
+  /** v5.1 — appel optionnel court (ligne 2), sans effet sur le parcours. */
+  optional?: boolean;
 }
 
 export interface RecLine {
@@ -207,6 +209,7 @@ export type Goal = {
 export type Beat =
   | { kind: 'cine'; id: string }
   | { kind: 'call'; id: string }
+  | { kind: 'interlude'; id: string }
   | { kind: 'explore'; goal: Goal }
   | { kind: 'event'; id: string }
   | { kind: 'ending' };
