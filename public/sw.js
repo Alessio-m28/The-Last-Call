@@ -10,8 +10,10 @@ const CACHE = 'tlc-shell-v5-1-0';
 const PRECACHE = /* __TLC_PRECACHE__ */ ['./', './index.html', './manifest.json', './icons/icon.svg'];
 const UPDATE_MESSAGE = 'SKIP_WAITING';
 
+const CACHE_PREFIX = 'tlc-shell-';
 const escaped = (prefix) => prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const scopeMatcher = new RegExp('^' + escaped(CACHE) + '(?:-|$)');
+// v5.1 — purge tous les caches du jeu (versions précédentes comprises), pas seulement le cache courant.
+const scopeMatcher = new RegExp('^' + escaped(CACHE_PREFIX));
 
 function scopeUrl(path) {
   return new URL(path, self.registration.scope).href;

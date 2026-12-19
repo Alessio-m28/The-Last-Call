@@ -507,7 +507,7 @@ const HISTORICAL_ENDINGS_SIG = [
   const readme = read('README.md');
   const bible = read('docs/bible-narrative.md');
   const wiring: Array<[boolean, string]> = [
-    [swSrc.includes("const CACHE = 'tlc-shell-v5-1-0'") && swSrc.includes('service worker v5.1'), 'sw.js: cache v5.1 missing'],
+    [swSrc.includes("const CACHE = 'tlc-shell-v5-1-0'") && swSrc.includes('service worker v5.1') && swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))"), 'sw.js: cache v5.1 or old-cache purge missing'],
     [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-1-0'"), 'pwa.ts: cache v5.1 missing'],
     [pkg.version === '5.1.0', `package.json version is ${pkg.version}, expected 5.1.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v51.ts') && (pkg.scripts.validate ?? '').includes('validate-v50.ts'), 'package.json: validate script must run v5.0 and v5.1 validators'],
