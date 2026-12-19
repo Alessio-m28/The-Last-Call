@@ -1,4 +1,5 @@
 import { Audio } from '../core/audio';
+import { CONTEXT_HELP, OPERATOR_GUIDE, helpKey, shouldShowHelp } from '../core/help';
 import { SaveSystem } from '../core/save';
 import { applyEffect, loadSettings, newGame, saveSettings, stressLabel, unlockedRooms } from '../core/state';
 import type { CallDef, CinematicDef, Effect, GameState, Goal, NightDef, Settings } from '../core/types';
@@ -112,6 +113,7 @@ export class App implements Runtime {
     this.showBoot();
     if (import.meta.env.DEV) {
       (window as unknown as { __TLC__: App }).__TLC__ = this;
+      (window as unknown as { __TLC_AUDIO__: typeof Audio }).__TLC_AUDIO__ = Audio;
     }
     this.bindGlobal();
     this.buildHud();
@@ -130,6 +132,8 @@ export class App implements Runtime {
   async save(auto = false): Promise<void> {
     if (!this._state || !this.sessionStarted) return;
     if (auto) {
+      // v4.2 — write the checksummed localStorage mirror at once, then IndexedDB.
+      SaveSystem.saveLocal(this._state);
       window.clearTimeout(this.saveDebounce);
       this.saveDebounce = window.setTimeout(() => {
         if (this._state) void SaveSystem.save(this._state).then((ok) => { if (ok) this.flashSave(); });
@@ -179,6 +183,10 @@ export class App implements Runtime {
     Audio.sfx(name);
   }
 
+  help(id: string): void {
+    this.helpTip(id);
+  }
+
   openDesk(tab: DeskTab = 'appels', callId?: string): void {
     if (!this._state) return;
     if (this.desk) {
@@ -196,6 +204,8 @@ export class App implements Runtime {
     this.desk = new DeskScreen(this, tab ?? this.objectiveTab(), callId);
     this.desk.mount(this.overlayEl);
     this.overlayEl.style.pointerEvents = 'auto';
+    const effectiveTab = tab ?? this.objectiveTab();
+    this.helpTip(effectiveTab === 'carnet' ? 'carnet' : effectiveTab === 'ordinateur' ? 'computer' : 'desk');
   }
 
   closeDesk(): void {
@@ -241,6 +251,7 @@ export class App implements Runtime {
       this.setHudVisible(false);
       this.world?.setVisible(true);
     }
+    this.helpTip('convo');
   }
 
   openCinematic(id: string, onDone: () => void): void {
@@ -586,6 +597,7 @@ export class App implements Runtime {
         this.applySettings(s);
         Audio.applySettings(s);
       },
+      onGuide: () => this.showOperatorGuide(),
       onCredits: () => {},
       onMainMenu: () => this.leaveToMenu(),
     };
@@ -652,6 +664,7 @@ export class App implements Runtime {
     this.world?.respawn(this.roomId, null);
     this.setHudVisible(true);
     Audio.init(this.settings);
+    Audio.setNight(s.night);
     Audio.music(s.night <= 2 ? 'night' : s.night <= 4 ? 'tension' : 'void');
     Audio.ambience_(s.night >= 4 ? 'deep' : 'night');
     this.startPlayClock();
@@ -664,6 +677,7 @@ export class App implements Runtime {
     }
     this.startHorror();
     this.runner.run();
+    this.maybeNewPlayerHelp();
     void this.save(true);
   }
 
@@ -700,6 +714,7 @@ export class App implements Runtime {
       this.setHudVisible(true);
       this.startHorror();
       this.restoreNightMusic();
+      this.maybeNewPlayerHelp();
       this.updateHud();
       this.runner.run();
     });
@@ -924,6 +939,7 @@ export class App implements Runtime {
 
   private restoreNightMusic(): void {
     if (!this._state) return;
+    Audio.setNight(this.state.night);
     Audio.music(this.state.night <= 2 ? 'night' : this.state.night <= 4 ? 'tension' : 'void');
   }
 
@@ -1093,6 +1109,7 @@ export class App implements Runtime {
     this.overlayEl.style.pointerEvents = 'auto';
     window.setTimeout(() => (root.querySelector('button') as HTMLButtonElement | null)?.focus(), 40);
     Audio.sfx('open');
+    this.helpTip('inspect');
     if (effect) this.effect(effect);
   }
 
@@ -1133,6 +1150,7 @@ export class App implements Runtime {
     window.setTimeout(() => (root.querySelector('button') as HTMLButtonElement | null)?.focus(), 40);
     this.readDoc(id);
     Audio.sfx('paper');
+    this.helpTip('doc');
   }
 
   private objectiveTab(): DeskTab {
@@ -1303,16 +1321,96 @@ export class App implements Runtime {
     this.hintEl.classList.remove('hide');
   }
 
+  /** v4.2 — first-use tips, one per profile, only in new-player mode. */
+  private helpTip(id: string): void {
+    if (!this._state || !this.sessionStarted || this.menuOpen) return;
+    if (!shouldShowHelp(this.state.flags, id, this.settings.newPlayer)) return;
+    const entry = CONTEXT_HELP[id];
+    if (!entry) return;
+    this.state.flags[helpKey(id)] = true;
+    void this.save(true);
+    this.overlayEl.querySelector('.help-tip')?.remove();
+    Audio.sfx('open');
+    const el = h('div', { class: 'help-tip', role: 'status', 'aria-live': 'polite' }, [
+      h('div', { class: 'help-tip__k', text: `AIDE DU POSTE — ${entry.title.toUpperCase()}` }),
+      h('p', { class: 'help-tip__t', text: entry.text }),
+      h('div', { class: 'help-tip__a' }, [
+        id === 'operator' ? button('Guide complet', 'small', () => { el.remove(); this.showOperatorGuide(); }) : null,
+        button('Compris', 'small ghost', () => el.remove()),
+      ]),
+    ]);
+    this.overlayEl.appendChild(el);
+    window.setTimeout(() => el.remove(), 15000);
+  }
+
+  private maybeNewPlayerHelp(): void {
+    if (!this.settings.newPlayer || !this._state || this.state.night !== 1) return;
+    window.setTimeout(() => {
+      if (!this._state || !this.sessionStarted || this.menuOpen || this.desk || this.prologue || this.cinematic) return;
+      this.helpTip('operator');
+    }, 2200);
+  }
+
+  /** In-universe briefing on what a 911 night operator actually does. */
+  showOperatorGuide(): void {
+    const existing = this.overlayEl.querySelector('.guide-layer');
+    if (existing) {
+      existing.remove();
+      this.refreshOverlayPointer();
+      return;
+    }
+    if (this._state && this.sessionStarted) {
+      this.state.flags[helpKey('guide')] = true;
+      void this.save(true);
+    }
+    const close = () => {
+      root.remove();
+      this.refreshOverlayPointer();
+    };
+    const root = h('div', { class: 'modal-layer guide-layer' }, [
+      h('div', { class: 'modal guide', role: 'dialog', 'aria-modal': 'true', 'aria-label': OPERATOR_GUIDE.title }, [
+        h('div', { class: 'modal__head' }, [
+          h('div', {}, [h('h3', { text: OPERATOR_GUIDE.title }), h('div', { class: 'sub', text: OPERATOR_GUIDE.subtitle })]),
+        ]),
+        h('div', { class: 'modal__body guide__body' }, [
+          h('p', { class: 'guide__intro', text: OPERATOR_GUIDE.intro }),
+          h('div', { class: 'guide__steps' }, OPERATOR_GUIDE.steps.map((s) =>
+            h('div', { class: 'guide__step' }, [h('b', { text: s.k }), h('p', { text: s.t })]),
+          )),
+          h('div', { class: 'guide__tips' }, OPERATOR_GUIDE.tips.map((t) => h('p', { text: t }))),
+        ]),
+        h('div', { class: 'modal__foot' }, [button('Retour', 'primary', close)]),
+      ]),
+    ]);
+    root.addEventListener('click', (e) => {
+      if (e.target === root) close();
+    });
+    this.overlayEl.appendChild(root);
+    this.overlayEl.style.pointerEvents = 'auto';
+    Audio.sfx('paper');
+  }
+
   private showBoot(): void {
     const bar = h('i');
     const pct = h('b', { text: '00' });
     const status = h('div', { class: 'boot__status', text: 'INITIALISATION DU CENTRAL' });
+    const stepNames = ['LIGNE 0', 'ARCHIVES', 'SYNTHÈSE AUDIO', 'POSTE 04'];
+    const stepEls = stepNames.map((name) => h('span', { class: 'boot__step', text: name }));
+    const steps = h('div', { class: 'boot__steps' }, stepEls);
     const el = h('div', { class: 'boot', role: 'dialog', 'aria-label': 'Démarrage de THE LAST CALL' }, [
+      h('div', { class: 'boot__grid', 'aria-hidden': 'true' }),
       h('div', { class: 'boot__inner' }, [
         h('div', { class: 'boot__brand', text: 'SUTURE TÉLÉCOMS — UNITÉ DE NUIT' }),
         h('div', { class: 'boot__logo' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
+        h('div', { class: 'boot__tag', text: 'CENTRE 911 DE BELLGRAVE • POSTE 04 • NUIT' }),
         h('div', { class: 'boot__line' }, [h('div', { class: 'boot__bar' }, [bar]), pct]),
+        steps,
         status,
+        h('div', { class: 'boot__meta' }, [
+          h('span', { text: 'v4.2 — NIGHTMARE CUT' }),
+          h('span', { text: 'AUDIO WEB SYNTHÉTISÉ' }),
+          h('span', { text: 'SAUVEGARDE LOCALE' }),
+        ]),
         h('div', { class: 'boot__hint', text: 'Touchez ou appuyez sur une touche pour initialiser la ligne 0' }),
       ]),
     ]);
@@ -1323,9 +1421,23 @@ export class App implements Runtime {
       p = Math.min(100, p + 4 + Math.random() * 7);
       bar.style.width = `${p}%`;
       pct.textContent = String(Math.round(p)).padStart(2, '0');
+      const active = p < 30 ? 0 : p < 60 ? 1 : p < 85 ? 2 : p < 100 ? 3 : 4;
+      stepEls.forEach((s, i) => {
+        s.classList.toggle('on', i === active);
+        s.classList.toggle('done', i < active);
+      });
+      status.textContent =
+        p >= 100
+          ? 'LIGNE 0 PRÊTE'
+          : p < 30
+            ? 'INITIALISATION DU CENTRAL'
+            : p < 60
+              ? 'CHARGEMENT DES ARCHIVES'
+              : p < 85
+                ? 'CALIBRAGE DE LA SYNTHÈSE AUDIO'
+                : 'OUVERTURE DE LA LIGNE 0';
       if (p >= 100) {
         window.clearInterval(timer);
-        status.textContent = 'LIGNE 0 PRÊTE';
         el.classList.add('ready');
       }
     }, 90);
@@ -1335,6 +1447,7 @@ export class App implements Runtime {
       Audio.init(this.settings);
       this.audioReady = true;
       Audio.applySettings(this.settings);
+      Audio.setNight(1);
       Audio.music('menu');
       Audio.ambience_('lobby');
       Audio.setRain(true);
@@ -1348,7 +1461,7 @@ export class App implements Runtime {
     };
     window.addEventListener('pointerdown', start);
     window.addEventListener('keydown', start);
-    window.setTimeout(() => el.classList.add('ready'), 2400);
+    window.setTimeout(() => el.classList.add('ready'), 3200);
   }
 
   private flashSave(): void {
@@ -1381,9 +1494,12 @@ export class App implements Runtime {
       this.audioReady = true;
       Audio.applySettings(this.settings);
       if (this.menuOpen) {
+        Audio.setNight(1);
         Audio.music('menu');
         Audio.ambience_('lobby');
+        Audio.setRain(true);
       } else if (this._state) {
+        Audio.setNight(this.state.night);
         Audio.music(this.state.night <= 2 ? 'night' : this.state.night <= 4 ? 'tension' : 'void');
         Audio.ambience_(this.state.night >= 4 ? 'deep' : 'night');
       }
@@ -1418,9 +1534,12 @@ export class App implements Runtime {
     });
     window.addEventListener('resize', () => this.updateHud());
     const flush = () => {
-      if (this._state && this.sessionStarted) SaveSystem.saveLocal(this._state);
+      if (!this._state || !this.sessionStarted) return;
+      SaveSystem.saveLocal(this._state);
+      void SaveSystem.save(this._state);
     };
     window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) flush();
     });
@@ -1473,10 +1592,11 @@ export class App implements Runtime {
   private openQuickSettings(parent: HTMLElement): void {
     const panel = h('div', { class: 'modal' });
     const body = h('div', { class: 'modal__body' });
-    const sliders: { key: 'master' | 'music' | 'sfx' | 'voice'; label: string }[] = [
+    const sliders: { key: 'master' | 'music' | 'sfx' | 'ambience' | 'voice'; label: string }[] = [
       { key: 'master', label: 'Général' },
       { key: 'music', label: 'Musique' },
       { key: 'sfx', label: 'Effets' },
+      { key: 'ambience', label: 'Ambiance' },
       { key: 'voice', label: 'Voix' },
     ];
     for (const s of sliders) {
@@ -1484,10 +1604,24 @@ export class App implements Runtime {
       input.addEventListener('input', () => {
         this.settings[s.key] = Number(input.value) / 100;
         saveSettings(this.settings);
+        this.applySettings(this.settings);
         Audio.applySettings(this.settings);
       });
       body.appendChild(h('label', { class: 'field' }, [h('span', { text: s.label }), input]));
     }
+    const quickToggle = (label: string, key: 'muted' | 'reducedAudio') => {
+      const cb = h('input', { type: 'checkbox' }) as HTMLInputElement;
+      cb.checked = !!this.settings[key];
+      cb.addEventListener('change', () => {
+        this.settings[key] = cb.checked;
+        saveSettings(this.settings);
+        this.applySettings(this.settings);
+        Audio.applySettings(this.settings);
+      });
+      body.appendChild(h('label', { class: 'check' }, [cb, h('span', { text: label })]));
+    };
+    quickToggle('Couper tout le son', 'muted');
+    quickToggle('Audio réduit (mobile)', 'reducedAudio');
     const crt = h('input', { type: 'checkbox' }) as HTMLInputElement;
     crt.checked = this.settings.crt;
     crt.addEventListener('change', () => {
@@ -1596,6 +1730,8 @@ export class App implements Runtime {
     document.body.classList.toggle('text-l', settings.textSize === 'l');
     document.body.classList.toggle('high-contrast', settings.highContrast);
     document.body.classList.toggle('gore-off', !settings.gore);
+    document.body.classList.toggle('reduced-audio', settings.reducedAudio);
+    document.body.classList.toggle('audio-muted', settings.muted);
     this.fxEl.classList.toggle('off', !settings.crt);
     if (this._state) this._state.flags.quality = settings.quality;
     Audio.applySettings(settings);

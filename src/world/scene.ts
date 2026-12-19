@@ -7,6 +7,7 @@
  * and all the horror beats (entity, blackouts, lightning, bloody floor).
  */
 import { Audio } from '../core/audio';
+import { PERFORMANCE_TARGETS, stepSoundFor } from '../core/audio-model';
 import type { GameState } from '../core/types';
 import { h, isTouch } from '../core/util';
 import { ROOMS, type RoomDef } from './rooms';
@@ -100,6 +101,14 @@ export class WorldController {
   private raf = 0;
   private lastTs = 0;
   private now = 0;
+  // v4.2 — lightweight performance governor and diagnostics.
+  private renderScale = 1;
+  private perfWindow = 0;
+  private perfFrames = 0;
+  private perfAccum = 0;
+  private perfFps = 60;
+  private perfLow = 0;
+  private perfHigh = 0;
 
   // DOM overlay
   private canvas!: HTMLCanvasElement;
@@ -331,6 +340,7 @@ export class WorldController {
       this.callbacks.onNear(null);
       cancelAnimationFrame(this.raf);
       this.raf = 0;
+      Audio.setEntityProximity(0);
       this.audioSuspend(false);
       return;
     }
@@ -378,16 +388,79 @@ export class WorldController {
     const hgt = this.container.clientHeight || window.innerHeight;
     if (w < 2 || hgt < 2) return;
     const low = this.state?.flags.quality === 'low';
-    const scale = low ? 0.66 : Math.min(window.devicePixelRatio || 1, 1.5);
+    // Normal mode keeps the full look; mobile caps the internal resolution and
+    // the adaptive governor only lowers it when the device cannot keep up.
+    const touch = this.touchMode;
+    const dprCap = low ? 0.66 : touch ? 1.25 : 1.5;
+    const baseScale = Math.min(window.devicePixelRatio || 1, dprCap);
+    const adaptive = low ? 1 : Math.min(1, Math.max(0.75, this.renderScale));
+    const scale = baseScale * adaptive;
     let pw = w * scale;
     let ph = hgt * scale;
-    const maxPixels = low ? 0.7e6 : 2.4e6;
+    const maxPixels = low ? 0.7e6 : touch ? 1.45e6 : 2.4e6;
     if (pw * ph > maxPixels) {
       const k = Math.sqrt(maxPixels / (pw * ph));
       pw *= k;
       ph *= k;
     }
     this.renderer.setSize(pw, ph);
+  }
+
+  /** v4.2 — measure real frame time and adapt internal resolution if needed. */
+  private trackPerformance(frameMs: number): void {
+    if (frameMs <= 0 || frameMs > 250) return;
+    if (!this.perfWindow) this.perfWindow = this.now;
+    this.perfFrames += 1;
+    this.perfAccum += frameMs;
+    if (this.now - this.perfWindow < 2000) return;
+    const fps = 1000 / (this.perfAccum / Math.max(1, this.perfFrames));
+    this.perfFps = fps;
+    this.perfWindow = this.now;
+    this.perfFrames = 0;
+    this.perfAccum = 0;
+    const low = this.state?.flags.quality === 'low';
+    if (low) return;
+    const target = this.touchMode ? PERFORMANCE_TARGETS.mobileFps : PERFORMANCE_TARGETS.desktopFps;
+    if (fps < target * 0.82) {
+      this.perfLow += 1;
+      this.perfHigh = 0;
+      if (this.perfLow >= 2 && this.renderScale > 0.75) {
+        this.renderScale = Math.max(0.75, this.renderScale * 0.9);
+        this.perfLow = 0;
+        this.resize();
+      }
+    } else if (fps > target * 0.97) {
+      this.perfHigh += 1;
+      this.perfLow = 0;
+      if (this.perfHigh >= 3 && this.renderScale < 1) {
+        this.renderScale = Math.min(1, this.renderScale + 0.05);
+        this.perfHigh = 0;
+        this.resize();
+      }
+    } else {
+      this.perfLow = 0;
+      this.perfHigh = 0;
+    }
+  }
+
+  perfStats(): Record<string, unknown> {
+    const w = this.container.clientWidth || window.innerWidth;
+    const hgt = this.container.clientHeight || window.innerHeight;
+    const r = this.renderer;
+    return {
+      fps: +this.perfFps.toFixed(1),
+      targetFps: this.touchMode ? PERFORMANCE_TARGETS.mobileFps : PERFORMANCE_TARGETS.desktopFps,
+      renderWidth: r?.pixelWidth ?? 0,
+      renderHeight: r?.pixelHeight ?? 0,
+      cssWidth: w,
+      cssHeight: hgt,
+      dpr: +(window.devicePixelRatio || 1).toFixed(2),
+      adaptiveScale: +this.renderScale.toFixed(2),
+      touch: this.touchMode,
+      lowQuality: this.state?.flags.quality === 'low',
+      hdr: !!r?.hdr,
+      lowAtlas: !!r?.lowAtlas,
+    };
   }
 
   private transitionTo(roomId: string, spawn: { x: number; z: number } | null, fade = true): void {
@@ -485,6 +558,7 @@ export class WorldController {
     this.blockStart = 0;
     this.lastBlocked = false;
     this.marker = null;
+    Audio.setEntityProximity(0);
     this.updateMarker();
     Audio.ambience_(this.room.ambience);
     Audio.setRain(this.built.rain);
@@ -991,7 +1065,8 @@ export class WorldController {
     if (!this.visible || !this.renderer) return;
     const perf = performance.now();
     if (!this.lastTs) this.lastTs = ts;
-    const dt = clamp((ts - this.lastTs) / 1000, 0, 0.05) || 0.016;
+    const frameMs = ts - this.lastTs;
+    const dt = clamp(frameMs / 1000, 0, 0.05) || 0.016;
     this.dtCur = dt;
     this.lastTs = ts;
     this.now = perf;
@@ -1024,6 +1099,7 @@ export class WorldController {
       this.computeFocus();
       if (blocked) this.setPrompt(null);
     }
+    if (!blocked) this.trackPerformance(frameMs);
     this.renderFrame(ts / 1000);
   };
 
@@ -1128,7 +1204,7 @@ export class WorldController {
       this.bobPhase += moved * (this.sprinting ? 4.5 : 5.9);
       if (this.stepAccum >= stride) {
         this.stepAccum = 0;
-        Audio.sfx(`step_${this.built.floor}`);
+        Audio.sfx(stepSoundFor(this.built.floor));
         if (this.sprinting) this.shake(0.0012, 90);
       }
     } else {
@@ -1206,17 +1282,24 @@ export class WorldController {
           }
         }
         const d2 = Math.hypot(this.px - this.entX, this.pz - this.entZ);
+        // v4.2 — the closer the pale figure, the faster the heart beats.
+        Audio.setEntityProximity(clamp(1 - (d2 - ENT_SCARE_DIST) / 6.5, 0, 1));
         if (d2 < ENT_SCARE_DIST) {
           this.entityActive = false;
           this.entitySeenOnce = true;
+          Audio.setEntityProximity(1);
           Audio.sfx('stinger');
           Audio.sfx('breath');
           this.shake(0.0045, 260);
           st.stress = Math.min(100, st.stress + 6);
           this.callbacks.onScare?.('entity');
           this.callbacks.onMessage('La silhouette était à quelques mètres. Il n’y a plus personne.');
+          window.setTimeout(() => {
+            if (!this.entityActive) Audio.setEntityProximity(0);
+          }, 700);
         } else if (this.entT >= 8.5) {
           this.entityActive = false;
+          Audio.setEntityProximity(0);
           this.nextEntityAt = now + rrange(20000, 34000);
         }
       }
@@ -1428,6 +1511,7 @@ export class WorldController {
 
   debugState(): Record<string, unknown> {
     return {
+      perf: this.perfStats(),
       room: this.roomId,
       x: this.px,
       z: this.pz,

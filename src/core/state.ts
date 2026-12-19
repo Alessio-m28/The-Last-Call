@@ -8,6 +8,11 @@ export const DEFAULT_SETTINGS: Settings = {
   music: 0.55,
   sfx: 0.8,
   voice: 0.7,
+  ambience: 0.65,
+  muted: false,
+  reducedAudio: false,
+  newPlayer: true,
+  vibration: true,
   textSpeed: 1,
   crt: true,
   quality: 'high',
@@ -19,14 +24,52 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const SETTINGS_KEY = 'tlc.settings.v1';
 
+function unit(v: unknown, fallback: number): number {
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : fallback;
+}
+
+/**
+ * Merge settings from an older version with the current defaults. Unknown or
+ * invalid values fall back safely; old saves and old preferences keep working.
+ */
+export function normalizeSettings(raw: Partial<Settings> | null | undefined, opts: { coarse?: boolean } = {}): Settings {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  const base: Settings = {
+    ...DEFAULT_SETTINGS,
+    reducedAudio: opts.coarse && input.reducedAudio === undefined ? true : DEFAULT_SETTINGS.reducedAudio,
+  };
+  const merged = { ...base, ...input } as Settings;
+  const speed = typeof merged.textSpeed === 'number' && Number.isFinite(merged.textSpeed) ? Math.max(0.5, Math.min(2, merged.textSpeed)) : DEFAULT_SETTINGS.textSpeed;
+  return {
+    ...merged,
+    master: unit(merged.master, DEFAULT_SETTINGS.master),
+    music: unit(merged.music, DEFAULT_SETTINGS.music),
+    sfx: unit(merged.sfx, DEFAULT_SETTINGS.sfx),
+    voice: unit(merged.voice, DEFAULT_SETTINGS.voice),
+    ambience: unit(merged.ambience, DEFAULT_SETTINGS.ambience),
+    textSpeed: speed,
+    muted: merged.muted === true,
+    reducedAudio: merged.reducedAudio === true,
+    newPlayer: merged.newPlayer !== false,
+    vibration: merged.vibration !== false,
+    crt: merged.crt !== false,
+    quality: merged.quality === 'low' ? 'low' : 'high',
+    reduceMotion: merged.reduceMotion === true,
+    textSize: merged.textSize === 's' || merged.textSize === 'l' ? merged.textSize : 'm',
+    highContrast: merged.highContrast === true,
+    gore: merged.gore !== false,
+  };
+}
+
 export function loadSettings(): Settings {
+  const coarse = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return { ...DEFAULT_SETTINGS };
-    const parsed = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    if (!raw) return normalizeSettings({}, { coarse });
+    return normalizeSettings(JSON.parse(raw) as Partial<Settings>, { coarse });
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return normalizeSettings({}, { coarse });
   }
 }
 

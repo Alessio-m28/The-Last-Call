@@ -3,7 +3,8 @@ import type { GameState, SaveMeta, SaveRecord } from './types';
 const DB_NAME = 'the-last-call';
 const DB_VERSION = 1;
 const STORE = 'saves';
-const SCHEMA = 1;
+export const SAVE_SCHEMA = 1;
+const SCHEMA = SAVE_SCHEMA;
 const LS_PREFIX = 'tlc.save.';
 export const AUTOSAVE_SLOT = 0;
 
@@ -33,17 +34,19 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-function validate(state: unknown): state is GameState {
+export function validateState(state: unknown): state is GameState {
   if (!state || typeof state !== 'object') return false;
   const s = state as Partial<GameState>;
   return (
     typeof s.version === 'number' &&
+    typeof s.slot === 'number' &&
     typeof s.night === 'number' &&
     s.night >= 1 &&
     s.night <= 6 &&
     typeof s.beat === 'number' &&
     s.beat >= 0 &&
     !!s.flags &&
+    typeof s.flags === 'object' &&
     Array.isArray(s.clues) &&
     Array.isArray(s.recordings) &&
     Array.isArray(s.reports) &&
@@ -51,7 +54,27 @@ function validate(state: unknown): state is GameState {
   );
 }
 
-function makeRecord(state: GameState): SaveRecord {
+/**
+ * Fill fields missing from an older save without touching any existing value.
+ * All v4.1 flags, clues, relations and positions are kept exactly as saved.
+ */
+export function normalizeLoadedState(state: GameState): GameState {
+  const s: GameState = JSON.parse(JSON.stringify(state));
+  s.version = typeof s.version === 'number' ? s.version : 1;
+  s.playerName = s.playerName || 'Léo';
+  s.clock = Number.isFinite(s.clock) ? s.clock : 0;
+  s.stress = Number.isFinite(s.stress) ? Math.max(0, Math.min(100, s.stress)) : 10;
+  s.relations = { ines: s.relations?.ines ?? 0, sonia: s.relations?.sonia ?? 0, kessler: s.relations?.kessler ?? 0 };
+  s.flags = s.flags && typeof s.flags === 'object' ? s.flags : {};
+  for (const key of ['clues', 'recordings', 'docs', 'mails', 'lines', 'rooms', 'reports', 'notes', 'seen', 'endings'] as const) {
+    if (!Array.isArray(s[key])) (s[key] as unknown[]) = [];
+  }
+  s.playSeconds = Number.isFinite(s.playSeconds) ? s.playSeconds : 0;
+  s.lastSavedAt = Number.isFinite(s.lastSavedAt) ? s.lastSavedAt : 0;
+  return s;
+}
+
+export function makeRecord(state: GameState): SaveRecord {
   const copy: GameState = JSON.parse(JSON.stringify(state));
   copy.lastSavedAt = Date.now();
   const meta: SaveMeta = {
@@ -64,6 +87,27 @@ function makeRecord(state: GameState): SaveRecord {
     ending: typeof copy.flags.__ending === 'string' ? copy.flags.__ending : undefined,
   };
   return { schema: SCHEMA, meta, state: copy, checksum: checksum(copy) };
+}
+
+/** Full integrity check on a stored record (structure + checksum). */
+export function verifyRecord(rec: SaveRecord | undefined | null): rec is SaveRecord {
+  if (!rec || !rec.meta || !rec.state) return false;
+  if (!validateState(rec.state)) return false;
+  if (rec.checksum !== undefined && checksum(rec.state) !== rec.checksum) return false;
+  return true;
+}
+
+/** Keep the newest readable record (IndexedDB or localStorage mirror). */
+export function pickValidRecord(candidates: Array<SaveRecord | undefined | null>): SaveRecord | null {
+  const sorted = candidates
+    .filter((r): r is SaveRecord => !!r)
+    .sort((a, b) => (b.meta?.savedAt ?? 0) - (a.meta?.savedAt ?? 0));
+  for (const rec of sorted) if (verifyRecord(rec)) return rec;
+  return null;
+}
+
+export function restoreState(rec: SaveRecord): GameState {
+  return normalizeLoadedState(rec.state);
 }
 
 function clockOf(minutes: number): string {
@@ -190,16 +234,12 @@ export const SaveSystem = {
       rec = undefined;
     }
     // The localStorage mirror can be newer when the page was closed before
-    // the debounced IndexedDB write finished.
+    // the debounced IndexedDB write finished. Try the newest readable record
+    // first; if it is corrupted, fall back to the other copy.
     const local = readLocal(slot);
-    if (!rec || !rec.meta || (local?.meta && local.meta.savedAt > (rec.meta.savedAt ?? 0))) rec = local;
-    if (!rec || !rec.state) return null;
-    if (!validate(rec.state)) return null;
-    if (rec.checksum !== undefined && checksum(rec.state) !== rec.checksum) {
-      // Corrupted payload: keep it, but refuse to load silently.
-      return null;
-    }
-    return rec.state;
+    const best = pickValidRecord([rec, local]);
+    if (!best) return null;
+    return restoreState(best);
   },
 
   async list(): Promise<SaveMeta[]> {
@@ -239,4 +279,5 @@ export const SaveSystem = {
   },
 
   checksum,
+  schema: SAVE_SCHEMA,
 };

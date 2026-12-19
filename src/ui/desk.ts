@@ -3,6 +3,7 @@ import type { CallDef, CallNode, Choice, GameState, Line as ScriptLine, Recordin
 import { CALLS, COMPARE_PAIRS, DOCS, MAILS, MONITOR_LINES, RECORDINGS } from '../data';
 import { CLUES } from '../data/clues';
 import { DEDUCTIONS, findDeduction } from '../data/deductions';
+import { ringModeForTone } from '../core/audio-model';
 import { knownTruths, nextTruth, truthProgress } from '../data/truth';
 import { choiceAvailable } from '../core/state';
 import { clockString, h, richText } from '../core/util';
@@ -174,6 +175,7 @@ export class DeskScreen {
     this.ambientTimer = null;
     Audio.stopRing();
     Audio.stopHold();
+    Audio.stopLineNoise();
     this.el.remove();
   }
 
@@ -360,6 +362,8 @@ export class DeskScreen {
     if (this.pendingAmbient === id) this.pendingAmbient = null;
     Audio.stopRing();
     Audio.sfx('pickup');
+    Audio.startLineNoise(ringModeForTone(def.tone));
+    this.rt.help('call');
     this.stopHold();
     this.clearCallLineTimer();
     if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
@@ -403,7 +407,9 @@ export class DeskScreen {
     if (isScripted) this.scriptCallPending = id;
     this.elapsed = 0;
     this.session = this.newSession(def, 'ringing', isScripted);
-    Audio.startRing(def.tone === 'urgent' || def.tone === 'impossible');
+    Audio.startRing(ringModeForTone(def.tone));
+    Audio.consoleBeep('line');
+    this.rt.help('ring');
     this.renderTabs();
     this.render();
     this.updateHoldBar();
@@ -1380,6 +1386,7 @@ export class DeskScreen {
   }
 
   private openReport(after?: () => void): void {
+    Audio.sfx('drawer');
     const s = this.session;
     const def = s?.def;
     if (!def) {
@@ -1486,6 +1493,7 @@ export class DeskScreen {
           this.rt.effect({ flags: { [`reported:${def.id}`]: true }, stress: -2 });
           this.rt.save(true);
           this.closeModal();
+          Audio.consoleBeep('ok');
           this.rt.toast('Fiche 911 transmise', `AT-44-08 / ${rec.clock} — archivée.`);
           after?.();
         }),
@@ -2240,6 +2248,7 @@ export class DeskScreen {
 
   switchTo(tab: DeskTab, app?: string): void {
     if (app) this.computerApp = app as AppKey;
+    if (this.tab !== tab) Audio.sfx('drawer');
     this.tab = tab;
     this.renderTabs();
     this.render();

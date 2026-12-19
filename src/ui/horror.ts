@@ -138,7 +138,7 @@ export class HorrorDirector {
   private face(): void {
     this.opts.stress(4);
     Audio.sfx('scare');
-    if (navigator.vibrate) navigator.vibrate([40, 60, 30]);
+    Audio.haptic('scare');
     const el = h('div', { class: 'jumpscare', 'aria-hidden': 'true' }, [
       h('div', { class: 'jumpscare__img', style: `background-image:url('${import.meta.env.BASE_URL}art/v3-entity.jpg')` }),
       h('div', { class: 'jumpscare__flash' }),
@@ -178,7 +178,7 @@ export class HorrorDirector {
   }
 
   private ring(): void {
-    Audio.startRing(true);
+    Audio.startRing('urgent');
     window.setTimeout(() => Audio.stopRing(), 2400);
     this.opts.message('Une ligne sonne dans le couloir. Il n’y a personne.');
   }

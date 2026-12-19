@@ -1,9 +1,24 @@
 import type { Settings } from './types';
+import {
+  MUSIC_LOOPS,
+  RING_PATTERNS,
+  audioProfile,
+  effectiveBusGains,
+  heartbeatInterval,
+  nightAudioSpec,
+  ringModeForTone,
+  type LoopNote,
+  type MusicLoop,
+  type RingMode,
+} from './audio-model';
+import { stopVibration, vibrate, vibrationKindForRing, type VibrationKind } from './feedback';
 
 /**
  * Procedural audio engine. Everything is synthesised at runtime with WebAudio:
  * no external audio assets are needed, and the game works offline.
  * Voices are not recorded: dialogue uses text and subtle "voice" blips.
+ * v4.2 adds a dedicated ambience bus, per-night beds, two composed loops,
+ * phone line noise, entity-driven heartbeat and a reduced mobile profile.
  */
 
 type MusicKind = 'menu' | 'night' | 'tension' | 'void' | 'warm' | 'ines' | 'sonia' | 'kessler' | 'ilya' | 'none';
@@ -17,8 +32,10 @@ class AudioEngine {
   private master: GainNode | null = null;
   private musicBus: GainNode | null = null;
   private sfxBus: GainNode | null = null;
+  private ambienceBus: GainNode | null = null;
   private voiceBus: GainNode | null = null;
   private reverb: ConvolverNode | null = null;
+  private reverbWet: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private limiter: DynamicsCompressorNode | null = null;
   private settings: Settings = {
@@ -26,6 +43,11 @@ class AudioEngine {
     music: 0.55,
     sfx: 0.8,
     voice: 0.7,
+    ambience: 0.65,
+    muted: false,
+    reducedAudio: false,
+    newPlayer: true,
+    vibration: true,
     textSpeed: 1,
     crt: true,
     quality: 'high',
@@ -34,12 +56,21 @@ class AudioEngine {
     highContrast: false,
     gore: true,
   };
+  private profile = audioProfile({ reducedAudio: false });
   private ambience: { stop: () => void } | null = null;
+  private nightLayers: { stop: () => void }[] = [];
+  private night = 0;
   private ringTimer: number | null = null;
   private ringVoice: { stop: () => void } | null = null;
+  private ringMode: RingMode = 'normal';
   private holdTimer: number | null = null;
   private musicTimer: number | null = null;
+  private loopTimer: number | null = null;
+  private loopGain: GainNode | null = null;
+  private loopNextAt = 0;
   private musicKind: MusicKind = 'none';
+  private lineNoise: { stop: () => void } | null = null;
+  private entityProximity = 0;
   private tension = 0;
   private lastBlip = 0;
   private ambienceKind = '';
@@ -47,9 +78,13 @@ class AudioEngine {
   private drone: { gain: GainNode; filter: BiquadFilterNode } | null = null;
   private heartTimer: number | null = null;
   private heartInterval = 0;
+  private sfxCount = 0;
+  private blipCount = 0;
+  private lastSfx = '';
 
   init(settings: Settings): void {
     this.settings = settings;
+    this.profile = audioProfile(settings);
     if (this.ctx) {
       if (this.ctx.state === 'suspended') void this.ctx.resume();
       this.applyVolumes();
@@ -60,7 +95,7 @@ class AudioEngine {
     const ctx = new Ctor();
     this.ctx = ctx;
     this.master = ctx.createGain();
-    this.master.gain.value = settings.master;
+    this.master.gain.value = settings.muted ? 0 : settings.master;
     // Master limiter: the engine layers many noisy sources at once. Keeping a
     // compressor on the master bus prevents clipping on loud stingers.
     this.limiter = ctx.createDynamicsCompressor();
@@ -80,6 +115,10 @@ class AudioEngine {
     this.sfxBus.gain.value = settings.sfx;
     this.sfxBus.connect(this.master);
 
+    this.ambienceBus = ctx.createGain();
+    this.ambienceBus.gain.value = settings.ambience;
+    this.ambienceBus.connect(this.master);
+
     this.voiceBus = ctx.createGain();
     this.voiceBus.gain.value = settings.voice;
     this.voiceBus.connect(this.master);
@@ -96,10 +135,11 @@ class AudioEngine {
     const conv = ctx.createConvolver();
     conv.buffer = impulse;
     const wet = ctx.createGain();
-    wet.gain.value = 0.5;
+    wet.gain.value = this.profile.reverb ? 0.5 : 0;
     conv.connect(wet);
     wet.connect(this.master);
     this.reverb = conv;
+    this.reverbWet = wet;
 
     const nlen = ctx.sampleRate * 2;
     const nb = ctx.createBuffer(1, nlen, ctx.sampleRate);
@@ -115,7 +155,7 @@ class AudioEngine {
     // Low tension drone. It stays silent until the stress rises.
     const droneGain = ctx.createGain();
     droneGain.gain.value = 0;
-    droneGain.connect(this.master);
+    droneGain.connect(this.ambienceBus ?? this.master);
     const droneFilter = ctx.createBiquadFilter();
     droneFilter.type = 'lowpass';
     droneFilter.frequency.value = 120;
@@ -137,6 +177,8 @@ class AudioEngine {
       if (document.hidden) void this.ctx.suspend();
       else void this.ctx.resume();
     });
+    this.applyVolumes();
+    if (this.night > 0) this.buildNightLayers();
   }
 
   get ready(): boolean {
@@ -144,17 +186,23 @@ class AudioEngine {
   }
 
   applySettings(settings: Settings): void {
+    const wasReduced = this.profile.reduced;
     this.settings = settings;
+    this.profile = audioProfile(settings);
+    if (this.reverbWet && this.ctx) this.reverbWet.gain.setTargetAtTime(this.profile.reverb ? 0.5 : 0, this.ctx.currentTime, 0.1);
+    if (wasReduced !== this.profile.reduced && this.night > 0) this.buildNightLayers();
     this.applyVolumes();
   }
 
   private applyVolumes(): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.master?.gain.setTargetAtTime(this.settings.master, t, 0.05);
-    this.musicBus?.gain.setTargetAtTime(this.settings.music * 0.6, t, 0.05);
-    this.sfxBus?.gain.setTargetAtTime(this.settings.sfx, t, 0.05);
-    this.voiceBus?.gain.setTargetAtTime(this.settings.voice, t, 0.05);
+    const g = effectiveBusGains(this.settings);
+    this.master?.gain.setTargetAtTime(g.master, t, 0.03);
+    this.musicBus?.gain.setTargetAtTime(g.music, t, 0.05);
+    this.sfxBus?.gain.setTargetAtTime(g.sfx, t, 0.05);
+    this.ambienceBus?.gain.setTargetAtTime(g.ambience, t, 0.08);
+    this.voiceBus?.gain.setTargetAtTime(g.voice, t, 0.05);
   }
 
   private get now(): number {
@@ -223,9 +271,12 @@ class AudioEngine {
     const ctx = this.ctx;
     const blend = ctx.createGain();
     blend.gain.value = 0;
-    const level = kind === 'deep' ? 0.2 : kind === 'fire' ? 0.18 : kind === 'breathing' ? 0.16 : 0.14;
+    const baseLevel = kind === 'deep' ? 0.2 : kind === 'fire' ? 0.18 : kind === 'breathing' ? 0.16 : 0.14;
+    const spec = nightAudioSpec(this.night || 1);
+    const roomScale = kind === 'fire' || kind === 'breathing' ? 1 : spec.room / 0.13;
+    const level = baseLevel * roomScale * (kind === 'fire' || kind === 'breathing' ? 1 : this.profile.ambienceScale);
     blend.gain.linearRampToValueAtTime(level, this.now + 1.6);
-    blend.connect(this.master!);
+    blend.connect(this.ambienceBus ?? this.master!);
     const isFire = kind === 'fire';
     const isBreathing = kind === 'breathing';
 
@@ -271,6 +322,8 @@ class AudioEngine {
     const timer = window.setInterval(
       () => {
         if (!this.ctx || document.hidden) return;
+        // Reduced mobile profile keeps the beds but drops random one-shots.
+        if (!this.profile.randomEvents) return;
         const r = Math.random();
         if (isFire) {
           if (r < 0.52) this.noise(0.06, 0.03, 2400, 'highpass');
@@ -318,6 +371,186 @@ class AudioEngine {
     this.ambience_(kind === 'void' ? 'deep' : kind);
   }
 
+  /** v4.2 — each night has its own background: neon, rain, wind, hum, silence. */
+  setNight(night: number): void {
+    const n = Math.max(1, Math.min(6, Math.round(night)));
+    if (this.night === n && this.nightLayers.length) return;
+    this.night = n;
+    this.buildNightLayers();
+    // Room tone level depends on the night: restart it so the new level applies.
+    if (this.ambienceKind === 'night' || this.ambienceKind === 'deep') {
+      const k = this.ambienceKind;
+      this.ambienceKind = '';
+      this.ambience_(k);
+    }
+  }
+
+  private stopNightLayers(): void {
+    for (const layer of this.nightLayers) {
+      try {
+        layer.stop();
+      } catch {
+        /* ignore */
+      }
+    }
+    this.nightLayers = [];
+  }
+
+  private buildNightLayers(): void {
+    if (!this.ctx || !this.noiseBuffer) return;
+    this.stopNightLayers();
+    const ctx = this.ctx;
+    const bus = this.ambienceBus ?? this.master;
+    if (!bus) return;
+    const spec = nightAudioSpec(this.night || 1);
+    const scale = this.profile.ambienceScale;
+    const reduced = this.profile.reduced;
+    const stops: Array<() => void> = [];
+    const add = (stop: () => void) => stops.push(stop);
+
+    const gainTo = (level: number) => {
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      g.gain.linearRampToValueAtTime(Math.max(0.0001, level), this.now + 1.8);
+      g.connect(bus);
+      return g;
+    };
+
+    // 1. Neon buzz: 100 Hz + 50 Hz through a narrow band, with a slow flicker.
+    if (spec.neon > 0) {
+      const g = gainTo(spec.neon * scale);
+      const o1 = ctx.createOscillator();
+      o1.type = 'sawtooth';
+      o1.frequency.value = 100;
+      const o2 = ctx.createOscillator();
+      o2.type = 'sine';
+      o2.frequency.value = 50;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 220;
+      bp.Q.value = 1.4;
+      const flick = ctx.createOscillator();
+      flick.type = 'sine';
+      flick.frequency.value = 0.37 + (this.night % 3) * 0.11;
+      const flickGain = ctx.createGain();
+      flickGain.gain.value = spec.neon * scale * 0.22;
+      flick.connect(flickGain);
+      flickGain.connect(g.gain);
+      o1.connect(bp);
+      o2.connect(bp);
+      bp.connect(g);
+      o1.start();
+      o2.start();
+      flick.start();
+      add(() => {
+        g.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+        window.setTimeout(() => {
+          try {
+            o1.stop();
+            o2.stop();
+            flick.stop();
+          } catch {
+            /* stopped */
+          }
+        }, 900);
+      });
+    }
+
+    // 2. Rain bed outside the windows (reduced profile skips it).
+    if (spec.rain > 0 && !reduced) {
+      const g = gainTo(spec.rain * scale);
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      src.loop = true;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 500;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 2600;
+      src.connect(hp);
+      hp.connect(lp);
+      lp.connect(g);
+      src.start();
+      add(() => {
+        g.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+        window.setTimeout(() => {
+          try {
+            src.stop();
+          } catch {
+            /* stopped */
+          }
+        }, 900);
+      });
+    }
+
+    // 3. Wind through the old ducts, with a slow filter sweep.
+    if (spec.wind > 0 && !reduced) {
+      const g = gainTo(spec.wind * scale);
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      src.loop = true;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 320;
+      bp.Q.value = 0.8;
+      const lfo = ctx.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.06 + (this.night % 3) * 0.012;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 140;
+      lfo.connect(lfoGain);
+      lfoGain.connect(bp.frequency);
+      src.connect(bp);
+      bp.connect(g);
+      src.start();
+      lfo.start();
+      add(() => {
+        g.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+        window.setTimeout(() => {
+          try {
+            src.stop();
+            lfo.stop();
+          } catch {
+            /* stopped */
+          }
+        }, 900);
+      });
+    }
+
+    // 4. Deep electrical hum of the building.
+    if (spec.hum > 0) {
+      const g = gainTo(spec.hum * scale);
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = 31 + (this.night === 6 ? 4 : 0);
+      const o2 = ctx.createOscillator();
+      o2.type = 'triangle';
+      o2.frequency.value = 62;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 140;
+      o.connect(lp);
+      o2.connect(lp);
+      lp.connect(g);
+      o.start();
+      o2.start();
+      add(() => {
+        g.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+        window.setTimeout(() => {
+          try {
+            o.stop();
+            o2.stop();
+          } catch {
+            /* stopped */
+          }
+        }, 900);
+      });
+    }
+
+    this.nightLayers = stops.map((stop) => ({ stop }));
+  }
+
   /** Rain layer for rooms with windows. Independent from the room tone. */
   setRain(on: boolean): void {
     if (!this.ctx || !this.noiseBuffer) return;
@@ -334,11 +567,11 @@ class AudioEngine {
       lp.frequency.value = 6200;
       const g = ctx.createGain();
       g.gain.value = 0;
-      g.gain.linearRampToValueAtTime(0.05, this.now + 1.4);
+      g.gain.linearRampToValueAtTime(this.profile.reduced ? 0.035 : 0.05, this.now + 1.4);
       src.connect(hp);
       hp.connect(lp);
       lp.connect(g);
-      g.connect(this.master!);
+      g.connect(this.ambienceBus ?? this.master!);
       src.start();
       this.rain = {
         stop: () => {
@@ -393,7 +626,30 @@ class AudioEngine {
     this.musicKind = kind;
     if (this.musicTimer) window.clearInterval(this.musicTimer);
     this.musicTimer = null;
-    if (kind === 'none') return;
+    if (this.loopTimer) window.clearInterval(this.loopTimer);
+    this.loopTimer = null;
+    const oldLoop = this.loopGain;
+    if (oldLoop) {
+      try {
+        oldLoop.gain.setTargetAtTime(0, this.now, 0.3);
+        window.setTimeout(() => oldLoop.disconnect(), 1500);
+      } catch {
+        /* ignore */
+      }
+    }
+    this.loopGain = null;
+    if (kind === 'none' || !this.musicBus) return;
+    const out = this.ctx.createGain();
+    out.gain.value = 0;
+    out.gain.linearRampToValueAtTime(1, this.now + 0.8);
+    out.connect(this.musicBus);
+    this.loopGain = out;
+
+    // v4.2 — two composed, deterministic loops (menu and tension).
+    if (kind === 'menu' || kind === 'tension') {
+      this.startLoop(MUSIC_LOOPS[kind], out);
+      return;
+    }
 
     const scales: Record<MusicKind, number[]> = {
       menu: [38, 41, 45, 46, 48, 53],
@@ -407,26 +663,107 @@ class AudioEngine {
       ilya: [33, 36, 40, 43, 45, 48],
       none: [],
     };
-    const scale = scales[kind];
-    const period =
-      kind === 'tension' ? 2400 : kind === 'void' ? 5200 : kind === 'ines' ? 4800 : kind === 'sonia' ? 4600 : kind === 'kessler' ? 3800 : kind === 'ilya' ? 5600 : 4200;
-    const warm = kind === 'warm' || kind === 'ines' || kind === 'ilya';
+    const k = kind as MusicKind;
+    const scale = scales[k];
+    const period = k === 'void' ? 5200 : k === 'ines' ? 4800 : k === 'sonia' ? 4600 : k === 'kessler' ? 3800 : k === 'ilya' ? 5600 : 4200;
+    const warm = k === 'warm' || k === 'ines' || k === 'ilya';
     let step = 0;
     const play = () => {
       if (!this.ctx || !this.musicBus || document.hidden) return;
       const n = scale[Math.floor(Math.random() * scale.length)];
-      const dur = kind === 'void' ? 6 : 4.2;
+      const dur = k === 'void' ? 6 : 4.2;
       this.pad(midi(n - 12), dur, warm ? 0.05 : 0.045);
-      if (Math.random() < (kind === 'kessler' ? 0.35 : 0.55)) this.pad(midi(n), dur * 0.7, 0.022, true);
-      if (kind !== 'warm' && kind !== 'kessler' && Math.random() < 0.16) {
+      if (Math.random() < (k === 'kessler' ? 0.35 : 0.55)) this.pad(midi(n), dur * 0.7, 0.022, true);
+      if (k !== 'warm' && k !== 'kessler' && !this.profile.reduced && Math.random() < 0.16) {
         this.tone(midi(n + 24), 1.8, { type: 'sine', gain: 0.018, dest: this.reverb ?? this.musicBus });
       }
-      if (step % 6 === 0) this.subPulse(kind === 'tension' ? 0.06 : 0.035);
+      if (step % 6 === 0) this.subPulse(k === 'tension' ? 0.06 : 0.035);
       step++;
     };
     play();
     this.musicTimer = window.setInterval(play, period);
     void this.tension;
+  }
+
+  /** Schedule the composed loops note by note, with a small look-ahead window. */
+  private startLoop(loop: MusicLoop, dest: GainNode): void {
+    if (!this.ctx) return;
+    const beatSec = 60 / loop.bpm;
+    const playAt = (t0: number) => {
+      for (const note of loop.notes) {
+        if (this.profile.reduced && this.profile.musicVoices <= 2 && note.voice === 'bell') continue;
+        if (this.profile.reduced && note.voice === 'pad' && note.midi % 2 !== 0) continue;
+        this.loopVoice(note, t0 + note.beat * beatSec, beatSec, dest);
+      }
+    };
+    this.loopNextAt = this.now + 0.12;
+    playAt(this.loopNextAt);
+    this.loopNextAt += loop.loopSeconds;
+    this.loopTimer = window.setInterval(() => {
+      if (!this.ctx || document.hidden) return;
+      // After a tab restore, do not schedule in the past.
+      if (this.loopNextAt < this.ctx.currentTime - 0.5) this.loopNextAt = this.ctx.currentTime + 0.15;
+      if (this.loopNextAt - this.ctx.currentTime < 1.8) {
+        playAt(this.loopNextAt);
+        this.loopNextAt += loop.loopSeconds;
+      }
+    }, 500);
+  }
+
+  private loopVoice(note: LoopNote, when: number, beatSec: number, dest: GainNode): void {
+    if (!this.ctx) return;
+    const dur = Math.max(0.1, note.dur * beatSec);
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    const freq = midi(note.midi);
+    let node: AudioNode = osc;
+    if (note.voice === 'pad') {
+      osc.type = 'sawtooth';
+      osc.frequency.value = freq;
+      osc.detune.value = (note.midi % 3) * 3 - 3;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = 360;
+      f.Q.value = 0.7;
+      osc.connect(f);
+      node = f;
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(note.gain, when + Math.min(1.4, dur * 0.35));
+      g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    } else if (note.voice === 'bass') {
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = 150;
+      osc.connect(f);
+      node = f;
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(note.gain, when + 0.5);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    } else if (note.voice === 'pulse') {
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(note.gain, when + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(0.2, Math.min(dur, 2.2)));
+    } else {
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(note.gain, when + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    }
+    node.connect(g);
+    g.connect(dest);
+    if (this.reverb && this.profile.reverb && note.voice !== 'pulse') {
+      const send = this.ctx.createGain();
+      send.gain.value = note.voice === 'bell' ? 0.6 : 0.22;
+      g.connect(send);
+      send.connect(this.reverb);
+    }
+    osc.start(when);
+    osc.stop(when + dur + 0.1);
   }
 
   private pad(freq: number, dur: number, gain: number, high = false): void {
@@ -465,16 +802,28 @@ class AudioEngine {
     }
     this.syncHeart(level);
     if (!this.musicBus) return;
-    this.musicBus.gain.setTargetAtTime(this.settings.music * (0.55 + level * 0.35), this.now, 1.2);
+    const base = effectiveBusGains(this.settings).music;
+    this.musicBus.gain.setTargetAtTime(base * (0.95 + level * 0.22), this.now, 1.2);
   }
 
   /**
-   * Heartbeat rate rises with stress: 1.3 s at 0.6, 0.45 s at 1.0.
-   * The interval is only restarted when the target rate really changes, so a
-   * per-second HUD update cannot postpone the beat forever.
+   * v4.2 — the pale figure approaching raises the heart rate even when stress
+   * is still low. 0 = far, 1 = about to catch the player.
+   */
+  setEntityProximity(v: number): void {
+    const next = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
+    if (Math.abs(next - this.entityProximity) < 0.008) return;
+    this.entityProximity = next;
+    if (this.ctx) this.syncHeart(this.tension);
+  }
+
+  /**
+   * Heartbeat rate rises with stress and with the approaching silhouette.
+   * The interval only restarts when the target rate really changes.
    */
   private syncHeart(level: number): void {
-    if (!this.ctx || level < 0.55) {
+    const target = heartbeatInterval(level, this.entityProximity);
+    if (!this.ctx || target === null) {
       if (this.heartTimer !== null) {
         window.clearInterval(this.heartTimer);
         this.heartTimer = null;
@@ -482,15 +831,13 @@ class AudioEngine {
       this.heartInterval = 0;
       return;
     }
-    const t = Math.max(0, Math.min(1, (level - 0.6) / 0.4));
-    const target = Math.round(1300 - t * 850);
-    if (this.heartTimer !== null && Math.abs(target - this.heartInterval) <= 90) return;
+    if (this.heartTimer !== null && Math.abs(target - this.heartInterval) <= 70) return;
     if (this.heartTimer !== null) window.clearInterval(this.heartTimer);
     this.heartInterval = target;
     this.heartTimer = window.setInterval(() => {
       if (!this.ctx || document.hidden) return;
-      this.sfx('heart');
-      if (this.tension > 0.82) {
+      this.sfx(this.entityProximity > 0.65 ? 'heartfast' : 'heart');
+      if (Math.max(this.tension, this.entityProximity) > 0.82) {
         this.tone(31, 0.9, { type: 'sine', gain: 0.035, glide: 24 });
       }
     }, target);
@@ -503,51 +850,139 @@ class AudioEngine {
 
   // ── Phone ──────────────────────────────────────────────────────────────────
 
-  startRing(fast = false): void {
+  /** v4.2 — the ring pattern changes with the call tone (normal, odd, urgent, impossible). */
+  startRing(mode: RingMode | boolean = 'normal'): void {
     if (!this.ctx) return;
     this.stopRing();
+    const m: RingMode = typeof mode === 'boolean' ? (mode ? 'urgent' : 'normal') : mode;
+    const pat = RING_PATTERNS[m];
+    this.ringMode = m;
     const ringOnce = () => {
       if (!this.ctx) return;
       const t = this.now;
-      for (let i = 0; i < 2; i++) {
-        const at = t + i * 0.02;
-        const osc = this.ctx.createOscillator();
-        const osc2 = this.ctx.createOscillator();
-        osc.type = 'square';
-        osc2.type = 'square';
-        osc.frequency.value = fast ? 1050 : 440;
-        osc2.frequency.value = fast ? 1320 : 480;
-        const g = this.ctx.createGain();
-        const dur = fast ? 0.22 : 0.9;
-        g.gain.setValueAtTime(0.0001, at);
-        g.gain.linearRampToValueAtTime(0.045, at + 0.015);
-        g.gain.setValueAtTime(0.045, at + dur - 0.05);
-        g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-        const f = this.ctx.createBiquadFilter();
-        f.type = 'bandpass';
-        f.frequency.value = fast ? 1200 : 520;
-        f.Q.value = 1.1;
-        osc.connect(f);
-        osc2.connect(f);
-        f.connect(g);
-        g.connect(this.sfxBus!);
-        osc.start(at);
-        osc2.start(at);
-        osc.stop(at + dur + 0.02);
-        osc2.stop(at + dur + 0.02);
+      for (let p = 0; p < pat.pulses; p++) {
+        const at = t + p * (pat.dur + pat.gap);
+        for (let i = 0; i < 2; i++) {
+          const osc = this.ctx.createOscillator();
+          osc.type = m === 'urgent' ? 'square' : m === 'normal' ? 'square' : 'triangle';
+          osc.frequency.value = i === 0 ? pat.freqA : pat.freqB;
+          if (m === 'impossible') osc.detune.value = i === 0 ? -24 : 18;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.0001, at);
+          g.gain.linearRampToValueAtTime(pat.gain, at + 0.015);
+          g.gain.setValueAtTime(pat.gain, at + Math.max(0.03, pat.dur - 0.05));
+          g.gain.exponentialRampToValueAtTime(0.0001, at + pat.dur);
+          const f = this.ctx.createBiquadFilter();
+          f.type = 'bandpass';
+          f.frequency.value = pat.filter;
+          f.Q.value = m === 'impossible' ? 2.2 : 1.1;
+          osc.connect(f);
+          f.connect(g);
+          g.connect(this.sfxBus!);
+          osc.start(at);
+          osc.stop(at + pat.dur + 0.03);
+        }
+        if (m === 'impossible') {
+          // A low, slightly late answer under the ring: the line is not alone.
+          const sub = this.ctx.createOscillator();
+          sub.type = 'sine';
+          sub.frequency.value = pat.freqA / 2;
+          const sg = this.ctx.createGain();
+          sg.gain.setValueAtTime(0.0001, at + 0.06);
+          sg.gain.linearRampToValueAtTime(pat.gain * 0.35, at + 0.1);
+          sg.gain.exponentialRampToValueAtTime(0.0001, at + pat.dur);
+          sub.connect(sg);
+          sg.connect(this.sfxBus!);
+          sub.start(at + 0.06);
+          sub.stop(at + pat.dur + 0.03);
+        }
       }
-      if (navigator.vibrate) navigator.vibrate(fast ? [50, 80] : [220, 120, 220]);
+      vibrate(navigator, vibrationKindForRing(m), this.settings.vibration);
     };
     ringOnce();
-    this.ringTimer = window.setInterval(ringOnce, fast ? 1100 : 3000);
+    this.ringTimer = window.setInterval(ringOnce, pat.intervalMs);
   }
 
   stopRing(): void {
     if (this.ringTimer) window.clearInterval(this.ringTimer);
     this.ringTimer = null;
-    if (navigator.vibrate) navigator.vibrate(0);
+    stopVibration(navigator);
     this.ringVoice?.stop();
     this.ringVoice = null;
+  }
+
+  /** v4.2 — quiet line hiss and crackles while a call is in progress. */
+  startLineNoise(mode: RingMode | string = 'normal'): void {
+    if (!this.ctx || !this.noiseBuffer) return;
+    this.stopLineNoise();
+    const ctx = this.ctx;
+    const m: RingMode = mode === 'odd' || mode === 'urgent' || mode === 'impossible' ? mode : ringModeForTone(mode);
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = m === 'urgent' ? 1500 : m === 'impossible' ? 520 : 900;
+    bp.Q.value = 0.9;
+    const g = ctx.createGain();
+    const level = (m === 'odd' ? 0.014 : m === 'impossible' ? 0.016 : 0.011) * (this.profile.reduced ? 0.7 : 1);
+    g.gain.value = 0;
+    g.gain.linearRampToValueAtTime(level, this.now + 0.25);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.sfxBus ?? this.master!);
+    src.start();
+    let crackle: number | null = null;
+    if (this.profile.randomEvents) {
+      crackle = window.setInterval(() => {
+        if (!this.ctx || document.hidden) return;
+        this.noise(0.03, m === 'odd' ? 0.022 : 0.012, 2600, 'bandpass');
+      }, m === 'odd' ? 1400 : 2600);
+    }
+    this.lineNoise = {
+      stop: () => {
+        if (crackle !== null) window.clearInterval(crackle);
+        try {
+          g.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+          window.setTimeout(() => {
+            try {
+              src.stop();
+            } catch {
+              /* stopped */
+            }
+          }, 350);
+        } catch {
+          /* ignore */
+        }
+      },
+    };
+  }
+
+  stopLineNoise(): void {
+    this.lineNoise?.stop();
+    this.lineNoise = null;
+  }
+
+  /** Optional phone/UI vibration, gated by the setting and API support. */
+  haptic(kind: VibrationKind): void {
+    vibrate(navigator, kind, this.settings.vibration);
+  }
+
+  /** Console key and confirmation bleeps, distinct from the phone ring. */
+  consoleBeep(kind: 'line' | 'ok' | 'alert' | 'key' = 'ok'): void {
+    if (!this.ctx) return;
+    if (kind === 'line') {
+      this.tone(660, 0.07, { type: 'sine', gain: 0.035 });
+      window.setTimeout(() => this.tone(880, 0.09, { type: 'sine', gain: 0.03 }), 70);
+    } else if (kind === 'ok') {
+      this.tone(560, 0.06, { type: 'triangle', gain: 0.03 });
+      window.setTimeout(() => this.tone(760, 0.09, { type: 'triangle', gain: 0.025 }), 60);
+    } else if (kind === 'alert') {
+      this.tone(220, 0.12, { type: 'square', gain: 0.035 });
+      window.setTimeout(() => this.tone(180, 0.16, { type: 'square', gain: 0.03 }), 110);
+    } else {
+      this.noise(0.025, 0.035, 3200, 'bandpass');
+    }
   }
 
   /** Soft two-tone hold pattern: a caller waits on the line. */
@@ -570,7 +1005,19 @@ class AudioEngine {
 
   sfx(name: string): void {
     if (!this.ctx) return;
+    this.sfxCount += 1;
+    this.lastSfx = name;
     switch (name) {
+      case 'console_beep':
+        this.consoleBeep('key');
+        break;
+      case 'drawer':
+        // Wooden slide, then a small thunk against the stop.
+        this.noise(0.24, 0.05, 520, 'bandpass');
+        this.tone(118, 0.2, { type: 'triangle', gain: 0.024, glide: 82 });
+        window.setTimeout(() => this.noise(0.055, 0.055, 900, 'bandpass'), 230);
+        window.setTimeout(() => this.tone(72, 0.09, { type: 'sine', gain: 0.03, glide: 50 }), 230);
+        break;
       case 'click':
         this.noise(0.04, 0.06, 2800, 'bandpass');
         this.tone(880, 0.03, { type: 'square', gain: 0.012 });
@@ -587,39 +1034,55 @@ class AudioEngine {
       case 'pickup':
         this.noise(0.05, 0.1, 3000, 'highpass');
         this.tone(140, 0.12, { type: 'triangle', gain: 0.05, glide: 90 });
+        this.consoleBeep('ok');
+        this.haptic('pickup');
         break;
       case 'hangup':
+        this.stopLineNoise();
         this.noise(0.06, 0.06, 2200, 'bandpass');
         this.tone(90, 0.2, { type: 'triangle', gain: 0.05, glide: 60 });
+        this.haptic('hangup');
         break;
       case 'type':
         this.noise(0.02, 0.03, 4000, 'bandpass');
         break;
       case 'step':
-        this.noise(0.07, 0.05, 380, 'lowpass');
+        this.noise(0.07, 0.045, 380, 'lowpass');
+        this.tone(92, 0.045, { type: 'sine', gain: 0.012, glide: 70 });
         break;
       case 'step_carpet':
-        this.noise(0.06, 0.025, 260, 'lowpass');
+        // Soft felted thud, almost no high end.
+        this.noise(0.075, 0.022, 240, 'lowpass');
+        this.noise(0.04, 0.011, 720, 'bandpass');
         break;
       case 'step_tile':
-        this.noise(0.05, 0.045, 900, 'bandpass');
-        this.tone(180, 0.03, { type: 'triangle', gain: 0.012 });
+        // Hard heel click and a short ceramic ring.
+        this.noise(0.045, 0.04, 1400, 'bandpass');
+        this.tone(210, 0.035, { type: 'triangle', gain: 0.012 });
+        window.setTimeout(() => this.noise(0.025, 0.018, 2200, 'highpass'), 18);
         break;
       case 'step_concrete':
-        this.noise(0.07, 0.05, 500, 'lowpass');
-        this.tone(90, 0.05, { type: 'sine', gain: 0.02 });
+        // Dry grit and low weight.
+        this.noise(0.075, 0.048, 520, 'lowpass');
+        this.tone(88, 0.055, { type: 'sine', gain: 0.018, glide: 68 });
         break;
       case 'step_wood':
-        this.noise(0.08, 0.04, 700, 'bandpass');
-        this.tone(120, 0.08, { type: 'triangle', gain: 0.02, glide: 90 });
+        // Hollow plank with a creak tail.
+        this.noise(0.08, 0.036, 760, 'bandpass');
+        this.tone(130, 0.09, { type: 'triangle', gain: 0.02, glide: 92 });
+        window.setTimeout(() => this.noise(0.04, 0.016, 420, 'bandpass'), 65);
         break;
       case 'thunder':
         this.noise(2.4, 0.12, 180, 'lowpass');
         this.tone(42, 2.8, { type: 'sine', gain: 0.06, glide: 28 });
         break;
       case 'door':
-        this.tone(70, 0.6, { type: 'sawtooth', gain: 0.03, glide: 45, filter: 200 });
-        this.noise(0.4, 0.05, 600, 'bandpass');
+        // Latch click, hinge creak, then the frame settling.
+        this.noise(0.045, 0.055, 1900, 'bandpass');
+        this.tone(76, 0.58, { type: 'sawtooth', gain: 0.028, glide: 48, filter: 250 });
+        this.noise(0.44, 0.045, 560, 'bandpass');
+        window.setTimeout(() => this.noise(0.06, 0.04, 1100, 'bandpass'), 400);
+        window.setTimeout(() => this.tone(58, 0.16, { type: 'sine', gain: 0.028, glide: 40 }), 440);
         break;
       case 'paper':
         this.noise(0.22, 0.045, 3200, 'highpass');
@@ -750,7 +1213,10 @@ class AudioEngine {
         this.tone(90, 0.5, { type: 'sawtooth', gain: 0.025, glide: 60, filter: 500 });
         break;
       case 'stinger':
-        this.tone(120, 1.6, { type: 'sawtooth', gain: 0.05, glide: 42, filter: 300 });
+        // Fear stinger: minor-second cluster falling into a sub drop.
+        this.tone(120, 1.6, { type: 'sawtooth', gain: 0.045, glide: 42, filter: 320 });
+        this.tone(127, 1.3, { type: 'sawtooth', gain: 0.028, glide: 47, filter: 380, detune: 14 });
+        this.tone(980, 0.5, { type: 'triangle', gain: 0.014, glide: 420 });
         this.noise(1.2, 0.05, 500, 'lowpass');
         break;
       case 'error':
@@ -810,7 +1276,38 @@ class AudioEngine {
                     ? 900
                     : 185;
     const jitter = 0.86 + Math.random() * 0.22;
-    this.tone(base * jitter, 0.055, { type: 'triangle', gain: 0.02, dest: this.voiceBus ?? undefined, filter: 1400 });
+    this.blipCount += 1;
+    // Two formants make the blip sound like a phone voice, not a beep.
+    this.tone(base * jitter, 0.055, { type: 'triangle', gain: 0.018, dest: this.voiceBus ?? undefined, filter: 1400 });
+    this.tone(base * jitter * 2.02, 0.04, { type: 'sine', gain: 0.007, dest: this.voiceBus ?? undefined, filter: 2200 });
+    if ((speaker === 'appelant' || speaker === 'inconnu') && Math.random() < 0.18) {
+      this.noise(0.028, 0.012, 2400, 'bandpass', this.voiceBus ?? undefined);
+    }
+  }
+
+  /** Diagnostics for the browser test: counts and current audio states. */
+  debugState(): Record<string, unknown> {
+    return {
+      ready: !!this.ctx,
+      state: this.ctx?.state ?? 'none',
+      night: this.night,
+      musicKind: this.musicKind,
+      ambienceKind: this.ambienceKind,
+      ringMode: this.ringMode,
+      ringing: this.ringTimer !== null,
+      lineNoise: this.lineNoise !== null,
+      heartActive: this.heartTimer !== null,
+      heartInterval: this.heartInterval,
+      tension: +this.tension.toFixed(3),
+      entityProximity: +this.entityProximity.toFixed(3),
+      reducedAudio: this.profile.reduced,
+      muted: this.settings.muted,
+      sfxCount: this.sfxCount,
+      blipCount: this.blipCount,
+      lastSfx: this.lastSfx,
+      gains: effectiveBusGains(this.settings),
+      nightLayers: this.nightLayers.length,
+    };
   }
 
   /** A short filtered noise used for cinematic scene changes. */
@@ -822,6 +1319,8 @@ class AudioEngine {
   stopAll(): void {
     this.stopRing();
     this.stopHold();
+    this.stopLineNoise();
+    this.entityProximity = 0;
     this.setTension(0);
     if (this.heartTimer !== null) {
       window.clearInterval(this.heartTimer);
@@ -832,8 +1331,14 @@ class AudioEngine {
     this.ambience?.stop();
     this.ambience = null;
     this.ambienceKind = '';
+    this.stopNightLayers();
+    this.night = 0;
     if (this.musicTimer) window.clearInterval(this.musicTimer);
     this.musicTimer = null;
+    if (this.loopTimer) window.clearInterval(this.loopTimer);
+    this.loopTimer = null;
+    this.loopGain?.disconnect();
+    this.loopGain = null;
     this.musicKind = 'none';
   }
 }

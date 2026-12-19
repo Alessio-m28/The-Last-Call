@@ -287,6 +287,16 @@ export interface Settings {
   music: number;
   sfx: number;
   voice: number;
+  /** Room tone and night ambience bus (v4.2). */
+  ambience: number;
+  /** Global mute: cuts master output without changing the volumes. */
+  muted: boolean;
+  /** Mobile / low-CPU audio profile: fewer layers, no random events (v4.2). */
+  reducedAudio: boolean;
+  /** Explains the 911 operator job with sober tips (v4.2). */
+  newPlayer: boolean;
+  /** Phone haptics when the browser supports navigator.vibrate (v4.2). */
+  vibration: boolean;
   textSpeed: number;
   crt: boolean;
   quality: 'high' | 'low';

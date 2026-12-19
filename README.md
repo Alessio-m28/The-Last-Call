@@ -2,13 +2,15 @@
 
 Jeu d'horreur psychologique 3D à la première personne en six nuits. Vous êtes opérateur 911 de nuit au centre 911 de Bellgrave. Vous remplacez quelqu'un qui n'est jamais parti.
 
+**Nightmare Cut v4.2 — SON + FINITIONS + JOUEUR NEUF** : tout l'audio est synthétisé en WebAudio (aucun fichier audio) avec une ambiance propre à chaque nuit, quatre sonneries 911, bruit de ligne, blips vocaux, bips console, pas par surface, porte/tiroir retravaillés, stinger de peur et cœur lié à l'approche de la silhouette. Deux vraies boucles musicales composées (menu et tension), bus musique / effets / ambiance / voix réglables, coupure globale et option « Audio réduit » pour mobile. Côté finitions : vibrations téléphone si l'API existe, sauvegarde/reprise renforcée (miroir local immédiat + flush à la fermeture), écran de chargement soigné, aide contextuelle au premier usage, lisibilité mobile du carnet et des fiches, guide du poste 04 et mode « nouveau joueur ». Gouvernorat de performance avec profil mobile, modes Performante et Réduire les animations conservés.
+
 **Nightmare Cut v4.1 — L'HISTOIRE** : six nouveaux appels 911 (un par nuit), huit nouveaux indices, cinq recoupements conditionnels, deux cinématiques sur le passé de Léo et SUTURE, quatre scènes de personnages et des épilogues qui changent selon les appels et les choix. Toutes les fins, la fin secrète, les sauvegardes et les compteurs restent compatibles avec la v4.0.
 
 **Nightmare Cut v4.0 — graphismes & interface** : le monde 3D en WebGL 2 maison reçoit un éclairage retravaillé (plafonnier du poste, néons du couloir, suspensions de la salle, lueur froide des fenêtres, lampe torche), du post-traitement léger (flou de champ, grain, vignette, aberration chromatique liée à la peur) et une ambiance propre à chaque nuit : couleur, brouillard, intensité, lampes mortes et détails qui se dégradent. Les matériaux procéduraux se multiplient (béton, carrelage, bois de bureau, écran du central, affiches). Toute l'interface est refaite avec une police d'affichage serif, une police de lecture système, des animations sobres et une mise en page propre sur mobile : menu, paramètres, pause, console 911, carnet, fiches, cinématiques, cartes de nuit, prologue et fins.
 
 - **Techno** : TypeScript, moteur 3D WebGL 2 maison (aucune bibliothèque 3D), DOM/CSS (interface, dialogues, ordinateur), Vite.
 - **Plateformes** : navigateurs de bureau et mobiles avec WebGL 2 (clavier/souris, manette, tactile).
-- **Sauvegardes** : IndexedDB, avec repli localStorage. 1 sauvegarde automatique + 3 emplacements manuels. Les sauvegardes restent dans le navigateur et ne se synchronisent pas entre appareils. Le format des sauvegardes ne change pas.
+- **Sauvegardes** : IndexedDB, avec miroir localStorage écrit immédiatement et flush à la fermeture de l'onglet. 1 sauvegarde automatique + 3 emplacements manuels. Les sauvegardes restent dans le navigateur et ne se synchronisent pas entre appareils. Le format des sauvegardes ne change pas ; les anciennes sauvegardes restent lisibles.
 - **PWA** : installable depuis le navigateur. Ce n'est pas une application native ; le jeu s'installe et fonctionne hors ligne après un premier chargement complet.
 - **Contenu** : prologue jouable, six nuits, cinq fins (dont une secrète), 46 appels, 24 cinématiques, 35 indices, 15 recoupements, 17 conversations, 8 vérités et 16 succès locaux.
 - **Avertissement** : le jeu contient du deuil, de la détresse psychologique et de la violence graphique fictive (incendie, corps, sang). Le réglage **Gore et effets sanglants** réduit les effets visuels ; l'histoire ne change pas.
@@ -19,7 +21,7 @@ Jeu d'horreur psychologique 3D à la première personne en six nuits. Vous êtes
 npm install
 npm run dev        # http://localhost:3000
 npm run typecheck
-npm run validate   # données, graphes d'appels, progression complète
+npm run validate   # données + progression complète, puis audio/options/sauvegardes v4.2
 npm run build      # dist/
 npm run preview    # http://localhost:4173
 ```
@@ -29,6 +31,19 @@ npm run preview    # http://localhost:4173
 - **Clavier et souris** : ZQSD ou WASD pour marcher (claviers AZERTY, QWERTY et QWERTZ : sur QWERTZ, **Z** avance et **Q** va à gauche ; **W**, **A**, **S**, **D** marchent aussi), **Maj** pour courir, **Ctrl** ou **C** pour s'accroupir, souris pour regarder, **E**, **Entrée** ou clic pour interagir, **F** pour la lampe torche, **Échap** pour la pause. Un clic dans la vue capture la souris ; si la capture est refusée, glissez la souris pour regarder.
 - **Manette** : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe, B pour la pause.
 - **Mobile** : moitié gauche de l'écran pour marcher (joystick), glisser à droite pour regarder, boutons à l'écran pour interagir, courir et allumer la lampe. Le jeu se joue en paysage ou en portrait.
+
+## Nouveautés v4.2 — SON + FINITIONS + JOUEUR NEUF
+
+- **Ambiance par nuit** : néons 100/50 Hz avec scintillement (nuits 1 à 5, de plus en plus fatigués), pluie extérieure, vent dans les gaines, ronflement électrique profond ; la nuit 6 tombe presque dans le silence (aucun néon, aucune pluie, aucun vent, ronflement minimal).
+- **Téléphone et console** : quatre sonneries 911 distinctes selon l'appel (`normal`, `odd`, `urgent`, `impossible`) avec motifs et intervalles différents ; bruit de ligne filtré et craquements pendant l'appel ; blips vocaux à deux formants et souffle pour les appelants ; bips de console (ligne, validation, alerte, touche) ; sons de porte (loquet, gond, cadre) et de tiroir (glissière + butée) retravaillés.
+- **Peur** : stinger en cluster de seconde mineure avec chute sub, et battement de cœur qui s'accélère quand la tension monte **et** quand la silhouette se rapproche (500 ms au plus proche).
+- **Musique** : deux boucles composées déterministes, programmées note par note avec look-ahead : *Le central attend* (menu, 58 bpm, 32 temps, 33,1 s, 26 notes) et *Quelque chose répond* (tension, 76 bpm, 32 temps, 25,3 s, 48 notes).
+- **Réglages audio** : cinq volumes (général, musique, effets, ambiance, voix), interrupteur « Couper tout le son », option « Audio réduit (mobile) » (activée par défaut au premier lancement sur pointeur grossier : moins de voix, pas de réverbération ni d'effets aléatoires, bus atténués) et « Vibrations du téléphone » (masquée/désactivée si `navigator.vibrate` est absent).
+- **Finitions** : vibrations sur les sonneries, décrochage, raccrochage et peurs ; sauvegarde locale immédiate à chaque autosave + écriture complète sur `pagehide`, `beforeunload` et passage en arrière-plan ; reprise depuis l'enregistrement lisible le plus récent (IndexedDB ou miroir local), avec vérification de somme de contrôle et repli sur les anciennes sauvegardes ; écran de chargement avec étapes et télémétrie ; aide contextuelle affichée une seule fois par profil au premier usage (poste, appel, carnet, ordinateur, dialogue, observation, document) ; guide « Guide du poste 04 » depuis le menu et mode « nouveau joueur » (activé par défaut, désactivable) qui explique le métier d'opérateur 911 sans couper l'ambiance.
+- **Lisibilité mobile** : indices à 16 px sur petit écran, sous-textes 13 px, paragraphes de documents ~16,3 px, tableaux de fiches sans débordement horizontal, modale limitée à 92 % de la hauteur visible.
+- **Performance** : profil de rendu normal (plafond DPR 1,5 bureau / 1,25 mobile, 2,4 Mpx bureau / 1,45 Mpx mobile, HDR et effet complet conservés), gouverneur adaptatif 60/30 images/s qui abaisse légèrement la résolution interne (jamais sous 75 %) après deux fenêtres de 2 s sous la cible et la remonte quand la marge revient ; qualité « Performante » (0,66 ×, 0,7 Mpx) et « Réduire les animations » inchangés. `perfStats()` exposé pour les mesures.
+- **Validation et tests** : `npm run validate` lance toujours les contrôles d'histoire (46 appels, 35/35 indices, 5/5 fins) puis `scripts/validate-v42.ts` : 6 ambiances distinctes et silence nuit 6, 4 sonneries et leurs vibrations, 2 boucles, gains des bus/coupure/réduction, seuils et monotonie du cœur, 4 sons de pas, 8 motifs de vibration, options et compatibilité des préférences, 10 aides contextuelles et guide, sauvegarde/reprise (checksum, altération, anciennes sauvegardes, record le plus récent, miroir local, latest/remove) et 20 vérifications de câblage dans les sources. Les mesures audio réelles du navigateur sont dans `docs/audio-report.json`.
+- **Preuve son (sans écoute humaine)** : niveaux relevés après le limiteur maître dans Chromium (44100 Hz) — crête maximale −12,8 dBFS sur le cumul de pire cas (tension max + silhouette + stinger + porte + tiroir + cri + tonnerre + alarme), RMS moyen entre −24,4 et −30,5 dBFS selon les scènes, **0 échantillon écrêté** sur les 7 scènes mesurées ; coupure globale mesurée à 0 exactement ; audio réduit −4,9 dB de RMS sur la même scène ; aucun fichier audio généré ni présent dans `src/` ou `public/`.
 
 ## Nouveautés v4.1 — L'HISTOIRE
 
@@ -146,8 +161,9 @@ public/
   icons/     icônes PWA
 docs/
   bible-narrative.md   vérité complète, chronologie, carte des fins (spoilers)
+  audio-report.json    mesures réelles du moteur WebAudio v4.2 (crêtes, RMS, écrêtage)
 ```
 
 ## Note de production
 
-Les voix ne sont pas enregistrées : les appels utilisent des dialogues écrits, des blips vocaux synthétiques et un traitement sonore. Toute la musique et tous les effets sont synthétisés en WebAudio. Aucun asset externe protégé n'est utilisé.
+Les voix ne sont pas enregistrées : les appels utilisent des dialogues écrits, des blips vocaux synthétiques et un traitement sonore. Toute la musique et tous les effets sont synthétisés en WebAudio, sans aucun fichier audio externe. Aucun asset externe protégé n'est utilisé. Le son n'a pas été écouté par un humain lors de la validation : les niveaux, l'absence d'écrêtage, les durées de boucles et les déclencheurs ont été mesurés et testés (voir `docs/audio-report.json`).

@@ -11,6 +11,8 @@ export interface Runtime {
   effect(effect: Effect | undefined): string[];
   toast(title: string, body?: string, kind?: ToastKind): void;
   sfx(name: string): void;
+  /** First-use contextual tip (shown once when « Mode nouveau joueur » is on). */
+  help(id: string): void;
 
   openDesk(tab?: DeskTab, callId?: string): void;
   closeDesk(): void;

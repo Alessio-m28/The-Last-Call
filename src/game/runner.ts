@@ -91,7 +91,8 @@ export class Runner {
         /* data setup must never block the game */
       }
     }
-    Audio.music(s.night <= 2 ? 'night' : s.night <= 4 ? 'tension' : s.night === 5 ? 'void' : 'void');
+    Audio.setNight(s.night);
+    Audio.music(s.night <= 2 ? 'night' : s.night <= 4 ? 'tension' : 'void');
     Audio.ambience_(s.night >= 4 ? 'deep' : 'night');
     void this.rt.save(true);
   }

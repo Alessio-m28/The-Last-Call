@@ -1,0 +1,38 @@
+{
+  "version": "4.2.0",
+  "date": "2026-12-19",
+  "method": {
+    "engine": "WebAudio runtime synthesis only (no audio files in src/ or public/)",
+    "capture": "AnalyserNode (fftSize 2048, smoothing 0) tapped after the master DynamicsCompressor limiter, sampled every ~35 ms; peak, RMS and |x| >= 0.999 clipping count in float time domain",
+    "environment": "Chromium cloud browser (headless), AudioContext state running, sampleRate 44100 Hz, baseLatency 0.01 s, stereo destination, master limiter threshold -14 dB / knee 12 / ratio 8 / attack 3 ms / release 250 ms",
+    "limits": "No human listening was possible. Levels, clipping, envelopes and trigger wiring were measured; timbre and musical quality were not judged by ear. Phone/real-device vibration and real-mobile 30 FPS were not physically measured."
+  },
+  "measurements": [
+    { "scenario": "nuit_1_normale", "description": "Boucle nuit 1, néons/pluie/vent/ronflement, ambiance de pièce", "durationMs": 2500, "peak": 0.1362, "peakDbfs": -17.3, "rms": 0.036, "rmsDbfs": -28.9, "maxWindowRms": 0.0499, "clippedSamples": 0 },
+    { "scenario": "tension_nuit_4_normale", "description": "Boucle tension, couches nuit 4, ambiance profonde, bruit de ligne urgent", "durationMs": 2800, "peak": 0.1944, "peakDbfs": -14.2, "rms": 0.0522, "rmsDbfs": -25.6, "maxWindowRms": 0.0704, "clippedSamples": 0 },
+    { "scenario": "cumul_pire_cas", "description": "Tension max, silhouette proche (cœur 500 ms), stinger, porte, tiroir, cri, tonnerre, alarme", "durationMs": 1700, "peak": 0.2297, "peakDbfs": -12.8, "rms": 0.0605, "rmsDbfs": -24.4, "maxWindowRms": 0.0852, "clippedSamples": 0 },
+    { "scenario": "sonnerie_urgente", "description": "Sonnerie 911 urgente seule (3 impulsions, 1150 ms d'intervalle)", "durationMs": 1500, "peak": 0.1651, "peakDbfs": -15.6, "rms": 0.0323, "rmsDbfs": -29.8, "maxWindowRms": 0.0639, "clippedSamples": 0 },
+    { "scenario": "tension_nuit_4_reduit", "description": "Même scène que tension_nuit_4_normale avec Audio réduit (mobile)", "durationMs": 2600, "peak": 0.1079, "peakDbfs": -19.3, "rms": 0.0297, "rmsDbfs": -30.5, "maxWindowRms": 0.0392, "clippedSamples": 0 },
+    { "scenario": "coupe_totale", "description": "Option Couper tout le son (master = 0)", "durationMs": 1300, "peak": 0, "peakDbfs": -140, "rms": 0, "rmsDbfs": -140, "maxWindowRms": 0, "clippedSamples": 0 },
+    { "scenario": "menu_boucle_lobby_pluie", "description": "Boucle menu composée, hall et pluie", "durationMs": 3200, "peak": 0.1444, "peakDbfs": -16.8, "rms": 0.035, "rmsDbfs": -29.1, "maxWindowRms": 0.0428, "clippedSamples": 0 }
+  ],
+  "derived": {
+    "maxPeakDbfs": -12.8,
+    "maxRmsDbfs": -24.4,
+    "totalClippedSamples": 0,
+    "reducedAudioRmsRatio": 0.57,
+    "urgentHeartbeatIntervalMsAtProximity1": 500,
+    "note": "La baisse de RMS en audio réduit (0.0297 contre 0.0522, soit -4.9 dB) vient de la suppression des cloches/voix supplémentaires, de la réverbération et de l'atténuation des bus."
+  },
+  "generatedAudioFiles": 0,
+  "browserChecks": {
+    "ringNormal": { "ringing": true, "ringMode": "normal", "lineNoiseOnAnswer": true },
+    "lineNoiseStopsOnClose": true,
+    "blipsIncrementOnDialogueLine": { "before": 70, "after": 71 },
+    "sfxCounterAfterRealSession": 28,
+    "mutedMasterGain": 0,
+    "settingsPersisted": { "ambience": 0.3, "muted": true, "reducedAudio": true },
+    "helpTipsFired": ["help:operator", "help:ring", "help:desk", "help:call", "help:carnet", "help:doc"],
+    "saveReloadProbe": { "slot": 3, "night": 1, "clock": 77, "flag": "gardé", "clue": true, "report": true, "helpFlagsKept": 4 }
+  }
+}

@@ -14,6 +14,7 @@ export interface MenuActions {
   onLoad: (slot: number) => void;
   onDelete: (slot: number) => void;
   onSettings: (settings: Settings) => void;
+  onGuide: () => void;
   onCredits: () => void;
   onMainMenu: () => void;
 }
@@ -36,6 +37,7 @@ export class Menus {
   showMain(): void {
     this.host.innerHTML = '';
     Audio.music('menu');
+    Audio.setNight(1);
     Audio.ambience_('lobby');
     Audio.setRain(true);
     if (this.ringTimer) window.clearInterval(this.ringTimer);
@@ -69,6 +71,7 @@ export class Menus {
           button('Continuer la partie', 'primary', () => this.actions.onContinue()),
           button('Nouvelle partie', '', () => this.showSlots('new')),
           button('L’histoire jusqu’ici', '', () => this.actions.onStory()),
+          button('Guide du poste 04', '', () => this.actions.onGuide()),
           button('Sauvegardes', '', () => this.showSlots('load')),
           button('Paramètres', '', () => this.showSettings()),
           button('Fins découvertes', '', () => this.showEndings()),
@@ -77,7 +80,7 @@ export class Menus {
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: 'THE LAST CALL — v4.1 NIGHTMARE CUT 3D' }),
+        h('span', { text: 'THE LAST CALL — v4.2 NIGHTMARE CUT 3D' }),
         h('span', { text: `FINS ${found.length} / 5` }),
         h('span', { text: `SUCCÈS ${achievements.length} / ${ACHIEVEMENTS.length}` }),
         h('span', { text: 'Aucune connexion requise • Sauvegarde locale' }),
@@ -303,7 +306,7 @@ export class Menus {
     page.appendChild(h('div', { class: 'page__head' }, [h('h2', { text: 'Paramètres' }), h('p', { text: 'Le son fait partie du jeu. Un casque rend les silences plus nets.' })]));
     const form = h('div', { class: 'settings' });
 
-    const slider = (label: string, key: 'master' | 'music' | 'sfx' | 'voice', hint?: string) => {
+    const slider = (label: string, key: 'master' | 'music' | 'sfx' | 'ambience' | 'voice', hint?: string) => {
       const value = h('span', { class: 'mono small', text: `${Math.round(this.settings[key] * 100)} %` });
       const input = h('input', { class: 'range', type: 'range', min: '0', max: '100', step: '1', value: String(Math.round(this.settings[key] * 100)) }) as HTMLInputElement;
       input.addEventListener('input', () => {
@@ -318,9 +321,42 @@ export class Menus {
     };
 
     form.appendChild(slider('Volume général', 'master'));
-    form.appendChild(slider('Musique', 'music', 'Ambiance et nappes discrètes'));
+    form.appendChild(slider('Musique', 'music', 'Boucles discrètes du menu et de la tension'));
     form.appendChild(slider('Effets sonores', 'sfx', 'Téléphones, pas, portes, bruits du bâtiment'));
+    form.appendChild(slider('Ambiance', 'ambience', 'Néon, pluie, vent et bourdonnements propres à chaque nuit'));
     form.appendChild(slider('Voix', 'voice', 'Souffles et textures vocales. Aucune voix n’est enregistrée : le jeu est intégralement écrit.'));
+
+    const toggleRow = (
+      label: string,
+      hint: string,
+      key: 'muted' | 'reducedAudio' | 'vibration' | 'newPlayer',
+      onText: string,
+      disabled = false,
+    ) => {
+      const input = h('input', { type: 'checkbox', disabled }) as HTMLInputElement;
+      input.checked = !!this.settings[key];
+      input.addEventListener('change', () => {
+        (this.settings as unknown as Record<string, boolean>)[key] = input.checked;
+        this.actions.onSettings(this.settings);
+      });
+      return h('div', { class: 'setting-row' }, [
+        h('div', { class: 'label' }, [label, h('small', { text: hint })]),
+        h('label', { class: `check${disabled ? ' disabled' : ''}` }, [input, h('span', { text: disabled ? 'Indisponible sur cet appareil' : onText })]),
+      ]);
+    };
+
+    form.appendChild(
+      toggleRow('Couper tout le son', 'Coupe la musique, les effets et les ambiances. Le jeu reste jouable.', 'muted', 'Son coupé'),
+    );
+    form.appendChild(
+      toggleRow('Audio réduit (mobile)', 'Moins de voix simultanées, pas de réverbération ni d’effets aléatoires.', 'reducedAudio', 'Activé'),
+    );
+    form.appendChild(
+      toggleRow('Vibrations du téléphone', 'Sur les téléphones compatibles : sonneries, décrochage et peurs.', 'vibration', 'Activées', typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function'),
+    );
+    form.appendChild(
+      toggleRow('Mode nouveau joueur', 'Conseils d’opérateur 911 au premier usage du poste, sans pause ni tutoriel lourd.', 'newPlayer', 'Activé'),
+    );
 
     const speed = h('div', { class: 'seg' });
     [
@@ -464,7 +500,7 @@ export class Menus {
     );
     const page = h('div', { class: 'page credits' });
     page.append(
-      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v4.1 Nightmare Cut' })]),
+      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v4.2 Nightmare Cut' })]),
       h('div', {}, [
         h('h3', { text: 'Conception & écriture' }),
         h('p', { text: 'Scénario original, personnages, six nuits et cinq fins écrits pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),
@@ -479,7 +515,7 @@ export class Menus {
       ]),
       h('div', {}, [
         h('h3', { text: 'Son' }),
-        h('p', { text: 'Musique et bruitages synthétisés en temps réel. Aucune voix enregistrée : les appels sont écrits, avec textures vocales, respiration et traitement de ligne.' }),
+        h('p', { text: 'Musique et bruitages synthétisés en temps réel en WebAudio, sans aucun fichier audio externe : deux boucles composées (menu, tension), ambiances propres à chaque nuit, sonneries 911 variables, textures de ligne et de voix. Aucune voix enregistrée : les appels sont écrits.' }),
       ]),
       h('div', {}, [
         h('h3', { text: 'Accessibilité' }),
