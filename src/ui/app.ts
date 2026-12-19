@@ -1,6 +1,33 @@
 import { Audio } from '../core/audio';
 import { ambientEnabled, ambientSchedule, type AmbientCue } from '../core/ambient-events';
 import { ambientLogKey, journalClueTitles, journalDocTitles, journalRecordingTitles, parseAmbientLog } from '../core/journal';
+import { fearForState, fearTypingSpeed } from '../core/fear';
+import {
+  CLUE_READS,
+  ROOM_PLAN,
+  SILHOUETTE_WIN,
+  SUPPORT_READS,
+  applyPresenceStep,
+  hiddenEndingUnlocked,
+  ignoredConsequence,
+  pickLostClue,
+  pickLostDoc,
+  pickNextCall,
+  presenceCurrentStep,
+  presenceEmprise,
+  presenceFired,
+  presenceIgnoredCount,
+  presenceLogLine,
+  presencePlan,
+  presenceReadNight,
+  presenceReadTotal,
+  presenceSchedule,
+  resolvePresenceSign,
+  silhouetteWon,
+  type PresenceConsequence,
+  type PresenceSignKind,
+  type PresenceStep,
+} from '../core/presence';
 import { CONTEXT_HELP, OPERATOR_GUIDE, helpKey, shouldShowHelp } from '../core/help';
 import { SaveSystem } from '../core/save';
 import { applyEffect, loadSettings, newGame, saveSettings, stressLabel, unlockedRooms } from '../core/state';
@@ -9,7 +36,7 @@ import { clamp, clockString, enterFullscreen, exitFullscreen, fullscreenSupporte
 import { CALLS, CINEMATICS, CONVOS, DOCS, ENDINGS, NIGHTS, RECORDINGS } from '../data';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { epilogueFor } from '../data/epilogues';
-import { secretEndingUnlocked } from '../data/endings';
+import { ENDING_COUNT, availableEndingIds, secretEndingUnlocked } from '../data/endings';
 import { CLUES } from '../data/clues';
 import { NIGHT_DATES, NIGHT_TITLES, speakerName } from '../data/characters';
 import { getConvoFor } from '../data/convos';
@@ -49,6 +76,7 @@ export class App implements Runtime {
   private fsHelpEl: HTMLElement | null = null;
   private locEl: HTMLElement | null = null;
   private statsEl: HTMLElement | null = null;
+  private presenceEl: HTMLElement | null = null;
   private roomId = 'salle';
   private playTimer: number | null = null;
   private hudTimer: number | null = null;
@@ -185,6 +213,11 @@ export class App implements Runtime {
     Audio.sfx(name);
   }
 
+  /** v4.4 — peur progressive : la vitesse de frappe suit le palier courant. */
+  typeSpeed(base: number): number {
+    return fearTypingSpeed(base, this._state);
+  }
+
   help(id: string): void {
     this.helpTip(id);
   }
@@ -310,7 +343,10 @@ export class App implements Runtime {
     const endingNo = Object.keys(ENDINGS).indexOf(def.id) + 1;
     const root = h('div', { class: 'ending' });
     const inner = h('div', { class: 'ending__inner' }, [
-      h('div', { class: 'ending__eyebrow', text: `FIN ${endingNo} / 5 — ${def.secret ? 'FIN SECRÈTE' : 'FIN'}` }),
+      h('div', {
+        class: 'ending__eyebrow',
+        text: `FIN ${endingNo} / ${ENDING_COUNT} — ${def.secret ? 'FIN SECRÈTE' : def.id === 'taken' ? 'FIN MAUVAISE' : 'FIN'}`,
+      }),
       h('h1', { class: 'ending__title', text: def.title }),
       h('div', { class: 'ending__sub', text: def.subtitle }),
       h('div', { class: 'ending__text' }, def.lines.map((l) => h('p', { text: l }))),
@@ -321,7 +357,7 @@ export class App implements Runtime {
         ),
       ]),
       h('div', { class: 'ending__stats' }, [
-        h('span', {}, [h('span', { text: 'FINS DÉCOUVERTES ' }), h('b', { text: `${this.endings.length} / 5` })]),
+        h('span', {}, [h('span', { text: 'FINS DÉCOUVERTES ' }), h('b', { text: `${this.endings.length} / ${ENDING_COUNT}` })]),
         h('span', {}, [h('span', { text: 'INDICES ' }), h('b', { text: `${this.state.clues.length} / ${Object.keys(CLUES).length}` })]),
         h('span', {}, [h('span', { text: 'TEMPS ' }), h('b', { text: stats.time })]),
         h('span', {}, [h('span', { text: 'RAPPORTS ' }), h('b', { text: String(this.state.reports.length) })]),
@@ -423,6 +459,10 @@ export class App implements Runtime {
     if (!this._state) return;
     const doc = DOCS[id];
     if (!doc) return;
+    if (this.state.flags[`doc_lost:${id}`]) {
+      this.showHint('Ce document a disparu des archives. La silhouette est passée par là.', 3000);
+      return;
+    }
     if (this.state.flags[`doc_read:${id}`]) {
       // The goal may have started after the document was already read.
       this.runner.checkGoal();
@@ -460,7 +500,7 @@ export class App implements Runtime {
   nextAmbientCall(): string | null {
     const night = NIGHTS[this.state.night - 1];
     if (!night) return null;
-    const candidates = night.ambient.filter((id) => CALLS[id] && !this.state.flags[`call_done:${id}`]);
+    const candidates = night.ambient.filter((id) => CALLS[id] && !this.state.flags[`call_done:${id}`] && !this.state.flags[`call_lost:${id}`]);
     if (!candidates.length) return null;
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
@@ -521,6 +561,21 @@ export class App implements Runtime {
     );
     add('Prendre sa place. Devenir la voix qui répond.', () => this.finishEnding('relay'), 'rester');
     if (secret) add('Dire les mots que l’enfant n’a jamais dits. Fermer l’appel de 2011.', () => this.finishEnding('firstword'), 'secret');
+    const available = availableEndingIds(this.state);
+    if (available.includes('taken')) {
+      add(
+        'Le froid vous cloue sur la chaise. La silhouette s’assoit au poste 04 à votre place.',
+        () => this.finishEnding('taken'),
+        'subir',
+      );
+    }
+    if (available.includes('vigil')) {
+      add(
+        'Ne pas fuir. Décrocher et l’appeler par son nom : faire la ronde avec elle.',
+        () => this.finishEnding('vigil'),
+        'veiller',
+      );
+    }
     const inner = h('div', { class: 'ending__inner' }, [
       h('div', { class: 'ending__eyebrow', text: 'NUIT 6 — THE LAST CALL' }),
       h('h1', { class: 'ending__title', text: 'La ligne 0' }),
@@ -1055,6 +1110,7 @@ export class App implements Runtime {
       if (!this._state || this.paused || this.desk || this.cinematic || this.dialogue || this.prologue) return;
       this.state.playSeconds += 10;
       this.tickAmbient();
+      this.tickPresence();
       void this.save(true);
     }, 10000);
     if (this.hudTimer) window.clearInterval(this.hudTimer);
@@ -1123,6 +1179,197 @@ export class App implements Runtime {
     void this.save(true);
   }
 
+  // ── v4.4 — LA PRÉSENCE : ronde déterministe, signes, confrontations, conséquences ──
+
+  private tickPresence(): void {
+    const s = this._state;
+    if (!s || !this.ambientAllowed()) return;
+    const night = s.night;
+    if (night < 1 || night > 6) return;
+    const baseKey = `presence_base:${night}`;
+    if (typeof s.flags[baseKey] !== 'number') {
+      s.flags[baseKey] = s.playSeconds;
+      return;
+    }
+    const elapsed = s.playSeconds - (s.flags[baseKey] as number);
+    const schedule = presenceSchedule(night);
+    const fired = presenceFired(s, night);
+    if (fired < 0 || fired >= schedule.length) return;
+    const step = schedule[fired];
+    if (elapsed < step.atSeconds) return;
+    this.firePresenceStep(night, step);
+  }
+
+  private firePresenceStep(night: number, step: PresenceStep): void {
+    const s = this._state;
+    if (!s) return;
+    const res = applyPresenceStep(s, night, step);
+    if (res.ignoredPrev !== null) this.applyIgnoredSign(night, res.ignoredPrev);
+    Audio.sfx(step.omenSfx);
+    this.world?.presenceCue(step.sign);
+    this.showHint(step.omen, 5200);
+    const roomName = ROOM_PLAN[step.room]?.name ?? step.room;
+    this.world?.presenceAppear(roomName, this.roomId === step.room);
+    // Si le joueur est dans la pièce où elle arrive (mauvais moment) ou dans
+    // celle qu'elle vient de quitter (signe à lire), on résout tout de suite.
+    this.resolvePresenceInRoom(this.roomId, false);
+    this.updateHud();
+    void this.save(true);
+  }
+
+  private applyIgnoredSign(night: number, prevIndex: number): void {
+    const s = this._state;
+    if (!s) return;
+    const prev = presenceSchedule(night)[prevIndex];
+    s.flags.presence_ignored = presenceIgnoredCount(s) + 1;
+    const ignored = presenceIgnoredCount(s);
+    s.flags.presence_emprise = presenceEmprise(s) + 1;
+    const kind: PresenceConsequence = ignoredConsequence(ignored);
+    const target = this.applyPresenceConsequence(kind, night);
+    s.stress = clamp(s.stress + 6, 0, 100);
+    let body = 'Le froid s’installe un peu plus.';
+    if (kind === 'doc') body = target ? `Un document a disparu des archives : ${DOCS[target]?.title ?? target}.` : 'Quelque chose s’est effacé des archives.';
+    else if (kind === 'degrade') body = target ? `L’appel suivant est dégradé : ${CALLS[target]?.label ?? CALLS[target]?.from ?? 'ligne 04'}.` : 'Votre sang-froid vacille.';
+    else if (kind === 'clue') body = 'Un indice s’est effacé avant que vous puissiez le noter.';
+    else if (kind === 'lost') body = target ? `Un appel est perdu : ${CALLS[target]?.label ?? CALLS[target]?.from ?? 'ligne 04'} ne sonnera pas.` : 'Une ligne s’est éteinte avant de sonner.';
+    presenceLogLine(
+      s,
+      night,
+      `Signe ignoré — ${prev?.signLabel ?? 'passage'} (${ROOM_PLAN[prev?.from ?? '']?.name ?? 'bâtiment'}) : ${body}`,
+    );
+    this.toast('Signe ignoré', body, 'warning');
+    this.world?.presenceCue('cold');
+    Audio.sfx('breath');
+    if (presenceEmprise(s) >= SILHOUETTE_WIN) {
+      this.toast('Elle gagne du terrain', `Emprise ${SILHOUETTE_WIN}/${SILHOUETTE_WIN} — une fin mauvaise vous attend au local technique.`, 'warning');
+    }
+    this.updateHud();
+    void this.save(true);
+  }
+
+  private applyPresenceConsequence(kind: PresenceConsequence, night: number): string | null {
+    const s = this._state;
+    if (!s) return null;
+    if (kind === 'doc') {
+      const id = pickLostDoc(s, night);
+      if (!id) return null;
+      s.flags[`doc_lost:${id}`] = true;
+      return id;
+    }
+    if (kind === 'degrade') {
+      const id = pickNextCall(s, night);
+      if (!id) return null;
+      s.flags[`call_degraded:${id}`] = true;
+      return id;
+    }
+    if (kind === 'clue') {
+      const id = pickLostClue(s);
+      if (!id) return null;
+      s.flags[`clue_lost:${id}`] = true;
+      return id;
+    }
+    if (kind === 'lost') {
+      const id = pickNextCall(s, night);
+      if (!id) return null;
+      s.flags[`call_lost:${id}`] = true;
+      return id;
+    }
+    return null;
+  }
+
+  private resolvePresenceInRoom(roomId: string, entry: boolean): void {
+    const s = this._state;
+    if (!s || !this.sessionStarted) return;
+    const night = s.night;
+    const cur = presenceCurrentStep(s, night);
+    if (cur && cur.room === roomId) {
+      this.confrontPresence(cur, entry);
+      return;
+    }
+    const info = resolvePresenceSign(s, night, roomId);
+    if (info) this.handleSignRead(info.room, info.kind, info.label, info.text, info.cue, night);
+  }
+
+  private confrontPresence(step: PresenceStep, _entry: boolean): void {
+    const s = this._state;
+    if (!s) return;
+    const night = s.night;
+    const key = `presence_confront_done:${night}:${step.index}`;
+    if (s.flags[key]) return;
+    s.flags[key] = true;
+    const prevConf = typeof s.flags.presence_confrontations === 'number' ? (s.flags.presence_confrontations as number) : 0;
+    s.flags.presence_confrontations = prevConf + 1;
+    Audio.sfx('breath');
+    if (s.flags.presence_comprise) {
+      s.flags.presence_observed = true;
+      s.stress = clamp(s.stress - 4, 0, 100);
+      this.effect({
+        flags: { presence_confront_ok: true, presence_observed: true },
+        note: 'La silhouette m’a regardé sans me toucher. Elle vérifie que quelqu’un répond.',
+      });
+      if (!s.clues.includes('veilleuse_nom') && !s.flags['clue_lost:veilleuse_nom']) {
+        this.effect({ clue: 'veilleuse_nom' });
+      }
+      this.toast('Elle vous a reconnu', 'Vous avez lu ses signes : elle baisse les bras et se retire dans le couloir.', 'secret');
+      presenceLogLine(s, night, 'Confrontation — la silhouette vous a reconnu et s’est retirée.');
+    } else {
+      s.flags.presence_emprise = presenceEmprise(s) + 1;
+      const target = this.applyPresenceConsequence('degrade', night);
+      this.effect({
+        stress: 10,
+        note: 'Je me suis trouvé dans la même pièce que la silhouette. Le froid m’est entré dans la poitrine.',
+      });
+      this.toast(
+        'Sang-froid entamé',
+        target
+          ? `La silhouette vous a frôlé. L’appel suivant est dégradé : ${CALLS[target]?.label ?? CALLS[target]?.from ?? 'ligne 04'}.`
+          : 'La silhouette vous a frôlé. Vos mains tremblent.',
+        'warning',
+      );
+      presenceLogLine(s, night, `Confrontation — la silhouette vous a frôlé (emprise ${presenceEmprise(s)}/${SILHOUETTE_WIN}).`);
+      if (silhouetteWon(s)) {
+        this.toast('Elle gagne du terrain', `Emprise ${SILHOUETTE_WIN}/${SILHOUETTE_WIN} — une fin mauvaise vous attend au local technique.`, 'warning');
+      }
+    }
+    this.updateHud();
+    void this.save(true);
+  }
+
+  private handleSignRead(room: string, kind: PresenceSignKind, label: string, text: string, cue: string, night: number): void {
+    const s = this._state;
+    if (!s) return;
+    s.stress = clamp(s.stress - 2, 0, 100);
+    Audio.sfx(cue);
+    this.world?.presenceCue(kind);
+    this.world?.presenceAppear(ROOM_PLAN[room]?.name ?? room, false);
+    const short = text.length > 94 ? `${text.slice(0, 94).trimEnd()}…` : text;
+    this.toast(`Signe lu — ${label}`, short, 'clue');
+    this.showHint(`${label} — ${text}`, 6800);
+    if (!s.flags.presence_comprise && presenceReadNight(s, night) >= SUPPORT_READS) {
+      s.flags.presence_comprise = true;
+      s.flags.presence_support = true;
+      s.flags.access_couloir_veilleuse = true;
+      s.relations.ines = clamp(s.relations.ines + 1, -5, 5);
+      if (!s.rooms.includes('couloir')) s.rooms.push('couloir');
+      this.toast(
+        'Inès vous soutient',
+        'Elle a vu que vous lisiez les signes : +1 Inès. La trace froide du couloir vous est ouverte.',
+        'secret',
+      );
+      presenceLogLine(s, night, 'Grâce aux signes lus, Inès vous soutient et la trace froide du couloir est accessible.');
+      this.world?.refreshRoom();
+    }
+    if (!s.clues.includes('ronde_silhouette') && !s.flags['clue_lost:ronde_silhouette'] && presenceReadTotal(s) >= CLUE_READS) {
+      this.effect({ clue: 'ronde_silhouette' });
+    }
+    if (hiddenEndingUnlocked(s) && !s.flags.presence_hidden_ready) {
+      s.flags.presence_hidden_ready = true;
+      this.toast('La ronde vous appartient', 'Vous avez compris la silhouette sans la fuir. Une fin cachée vous attend au local technique.', 'secret');
+    }
+    this.updateHud();
+    void this.save(true);
+  }
+
   private ensureWorld(): void {
     if (!this._state) return;
     if (this.world) {
@@ -1147,9 +1394,10 @@ export class App implements Runtime {
     this.state.flags.__room = id;
     this.state.flags[`visit:${id}`] = true;
     Audio.ambience_(ROOMS[id]?.ambience ?? 'night');
-    this.updateHud();
     this.refreshObjectiveMarker();
     this.showRoomCard(ROOMS[id]?.name ?? id, ROOMS[id]?.subtitle ?? '');
+    this.resolvePresenceInRoom(id, true);
+    this.updateHud();
     this.runner.checkGoal();
     void this.save(true);
   }
@@ -1314,6 +1562,10 @@ export class App implements Runtime {
       this.showHint('Document introuvable dans le système.', 2400);
       return;
     }
+    if (this.state.flags[`doc_lost:${id}`]) {
+      this.showHint('Ce document a disparu des archives. La silhouette est passée par là.', 3000);
+      return;
+    }
     if (doc.requires && !this.state.flags[doc.requires]) {
       this.showHint('Accès refusé. Ce document est verrouillé.', 2600);
       return;
@@ -1418,12 +1670,20 @@ export class App implements Runtime {
         h('div', { class: 'night-progress', title: `Progression de la nuit : ${pct} %` }, [h('i', { style: `width:${pct}%` })]),
       );
     }
+    const fear = fearForState(this.state);
     if (this.statsEl) {
       this.statsEl.innerHTML = '';
       const stress = Math.round(this.state.stress);
       const label = stressLabel(stress);
       const chips = [
         h('span', { class: 'chip' }, [h('span', { class: 'dot live' }), h('b', { text: clockString(this.state.clock) })]),
+        h('span', {
+          class: `chip fear fear-${fear.visual}`,
+          title: `Peur — palier ${fear.tier} (frappe ×${fear.typingSpeed})`,
+        }, [
+          h('span', { text: 'PEUR' }),
+          h('b', { text: fear.label }),
+        ]),
         h('span', { class: 'chip opt', title: `Tension ${stress}/100 — ${label}` }, [
           h('span', { text: 'TENSION' }),
           h('span', { class: `meter${stress > 65 ? ' hot' : ''}` }, Array.from({ length: 5 }, (_, i) => h('i', { class: stress > i * 20 ? 'on' : '' }))),
@@ -1434,8 +1694,62 @@ export class App implements Runtime {
       this.statsEl.append(...chips);
     }
     this.fxEl.classList.toggle('stress-high', this.state.stress > 65);
+    this.fxEl.classList.toggle('fear-tendu', fear.tier === 'tendu');
+    this.fxEl.classList.toggle('fear-panique', fear.tier === 'panique');
+    document.body.dataset.fear = fear.tier;
+    Audio.setFear(fear.tensionFloor);
     Audio.setTension(this.state.stress / 100);
+    this.renderPresencePlan();
     this.checkAchievements();
+  }
+
+  /** v4.4 — mini-plan du bâtiment : pièces, joueur, silhouette et signes lisibles. */
+  private renderPresencePlan(): void {
+    const el = this.presenceEl;
+    const s = this._state;
+    if (!el || !s) return;
+    const plan = presencePlan(s, s.night, this.roomId);
+    el.innerHTML = '';
+    el.append(
+      h('div', { class: 'presence-plan__head' }, [
+        h('span', { text: 'PLAN · PRÉSENCE' }),
+        h('b', { class: plan.emprise >= SILHOUETTE_WIN ? 'max' : '', text: `EMPRISE ${Math.min(SILHOUETTE_WIN, plan.emprise)}/${SILHOUETTE_WIN}` }),
+      ]),
+    );
+    const map = h('div', { class: 'presence-plan__map' });
+    const glyph: Record<string, string> = { trace: 'T', cold: 'F', light: 'L', sound: 'S' };
+    const signLabel: Record<string, string> = { trace: 'Traces mouillées', cold: 'Froid de cave', light: 'Lumière éteinte', sound: 'Pas qui s’éloignent' };
+    for (const [id, pos] of Object.entries(ROOM_PLAN)) {
+      const visited = plan.visited.includes(id) || id === 'salle' || id === 'couloir' || id === 'accueil';
+      map.appendChild(
+        h('span', {
+          class: `plan-node${visited ? '' : ' unvisited'}${plan.you === id ? ' here' : ''}`,
+          style: `left:${pos.x}%;top:${pos.y}%`,
+          title: visited ? pos.name : 'Pièce inconnue',
+        }, [h('i', { text: visited ? pos.short : '?' })]),
+      );
+      const sign = plan.signs.find((sg) => sg.room === id);
+      if (sign && visited) {
+        map.appendChild(
+          h('span', {
+            class: `plan-sign sign-${sign.kind}${sign.read ? ' read' : ''}`,
+            style: `left:${pos.x}%;top:${pos.y}%`,
+            title: `${signLabel[sign.kind] ?? sign.kind}${sign.read ? ' (lu)' : ' (non lu)'}`,
+          }, [h('i', { text: glyph[sign.kind] ?? '•' })]),
+        );
+      }
+      if (plan.silhouette === id && visited) {
+        map.appendChild(
+          h('span', {
+            class: 'plan-sil',
+            style: `left:${pos.x}%;top:${pos.y}%`,
+            'data-sil-room': id,
+            title: 'La silhouette est ici',
+          }, [h('i')]),
+        );
+      }
+    }
+    el.append(map);
   }
 
   private buildHud(): void {
@@ -1460,8 +1774,9 @@ export class App implements Runtime {
       buttons.appendChild(this.fsBtn);
       this.syncFullscreenButton();
     }
+    this.presenceEl = h('div', { class: 'presence-plan', 'aria-hidden': 'true' });
     this.hudEl.innerHTML = '';
-    this.hudEl.append(top, h('div', { class: 'hud__bottom' }, [this.goalEl, buttons]), this.hintEl, this.saveIndEl);
+    this.hudEl.append(top, this.presenceEl, h('div', { class: 'hud__bottom' }, [this.goalEl, buttons]), this.hintEl, this.saveIndEl);
     this.hudEl.addEventListener('pointerdown', (e) => e.stopPropagation());
     // Portrait phones: a one-time hint. It must not cover the game or block touch.
     let rotateSeen = false;
@@ -1602,7 +1917,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: 'v4.3 — NIGHTMARE CUT' }),
+          h('span', { text: 'v4.4 — LA PRÉSENCE' }),
           h('span', { text: 'AUDIO WEB SYNTHÉTISÉ' }),
           h('span', { text: 'SAUVEGARDE LOCALE' }),
         ]),
@@ -1979,6 +2294,8 @@ export class App implements Runtime {
       lastmessage: { flags: { ending_free_ilya: true } },
       relay: { flags: { ending_relay: true } },
       firstword: { flags: { ending_truth: true, secret_ending: true } },
+      taken: { flags: { ending_silenced: true } },
+      vigil: { flags: { ending_vigil: true, presence_observed: true } },
     };
     this.effect(effects[id]);
     this.openEnding(id);

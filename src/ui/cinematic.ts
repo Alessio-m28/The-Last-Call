@@ -218,7 +218,7 @@ export class CinematicView {
     this.typing = new Typewriter(this.textEl, scene.text, undefined, () => {
       if (Math.random() > 0.6) Audio.blip(scene.speaker ? 'systeme' : 'narrateur');
     });
-    this.typing.start(this.rt.settings.textSpeed);
+    this.typing.start(this.rt.typeSpeed(this.rt.settings.textSpeed));
     if (this.flashTimer !== null) {
       window.clearTimeout(this.flashTimer);
       this.flashTimer = null;

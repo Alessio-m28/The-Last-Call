@@ -123,6 +123,10 @@ export class WorldController {
   private fadeEl!: HTMLElement;
   private touchEl!: HTMLElement;
   private lookEl!: HTMLElement;
+  /** v4.4 — apparition non bloquante de la silhouette entre deux pièces. */
+  private presenceEl!: HTMLElement;
+  private presenceTextEl!: HTMLElement;
+  private presenceTimer = 0;
   private stickEl!: HTMLElement;
   private stickKnob!: HTMLElement;
   private runBtn!: HTMLElement;
@@ -266,8 +270,13 @@ export class WorldController {
       h('div', { class: 'w3d-touchbtns' }, [this.lightBtn, this.runBtn, this.useBtn]),
     ]);
     this.fadeEl = h('div', { class: 'w3d-fade', 'aria-hidden': 'true' });
+    this.presenceTextEl = h('span', { class: 'presence-apparition__label' });
+    this.presenceEl = h('div', { class: 'presence-apparition hidden', 'aria-hidden': 'true' }, [
+      h('img', { class: 'presence-apparition__img', src: `${import.meta.env.BASE_URL}art/v3-entity.jpg`, alt: '' }),
+      this.presenceTextEl,
+    ]);
 
-    this.container.append(this.canvas, this.lookEl, ui, this.touchEl, this.fadeEl);
+    this.container.append(this.canvas, this.lookEl, ui, this.touchEl, this.presenceEl, this.fadeEl);
     if (this.touchMode) {
       this.touchEl.classList.remove('hidden');
       this.lookEl.classList.remove('hidden');
@@ -350,6 +359,35 @@ export class WorldController {
     }
   }
 
+  /** v4.4 — cue visuel d'un signe laissé par la silhouette (lumière, froid, pas). */
+  presenceCue(kind: 'trace' | 'cold' | 'light' | 'sound'): void {
+    if (!this.renderer || !this.visible) return;
+    const now = performance.now();
+    if (kind === 'light') {
+      this.ambientFlashUntil = now + 1900;
+    } else if (kind === 'sound' || kind === 'trace') {
+      this.shakeUntil = now + 380;
+      this.shakeDur = 0.38;
+      this.shakeAmp = kind === 'sound' ? 0.032 : 0.018;
+    }
+  }
+
+  /** v4.4 — apparition brève et non bloquante de la silhouette (DOM + lueur). */
+  presenceAppear(label: string, here: boolean): void {
+    if (!this.renderer || !this.visible) return;
+    this.presenceTextEl.textContent = here ? `Elle est dans la pièce — ${label}` : `Elle vient d’entrer — ${label}`;
+    this.presenceEl.classList.toggle('here', here);
+    this.presenceEl.classList.remove('hidden', 'show');
+    void this.presenceEl.offsetWidth;
+    this.presenceEl.classList.add('show');
+    this.ambientFlashUntil = performance.now() + 1200;
+    window.clearTimeout(this.presenceTimer);
+    this.presenceTimer = window.setTimeout(() => {
+      this.presenceEl.classList.remove('show');
+      this.presenceEl.classList.add('hidden');
+    }, 2100);
+  }
+
   setVisible(visible: boolean): void {
     if (this.visible === visible) return;
     this.visible = visible;
@@ -398,6 +436,9 @@ export class WorldController {
       s.flags.after_incident ? 1 : 0,
       s.flags['unlock:repos'] ? 1 : 0,
       s.flags['unlock:technique'] ? 1 : 0,
+      s.flags[`presence_sign:${this.roomId}`] ?? '',
+      s.flags[`presence_sign_night:${this.roomId}`] ?? '',
+      s.flags.presence_comprise ? 1 : 0,
       document.body.classList.contains('gore-off') ? 1 : 0,
     ].join('|');
   }
@@ -1551,6 +1592,7 @@ export class WorldController {
       characters: this.built?.characters.map((c) => ({ key: c.key, kind: c.kind, x: c.x, z: c.z, yaw: c.yaw })) ?? [],
       entityActive: this.entityActive,
       entity: this.built?.entitySpawn ? { x: this.entX, z: this.entZ, yaw: this.entYaw, gait: this.entGait, t: this.entT } : null,
+      presenceAppear: this.presenceEl?.classList.contains('show') ?? false,
     };
   }
 

@@ -225,7 +225,7 @@ export class PrologueView {
     }, () => {
       if (Math.random() > 0.62) Audio.blip(line.who === 'MAMAN' ? 'ines' : line.who === 'SYSTÈME' ? 'systeme' : 'vous');
     });
-    this.typing.start(this.rt.settings.textSpeed);
+    this.typing.start(this.rt.typeSpeed(this.rt.settings.textSpeed));
   }
 
   private advance(): void {

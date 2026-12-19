@@ -1107,6 +1107,12 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
   }
   const allProps = [...room.props, ...extraProps];
 
+  // v4.4 — signe laissé par la silhouette dans cette pièce (nuit en cours uniquement).
+  const signRaw = state.flags[`presence_sign:${room.id}`];
+  const signNight = state.flags[`presence_sign_night:${room.id}`];
+  const activeSign =
+    typeof signRaw === 'string' && (signNight === undefined || Number(signNight) === night) ? signRaw : null;
+
   // ── lights (must exist before geometry: lamp panels reference their index) ──
   const tint = nightTint(night);
   const roomLightCount = room.lights.length;
@@ -1127,6 +1133,11 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
     if (night >= 6 && roomLightCount >= 3 && li === roomLightCount - 2) {
       dim *= 0.08;
       flick = Math.max(flick, 0.95);
+    }
+    // v4.4 — signe « lumière éteinte » : les plafonniers se retirent.
+    if (activeSign === 'light') {
+      dim *= 0.35;
+      flick = Math.max(flick, 0.62);
     }
     lights.push({
       x: l.x,
@@ -1318,6 +1329,22 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
         sb.quad([pts[0], pts[1], pts[2], pts[3]], baseboardMat, { normal: f.n, ao: 0.58, tile: 0 });
       }
     }
+  }
+
+  const warmSignCold = activeSign === 'cold';
+  if (warmSignCold) {
+    // v4.4 — signe « froid de cave » : une source bleue glacée dans la pièce.
+    addExtraLight({
+      x: (bounds.xMin + bounds.xMax) / 2,
+      y: 1.7,
+      z: bounds.zMin + 0.7,
+      r: 0.3,
+      g: 0.52,
+      b: 0.95,
+      range: 6.2,
+      flicker: 0.14,
+      phase: 2.7,
+    });
   }
 
   // ── ceiling lamp fixtures ────────────────────────────────────────────────
@@ -1950,6 +1977,26 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
       const x = 1.6 + i * 2.05 + (r() - 0.5) * 0.5;
       const y = 1.55 + (r() - 0.5) * 0.45;
       wallQuad(sb, x, bounds.zMin, 0, 1, y, 0.34, 0.44, 'paper', { offset: 0.016, rot: (r() - 0.5) * 0.22, ao: 0.86 });
+    }
+  }
+
+  // v4.4 — traces lisibles laissées par la silhouette (pièce qu'elle vient de quitter).
+  if (activeSign === 'trace' || activeSign === 'cold') {
+    const cx = (bounds.xMin + bounds.xMax) / 2;
+    const cz = (bounds.zMin + bounds.zMax) / 2;
+    if (activeSign === 'trace') {
+      const prints: [number, number, number][] = [
+        [cx - 0.55, cz + 0.85, -0.4],
+        [cx - 0.18, cz + 0.48, -0.35],
+        [cx + 0.22, cz + 0.1, -0.3],
+        [cx + 0.58, cz - 0.28, -0.28],
+      ];
+      for (const [fx, fz, rot] of prints) floorDecal(fx, fz, 0.3, 0.58, 'decal_wet', rot, 0.016);
+      floorDecal(cx + 0.72, cz + 0.52, 0.72, 0.66, 'decal_frost', 0.4, 0.017);
+      bloodSpots.push({ x: cx - 0.55, z: cz + 0.85, seen: false });
+    } else {
+      wallDecal(cx, bounds.zMin, 0, 1, 1.45, 0.82, 0.92, 'decal_frost', 0.05);
+      floorDecal(cx + 0.72, cz + 0.52, 0.8, 0.72, 'decal_frost', 0.5, 0.016);
     }
   }
 

@@ -1949,6 +1949,93 @@ function genDecalGrime(): RawLayer {
   );
 }
 
+// v4.4 — empreinte mouillée de la silhouette (trace).
+function genDecalWet(): RawLayer {
+  return drawn(
+    MAT_SIZE,
+    (ctx) => {
+      ctx.save();
+      ctx.translate(128, 128);
+      ctx.rotate(-0.1);
+      const grad = ctx.createRadialGradient(0, 12, 6, 0, 12, 78);
+      grad.addColorStop(0, 'rgba(188, 220, 236, 0.78)');
+      grad.addColorStop(0.62, 'rgba(146, 188, 208, 0.5)');
+      grad.addColorStop(1, 'rgba(146, 188, 208, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(0, 14, 52, 86, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(198, 226, 240, 0.72)';
+      for (let i = 0; i < 5; i++) {
+        const tx = -40 + i * 20;
+        const ty = -64 + Math.abs(i - 2) * 4;
+        ctx.beginPath();
+        ctx.ellipse(tx, ty, 9 - Math.abs(i - 2) * 1.2, 12, -0.1 + i * 0.05, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(168, 204, 224, 0.4)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(0, 14, 40, 72, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 7; i++) {
+        const dx = -84 + hash(i, 1, 91) * 168;
+        const dy = -86 + hash(i, 2, 93) * 172;
+        ctx.fillStyle = 'rgba(190, 222, 238, 0.4)';
+        ctx.beginPath();
+        ctx.ellipse(dx, dy, 3 + hash(i, 3, 95) * 5, 2 + hash(i, 4, 97) * 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+    true,
+  );
+}
+
+// v4.4 — main dans la buée glacée (froid de cave et trace).
+function genDecalFrost(): RawLayer {
+  return drawn(
+    MAT_SIZE,
+    (ctx) => {
+      ctx.fillStyle = 'rgba(196, 226, 242, 0.72)';
+      ctx.save();
+      ctx.translate(128, 150);
+      ctx.rotate(-0.2);
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 44, 52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const fingers = [
+        [-32, -24, -14, 76],
+        [-13, -38, -4, 88],
+        [8, -40, 8, 86],
+        [27, -28, 22, 74],
+        [-46, 8, -68, 58],
+      ];
+      for (const [x, y, ang, len] of fingers) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate((ang * Math.PI) / 180);
+        ctx.beginPath();
+        ctx.ellipse(0, -len / 2, 11, len / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(170, 208, 228, 0.28)';
+      for (let i = 0; i < 7; i++) {
+        ctx.lineWidth = 4 + hash(i, 3, 79) * 9;
+        ctx.beginPath();
+        const x = 52 + hash(i, 4, 81) * 152;
+        const y = 110 + hash(i, 5, 83) * 110;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + (hash(i, 6, 85) - 0.5) * 18, y + 24 + hash(i, 7, 87) * 52);
+        ctx.stroke();
+      }
+    },
+    true,
+  );
+}
+
 function genMarkerAmber(): RawLayer {
   return paint(
     MAT_SIZE,
@@ -2093,6 +2180,8 @@ const SPECS: Spec[] = [
   { name: 'decal_scrawl', rough: 0.5, make: genDecalScrawl },
   { name: 'decal_shadow', rough: 1, make: genDecalShadow },
   { name: 'decal_grime', rough: 0.55, make: genDecalGrime },
+  { name: 'decal_wet', rough: 0.12, make: genDecalWet },
+  { name: 'decal_frost', rough: 0.25, make: genDecalFrost },
   { name: 'marker_amber', rough: 0.3, emit: 1.2, make: genMarkerAmber },
   { name: 'candle_flame', rough: 0.4, emit: 2.4, make: genCandleFlame },
 ];

@@ -429,3 +429,90 @@ Le journal est enregistré dans `GameState.journal` (champ optionnel). Une sauve
 - Les panneaux de porte restent dans la planche de 16 lignes : 12 libellés de portes uniques + 4 libellés fixes (SORTIE, POSTE 04, NE PAS ENTRER, LIGNE 0).
 - `scripts/validate-v43.ts` vérifie les nouveaux contenus et textes, les rotations et emports, le déterminisme et la fréquence des événements, le journal, la compatibilité des sauvegardes v4.2 et 17 points de câblage. `scripts/validate-data.ts` simule désormais aussi les rotations, les emports et le post-it pour prouver que 40/40 indices restent atteignables.
 - Fichiers touchés : `src/world/rooms.ts`, `src/world/rooms3d.ts`, `src/data/inspect.ts`, `src/data/clues.ts`, `src/data/archives.ts`, `src/core/ambient-events.ts`, `src/core/journal.ts`, `src/core/types.ts`, `src/core/state.ts`, `src/core/save.ts`, `src/game/runner.ts`, `src/ui/app.ts`, `src/ui/runtime.ts`, `src/v4.css`, `public/sw.js` (`tlc-shell-v4-3-0`), `package.json` (`4.3.0`).
+
+---
+
+## 13. v4.4 — LA PRÉSENCE
+
+### 13.1 La silhouette devient une menace active
+
+La silhouette n'est plus une apparition aléatoire cantonnée au couloir : c'est une présence qui **circule dans tout le bâtiment**. Son comportement est entièrement déterministe (`src/core/presence.ts`) : pour une nuit donnée, la route, les instants d'arrivée et la nature des signes sont toujours les mêmes. Aucun tirage `Math.random` n'intervient dans la ronde ; deux parties de la même nuit voient exactement le même trajet.
+
+Chaque nuit comporte **5 pas** (donc 6 pièces visitées, la première étant le point de départ). Le premier pas survient entre 24 et 32 s de jeu, les suivants sont espacés de 48 à 58 s. Toutes les pièces traversées sont ouvertes cette nuit-là, et aucune étape ne reste sur place.
+
+| Nuit | Route (départ → arrivées successives) |
+| --- | --- |
+| 1 | accueil → couloir → vestiaire → salle → palier → couloir |
+| 2 | salle → surveillance → couloir → bureau → salle → vestiaire |
+| 3 | archives → sous-sol → archives → couloir → salle → palier |
+| 4 | couloir → salle → bureau → vestiaire → archives → palier |
+| 5 | salle → couloir → technique → archives → sous-sol → palier |
+| 6 | salle → couloir → bureau → archives → technique → sous-sol |
+
+La ronde est visible dans l'interface : un **mini-plan de présence** (12 pièces, positions fixes, pièce du joueur, marqueur silhouette `data-sil-room`, icônes de signes, emprise n/4) est affiché dans le HUD ; chaque arrivée déclenche une apparition DOM brève et non bloquante (`art/v3-entity.jpg`, ~2,1 s) et une phrase d'ambiance discrète. Le joueur peut ainsi lire les signes, suivre la silhouette et anticiper sa pièce suivante.
+
+### 13.2 Les quatre signes de passage
+
+À chaque pas, la silhouette quitte une pièce (`from`) où elle laisse un signe, et arrive dans la suivante (`room`). Les quatre signes se succèdent selon un cycle déterministe `(nuit + pas) mod 4` : chaque nuit en contient les quatre.
+
+| Signe | Texte | Rendu dans la pièce | Son |
+| --- | --- | --- | --- |
+| `trace` — Traces mouillées | Trois empreintes pâles et une main mouillée au sol ; « les pas sont trop étroits pour un adulte ». | Empreintes (`decal_wet`) + main (`decal_frost`) au sol, point de tension au passage. | `step_concrete`, secousse légère |
+| `cold` — Froid de cave | L'air devient glacé, le souffle se voit, une main nette dans la buée du mur. | Lumière bleue glacée ajoutée, main (`decal_frost`) sur le mur du fond et au sol. | `breath` |
+| `light` — Lumière éteinte | Le plafonnier est mort sans que le courant ait sauté. | Lampes de la pièce à 35 %, scintillement ≥ 0,62. | `switch`, halo bref |
+| `sound` — Pas qui s'éloignent | Quelque chose sort, les pas s'éloignent puis s'arrêtent net. | Secousse de caméra. | `door` |
+
+Un signe est **lu** dès que le joueur entre dans la pièce qui le porte (résolution immédiate s'il y assiste déjà), ou au pas suivant s'il s'y trouve. La lecture est unique par signe et par nuit, ajoute une ligne « Signe lu — … » au journal de présence, retire 2 points de tension et marque le signe comme lu sur le plan.
+
+### 13.3 Conséquences réelles et récompenses
+
+L'**emprise** (`presence_emprise`, 0 à 4) mesure la mainmise de la silhouette. Elle monte d'un cran par signe ignoré et par confrontation non préparée. Un signe est **ignoré** quand la silhouette a déjà effectué le pas suivant sans qu'il ait été lu. Chaque signe ignoré ajoute +1 emprise, +6 tension, et applique une conséquence cyclique :
+
+1. `doc` — un document non protégé (non requis par un objectif présent ou futur, déjà disponible, non lu) **disparaît** : drapeau `doc_lost:<id>`, retiré de la liste des archives et impossible à ouvrir.
+2. `degrade` — l'appel scripté suivant (ou un appel d'ambiance à défaut) est **dégradé** : drapeau `call_degraded:<id>`, bannière « LIGNE DÉGRADÉE » dans l'écran d'appel (sonnerie et ligne active) et grésillement `static`.
+3. `clue` — un indice optionnel non requis par la fin secrète et non encore obtenu est **perdu** : drapeau `clue_lost:<id>`, `applyEffect` refuse ensuite de l'ajouter.
+4. `lost` — l'appel scripté suivant (ou d'ambiance) est **perdu** : drapeau `call_lost:<id>` ; il ne sonne plus, le runner l'ignore avec un toast « Appel perdu » et la nuit continue. Le journal de nuit le compte dans « Ce qui a échappé ».
+
+Une **confrontation** survient quand le joueur se trouve dans la pièce où la silhouette arrive (ou qu'elle arrive dans la sienne), une fois par pas (`presence_confront_done:<nuit>:<pas>`). Sans compréhension : +1 emprise, +10 tension et appel suivant dégradé. Avec compréhension, elle reconnaît le joueur : `presence_observed`, indice `veilleuse_nom`, tension -4.
+
+**Récompenses de lecture** :
+- 2 signes lus dans la même nuit (`presence_read_night:<n>`) → drapeau `presence_comprise`, **+1 relation Inès**, accès `access_couloir_veilleuse`, apparition du hotspot `couloir_veilleuse` dans le couloir et toast de soutien d'Inès.
+- 3 signes lus dans la semaine (`presence_read_total`) → indice `ronde_silhouette` (« La ronde de la silhouette »).
+- 4 signes lus + `presence_observed` + indice `veilleuse_nom` + emprise < 4 → fin cachée `vigil` débloquée.
+
+### 13.4 Peur progressive
+
+`src/core/fear.ts` calcule un palier à partir de la nuit et de l'emprise : `score = max(nuitScore, empriseScore)` avec nuit 1–2 = 0, 3–4 = 1, 5–6 = 2 ; emprise ≥ 2 = 1, ≥ 4 = 2. Trois paliers :
+
+| Palier | Score | Frappe | Plancher de tension | Visuel |
+| --- | --- | --- | --- | --- |
+| `calme` (CALME) | 0 | ×1 | 0,12 | vignette standard |
+| `tendu` (TENDU) | 1 | ×1,12 | 0,34 | vignette ambrée, grain plus vif |
+| `panique` (PANIQUE) | 2 | ×1,26 | 0,58 | vignette rouge pulsée, grain dense, chip pulsante |
+
+Le palier est affiché en permanence dans le HUD (« PEUR · CALME/TENDU/PANIQUE »), surcharge les classes `.fx.fear-tendu` / `.fx.fear-panique`, alimente `Audio.setFear` (plancher de tension + cœur) et multiplie la vitesse de frappe (`Runtime.typeSpeed`) dans les dialogues, cinématiques, le prologue et le rythme des répliques téléphoniques (`DeskScreen.playNextLine`). La peur ne bloque jamais une action ni un choix.
+
+### 13.5 Nouvelles fins et épilogues
+
+Les cinq fins historiques (`disconnect`, `wrongline`, `lastmessage`, `relay`, `firstword`) gardent leur identifiant, leur titre, leur sous-titre, leur ordre et leur statut. Deux fins s'ajoutent à la fin de `ENDINGS` :
+
+- `taken` — **ELLE A PRIS LE POSTE**, sous-titre « Fin mauvaise — la silhouette a gagné. » : proposée au local technique dès que l'emprise atteint 4. Le joueur ne peut plus se lever ; la silhouette s'assoit au poste 04 et répond avec sa voix. Effet de fin : `ending_silenced`.
+- `vigil` — **LA RONDE**, sous-titre « Fin cachée — vous l'avez comprise sans la fuir. », marquée secrète : proposée quand `hiddenEndingUnlocked` est vrai. Le joueur décroche, dit « Nora », et fait la ronde avec elle jusqu'à l'aube. Effet de fin : `ending_vigil` + `presence_observed`.
+
+`availableEndingIds` expose `taken` si `silhouetteWon` (emprise ≥ 4) et `vigil` si `hiddenEndingUnlocked` (observée + `veilleuse_nom` + 4 signes lus + emprise < 4). Les compteurs « / 5 » de l'écran de fin et du menu utilisent désormais le nombre réel de fins (7). `AFTER` et la variante d'épilogue reçoivent leurs textes, et deux souvenirs supplémentaires apparaissent selon `veilleuse_nom` (fin `vigil`) et `ronde_silhouette`.
+
+### 13.6 Indices, objet et journal
+
+- `ronde_silhouette` — « La ronde de la silhouette » (optionnel) : obtenu après 3 signes lus dans la semaine.
+- `veilleuse_nom` — « La veilleuse » (optionnel) : obtenu par le hotspot `couloir_veilleuse` (`trace_veilleuse`, visible si `presence_comprise`) ou par une confrontation comprise. La trace raconte que la silhouette vérifie chaque nuit que quelqu'un répond encore ; elle ne cherche pas à prendre le poste.
+- `trace_veilleuse` — 37e objet examinable, hotspot `couloir_veilleuse` dans le couloir, effet `clue: veilleuse_nom`, `flags: presence_observed`, tension -2.
+- Journal de nuit : le 5e paramètre `presenceLog` de `buildNightJournal` ajoute les lignes « Présence — … », « Signe lu — … », « Signe ignoré — … » et « Confrontation — … » à la rubrique « Vie du bâtiment ». Les appels perdus apparaissent comme « Appel perdu — … » dans « Ce qui a échappé ».
+- `preparePresenceNight` efface les signes et la position de la nuit précédente, journalise la base de temps et remet les compteurs du jour ; `endPresenceNight` nettoie en fin de nuit en conservant les compteurs hebdomadaires. `stateSignature` de la scène 3D inclut le signe du moment pour reconstruire la pièce quand un signe apparaît.
+
+### 13.7 Cohérence et validation v4.4
+
+- Aucun contenu des nuits 1 à 6 n'est modifié : 46 appels, 18 documents, 15 bandes, 24 cinématiques, 17 conversations, 12 pièces. Les 40 indices antérieurs et les 5 fins historiques sont inchangés (42 indices et 7 fins au total).
+- Les sauvegardes v4.3 (sans aucun drapeau `presence_*`, `call_degraded`, `doc_lost`, `clue_lost`) se valident, se sérialisent, se restaurent et se normalisent sans altération. Les sauvegardes v4.4 conservent emprise, signes, journal de présence et conséquences.
+- `scripts/validate-v44.ts` couvre 5 groupes : planning déterministe (6 routes, 30 pas, 4 signes par nuit, écart ≥ 48 s, pièces ouvertes et présentes sur le plan), conséquences et récompenses (emprise, 4 conséquences cycliques, lecture unique, seuils, 42 indices, `trace_veilleuse`, journal, 7 fins et verrous de `taken`/`vigil`), peur (paliers, vitesse de frappe, plancher), sauvegardes v4.3/v4.4 et 28 contrôles de câblage.
+- `scripts/validate-data.ts` simule en plus la lecture de 4 signes, la trace froide et l'emprise 4, et prouve 42/42 indices, 7 fins (`firstword`, `vigil`) + `taken` à 4 d'emprise. `scripts/validate-v43.ts` reste compatible (≥ 40 indices, cache et version v4.4).
+- Fichiers touchés : `src/core/presence.ts` (nouveau), `src/core/fear.ts` (nouveau), `src/data/clues.ts`, `src/data/inspect.ts`, `src/data/endings.ts`, `src/data/epilogues.ts`, `src/core/state.ts`, `src/core/audio.ts`, `src/core/journal.ts`, `src/game/runner.ts`, `src/ui/app.ts`, `src/ui/runtime.ts`, `src/ui/dialogue.ts`, `src/ui/cinematic.ts`, `src/ui/prologue.ts`, `src/ui/desk.ts`, `src/ui/menu.ts`, `src/world/rooms.ts`, `src/world/rooms3d.ts`, `src/world/textures3d.ts`, `src/world/scene.ts`, `src/world/view.ts`, `src/v4.css`, `public/sw.js` (`tlc-shell-v4-4-0`), `index.html`, `package.json` (`4.4.0`), `README.md`, `scripts/validate-v44.ts` (nouveau), `scripts/validate-v43.ts`, `scripts/validate-data.ts`.

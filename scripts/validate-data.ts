@@ -711,6 +711,12 @@ function completionistPass(s: GameState, picker: ChoicePicker): void {
       if (unlockedRooms(s.night).includes(room.id)) s.flags[`visit:${room.id}`] = true;
     }
     s.flags.ambient_postit = true;
+    // v4.4 — la silhouette : 4 signes lus dans la semaine débloquent la ronde
+    // et la compréhension, ce qui ouvre la trace froide du couloir.
+    s.flags.presence_comprise = true;
+    s.flags.presence_observed = true;
+    s.flags.presence_read_total = 4;
+    applyEffect(s, { clue: 'ronde_silhouette' });
     for (const room of Object.values(ROOMS)) {
       for (const spot of room.hotspots) {
         if (!spot.action.startsWith('inspect:')) continue;
@@ -742,9 +748,18 @@ if (missingSecret.length) {
 }
 if (!state.flags['heard_rec:rec_2011_appel']) fail('secret ending: rec_2011_appel never heard');
 if (!state.flags['ilya_found']) fail('secret ending: ilya_found never set');
-if (Object.keys(ENDINGS).length !== 5) fail(`expected 5 endings, got ${Object.keys(ENDINGS).length}`);
-for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword']) {
+if (Object.keys(ENDINGS).length !== 7) fail(`expected 7 endings (5 historical + 2 v4.4), got ${Object.keys(ENDINGS).length}`);
+for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil']) {
   if (!ENDINGS[id]) fail(`missing ending "${id}"`);
+}
+for (const [id, title] of [
+  ['disconnect', 'DÉCONNEXION'],
+  ['wrongline', 'LA MAUVAISE LIGNE'],
+  ['lastmessage', 'LE DERNIER MESSAGE'],
+  ['relay', 'LE RELAIS'],
+  ['firstword', 'LE PREMIER MOT'],
+] as const) {
+  if (ENDINGS[id]?.title !== title) fail(`historical ending "${id}" changed`);
 }
 
 // Alternate run: another set of choices, to prove that clues depend on choices
@@ -761,6 +776,10 @@ const baseEndings = availableEndingIds(newGame(1, DEFAULT_SETTINGS));
 const fullEndings = availableEndingIds(state);
 if (baseEndings.length < 4) fail(`only ${baseEndings.length} base endings available`);
 if (fullEndings.length < 5) fail(`only ${fullEndings.length} endings reachable (need 5)`);
+if (!fullEndings.includes('firstword')) fail('secret ending firstword not reachable in completionist run');
+if (!fullEndings.includes('vigil')) fail('hidden v4.4 ending vigil not reachable in completionist run');
+const winningProbe = { ...state, flags: { ...state.flags, presence_emprise: 4 } };
+if (!availableEndingIds(winningProbe).includes('taken')) fail('bad v4.4 ending taken not unlockable at emprise 4');
 for (const id of fullEndings) if (!ENDINGS[id]) fail(`available ending "${id}" missing from ENDINGS`);
 const triggeredConditional = conditionalDeductions.filter((d) => {
   if (!reachableClueIds.has(d.a) || !reachableClueIds.has(d.b)) return false;
@@ -816,6 +835,9 @@ for (const inspectId of INSPECT_IDS) {
     scanEffectClues(def.take?.effect, `inspect ${inspectId}/take (${label})`);
   }
 }
+// v4.4 — indices obtenus par les signes lus de la silhouette (côté app).
+noteClue('ronde_silhouette', 'presence: 3 signes lus');
+noteClue('veilleuse_nom', 'presence: trace froide / confrontation comprise');
 const unsourced = Object.keys(CLUES).filter((id) => !(clueSources.get(id) ?? []).length);
 if (unsourced.length) fail(`clues with no source in the content: ${unsourced.join(', ')}`);
 const notCollected = Object.keys(CLUES).filter((id) => !state.clues.includes(id));
@@ -831,7 +853,7 @@ ok(`${Object.keys(CALLS).length} calls, ${Object.keys(CONVOS).length} conversati
 ok(`${Object.values(ROOMS).length} rooms, ${Object.keys(DOCS).length} documents, ${Object.keys(RECORDINGS).length} recordings`);
 ok(`${Object.keys(CLUES).length} clues, ${DEDUCTIONS.length} deductions (${conditionalDeductions.length} conditional), ${Object.keys(ENDINGS).length} endings`);
 ok(`playthrough: nights 1-6, ${playLog.length} beats, ${state.clues.length} clues on the main run, ${alt.s.clues.length} on the alternate run`);
-ok(`reachability: ${reachableClues.length}/${Object.keys(CLUES).length} clues, ${triggeredConditional.length}/${conditionalDeductions.length} conditional deductions, ${fullEndings.length}/5 endings`);
+ok(`reachability: ${reachableClues.length}/${Object.keys(CLUES).length} clues, ${triggeredConditional.length}/${conditionalDeductions.length} conditional deductions, ${fullEndings.length}/${Object.keys(ENDINGS).length} endings + taken probe`);
 
 if (warnings.length) {
   console.log(`\n${warnings.length} warning(s):`);
@@ -848,5 +870,5 @@ if (problems.length) {
   console.log(`  ✓ secret ending reachable: ${secret ? 'yes' : 'no'}`);
   console.log(`  ✓ final clue count (main completionist): ${state.clues.length}/${Object.keys(CLUES).length}`);
   console.log(`  ✓ clues reachable (main + alternate): ${reachableClues.length}/${Object.keys(CLUES).length}`);
-  console.log(`  ✓ endings reachable: ${fullEndings.length}/5 (${fullEndings.join(', ')})`);
+  console.log(`  ✓ endings reachable: ${fullEndings.length}/${Object.keys(ENDINGS).length} (${fullEndings.join(', ')}) + taken at emprise 4`);
 }

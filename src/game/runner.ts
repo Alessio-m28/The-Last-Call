@@ -1,5 +1,6 @@
 import { Audio } from '../core/audio';
 import { ambientLogKey, buildNightJournal, parseAmbientLog, serializeJournalSnapshot } from '../core/journal';
+import { endPresenceNight, parsePresenceLog, preparePresenceNight, presenceLogKey } from '../core/presence';
 import { applyEffect, goalDone, unlockedRooms } from '../core/state';
 import type { Beat, GameState } from '../core/types';
 import { CINEMATICS, NIGHTS } from '../data';
@@ -50,6 +51,12 @@ export class Runner {
         break;
       }
       case 'call':
+        // v4.4 — la silhouette a pu faire tomber cet appel : il est perdu.
+        if (s.flags[`call_lost:${beat.id}`] && !s.flags[`call_done:${beat.id}`]) {
+          this.rt.toast('Appel perdu', 'La ligne est morte avant que vous décrochiez.', 'warning');
+          this.complete();
+          return;
+        }
         s.goal = {
           type: 'flag',
           value: `call_done:${beat.id}`,
@@ -97,6 +104,7 @@ export class Runner {
     s.flags[ambientLogKey(night.night)] = '[]';
     s.flags[`ambient_base:${night.night}`] = s.playSeconds;
     s.flags[`ambient_fired:${night.night}`] = 0;
+    preparePresenceNight(s, night.night);
     Audio.setNight(s.night);
     Audio.music(s.night <= 2 ? 'night' : s.night <= 4 ? 'tension' : 'void');
     Audio.ambience_(s.night >= 4 ? 'deep' : 'night');
@@ -135,7 +143,14 @@ export class Runner {
   private finishNight(): void {
     const s = this.rt.state;
     const prev = s.night;
-    const journal = buildNightJournal(s, prev, s.flags.journal_base, parseAmbientLog(s.flags[ambientLogKey(prev)]));
+    const journal = buildNightJournal(
+      s,
+      prev,
+      s.flags.journal_base,
+      parseAmbientLog(s.flags[ambientLogKey(prev)]),
+      parsePresenceLog(s.flags[presenceLogKey(prev)]),
+    );
+    endPresenceNight(s, prev);
     if (s.night >= 6) {
       s.journal = journal;
       void this.rt.save(true);

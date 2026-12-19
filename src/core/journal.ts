@@ -75,7 +75,7 @@ export function parseAmbientLog(raw: unknown): string[] {
  * Build the journal for `night`. `baseRaw` is the serialized snapshot taken at
  * the start of the night (missing on v4.2 saves: everything owned counts as new).
  */
-export function buildNightJournal(s: GameState, night: number, baseRaw: unknown, ambientLog: string[] = []): NightJournal {
+export function buildNightJournal(s: GameState, night: number, baseRaw: unknown, ambientLog: string[] = [], presenceLog: string[] = []): NightJournal {
   const base = parseJournalSnapshot(baseRaw) ?? EMPTY_SNAPSHOT;
   const scheduled = Object.values(CALLS).filter((c) => c.night === night && !c.ambient);
   const ambientCalls = Object.values(CALLS).filter((c) => c.night === night && !!c.ambient);
@@ -90,7 +90,7 @@ export function buildNightJournal(s: GameState, night: number, baseRaw: unknown,
   // « Ce qui a échappé » : au plus 6 lignes, en gardant un aperçu des appels ET des documents.
   const missedCalls = scheduled
     .filter((c) => !s.flags[`call_done:${c.id}`])
-    .map((c) => `Appel non traité — ${c.label ?? c.from}`);
+    .map((c) => `${s.flags[`call_lost:${c.id}`] ? 'Appel perdu' : 'Appel non traité'} — ${c.label ?? c.from}`);
   const missedDocs: string[] = [];
   for (const doc of Object.values(DOCS)) {
     if (doc.night !== night || doc.secret) continue;
@@ -119,7 +119,7 @@ export function buildNightJournal(s: GameState, night: number, baseRaw: unknown,
     objects: objectTitles,
     docs: docIds,
     recordings: recordingIds,
-    ambient: [...ambientLog],
+    ambient: [...ambientLog, ...presenceLog],
     missed,
   };
 }

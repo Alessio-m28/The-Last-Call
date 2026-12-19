@@ -11,6 +11,8 @@ const AFTER: Record<string, string> = {
   lastmessage: 'Ilya a quitté le centre à 06:04. Il a laissé la porte ouverte et des traces rouges sur la rampe. Derrière lui, la ligne 0 n’a pas sonné.',
   relay: 'Quelque part, une opératrice de nuit prend un appel. Elle reconnaît votre voix. Elle ne raccroche pas. Elle ne peut plus.',
   firstword: 'Le silence, ce matin, n’attendait plus rien. La main de Nora était froide. La ligne, non.',
+  taken: 'Le poste 04 répond encore. La voix qui dit « bonsoir » n’est plus tout à fait la vôtre. Dans le couloir, les lampes s’éteignent une à une, et personne ne lit les signes.',
+  vigil: 'La ronde est passée par toutes les pièces. Ce matin, le froid a quitté le couloir. Sur le tableau de service, deux mots : « Ronde faite ».',
 };
 
 /** v4.1 — closing lines that change with the ending and the clues found. */
@@ -84,6 +86,18 @@ export function epilogueVariant(ending: string, state: GameState): EpilogueLine 
     return {
       label: '23 H 41',
       text: 'À 23 h 41, dans une cuisine des Tilleuls, le téléphone de Mme Delcourt sonne toujours un coup. Elle ne décroche plus. Elle dit que c’est bon, maintenant : quelqu’un a répondu.',
+    };
+  }
+  if (clue('veilleuse_nom') && ending === 'vigil') {
+    return {
+      label: 'LA VEILLEUSE',
+      text: 'Sur le mur du couloir, la buée s’est effacée. Il reste seulement une main fine, posée à plat dans la peinture, comme si quelqu’un avait dit au revoir sans bruit.',
+    };
+  }
+  if (clue('ronde_silhouette')) {
+    return {
+      label: 'LA RONDE',
+      text: 'Chaque nuit, la silhouette refait le même trajet : salle, couloir, vestiaire, palier, archives. Ceux qui lisent les signes savent où elle sera. Ceux qui les ignorent l’apprennent trop tard.',
     };
   }
   return null;

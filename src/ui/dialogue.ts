@@ -165,7 +165,7 @@ export class DialogueView {
           if (Math.random() > 0.55) Audio.blip(line.who);
         },
       );
-      this.typing.start(this.rt.settings.textSpeed + (line.who === 'narrateur' ? 1 : 0));
+      this.typing.start(this.rt.typeSpeed(this.rt.settings.textSpeed + (line.who === 'narrateur' ? 1 : 0)));
       this.nextBtn.classList.add('hidden');
     }, delay);
   }

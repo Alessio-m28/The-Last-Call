@@ -225,6 +225,20 @@ export const CLUES: Record<string, ClueDef> = {
     text: 'Un post-it jaune est apparu sur le poste 04 sans que personne n’entre dans la salle. Il porte : « Ne pas laisser la ligne 0 sans réponse. — I. » et, au verso : « Elle était là avant vous. Elle attend qu’on lui réponde. »',
     optional: true,
   },
+
+  // ── v4.4 — LA PRÉSENCE : deux indices de compréhension ─────────────────────
+  ronde_silhouette: {
+    id: 'ronde_silhouette',
+    title: 'La ronde de la silhouette',
+    text: 'La silhouette ne dérive pas au hasard : chaque nuit, elle refait la ronde des opérateurs, de pièce en pièce. Elle laisse derrière elle un froid de cave, une lampe éteinte, des traces mouillées ou des pas qui s’éloignent. Ce n’est pas une erreur du bâtiment. C’est un passage.',
+    optional: true,
+  },
+  veilleuse_nom: {
+    id: 'veilleuse_nom',
+    title: 'La veilleuse',
+    text: 'Sur la trace froide du couloir, une main s’est posée dans la buée. En dessous, un prénom a été écrit du bout du doigt : « Nora ». La silhouette n’est pas venue prendre le poste 04 : elle vérifie chaque nuit que quelqu’un répond encore. Elle veille sur les appels que le centre a laissés sans voix.',
+    optional: true,
+  },
 };
 
 export const CLUE_ORDER = Object.keys(CLUES);

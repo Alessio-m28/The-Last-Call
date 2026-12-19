@@ -335,6 +335,17 @@ const BASE: Record<string, InspectDef> = {
       effect: { flags: { postit_taken: true }, note: 'J’ai décollé le post-it du poste 04 et je l’ai collé dans mon carnet.' },
     },
   },
+  // ── v4.4 — LA PRÉSENCE : accès renforcé après avoir lu les signes ──────────
+  trace_veilleuse: {
+    title: 'Trace froide — la veilleuse',
+    text: 'Sur le mur du couloir, à hauteur d’épaule, une buée nette dessine une main fine posée à plat. L’air autour est glacé alors que le néon grésille. Dans la buée, un doigt a écrit lentement, de gauche à droite : « NORA ».',
+    effect: {
+      clue: 'veilleuse_nom',
+      flags: { presence_observed: true, presence_trace_read: true },
+      stress: -2,
+      note: 'La trace froide du couloir porte un prénom : Nora. La silhouette veille sur le centre ; elle n’est pas là pour prendre ma place.',
+    },
+  },
 };
 
 const LATE: Record<string, InspectDef> = {

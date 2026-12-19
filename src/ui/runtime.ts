@@ -9,6 +9,8 @@ export interface Runtime {
 
   save(auto?: boolean): Promise<void>;
   effect(effect: Effect | undefined): string[];
+  /** v4.4 — base text speed multiplied by the current fear tier. */
+  typeSpeed(base: number): number;
   toast(title: string, body?: string, kind?: ToastKind): void;
   sfx(name: string): void;
   /** First-use contextual tip (shown once when « Mode nouveau joueur » is on). */

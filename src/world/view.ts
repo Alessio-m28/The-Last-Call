@@ -53,6 +53,16 @@ export class WorldView {
     this.controller?.ambientCue(kind);
   }
 
+  /** v4.4 — cue visuel d'un signe de la silhouette (trace, froid, lumière, pas). */
+  presenceCue(kind: 'trace' | 'cold' | 'light' | 'sound'): void {
+    this.controller?.presenceCue(kind);
+  }
+
+  /** v4.4 — apparition brève de la silhouette dans la pièce ou à l'écran. */
+  presenceAppear(label: string, here: boolean): void {
+    this.controller?.presenceAppear(label, here);
+  }
+
   setVisible(visible: boolean): void {
     this.container.style.pointerEvents = visible ? 'auto' : 'none';
     this.controller?.setVisible(visible);

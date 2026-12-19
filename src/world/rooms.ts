@@ -244,6 +244,7 @@ export const ROOMS: Record<string, RoomDef> = {
       { id: 'couloir_bench', label: 'Banc', x: 12, y: 10.4, w: 4, h: 1.4, action: 'inspect:banc' },
       { id: 'sang_couloir', label: 'Traînée sombre sur le sol', x: 9.4, y: 8.8, w: 2.6, h: 1.4, action: 'inspect:sang_couloir', nights: [4, 5, 6] },
       { id: 'entite', label: 'Silhouette au fond du couloir', x: 22.4, y: 5.4, w: 2, h: 3, action: 'inspect:entite', nights: [5, 6] },
+      { id: 'couloir_veilleuse', label: 'Trace froide de la veilleuse', x: 16.2, y: 4.8, w: 1.8, h: 1.8, action: 'inspect:trace_veilleuse', requiresFlag: 'presence_comprise' },
     ],
     npcs: [],
     lights: [

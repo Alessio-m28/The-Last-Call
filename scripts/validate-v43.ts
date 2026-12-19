@@ -80,7 +80,8 @@ for (const id of NEW_CLUES) {
   expect(!!CLUES[id], `missing new clue "${id}"`);
   expect(CLUES[id]?.title.length > 3 && CLUES[id]?.text.length > 40, `clue "${id}" is not written`);
 }
-expect(Object.keys(CLUES).length === 40, `expected 40 clues (35 v4.2 + 5 v4.3), got ${Object.keys(CLUES).length}`);
+expect(Object.keys(CLUES).length >= 40, `expected at least 40 clues (35 v4.2 + 5 v4.3), got ${Object.keys(CLUES).length}`);
+for (const id of NEW_CLUES) expect(!!CLUES[id], `v4.3 clue "${id}" missing after later updates`);
 for (const id of ['enfant_2011', 'nora_vasseur', 'photo_mere', 'lettre_ilya', 'derniere_parole']) {
   expect(!!CLUES[id]?.secret || !!CLUES[id]?.optional, `existing clue "${id}" changed`);
 }
@@ -306,9 +307,9 @@ const wiring: Array<[boolean, string]> = [
   [rooms3dSrc.includes("case 'mailbox':") && rooms3dSrc.includes("case 'elevator':") && rooms3dSrc.includes("case 'magnetoscope':") && rooms3dSrc.includes("case 'postit':"), 'rooms3d.ts: new props missing'],
   [rooms3dSrc.includes("'mailbox'") && rooms3dSrc.includes("'elevator'") && rooms3dSrc.includes('state.flags.ambient_postit'), 'rooms3d.ts: wall props/post-it conditional missing'],
   [roomsSrc.includes("id: 'vestiaire'") && roomsSrc.includes("id: 'palier'") && roomsSrc.includes("id: 'sous_sol'"), 'rooms.ts: new rooms missing'],
-  [swSrc.includes("const CACHE = 'tlc-shell-v4-3-0'"), 'sw.js: cache not bumped to v4.3.0'],
-  [pkg.version === '4.3.0', `package.json version is ${pkg.version}, expected 4.3.0`],
-  [htmlSrc.includes('v4.3'), 'index.html: meta description not updated to v4.3'],
+  [swSrc.includes("const CACHE = 'tlc-shell-v4-4-0'"), 'sw.js: cache not bumped to v4.4.0'],
+  [pkg.version === '4.4.0', `package.json version is ${pkg.version}, expected 4.4.0`],
+  [htmlSrc.includes('v4.4'), 'index.html: meta description not updated to v4.4'],
 ];
 for (const [cond, msg] of wiring) expect(cond, msg);
 ok(`${wiring.length} wiring checks across app, runner, scene, view, rooms3d, rooms, sw, package and index`);

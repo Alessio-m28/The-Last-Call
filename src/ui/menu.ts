@@ -5,6 +5,7 @@ import { dateString, durationString, h } from '../core/util';
 import { button } from './common';
 import { NIGHT_TITLES } from '../data/characters';
 import { ENDINGS } from '../data';
+import { ENDING_COUNT } from '../data/endings';
 import { ACHIEVEMENTS } from '../data/achievements';
 
 export interface MenuActions {
@@ -80,8 +81,8 @@ export class Menus {
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: 'THE LAST CALL — v4.3 NIGHTMARE CUT 3D' }),
-        h('span', { text: `FINS ${found.length} / 5` }),
+        h('span', { text: 'THE LAST CALL — v4.4 LA PRÉSENCE · NIGHTMARE CUT 3D' }),
+        h('span', { text: `FINS ${found.length} / ${ENDING_COUNT}` }),
         h('span', { text: `SUCCÈS ${achievements.length} / ${ACHIEVEMENTS.length}` }),
         h('span', { text: 'Aucune connexion requise • Sauvegarde locale' }),
         h('span', { text: 'Casque recommandé' }),
@@ -278,13 +279,14 @@ export class Menus {
           h('div', { class: 'ending-card__title', text: unlocked ? e.title : '???' }),
           h('div', { class: 'ending-card__sub', text: unlocked ? e.subtitle : 'Non découverte' }),
           unlocked && e.secret ? h('span', { class: 'tag amber', text: 'SECRÈTE' }) : null,
+          unlocked && e.id === 'taken' ? h('span', { class: 'tag', text: 'MAUVAISE' }) : null,
         ]),
       );
     });
     page.appendChild(grid);
     page.appendChild(
       h('div', { class: 'notice', style: 'margin-top:22px' }, [
-        h('strong', { text: `${found.size} / 5 fins. ` }),
+        h('strong', { text: `${found.size} / ${ENDING_COUNT} fins. ` }),
         h('span', { text: 'Les fins découvertes restent enregistrées dans ce navigateur, même après avoir effacé une sauvegarde.' }),
       ]),
     );
@@ -500,10 +502,10 @@ export class Menus {
     );
     const page = h('div', { class: 'page credits' });
     page.append(
-      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v4.3 Nightmare Cut' })]),
+      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v4.4 La Présence · Nightmare Cut' })]),
       h('div', {}, [
         h('h3', { text: 'Conception & écriture' }),
-        h('p', { text: 'Scénario original, personnages, six nuits et cinq fins écrits pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),
+        h('p', { text: 'Scénario original, personnages, six nuits et sept fins écrits pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),
       ]),
       h('div', {}, [
         h('h3', { text: 'Programmation' }),

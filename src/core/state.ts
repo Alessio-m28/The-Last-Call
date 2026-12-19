@@ -178,7 +178,15 @@ export function applyEffect(s: GameState, effect: Effect | undefined): string[] 
       } else s.flags[k] = v;
     }
   }
-  unlocked.push(...addOnce(s.clues, effect.clue));
+  // v4.4 — a clue erased by the silhouette (clue_lost:<id>) cannot be collected.
+  const clueIds = effect.clue ? (Array.isArray(effect.clue) ? effect.clue : [effect.clue]) : [];
+  for (const id of clueIds) {
+    if (!id || s.flags[`clue_lost:${id}`]) continue;
+    if (!s.clues.includes(id)) {
+      s.clues.push(id);
+      unlocked.push(id);
+    }
+  }
   unlocked.push(...addOnce(s.recordings, effect.recording));
   unlocked.push(...addOnce(s.docs, effect.doc));
   unlocked.push(...addOnce(s.lines, effect.line));

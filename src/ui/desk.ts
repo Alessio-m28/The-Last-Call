@@ -362,6 +362,7 @@ export class DeskScreen {
     if (this.pendingAmbient === id) this.pendingAmbient = null;
     Audio.stopRing();
     Audio.sfx('pickup');
+    if (this.rt.state.flags[`call_degraded:${id}`]) Audio.sfx('static');
     Audio.startLineNoise(ringModeForTone(def.tone));
     this.rt.help('call');
     this.stopHold();
@@ -408,6 +409,7 @@ export class DeskScreen {
     this.elapsed = 0;
     this.session = this.newSession(def, 'ringing', isScripted);
     Audio.startRing(ringModeForTone(def.tone));
+    if (this.rt.state.flags[`call_degraded:${id}`]) Audio.sfx('static');
     Audio.consoleBeep('line');
     this.rt.help('ring');
     this.renderTabs();
@@ -600,7 +602,7 @@ export class DeskScreen {
                   ? 'À VOUS'
                   : 'EN LIGNE';
     const flat = s.phase === 'ringing' || s.phase === 'hold' || s.phase === 'ended';
-    return h('div', { class: `call__head ${s.phase}` }, [
+    const head = h('div', { class: `call__head ${s.phase}` }, [
       h('div', { class: 'call__who' }, [
         h('div', { class: 'call__tags' }, [
           h('span', { class: 'call__linepill', text: s.phase === 'ringing' ? 'LIGNE 1 · APPEL 911 ENTRANT' : 'LIGNE 1 · 911' }),
@@ -614,6 +616,17 @@ export class DeskScreen {
         h('div', { class: `call__sub ${s.phase === 'ringing' ? 'red' : ''}` }, [h('i', { class: `sdot ${s.phase}` }), state]),
       ]),
     ]);
+    // v4.4 — conséquence de la silhouette : la ligne est dégradée (visible et sonore).
+    if (this.rt.state.flags[`call_degraded:${def.id}`]) {
+      head.classList.add('degraded');
+      head.appendChild(
+        h('div', { class: 'call-degraded', role: 'status' }, [
+          h('b', { text: 'LIGNE DÉGRADÉE' }),
+          h('span', { text: 'La silhouette est passée près de cette ligne : la voix est hachée, le son grésille.' }),
+        ]),
+      );
+    }
+    return head;
   }
 
   /** 911 procedure bar: shows where the operator is in the call. */
@@ -862,8 +875,9 @@ export class DeskScreen {
       return;
     }
     const line = node.lines[s.lineCursor];
-    const textSpeed = this.rt.settings.textSpeed || 1;
-    const factor = Math.max(0.55, 1 / textSpeed);
+    // v4.4 — la peur accélère aussi le rythme des répliques téléphoniques.
+    const textSpeed = this.rt.typeSpeed(this.rt.settings.textSpeed || 1);
+    const factor = Math.max(0.45, 1 / textSpeed);
     const delay = Math.round((260 + Math.min(1100, line.text.length * 6) + (line.pause ?? 0)) * factor);
     const token = this.callLineToken;
     this.callLineTimer = window.setTimeout(() => {
@@ -1951,6 +1965,18 @@ export class DeskScreen {
     const state = this.rt.state;
     if (this.selectedDoc) {
       const doc = DOCS[this.selectedDoc];
+      if (doc && state.flags[`doc_lost:${doc.id}`]) {
+        main.appendChild(
+          h('div', { class: 'queue__empty', text: 'Ce document a disparu des archives. La silhouette est passée par là.' }),
+        );
+        const back = h('button', { class: 'mono small', type: 'button', text: '← RETOUR AU DOSSIER' });
+        back.addEventListener('click', () => {
+          this.selectedDoc = null;
+          this.render();
+        });
+        main.appendChild(back);
+        return;
+      }
       if (doc) {
         const back = h('button', { class: 'mono small', type: 'button', text: '← RETOUR AU DOSSIER' });
         back.addEventListener('click', () => {
@@ -1980,6 +2006,7 @@ export class DeskScreen {
       if (d.folder !== folder) return false;
       if (d.night > state.night) return false;
       if (d.requires && !state.flags[d.requires]) return false;
+      if (state.flags[`doc_lost:${d.id}`]) return false;
       return true;
     });
     if (!docs.length) files.appendChild(h('div', { class: 'queue__empty', text: 'Aucun document disponible à ce niveau d’accès.' }));

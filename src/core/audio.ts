@@ -72,6 +72,7 @@ class AudioEngine {
   private lineNoise: { stop: () => void } | null = null;
   private entityProximity = 0;
   private tension = 0;
+  private fearFloor = 0;
   private lastBlip = 0;
   private ambienceKind = '';
   private rain: { stop: () => void } | null = null;
@@ -793,7 +794,7 @@ class AudioEngine {
   }
 
   setTension(v: number): void {
-    const level = Math.max(0, Math.min(1, v));
+    const level = Math.max(this.fearFloor, Math.max(0, Math.min(1, v)));
     this.tension = level;
     if (!this.ctx) return;
     if (this.drone) {
@@ -804,6 +805,17 @@ class AudioEngine {
     if (!this.musicBus) return;
     const base = effectiveBusGains(this.settings).music;
     this.musicBus.gain.setTargetAtTime(base * (0.95 + level * 0.22), this.now, 1.2);
+  }
+
+  /**
+   * v4.4 — peur progressive : plancher de tension (0..1) + cœur plus présent.
+   * Le plancher ne redescend jamais sous la valeur du palier courant.
+   */
+  setFear(level: number): void {
+    const floor = Math.max(0, Math.min(1, Number.isFinite(level) ? level : 0));
+    if (Math.abs(floor - this.fearFloor) < 0.001) return;
+    this.fearFloor = floor;
+    if (this.ctx) this.syncHeart(this.tension);
   }
 
   /**

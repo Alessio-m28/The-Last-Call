@@ -1,9 +1,12 @@
 import type { EndingDef, GameState } from '../core/types';
+import { hiddenEndingUnlocked, silhouetteWon } from '../core/presence';
 import { SECRET_REQUIRED } from './clues';
 
 /**
  * Les cinq fins canoniques. Les identifiants, les titres et les sous-titres
  * ne changent pas. Le texte est plus dur, plus physique, plus final.
+ * v4.4 ajoute deux fins : une mauvaise (la silhouette gagne) et une cachée
+ * (le joueur la comprend sans la fuir), sans toucher aux cinq existantes.
  */
 export const ENDINGS: Record<string, EndingDef> = {
   disconnect: {
@@ -75,9 +78,42 @@ export const ENDINGS: Record<string, EndingDef> = {
     ],
     secret: true,
   },
+  // ── v4.4 — LA PRÉSENCE : deux fins supplémentaires ─────────────────────────
+  taken: {
+    id: 'taken',
+    title: 'ELLE A PRIS LE POSTE',
+    subtitle: 'Fin mauvaise — la silhouette a gagné.',
+    lines: [
+      'Vous vouliez vous lever. Vos jambes ne vous répondent plus. Le froid monte du carrelage, entre dans vos chaussures, remonte le long des tibias, s’assoit dans votre poitrine. Vous ne sentez plus vos mains sur l’accoudoir.',
+      'Elle est derrière vous. Vous ne l’avez pas entendue entrer : vous l’avez laissée passer trop de fois, pièce après pièce, sans jamais lire ce qu’elle laissait. Sa main se pose sur votre épaule. Elle pèse exactement le poids d’une couverture de survie.',
+      'Vous glissez de la chaise. Personne ne vous retient. Le sol est propre, froid, et votre joue s’y colle comme si le béton avait attendu votre visage depuis quinze ans.',
+      'Elle s’assoit au poste 04. Ses doigts trop longs trouvent les touches sans hésiter. Elle décroche avant la première sonnerie. Sa voix est la vôtre, en un peu plus grave, avec un souffle que vous n’avez jamais eu.',
+      '« Centre 911 de Bellgrave, bonsoir. »',
+      'Le lendemain, Kessler trouve la salle vide et la chaise encore chaude. Sur le tableau de service, une ligne a été ajoutée à votre place : « Poste 04 — occupé ». Il ne cherche pas qui est assis là. Il ne veut pas le savoir.',
+      'Dans le couloir, la ronde recommence. Une lumière s’éteint. Un froid descend. Quelque chose passe sans bruit derrière une porte. Personne ne lit les signes.',
+      'Au bout d’une semaine, une nouvelle opératrice de nuit descend au sous-sol. Elle vous trouve adossé au mur de la réserve, les yeux ouverts, la bouche pleine de mots qu’elle ne comprend pas. Elle vous demande si tout va bien. Vous répondez : « Poste quatre. Vous êtes là ? »',
+    ],
+  },
+  vigil: {
+    id: 'vigil',
+    title: 'LA RONDE',
+    subtitle: 'Fin cachée — vous l’avez comprise sans la fuir.',
+    lines: [
+      'Vous ne reculez pas. Vous ne fermez pas les yeux. La silhouette est dans l’embrasure, pâle comme une buée sur un mur, et vous la regardez tenir sa place sans essayer de la chasser.',
+      'Vous avez lu ses signes : le froid de cave, la lampe qui s’éteint, les traces mouillées, les pas qui s’éloignent. Vous savez maintenant ce qu’elle fait. Chaque nuit, elle refait la ronde. Elle compte les pièces. Elle vérifie que quelqu’un répond encore.',
+      'Sur le mur du couloir, la buée porte son prénom : Nora. Ce n’est pas un monstre qui cherche un corps. C’est une femme qui n’a jamais cessé de vérifier le central.',
+      'Vous décrochez le poste 04. La ligne 0 est ouverte, mais vous ne dites pas les mots de la machine. Vous dites son nom. Une fois. « Nora. »',
+      'La silhouette s’arrête. Ses épaules montent et descendent, très lentement, comme celles de quelqu’un qui repose un poids trop lourd. Elle ne se tourne pas vers vous. Elle montre le couloir, du menton. Vous prenez la lampe torche.',
+      'Vous faites la ronde avec elle. Salle des opérateurs. Vestiaire. Palier. Archives. Chaque pièce est vide, chaque pièce est vérifiée. Le froid vous suit comme une main posée dans le dos. Pour la première fois, il ne vous fait plus peur.',
+      'À 05:58, vous arrivez au local technique. Elle s’arrête devant la bâtie de la ligne 0. Vous fermez les yeux une seconde. Quand vous les rouvrez, la pièce est tiède. Le téléphone noir ne sonne pas.',
+      'Le matin, le centre est calme. Sur le tableau de service, la ligne du poste 04 porte un mot que vous n’avez pas écrit : « Ronde faite ». Vous prenez votre manteau. Le couloir ne s’éteint pas derrière vous.',
+      'Vous ne l’avez pas fermée. Vous ne l’avez pas fuie. Vous l’avez écoutée. Cette nuit-là, Bellgrave a dormi.',
+    ],
+    secret: true,
+  },
 };
 
-export type CanonicalEndingId = 'disconnect' | 'wrongline' | 'lastmessage' | 'relay' | 'firstword';
+export type CanonicalEndingId = 'disconnect' | 'wrongline' | 'lastmessage' | 'relay' | 'firstword' | 'taken' | 'vigil';
 
 /** The secret ending needs the five optional clues, the full tape and Ilya. */
 export function secretEndingUnlocked(state: GameState): boolean {
@@ -92,5 +128,9 @@ export function secretEndingUnlocked(state: GameState): boolean {
 export function availableEndingIds(state: GameState): CanonicalEndingId[] {
   const ids: CanonicalEndingId[] = ['disconnect', 'wrongline', 'lastmessage', 'relay'];
   if (secretEndingUnlocked(state)) ids.push('firstword');
+  if (silhouetteWon(state)) ids.push('taken');
+  if (hiddenEndingUnlocked(state)) ids.push('vigil');
   return ids;
 }
+
+export const ENDING_COUNT = Object.keys(ENDINGS).length;
