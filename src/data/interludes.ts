@@ -133,6 +133,42 @@ export const INTERLUDES: Record<string, InterludeDef> = {
       { text: 'Derrière vous, le couloir s’éclaire faiblement. Quelqu’un refait sa ronde. Dans quelques minutes, la ligne 0 sonnera pour la dernière fois.', fx: 'dark', sfx: 'step_concrete' },
     ],
   },
+  // ── v5.2 — deux interludes propres à la nuit 7 « LA NUIT BLANCHE » ───────
+  il_n7_minuit: {
+    id: 'il_n7_minuit',
+    night: 7,
+    title: 'Minuit blanc',
+    place: 'Niveau 1 — salle des opérateurs, 02:14',
+    tagline: 'La neige tombe à l’intérieur. Le temps ne passe plus.',
+    stepMs: 5750,
+    sfxOpen: 'static',
+    sfxClose: 'chime',
+    lines: [
+      { text: 'La salle des opérateurs est blanche. La neige descend sans bruit entre les bureaux, s’accumule sur les claviers, recouvre les écrans éteints d’une poudre fine.', fx: 'static', sfx: 'breath' },
+      { text: 'Sur votre montre, il est 02:14. Sur l’horloge murale, 02:14. Sur tous les cadrans du centre, 02:14. Le temps s’est arrêté quelque part entre la première et la deuxième sonnerie.', fx: 'flash' },
+      { text: 'Le standard de bakélite du poste 04 luit faiblement dans la pénombre. Six petites lampes attendent, alignées comme des fenêtres. Aucune n’est encore allumée.', sfx: 'switch' },
+      { text: 'Dans le couloir, quelqu’un compte : « Un, deux, trois… » La voix vient de la cage d’escalier. Elle monte. Chaque marche grince sous un pied qui n’a rien de lourd.', fx: 'cold', sfx: 'step_concrete' },
+      { text: 'Vous prenez une grande inspiration. L’air sent le café froid, le papier ancien et la neige. Le standard attend votre prochaine décision. Il n’y aura pas de seconde nuit blanche.', sfx: 'chime' },
+    ],
+  },
+
+  il_n7_toit: {
+    id: 'il_n7_toit',
+    night: 7,
+    title: 'Le toit avant la clé',
+    place: 'Niveau 3 — cage d’escalier, palier du toit',
+    tagline: 'Treize marches plus haut, la fiche dépasse de la neige.',
+    stepMs: 5750,
+    sfxOpen: 'step_concrete',
+    sfxClose: 'hangup',
+    lines: [
+      { text: 'Le palier du toit est étroit. La peinture verte s’écaille sur les murs. Sur la porte blindée, une plaque de tôle vissée à la main indique : « TOIT — STANDARD 13 — ACCÈS RÉSERVÉ ».', fx: 'dark', sfx: 'step_concrete' },
+      { text: 'Par la lucarne, vous voyez la neige tomber dans un ciel sans lune. Elle est éclairée de l’intérieur, comme si le bâtiment lui-même tenait une lampe au-dessus de la ville.', fx: 'flash' },
+      { text: 'Un câble noir longe la rampe depuis le sous-sol. Il vibre à peine. À chaque vibration, une petite lampe s’allume puis s’éteint sur le palier, tout en bas.', fx: 'static', sfx: 'static' },
+      { text: 'Derrière la porte, on entend le vent. Mais le vent prononce un prénom : « Léo… » Puis une voix d’enfant compte : « Onze… douze… treize. »', fx: 'cold', sfx: 'whisper' },
+      { text: 'La poignée est froide. La clé dans votre poche est chaude. Il ne reste plus qu’à pousser la porte et à décider si le standard de Bellgrave mérite une nouvelle voix.', sfx: 'chime' },
+    ],
+  },
 };
 
 export const INTERLUDE_ORDER: string[] = Object.keys(INTERLUDES);

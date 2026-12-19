@@ -45,6 +45,8 @@ export interface Effect {
   note?: string;
   /** Marks a free-roam goal as done (set automatically for most actions). */
   goal?: string;
+  /** v5.2 — jauge « standard » de la nuit 7 (chaque geste ajoute un rang). */
+  standard?: number;
 }
 
 export interface ChoiceRequirement {
@@ -71,6 +73,8 @@ export interface Choice {
   tag?: ChoiceTag;
   /** A choice that only exists if the player earned it earlier. */
   requires?: ChoiceRequirement;
+  /** v5.2 — choix réservé à partir d'un rang du standard (nuit 7 uniquement). */
+  standardRank?: number;
 }
 
 export interface CallNode {
@@ -145,6 +149,10 @@ export interface DocDef {
   secret?: boolean;
   optional?: boolean;
   effect?: Effect;
+  /** v5.2 — traduction anglaise (contenus récents). */
+  titleEn?: string;
+  dateEn?: string;
+  bodyEn?: string;
 }
 
 export interface MailDef {
@@ -342,6 +350,10 @@ export interface Settings {
   untimedMode: boolean;
   /** v5.0 — sous-titres sonores des sons importants. */
   soundSubtitles: boolean;
+  /** v5.2 — mode contre-la-montre : chronomètre par nuit et par partie complète. */
+  timeTrial: boolean;
+  /** v5.2 — langue de l'interface et des textes v5.2. */
+  locale: 'fr' | 'en';
 }
 
 export interface SaveMeta {

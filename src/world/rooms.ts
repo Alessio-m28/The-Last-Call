@@ -237,6 +237,7 @@ export const ROOMS: Record<string, RoomDef> = {
       { x: 24, y: 11, to: 'technique', label: 'LOCAL TECHNIQUE', spawnX: 13, spawnY: 12.6, bottom: true, night5Sealed: true },
       { x: 5, y: 11, to: 'vestiaire', label: 'VESTIAIRE', spawnX: 13, spawnY: 12.6, bottom: true },
       { x: 14, y: 2, to: 'palier', label: 'ASCENSEUR', spawnX: 13, spawnY: 12.6 },
+      { x: 8, y: 11, to: 'cage', label: 'CAGE D’ESCALIER', spawnX: 13, spawnY: 11, bottom: true },
     ],
     hotspots: [
       { id: 'couloir_panneau', label: 'Panneau des lignes', x: 8, y: 3.4, w: 1.6, h: 1.6, action: 'doc:schema_lignes' },
@@ -255,7 +256,7 @@ export const ROOMS: Record<string, RoomDef> = {
     ],
     dark: 0.62,
     ambience: 'night',
-    objectiveSpots: {},
+    objectiveSpots: { cage: { x: 8, y: 10.4 } },
   },
 
   bureau: {
@@ -282,6 +283,7 @@ export const ROOMS: Record<string, RoomDef> = {
       { x: 13, y: 14, to: 'couloir', label: 'COULOIR', spawnX: 10, spawnY: 4.4, bottom: true },
     ],
     hotspots: [
+      { id: 'n7_manuel_standard', label: 'Manuel du standard', x: 14, y: 6.8, w: 2, h: 1.6, action: 'doc:n7_manuel_standard', nights: [7] },
       { id: 'bureau_dossier', label: 'Dossier du personnel', x: 10.5, y: 6, w: 2, h: 1.6, action: 'doc:dossier_voss' },
       { id: 'bureau_badge', label: 'Badge posé sur le bureau', x: 13.4, y: 6, w: 1.6, h: 1.4, action: 'inspect:badge', hiddenByFlag: 'taken:badge' },
       { id: 'bureau_shelf', label: 'Étagère — classeurs', x: 3, y: 5.4, w: 2, h: 2, action: 'doc:rapport_incident_2011' },
@@ -295,7 +297,7 @@ export const ROOMS: Record<string, RoomDef> = {
     dark: 0.58,
     ambience: 'night',
     rain: true,
-    objectiveSpots: { kessler: { x: 12.8, y: 5.4 }, dossier: { x: 10.5, y: 6 } },
+    objectiveSpots: { kessler: { x: 12.8, y: 5.4 }, n7_manuel_standard: { x: 14, y: 6.8 }, dossier: { x: 10.5, y: 6 } },
   },
 
   repos: {
@@ -600,6 +602,79 @@ export const ROOMS: Record<string, RoomDef> = {
     ambience: 'deep',
     objectiveSpots: { magneto: { x: 17.5, y: 8.8 }, classeurs: { x: 5, y: 6.4 } },
   },
+  // ── v5.2 — deux nouvelles pièces de la nuit 7 ───────────────────────────
+  cage: {
+    id: 'cage',
+    name: 'Cage d’escalier',
+    subtitle: 'Niveaux 1 à 3 — accès au toit',
+    floor: 'concrete',
+    grid: check(base(1), 'cage'),
+    spawn: { x: 13, y: 11 },
+    props: [
+      { kind: 'window', x: 13, y: 3.1 },
+      { kind: 'cable', x: 21, y: 8.4 },
+      { kind: 'pipes', x: 7, y: 3.5 },
+      { kind: 'pipes', x: 19, y: 3.5 },
+      { kind: 'boxes', x: 4.4, y: 9.6 },
+      { kind: 'bench', x: 20.6, y: 10.9, solid: { w: 3, h: 1 } },
+      { kind: 'breaker', x: 23.4, y: 6.2 },
+      { kind: 'exit', x: 13, y: 3.4 },
+      { kind: 'candle', x: 14.4, y: 6.6 },
+    ],
+    doors: [
+      { x: 8, y: 14, to: 'couloir', label: 'COULOIR', spawnX: 8, spawnY: 10.2, bottom: true },
+      { x: 13, y: 2, to: 'toit', label: 'LE TOIT', spawnX: 13, spawnY: 11.2 },
+    ],
+    hotspots: [
+      { id: 'n7_cage_marches', label: 'Compter les marches de la cage', x: 13, y: 7, w: 3, h: 2.4, action: 'inspect:n7_cage_marches', nights: [7] },
+      { id: 'n7_cage_lucarne', label: 'Lucarne de la cage', x: 13, y: 3.8, w: 1.8, h: 1.6, action: 'inspect:n7_cage_marches', nights: [7] },
+    ],
+    npcs: [],
+    lights: [
+      { x: 13, y: 5, r: 38, flicker: 0.4 },
+      { x: 8, y: 9.4, r: 26, flicker: 0.25 },
+      { x: 20, y: 9.2, r: 24, warm: true, flicker: 0.15 },
+    ],
+    dark: 0.56,
+    ambience: 'deep',
+    rain: false,
+    objectiveSpots: { n7_cage_marches: { x: 13, y: 7 }, cage: { x: 13, y: 9.6 }, toit: { x: 13, y: 3.4 } },
+  },
+
+  toit: {
+    id: 'toit',
+    name: 'Le toit',
+    subtitle: 'Niveau 3 — antenne et standard 13',
+    floor: 'concrete',
+    grid: check(base(1), 'toit'),
+    spawn: { x: 13, y: 11 },
+    props: [
+      { kind: 'window', x: 4.6, y: 3.1 },
+      { kind: 'window', x: 21.4, y: 3.1 },
+      { kind: 'pipes', x: 13, y: 3.2 },
+      { kind: 'breaker', x: 19.6, y: 4.6 },
+      { kind: 'boxes', x: 22, y: 10.4 },
+      { kind: 'chair', x: 9, y: 6.2 },
+      { kind: 'cable', x: 13, y: 7.4 },
+      { kind: 'candle', x: 12.2, y: 7.2 },
+    ],
+    doors: [
+      { x: 13, y: 14, to: 'cage', label: 'CAGE D’ESCALIER', spawnX: 13, spawnY: 4.4, bottom: true },
+    ],
+    hotspots: [
+      { id: 'n7_toit_antenne', label: 'La fiche du standard sous la neige', x: 13, y: 7, w: 3.2, h: 2.4, action: 'inspect:n7_toit_antenne', nights: [7] },
+    ],
+    npcs: [],
+    lights: [
+      { x: 13, y: 6.6, r: 44, warm: true, flicker: 0.1 },
+      { x: 5, y: 6, r: 28, flicker: 0.2 },
+      { x: 21, y: 6, r: 28, flicker: 0.2 },
+    ],
+    dark: 0.5,
+    ambience: 'night',
+    rain: false,
+    objectiveSpots: { n7_toit_antenne: { x: 13, y: 7 }, toit: { x: 13, y: 10 } },
+  },
 };
 
 // The bench prop reuses the sofa drawing, narrower.
@@ -618,6 +693,8 @@ export const ROOM_ORDER = [
   'vestiaire',
   'palier',
   'sous_sol',
+  'cage',
+  'toit',
 ];
 
 export function roomObjectiveSpot(room: RoomDef, hotspotId: string): { x: number; y: number } | undefined {

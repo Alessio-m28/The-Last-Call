@@ -29,6 +29,10 @@ export const DEFAULT_SETTINGS: Settings = {
   untimedMode: false,
   /** v5.0 — sous-titres visuels des sons importants. */
   soundSubtitles: false,
+  /** v5.2 — mode contre-la-montre : chronomètre par nuit et par partie. */
+  timeTrial: true,
+  /** v5.2 — langue de l'interface et des textes v5.2 (FR / EN). */
+  locale: 'fr',
 };
 
 /** Classes et attributs appliqués au document pour chaque réglage (v5.0, testé). */
@@ -97,6 +101,9 @@ export function normalizeSettings(raw: Partial<Settings> | null | undefined, opt
     reduceEffects: merged.reduceEffects === true,
     untimedMode: merged.untimedMode === true,
     soundSubtitles: merged.soundSubtitles === true,
+    // v5.2 — réglages absents des sauvegardes v5.1 : chrono actif, interface en français.
+    timeTrial: merged.timeTrial !== false,
+    locale: merged.locale === 'en' ? 'en' : 'fr',
   };
 }
 
@@ -126,6 +133,8 @@ const NIGHT_ROOMS: Record<number, string[]> = {
   4: ['accueil', 'salle', 'couloir', 'repos', 'sanitaires', 'bureau', 'surveillance', 'archives', 'vestiaire', 'palier', 'sous_sol'],
   5: ['salle', 'couloir', 'bureau', 'surveillance', 'archives', 'technique', 'sanitaires', 'vestiaire', 'palier', 'sous_sol'],
   6: ['salle', 'couloir', 'bureau', 'surveillance', 'archives', 'technique', 'repos', 'sanitaires', 'accueil', 'vestiaire', 'palier', 'sous_sol'],
+  // v5.2 — nuit 7 « La nuit blanche » : toutes les pièces + cage d'escalier + toit.
+  7: ['accueil', 'salle', 'couloir', 'bureau', 'surveillance', 'archives', 'technique', 'repos', 'sanitaires', 'vestiaire', 'palier', 'sous_sol', 'cage', 'toit'],
 };
 
 export function unlockedRooms(night: number): string[] {
@@ -165,7 +174,14 @@ export function newGame(slot: number, settings: Settings): GameState {
   };
 }
 
+/** v5.2 — rang courant du standard (nuit 7). */
+export function standardRank(s: GameState): number {
+  return typeof s.flags.n7_standard === 'number' && Number.isFinite(s.flags.n7_standard) ? Math.max(0, Math.floor(s.flags.n7_standard)) : 0;
+}
+
 export function choiceAvailable(choice: Choice, s: GameState): boolean {
+  // v5.2 — nouveau type de choix de la nuit 7 : réservé à partir d'un rang du standard.
+  if (typeof choice.standardRank === 'number' && standardRank(s) < choice.standardRank) return false;
   const req = choice.requires;
   if (!req) return true;
   if (req.flag !== undefined && !s.flags[req.flag]) return false;
@@ -236,6 +252,11 @@ export function applyEffect(s: GameState, effect: Effect | undefined): string[] 
     }
   }
   if (typeof effect.stress === 'number') s.stress = clamp(s.stress + effect.stress, 0, 100);
+  // v5.2 — jauge du standard (nuit 7), plafonnée à 8.
+  if (typeof effect.standard === 'number') {
+    s.flags.n7_standard = Math.max(0, Math.min(8, standardRank(s) + effect.standard));
+    if ((s.flags.n7_standard as number) >= 3) s.flags.n7_standard_ready = true;
+  }
   if (effect.note && !s.notes.includes(effect.note)) s.notes.push(effect.note);
   if (effect.goal) s.flags[`goal:${effect.goal}`] = true;
   return unlocked;

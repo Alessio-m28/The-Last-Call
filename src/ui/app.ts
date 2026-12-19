@@ -9,8 +9,7 @@ import {
   type A11yAudit,
 } from '../core/a11y';
 import { loadPostludeProgress, readSeenEndings, stateUnlocksPostlude } from '../core/postlude';
-import { POSTLUDES } from '../data/postludes';
-import { PostludeView } from './postlude';
+import type { PostludeView } from './postlude';
 import { ambientEnabled, ambientSchedule, type AmbientCue } from '../core/ambient-events';
 import { ambientLogKey, journalClueTitles, journalDocTitles, journalRecordingTitles, parseAmbientLog } from '../core/journal';
 import { fearForState, fearTypingSpeed } from '../core/fear';
@@ -49,27 +48,27 @@ import { auditLayout as runLayoutAudit, type LayoutAuditReport } from '../core/l
 import { applyEffect, loadSettings, newGame, saveSettings, settingsDomState, stressLabel, unlockedRooms } from '../core/state';
 import type { CallDef, CinematicDef, Effect, GameState, Goal, NightDef, NightJournal, Settings } from '../core/types';
 import { clamp, clockString, enterFullscreen, exitFullscreen, fullscreenSupported, h, isFullscreen, isStandalone, isTouch, richText } from '../core/util';
-import { CALLS, CINEMATICS, CONVOS, DOCS, ENDINGS, INTERLUDES, NIGHTS, RECORDINGS } from '../data';
+import { CALLS, CINEMATICS, CONVOS, DOCS, ENDINGS, INTERLUDES, NIGHTS, RECORDINGS, POSTLUDES, CLUES, ACHIEVEMENTS, getConvoFor, getInspect } from '../data/live';
+import { ensureCoreData, ensureAllCalls, ensureGameData, preloadNightCalls } from '../data/live';
 import { InterludeView } from './interlude';
-import { ACHIEVEMENTS } from '../data/achievements';
 import { epilogueFor } from '../data/epilogues';
-import { ENDING_COUNT, availableEndingIds, secretEndingUnlocked } from '../data/endings';
-import { CLUES } from '../data/clues';
+import { ENDING_COUNT, availableEndingIds, night7EndingUnlocked, night7Unlocked, secretEndingUnlocked } from '../data/endings';
 import { NIGHT_DATES, NIGHT_TITLES, speakerName } from '../data/characters';
-import { getConvoFor } from '../data/convos';
-import { getInspect, type InspectDef, type InspectView } from '../data/inspect';
+import type { InspectDef, InspectView } from '../data/inspect';
 import { ROOMS } from '../world/rooms';
-import { WorldView } from '../world/view';
+import type { WorldView } from '../world/view';
 import { CinematicView } from './cinematic';
 import { HorrorDirector } from './horror';
 import { PrologueView } from './prologue';
 import { knownShorts, nextTruth, truthProgress } from '../data/truth';
 import { button } from './common';
-import { DeskScreen } from './desk';
+import type { DeskScreen } from './desk';
 import { DialogueView } from './dialogue';
 import { Menus } from './menu';
 import type { DeskTab, Runtime, ToastKind } from './runtime';
 import { Runner } from '../game/runner';
+import { addPlayTime, formatChrono, loadTiming, recordFullRunTiming, recordNightTiming, saveTiming, type TimingStats } from '../core/timer';
+import { applyI18n, getLocale, setLocale, t, translateText } from '../core/i18n';
 
 export class App implements Runtime {
   private _state: GameState | null = null;
@@ -88,6 +87,7 @@ export class App implements Runtime {
   private menus!: Menus;
   private world: WorldView | null = null;
   private desk: DeskScreen | null = null;
+  private deskLoading = false;
   private dialogue: DialogueView | null = null;
   private cinematic: CinematicView | null = null;
   private runner = new Runner(this);
@@ -127,6 +127,13 @@ export class App implements Runtime {
   lastLayoutAudit: LayoutAuditReport | null = null;
   /** v5.0 — dernier audit d'accessibilité de l'écran courant (test navigateur). */
   lastA11yAudit: A11yAudit | null = null;
+  // v5.2 — chronomètre (mode contre-la-montre) et temps total joué.
+  private timerEl: HTMLElement | null = null;
+  private timing: TimingStats = loadTiming();
+  private timerNightMs = 0;
+  private timerRunMs = 0;
+  private timerLastTick = 0;
+  private timerPersistAt = 0;
 
   constructor(private root: HTMLElement) {
     this.settings = loadSettings();
@@ -287,6 +294,16 @@ export class App implements Runtime {
 
   /** v5.1 — interlude de nuit court (~30 s) entre deux appels. */
   openInterlude(id: string, onDone: () => void): void {
+
+    // v5.2 — précharge les appels de la nuit suivante pendant l'interlude.
+    if (this._state) {
+      const next = this._state.night + 1;
+      const meta = ((window as unknown as { __TLC_PRELOAD__?: Record<string, unknown> }).__TLC_PRELOAD__ ??= {});
+      meta.pending = next;
+      void preloadNightCalls(next).then(() => {
+        meta.preloaded = next;
+      });
+    }
     const def = INTERLUDES[id];
     if (!def) {
       onDone();
@@ -314,7 +331,8 @@ export class App implements Runtime {
   }
 
   /** v5.0 — ouvre un épilogue jouable (depuis une fin ou depuis la galerie). */
-  openPostlude(endingId: string): void {
+  async openPostlude(endingId: string): Promise<void> {
+    await ensureCoreData();
     const def = POSTLUDES[endingId];
     if (!def) return;
     const seen = [...new Set([...this.endings, ...readSeenEndings(), ...(this._state?.endings ?? [])])];
@@ -338,6 +356,8 @@ export class App implements Runtime {
       this.uiEl.style.pointerEvents = 'none';
     }
     this.overlayEl.style.pointerEvents = 'auto';
+    // v5.2 — l'écran d'épilogue (et ses textes) est chargé à la demande.
+    const { PostludeView } = await import('./postlude');
     this.postlude = new PostludeView(endingId, {
       onExit: (dest) => this.exitPostlude(dest),
     });
@@ -364,7 +384,7 @@ export class App implements Runtime {
   }
 
   openDesk(tab: DeskTab = 'appels', callId?: string): void {
-    if (!this._state) return;
+    if (!this._state || this.deskLoading) return;
     if (this.desk) {
       if (callId) {
         this.desk.destroy();
@@ -377,12 +397,23 @@ export class App implements Runtime {
     this.setHudVisible(false);
     this.world?.setVisible(false);
     this.uiEl.innerHTML = '';
-    this.desk = new DeskScreen(this, tab ?? this.objectiveTab(), callId);
-    this.desk.mount(this.overlayEl);
-    this.overlayEl.style.pointerEvents = 'auto';
+    this.deskLoading = true;
     const effectiveTab = tab ?? this.objectiveTab();
-    announceLive(`Poste 911 ouvert — onglet ${effectiveTab}.`);
-    this.helpTip(effectiveTab === 'carnet' ? 'carnet' : effectiveTab === 'ordinateur' ? 'computer' : 'desk');
+    // v5.2 — le poste 911 (écran lourd : appels, archives, carnet) est un chunk à part.
+    void import('./desk')
+      .then(({ DeskScreen }) => {
+        this.deskLoading = false;
+        if (!this._state) return;
+        this.desk = new DeskScreen(this, effectiveTab, callId);
+        this.desk.mount(this.overlayEl);
+        this.overlayEl.style.pointerEvents = 'auto';
+        announceLive(`Poste 911 ouvert — onglet ${effectiveTab}.`);
+        this.helpTip(effectiveTab === 'carnet' ? 'carnet' : effectiveTab === 'ordinateur' ? 'computer' : 'desk');
+      })
+      .catch(() => {
+        this.deskLoading = false;
+        this.toast('Poste 911 indisponible', 'Le module du poste n’a pas pu être chargé.', 'warning');
+      });
   }
 
   closeDesk(): void {
@@ -473,6 +504,8 @@ export class App implements Runtime {
     this.setHudVisible(false);
     this.world?.setVisible(false);
     this.state.flags.__ending = def.id;
+    // v5.2 — enregistre le chrono de la nuit / de la partie complète avant la fin.
+    this.finalizeTimingForEnding();
     // v4.5 — carrière : charger avant d'ajouter la fin pour enregistrer la partie exacte.
     const career = loadCareer(this.endings);
     const runInfo = completeRun(career, this.state, def.id, Date.now());
@@ -581,6 +614,7 @@ export class App implements Runtime {
       h('p', { class: 'mono small', style: 'margin-top:26px;color:#5c6a66', text: 'Merci d’avoir décroché.' }),
     ]);
     root.appendChild(inner);
+    applyI18n(root);
     this.overlayEl.appendChild(root);
     this.overlayEl.style.pointerEvents = 'auto';
     root.querySelector<HTMLElement>('.ending__title')?.focus({ preventScroll: true });
@@ -603,8 +637,14 @@ export class App implements Runtime {
     this.overlayEl.style.pointerEvents = 'none';
     this.uiEl.innerHTML = '';
     this.uiEl.style.pointerEvents = 'none';
-    this.ensureWorld();
-    this.world?.setVisible(true);
+    const stateRef = this._state;
+    void this.ensureWorld().then(() => {
+      if (this._state !== stateRef) return;
+      this.world?.setVisible(true);
+      this.setHudVisible(true);
+      this.updateHud();
+      this.refreshObjectiveMarker();
+    });
     this.setHudVisible(true);
     this.overlayEl.querySelectorAll('.ending').forEach((e) => e.remove());
     this.updateHud();
@@ -746,13 +786,18 @@ export class App implements Runtime {
 
   openFinale(): void {
     if (!this._state) return;
+    // v5.2 — la nuit 7 a sa propre finale et débouche sur la 9e fin.
+    if (this.state.night === 7) {
+      this.openNight7Finale();
+      return;
+    }
     this.closeAllOverlays();
     this.setHudVisible(false);
     this.world?.setVisible(false);
     this.menuOpen = false;
     Audio.music('void');
     const secret = secretEndingUnlocked(this.state);
-    const root = h('div', { class: 'ending', id: 'finale' });
+    const root = h('div', { class: 'ending', id: 'finale', role: 'main', 'aria-label': 'Fin — Nuit 6, La ligne 0' });
     const choices = h('div', { class: 'choices', style: 'max-width:640px' });
     const add = (label: string, next: () => void, tag = 'choisir') => {
       const b = h('button', { class: 'choice', type: 'button' }, [
@@ -825,8 +870,61 @@ export class App implements Runtime {
       h('p', { class: 'mono small', style: 'margin-top:26px;color:#5c6a66', text: secret ? 'Vous avez trouvé ce que les autres n’ont pas cherché.' : 'Certaines portes restent ouvertes. Certaines questions aussi.' }),
     ]);
     root.appendChild(inner);
+    applyI18n(root);
     this.overlayEl.appendChild(root);
     this.overlayEl.style.pointerEvents = 'auto';
+  }
+
+  /** v5.2 — finale de la nuit 7 : le toit, la clé et la 9e fin « Le standard rallume ». */
+  private openNight7Finale(): void {
+    if (!this._state) return;
+    this.closeAllOverlays();
+    this.setHudVisible(false);
+    this.world?.setVisible(false);
+    this.menuOpen = false;
+    Audio.music('void');
+    const ready = night7EndingUnlocked(this.state);
+    const root = h('div', { class: 'ending', id: 'finale', 'data-night7-finale': '1', role: 'main', 'aria-label': t('Fin — Nuit 7, La nuit blanche', 'Ending — Night 7, The White Night') });
+    const choices = h('div', { class: 'choices', style: 'max-width:640px' });
+    const add = (label: string, next: () => void, tag = 'choisir') => {
+      const b = h('button', { class: 'choice', type: 'button' }, [
+        h('span', { class: 'tag', text: tag }),
+        h('span', { class: 'txt', text: label }),
+        h('span', { class: 'go', text: '→' }),
+      ]);
+      b.addEventListener('click', () => {
+        Audio.sfx('click');
+        next();
+      });
+      choices.appendChild(b);
+    };
+    if (ready) {
+      add(t('Tourner la clé du standard. Rallumer toutes les lignes du centre.', 'Turn the switchboard key. Relight every line of the centre.'), () => this.finishEnding('rekindle'), 'rallumer');
+    }
+    add(t('Redescendre sans tourner la clé. Laisser la nuit blanche se refermer.', 'Go back down without turning the key. Let the White Night close again.'), () => this.leaveToMenu(), 'éteindre');
+    const inner = h('div', { class: 'ending__inner' }, [
+      h('div', { class: 'ending__eyebrow', text: t('NUIT 7 — LA NUIT BLANCHE', 'NIGHT 7 — THE WHITE NIGHT') }),
+      h('h1', { class: 'ending__title', text: t('Le toit', 'The roof'), tabindex: '-1' }),
+      h('div', { class: 'ending__sub', text: t('02:14 — antenne du centre 911', '02:14 — Bellgrave 911 antenna') }),
+      h('div', { class: 'ending__text' }, [
+        h('p', {
+          text: t('La neige monte jusqu’à vos chevilles. Devant vous, l’antenne de Bellgrave pointe dans un ciel blanc. Au pied du mât, la fiche de bakélite noire dépasse de la neige : six logements gravés, six lignes qui attendent.', 'Snow rises to your ankles. Ahead, Bellgrave’s antenna points into a white sky. At the foot of the mast, the black bakelite plate sticks out of the snow: six engraved sockets, six lines waiting.'),
+        }),
+        h('p', {
+          text: ready
+            ? t('Vous sortez la clé de votre poche. Elle est chaude. Derrière vous, la cage d’escalier compte ses treize marches ; en dessous, le standard retient son souffle. Ce que vous faites maintenant, aucune autre nuit ne pourra le défaire.', 'You take the key from your pocket. It is warm. Behind you, the stairwell counts its thirteen steps; below, the switchboard holds its breath. What you do now, no other night can undo.')
+            : t('Il manque encore quelque chose pour rallumer le standard : les six appels, le manuel ou la fiche du toit. Redescendez finir ce que la nuit blanche attend.', 'Something is still missing to relight the switchboard: the six calls, the manual or the roof plate. Go back down and finish what the White Night waits for.'),
+        }),
+        h('p', { text: t('Choisissez ce que vous faites. Ce choix ne sera pas corrigé.', 'Choose what you do. This choice will not be corrected.') }),
+      ]),
+      choices,
+      h('p', { class: 'mono small', style: 'margin-top:26px;color:#5c6a66', text: ready ? t('Le standard n’attend plus que votre main.', 'The switchboard only waits for your hand.') : t('La nuit blanche n’est pas encore finie.', 'The White Night is not over yet.') }),
+    ]);
+    root.appendChild(inner);
+    applyI18n(root);
+    this.overlayEl.appendChild(root);
+    this.overlayEl.style.pointerEvents = 'auto';
+    root.querySelector<HTMLElement>('.ending__title')?.focus({ preventScroll: true });
   }
 
   private finaleEchoes(): string[] {
@@ -874,6 +972,7 @@ export class App implements Runtime {
     return {
       onPostlude: (endingId: string) => this.openPostlude(endingId),
       onNewGame: (slot: number) => void this.startNew(slot),
+      onNight7: (slot: number) => void this.startNight7(slot),
       onNewGamePlus: (slot: number, variantId: string) => void this.startNew(slot, variantId),
       onContinue: () => void this.continueGame(),
       onStory: () => this.showStory(),
@@ -911,7 +1010,32 @@ export class App implements Runtime {
     }
     this.roomId = 'accueil';
     await SaveSystem.save(this.state);
-    this.beginSession();
+    await this.beginSession();
+  }
+
+  /** v5.2 — lance la nuit 7 « La nuit blanche » dans un emplacement, après la fin 8. */
+  private async startNight7(slot: number): Promise<void> {
+    if (!night7Unlocked(this.endings)) {
+      this.toast('Nuit blanche verrouillée', 'Découvrez d’abord la fin 8 « Le dernier appel » (echo_zero).', 'info');
+      return;
+    }
+    Audio.init(this.settings);
+    this.audioReady = true;
+    const career = loadCareer(this.endings);
+    const runId = beginRun(career, false);
+    this.career = career;
+    saveCareer(career);
+    this._state = newGame(slot, this.settings);
+    this.state.night = 7;
+    this.state.beat = 0;
+    this.state.flags.run_id = runId;
+    this.state.flags.prologue_done = true;
+    this.state.flags.prologue_skipped = true;
+    this.state.flags.n7_started = true;
+    this.state.rooms = [...unlockedRooms(7)];
+    this.roomId = 'salle';
+    await SaveSystem.save(this.state);
+    await this.beginSession();
   }
 
   private async continueGame(): Promise<void> {
@@ -931,7 +1055,7 @@ export class App implements Runtime {
     this.audioReady = true;
     Audio.init(this.settings);
     this._state = latest;
-    this.beginSession();
+    await this.beginSession();
   }
 
   private async loadSlot(slot: number): Promise<void> {
@@ -943,11 +1067,15 @@ export class App implements Runtime {
     Audio.init(this.settings);
     this.audioReady = true;
     this._state = state;
-    this.beginSession();
+    await this.beginSession();
   }
 
-  private beginSession(): void {
+  private async beginSession(): Promise<void> {
     const s = this.state;
+    // v5.2 — charge les données de base et les seuls appels de la nuit en cours.
+    await ensureGameData(s.night);
+    if (this._state !== s) return;
+    this.initTimingSession(s);
     // Settings may have changed while the game was at the menu.
     s.flags.quality = this.settings.quality;
     this.applySettings(this.settings);
@@ -961,7 +1089,8 @@ export class App implements Runtime {
     for (const room of unlockedRooms(s.night)) if (!s.rooms.includes(room)) s.rooms.push(room);
     this.roomId = (s.flags.__room as string) || (s.night <= 1 ? 'accueil' : 'salle');
     if (!s.rooms.includes(this.roomId)) this.roomId = 'salle';
-    this.ensureWorld();
+    await this.ensureWorld();
+    if (this._state !== s) return;
     this.world?.setVisible(true);
     this.world?.respawn(this.roomId, null);
     this.setHudVisible(true);
@@ -1654,10 +1783,134 @@ export class App implements Runtime {
     void this.save(true);
   }
 
-  private ensureWorld(): void {
+  // ── v5.2 — contre-la-montre ─────────────────────────────────────────────
+
+  private initTimingSession(s: GameState): void {
+    const nightBase = typeof s.flags.timer_night_ms === 'number' ? (s.flags.timer_night_ms as number) : 0;
+    const runBase = typeof s.flags.timer_run_ms === 'number' ? (s.flags.timer_run_ms as number) : 0;
+    this.timerNightMs = Math.max(0, nightBase);
+    this.timerRunMs = Math.max(0, runBase);
+    this.timerLastTick = Date.now();
+    this.timerPersistAt = Date.now();
+    this.timing = loadTiming();
+  }
+
+  /** Avance le chronomètre et le temps total joué ; appelé à chaque battement du HUD. */
+  private tickTiming(): void {
+    const s = this._state;
+    if (!s || !this.sessionStarted || this.menuOpen || this.paused || this.overlayEl.querySelector('#finale, .ending')) {
+      this.timerLastTick = Date.now();
+      return;
+    }
+    const now = Date.now();
+    let dt = now - this.timerLastTick;
+    this.timerLastTick = now;
+    if (!Number.isFinite(dt) || dt < 0) dt = 0;
+    dt = Math.min(dt, 5000);
+    if (dt <= 0) return;
+    if (this.settings.timeTrial) {
+      this.timerNightMs += dt;
+      this.timerRunMs += dt;
+      s.flags.timer_night_ms = Math.round(this.timerNightMs);
+      s.flags.timer_run_ms = Math.round(this.timerRunMs);
+    }
+    // Statistique de temps total joué : toujours suivie, même chrono masqué.
+    this.timing = addPlayTime(this.timing, dt, now);
+    if (now - this.timerPersistAt > 4000) {
+      this.timerPersistAt = now;
+      saveTiming(this.timing);
+    }
+  }
+
+  private flushTiming(): void {
+    this.tickTiming();
+    saveTiming(this.timing);
+  }
+
+  /** v5.2 — fin d'une nuit 1 à 6 : record personnel par nuit + suite des six nuits. */
+  onNightFinished(night: number): void {
+    const s = this._state;
+    if (!s || !this.sessionStarted || night < 1 || night > 6) return;
+    this.tickTiming();
+    const ms = this.timerNightMs;
+    if (this.settings.timeTrial && ms > 0 && !s.flags[`timer_recorded_${night}`]) {
+      const res = recordNightTiming(this.timing, night, ms);
+      this.timing = res.stats;
+      saveTiming(this.timing);
+      s.flags[`timer_recorded_${night}`] = Math.round(ms);
+      s.flags.time_trial_done = true;
+      if (this.timing.badgeSix) s.flags.time_badge = true;
+      if (res.best) this.toast('Record personnel', `Nuit ${night} — ${formatChrono(ms)}`, 'info');
+    }
+    this.timerNightMs = 0;
+    s.flags.timer_night_ms = 0;
+    this.timerLastTick = Date.now();
+    this.checkAchievements();
+  }
+
+  /** v5.2 — fin de partie : enregistre la nuit 6, la partie complète ou la nuit 7. */
+  private finalizeTimingForEnding(): void {
+    const s = this._state;
+    if (!s) return;
+    this.tickTiming();
+    const night = s.night;
+    if (this.settings.timeTrial) {
+      if (!s.flags[`timer_recorded_${night}`] && this.timerNightMs > 0) {
+        const ms = this.timerNightMs;
+        const res = recordNightTiming(this.timing, night, ms);
+        this.timing = res.stats;
+        saveTiming(this.timing);
+        s.flags[`timer_recorded_${night}`] = Math.round(ms);
+        s.flags.time_trial_done = true;
+        if (this.timing.badgeSix) s.flags.time_badge = true;
+        if (night <= 6 && !s.flags.timer_fullrun_recorded && this.timerRunMs > 0) {
+          const run = recordFullRunTiming(this.timing, this.timerRunMs);
+          this.timing = run.stats;
+          saveTiming(this.timing);
+          s.flags.timer_fullrun_recorded = true;
+          s.flags.time_full_run = true;
+          if (run.best) this.toast('Meilleure partie', `${formatChrono(this.timerRunMs)} — six nuits`, 'info');
+        }
+      } else if (night <= 6 && !s.flags.timer_fullrun_recorded && this.timerRunMs > 0) {
+        // Nuit 6 déjà enregistrée (retour au dernier choix) : la partie complète reste comptée une fois.
+        const run = recordFullRunTiming(this.timing, this.timerRunMs);
+        this.timing = run.stats;
+        saveTiming(this.timing);
+        s.flags.timer_fullrun_recorded = true;
+        s.flags.time_full_run = true;
+      }
+    }
+  }
+
+  /** v5.2 — instantané lisible du chronomètre (HUD, menu, tests navigateur). */
+  timingDebug(): { nightMs: number; runMs: number; totalPlayMs: number; badgeSix: boolean; bestByNight: Record<string, number>; bestFullRun: number | null } {
+    return {
+      nightMs: Math.round(this.timerNightMs),
+      runMs: Math.round(this.timerRunMs),
+      totalPlayMs: this.timing.totalPlayMs,
+      badgeSix: this.timing.badgeSix,
+      bestByNight: { ...this.timing.bestByNight },
+      bestFullRun: this.timing.bestFullRun,
+    };
+  }
+
+  prepareNightData(night: number): Promise<void> {
+    return ensureGameData(night);
+  }
+
+  private async ensureWorld(): Promise<void> {
     if (!this._state) return;
-    if (this.world) {
-      this.world.updateState(this.state);
+    const existing = this.world as WorldView | null;
+    if (existing) {
+      existing.updateState(this.state);
+      return;
+    }
+    // v5.2 — le moteur 3D (scène, pièces, personnages, shaders) est chargé à la première entrée en jeu.
+    const [{ WorldView }] = await Promise.all([import('../world/view'), ensureCoreData()]);
+    if (!this._state) return;
+    const raced = this.world as WorldView | null;
+    if (raced) {
+      raced.updateState(this.state);
       return;
     }
     this.world = new WorldView(this.worldEl, {
@@ -1961,6 +2214,7 @@ export class App implements Runtime {
 
   private updateHud(): void {
     if (!this._state || !this.hudEl) return;
+    this.tickTiming();
     const goal = this.state.goal;
     if (this.goalEl) {
       if (goal) {
@@ -1984,6 +2238,11 @@ export class App implements Runtime {
         h('div', { class: 'floor', text: room?.subtitle ?? '' }),
         h('div', { class: 'night-progress', title: `Progression de la nuit : ${pct} %` }, [h('i', { style: `width:${pct}%` })]),
       );
+    }
+    if (this.timerEl) {
+      const show = this.settings.timeTrial && this.sessionStarted;
+      this.timerEl.classList.toggle('hidden', !show);
+      if (show) this.timerEl.textContent = `⏱ N${this.state.night} ${formatChrono(this.timerNightMs)} · PARTIE ${formatChrono(this.timerRunMs)}`;
     }
     const fear = fearForState(this.state);
     if (this.statsEl) {
@@ -2205,9 +2464,10 @@ export class App implements Runtime {
     this.goalEl = h('div', { class: 'goal hidden' });
     this.locEl = h('div', { class: 'hud__loc' });
     this.statsEl = h('div', { class: 'hud__stats' });
+    this.timerEl = h('div', { class: 'hud__timer mono hidden', 'data-timer': '1', 'aria-label': 'Chronomètre de la nuit et de la partie' });
     this.hintEl = h('div', { class: 'hint-toast hide', role: 'status', 'aria-live': 'polite' });
     this.saveIndEl = h('div', { class: 'save-ind', role: 'status', 'aria-live': 'polite', text: 'SAUVEGARDÉ' });
-    const top = h('div', { class: 'hud__top' }, [this.locEl, this.statsEl]);
+    const top = h('div', { class: 'hud__top' }, [this.locEl, this.timerEl, this.statsEl]);
     const mkButton = (title: string, sub: string, onClick: () => void): HTMLElement => {
       const b = h('button', { class: 'hud-btn', type: 'button', 'aria-label': `${title} — ${sub}` }, [h('span', { text: title }), h('small', { text: sub })]);
       b.addEventListener('click', onClick);
@@ -2380,7 +2640,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: 'v5.1 — PLUS BEAU, PLUS VIVANT' }),
+          h('span', { text: t('v5.2 — PLUS RAPIDE, PLUS PROFOND', 'v5.2 — FASTER, DEEPER') }),
           h('span', { text: 'AUDIO WEB SYNTHÉTISÉ' }),
           h('span', { text: 'SAUVEGARDE LOCALE' }),
         ]),
@@ -2513,6 +2773,7 @@ export class App implements Runtime {
       if (!this._state || !this.sessionStarted) return;
       // v4.6 — synchronous local mirror first, then best-effort IndexedDB.
       SaveSystem.freeze(this._state);
+      saveTiming(this.timing);
     };
     window.addEventListener('pagehide', flush);
     window.addEventListener('beforeunload', flush);
@@ -2622,6 +2883,7 @@ export class App implements Runtime {
   }
 
   private leaveToMenu(): void {
+    this.flushTiming();
     this.sessionStarted = false;
     this._state = null;
     this.desk?.destroy();
@@ -2712,6 +2974,7 @@ export class App implements Runtime {
   }
 
   private applySettings(settings: Settings): void {
+    setLocale(settings.locale);
     // v5.0 — classes calculées par settingsDomState (testées une à une).
     const dom = settingsDomState(settings);
     document.documentElement.classList.remove('text-l', 'text-xl');
@@ -2775,7 +3038,8 @@ export class App implements Runtime {
       } catch {
         /* ignore */
       }
-      this.toast('Succès débloqué', achievement.title, 'secret');
+      const aTitle = getLocale() === 'en' ? (achievement.titleEn ?? translateText(achievement.title)) : achievement.title;
+      this.toast(t('Succès débloqué', 'Achievement unlocked'), aTitle, 'secret');
       Audio.sfx('chime');
     }
   }
@@ -2796,6 +3060,7 @@ export class App implements Runtime {
       taken: { flags: { ending_silenced: true } },
       vigil: { flags: { ending_vigil: true, presence_observed: true } },
       echo_zero: { flags: { ending_echo_zero: true, ending_last_call: true, secret_ending2: true } },
+      rekindle: { flags: { ending_rekindle: true, n7_done: true, standard_relit: true } },
     };
     this.effect(effects[id]);
     this.openEnding(id);

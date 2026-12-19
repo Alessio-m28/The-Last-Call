@@ -3,9 +3,7 @@
  * Module pur (testable dans Node) : compare l'état courant à l'instantané
  * pris au début de la nuit.
  */
-import { CALLS, DOCS, RECORDINGS } from '../data';
-import { CLUES } from '../data/clues';
-import { getInspect } from '../data/inspect';
+import { CALLS, DOCS, RECORDINGS, CLUES, getInspect } from '../data/live';
 import type { GameState, NightJournal } from './types';
 
 export interface JournalSnapshot {

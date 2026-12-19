@@ -8,9 +8,7 @@
  * lire les signes débloque une aide, un accès et des indices.
  */
 import type { GameState } from './types';
-import { NIGHTS } from '../data/nights';
-import { DOCS } from '../data/archives';
-import { CLUES, SECRET_REQUIRED } from '../data/clues';
+import { NIGHTS, DOCS, CLUES, SECRET_REQUIRED } from '../data/live';
 import { replayBeatsFor } from './replay';
 
 export type PresenceSignKind = 'trace' | 'cold' | 'light' | 'sound';

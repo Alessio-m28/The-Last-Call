@@ -2,7 +2,7 @@
  * v5.0 — progression des épilogues jouables, hors sauvegarde de partie.
  * Une fin vue débloque son épilogue ; l'avoir terminé est retenu dans ce navigateur.
  */
-import { POSTLUDES } from '../data/postludes';
+import { POSTLUDES } from '../data/live';
 import type { GameState } from './types';
 
 export const POSTLUDE_STORAGE_KEY = 'tlc.postludes.v1';

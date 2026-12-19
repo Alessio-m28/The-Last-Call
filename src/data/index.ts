@@ -8,6 +8,9 @@ import { NIGHT6_CALLS } from './calls/night6';
 import { EXTRA_CALLS } from './calls/extra';
 import { SECRET_CALLS } from './calls/secrets';
 import { OPTIONAL_CALLS } from './calls/optional';
+import { NIGHT7_CALLS } from './calls/night7';
+import { CINEMATICS as CINEMATICS_BASE } from './cinematics';
+import { NIGHT7_CINEMATICS } from './cinematics7';
 import { NIGHTS } from './nights';
 
 const allCalls: CallDef[] = [
@@ -20,13 +23,14 @@ const allCalls: CallDef[] = [
   ...EXTRA_CALLS,
   ...SECRET_CALLS,
   ...OPTIONAL_CALLS,
+  ...NIGHT7_CALLS,
 ];
 
 export const CALLS: Record<string, CallDef> = Object.fromEntries(allCalls.map((c) => [c.id, c]));
 
 export { NIGHTS };
 export { RECORDINGS, DOCS, MAILS, MONITOR_LINES, COMPARE_PAIRS } from './archives';
-export { CINEMATICS } from './cinematics';
+export const CINEMATICS = { ...CINEMATICS_BASE, ...NIGHT7_CINEMATICS };
 export { CONVOS } from './convos';
 export { ENDINGS } from './endings';
 export { INTERLUDES, INTERLUDE_ORDER } from './interludes';

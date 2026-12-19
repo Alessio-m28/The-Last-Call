@@ -1,9 +1,7 @@
 import type { GameState } from '../core/types';
 import { knownTruths } from './truth';
-import { CALLS } from './index';
+import { CALLS, CLUES, DOCS, RECORDINGS } from './live';
 import { ENDING_COUNT } from './endings';
-import { CLUES } from './clues';
-import { DOCS, RECORDINGS } from './archives';
 import { hiddenEndingUnlocked } from '../core/presence';
 import { AFTERWORD_ID, BONUS_CALL_ID, HIDDEN_DOC_ID } from '../core/secrets';
 
@@ -11,6 +9,9 @@ export interface AchievementDef {
   id: string;
   title: string;
   description: string;
+  /** v5.2 — traduction anglaise (interface EN). */
+  titleEn?: string;
+  descriptionEn?: string;
   secret?: boolean;
   check: (state: GameState, endings: string[]) => boolean;
 }
@@ -114,7 +115,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'all_endings',
     title: 'Toutes les voix',
-    description: 'Découvrir les sept fins.',
+    description: 'Découvrir les neuf fins.',
+    titleEn: 'All voices',
+    descriptionEn: 'Discover all nine endings.',
     check: (_state, endings) => endings.length >= ENDING_COUNT,
   },
   // ── v4.5 — REJOUER : dix nouveaux succès (26 au total) ─────────────────────
@@ -183,4 +186,63 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     secret: true,
     check: (state) => !!state.flags.afterword_read && (state.endings.includes(AFTERWORD_ID) || state.flags.__ending === AFTERWORD_ID || !!state.flags.ending_truth),
   },
+
+  // ── v5.2 — PLUS RAPIDE, PLUS PROFOND : six nouveaux succès (32 au total) ──
+  {
+    id: 'night_7_done',
+    title: 'La nuit blanche',
+    titleEn: 'The white night',
+    description: 'Terminer la nuit 7 « La nuit blanche ».',
+    descriptionEn: 'Complete night 7, “The White Night”.',
+    check: (state) => !!state.flags.n7_done || !!state.flags.ending_rekindle || state.endings.includes('rekindle'),
+  },
+  {
+    id: 'ending_rekindle',
+    title: 'Le standard rallume',
+    titleEn: 'The switchboard wakes',
+    description: 'Atteindre la 9e fin : rallumer le standard depuis le toit.',
+    descriptionEn: 'Reach the 9th ending: relight the switchboard from the roof.',
+    secret: true,
+    check: (state) => !!state.flags.ending_rekindle || state.endings.includes('rekindle') || state.flags.__ending === 'rekindle',
+  },
+  {
+    id: 'time_trial_first',
+    title: 'Contre-la-montre',
+    titleEn: 'Against the clock',
+    description: 'Boucler une nuit avec le chronomètre actif.',
+    descriptionEn: 'Finish a night with the stopwatch active.',
+    check: (state) => !!state.flags.time_trial_done || [1, 2, 3, 4, 5, 6].some((n) => !!state.flags[`timer_recorded_${n}`]),
+  },
+  {
+    id: 'time_streak_six',
+    title: 'Six nuits d’affilée',
+    titleEn: 'Six nights in a row',
+    description: 'Obtenir le badge des six nuits classiques bouclées d’affilée.',
+    descriptionEn: 'Earn the badge for completing the six classic nights in a row.',
+    check: (state) => !!state.flags.time_badge || !!state.flags.time_streak_six,
+  },
+  {
+    id: 'time_full_run',
+    title: 'Course parfaite',
+    titleEn: 'Perfect run',
+    description: 'Terminer une partie complète chronométrée, de la nuit 1 à la fin.',
+    descriptionEn: 'Finish one complete timed run, from night 1 to an ending.',
+    check: (state) => !!state.flags.time_full_run,
+  },
+  {
+    id: 'dossier_cartographer',
+    title: 'Cartographe de Bellgrave',
+    titleEn: 'Cartographer of Bellgrave',
+    description: 'Ouvrir le plan interactif du Dossier Bellgrave.',
+    descriptionEn: 'Open the interactive map of the Bellgrave Dossier.',
+    check: (state) => {
+      if (state.flags.dossier_plan) return true;
+      try {
+        return typeof localStorage !== 'undefined' && localStorage.getItem('tlc.codex.plan.v1') === '1';
+      } catch {
+        return false;
+      }
+    },
+  },
 ];
+

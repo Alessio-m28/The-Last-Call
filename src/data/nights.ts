@@ -404,6 +404,101 @@ export const NIGHTS: NightDef[] = [
       { kind: 'ending' },
     ],
   },
+  // ── v5.2 — nuit 7 « LA NUIT BLANCHE » (bonus débloqué après echo_zero) ────
+  {
+    night: 7,
+    title: 'LA NUIT BLANCHE',
+    subtitle: 'La neige tombe à l’intérieur. Le standard attend.',
+    date: '18–19 novembre 2026 — nuit blanche',
+    goal: 'Écouter les six appels du standard et décider de son sort.',
+    ambient: [],
+    briefing: [
+      'Nuit blanche. Le centre est vide, sauf le standard.',
+      'Six appels inédits. Quatre indices, un manuel, deux nouvelles pièces : la cage d’escalier et le toit.',
+      'La neige tombe à l’intérieur. Montez jusqu’au toit avant l’aube.',
+    ],
+    setup: (s) => {
+      enterNight(s, 7);
+      s.flags.staff_gone = true;
+      s.flags.archive_code = true;
+      for (const r of ['repos', 'technique', 'toit', 'cage']) s.flags[`unlock:${r}`] = true;
+      s.flags.__room = 'salle';
+    },
+    beats: [
+      { kind: 'cine', id: 'n7_scene_reveil' },
+      { kind: 'call', id: 'n7_c01' },
+      { kind: 'interlude', id: 'il_n7_minuit' },
+      { kind: 'cine', id: 'n7_scene_couloir' },
+      {
+        kind: 'explore',
+        goal: {
+          type: 'visit',
+          value: 'cage',
+          hint: 'Descendre par la cage d’escalier',
+          where: 'Couloir — porte de la cage',
+          room: 'couloir',
+          spot: 'cage',
+        },
+      },
+      {
+        kind: 'explore',
+        goal: {
+          type: 'flag',
+          value: 'n7_cage_marches_seen',
+          hint: 'Compter les marches de la cage',
+          where: 'Cage d’escalier — palier',
+          room: 'cage',
+          spot: 'n7_cage_marches',
+        },
+      },
+      { kind: 'call', id: 'n7_c02' },
+      { kind: 'cine', id: 'n7_scene_bureau' },
+      {
+        kind: 'explore',
+        goal: {
+          type: 'doc',
+          value: 'n7_manuel_standard',
+          hint: 'Lire le manuel du standard',
+          where: 'Bureau du superviseur — tiroir',
+          room: 'bureau',
+          spot: 'n7_manuel_standard',
+        },
+      },
+      { kind: 'call', id: 'n7_c03' },
+      { kind: 'cine', id: 'n7_scene_surveillance' },
+      { kind: 'call', id: 'n7_c04' },
+      { kind: 'cine', id: 'n7_scene_archives' },
+      { kind: 'cine', id: 'n7_scene_sanitaires' },
+      { kind: 'call', id: 'n7_c05' },
+      { kind: 'cine', id: 'n7_scene_repos' },
+      { kind: 'interlude', id: 'il_n7_toit' },
+      { kind: 'cine', id: 'n7_scene_technique' },
+      {
+        kind: 'explore',
+        goal: {
+          type: 'visit',
+          value: 'toit',
+          hint: 'Monter sur le toit par la cage',
+          where: 'Cage d’escalier — porte du toit',
+          room: 'cage',
+          spot: 'toit',
+        },
+      },
+      {
+        kind: 'explore',
+        goal: {
+          type: 'flag',
+          value: 'n7_toit_antenne',
+          hint: 'Examiner la fiche du standard sous la neige',
+          where: 'Le toit — antenne',
+          room: 'toit',
+          spot: 'n7_toit_antenne',
+        },
+      },
+      { kind: 'call', id: 'n7_c06' },
+      { kind: 'ending' },
+    ],
+  },
 ];
 
 export function nightDef(night: number): NightDef | undefined {

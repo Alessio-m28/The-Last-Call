@@ -154,9 +154,29 @@ export const ENDINGS: Record<string, EndingDef> = {
     ],
     secret: true,
   },
+  // ── v5.2 — 9e fin : « Le standard rallume » ────────────────────────────────
+  rekindle: {
+    id: 'rekindle',
+    title: 'LE STANDARD RALLUME',
+    subtitle: 'Vous avez rendu la parole à ceux qui attendaient.',
+    summary: 'Au toit, vous tournez la clé du standard. Les six lignes se rallument une à une : le centre 911 répond de nouveau, pour les vivants comme pour ceux qui n’avaient jamais eu de réponse.',
+    condition: 'Terminer la nuit 7 « La nuit blanche », monter sur le toit et tourner la clé du standard.',
+    hint: 'La nuit blanche n’est pas une fin ordinaire : montez au toit et rallumez le standard.',
+    lines: [
+      'Vous poussez la porte du toit. La neige vous arrive aux chevilles et pourtant elle ne fond pas sous vos pas. Devant vous, l’antenne de Bellgrave pointe dans un ciel blanc. Au pied du mât, la fiche de bakélite noire dépasse de la neige, reliée à un câble qui monte le long de la cage d’escalier.',
+      'Vous sortez la clé de votre poche. Elle est chaude, comme si quelqu’un venait de la tenir. Sur la fiche, six petits logements numérotés : 00, 02, 04, 11, 13, 14. Le dernier est vide. Vous y posez la clé.',
+      'La première ligne s’allume avec un bruit de bois qui craque. Puis la deuxième. Puis toutes les autres. Le standard respire derrière vous, dans la cage d’escalier, dans les murs, dans la neige qui cesse de tomber à l’intérieur.',
+      'Tout en bas, dans la salle des opérateurs, vous entendez le carillon du poste 04. Une voix de femme, calme, répond : « Centre 911 de Bellgrave, bonsoir. » Ce n’est pas Inès. Ce n’est pas vous. C’est le centre lui-même qui a retrouvé quelqu’un pour répondre.',
+      'Sur le toit, la neige s’écarte autour de vous. Vous voyez Bellgrave tel qu’il est : un bâtiment gris, des fenêtres jaunes, des rues mouillées. Pour la première fois depuis quinze ans, la nuit n’est plus blanche : elle est simplement une nuit, avec un matin au bout.',
+      'Vous redescendez la cage d’escalier. Sur chaque palier, une petite lampe de standard est allumée. Mme Arnaud dit : « Bienvenue au standard, poste 04. » L’enfant de la cage compte : « Un, deux, trois… » et cette fois, quelqu’un lui répond.',
+      'Dans le bureau, Kessler n’est toujours pas là. Vous posez sur son clavier une note de service : « Ligne 00 rétablie. Standard en service. Le centre répond. — L. Vasseur, poste 04. » Vous savez qu’il la lira deux fois. Vous savez qu’il ne l’effacera pas.',
+      'Le jour se lève sur Bellgrave. Vous prenez votre manteau. Le téléphone noir du poste 04 sonne encore une fois, puis se tait. Ce n’est pas un appel au secours. C’est quelqu’un qui voulait juste dire bonsoir. Et quelqu’un a répondu.',
+    ],
+    secret: true,
+  },
 };
 
-export type CanonicalEndingId = 'disconnect' | 'wrongline' | 'lastmessage' | 'relay' | 'firstword' | 'taken' | 'vigil' | 'echo_zero';
+export type CanonicalEndingId = 'disconnect' | 'wrongline' | 'lastmessage' | 'relay' | 'firstword' | 'taken' | 'vigil' | 'echo_zero' | 'rekindle';
 
 /** The secret ending needs the five optional clues, the full tape and Ilya. */
 export function secretEndingUnlocked(state: GameState): boolean {
@@ -174,6 +194,7 @@ export function availableEndingIds(state: GameState): CanonicalEndingId[] {
   if (silhouetteWon(state)) ids.push('taken');
   if (hiddenEndingUnlocked(state)) ids.push('vigil');
   if (echoZeroUnlocked(state)) ids.push('echo_zero');
+  if (night7EndingUnlocked(state)) ids.push('rekindle');
   return ids;
 }
 
@@ -205,3 +226,22 @@ export function echoZeroUnlocked(state: GameState): boolean {
 }
 
 export const ENDING_COUNT = Object.keys(ENDINGS).length;
+
+/**
+ * v5.2 — 9e fin « Le standard rallume » : uniquement à l'issue de la nuit 7,
+ * une fois les six appels traités et la fiche du toit examinée. La fin est
+ * refusée hors nuit 7 : elle ne peut jamais se déclencher dans les nuits 1 à 6.
+ */
+export function night7EndingUnlocked(state: GameState): boolean {
+  if (state.night !== 7) return false;
+  const callsDone = ['n7_c01', 'n7_c02', 'n7_c03', 'n7_c04', 'n7_c05', 'n7_c06'].every((id) => !!state.flags[`call_done:${id}`]);
+  return callsDone && !!state.flags.n7_ready && !!state.flags.n7_toit_antenne;
+}
+
+/** v5.2 — la nuit 7 se débloque après avoir vu la fin 8 (echo_zero). */
+export function night7Unlocked(seenEndings: string[]): boolean {
+  return seenEndings.includes('echo_zero');
+}
+
+/** v5.2 — le nom de la 9e fin, pour la galerie et les tests. */
+export const NINTH_ENDING_ID = 'rekindle';

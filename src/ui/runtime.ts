@@ -35,6 +35,10 @@ export interface Runtime {
   showNightCard(def: NightDef, onDone: () => void): void;
 
   showWorld(): void;
+  /** v5.2 — charge les appels de la nuit suivante (chunk séparé). */
+  prepareNightData?(night: number): Promise<void>;
+  /** v5.2 — fin d'une nuit 1 à 6 : chrono, record et suite des six nuits. */
+  onNightFinished?(night: number): void;
   enterRoom(id: string): void;
   currentRoom(): string;
   setGoal(goal?: Goal): void;

@@ -5,10 +5,8 @@ import { replayBeatsFor, replayVariantOf } from '../core/replay';
 import { hiddenDocUnlocked, HIDDEN_DOC_ID } from '../core/secrets';
 import { applyEffect, goalDone, unlockedRooms } from '../core/state';
 import type { Beat, GameState } from '../core/types';
-import { CINEMATICS, NIGHTS } from '../data';
-import { DOCS } from '../data/archives';
+import { CINEMATICS, NIGHTS, DOCS, CLUES } from '../data/live';
 import { NIGHT_TITLES } from '../data/characters';
-import { CLUES } from '../data/clues';
 import type { Runtime } from '../ui/runtime';
 
 export class Runner {
@@ -187,6 +185,8 @@ export class Runner {
       parsePresenceLog(s.flags[presenceLogKey(prev)]),
     );
     endPresenceNight(s, prev);
+    // v5.2 — contre-la-montre : enregistre la nuit avant de passer à la suivante.
+    if (prev <= 6) this.rt.onNightFinished?.(prev);
     if (s.night >= 6) {
       s.journal = journal;
       void this.rt.save(true);
@@ -214,9 +214,14 @@ export class Runner {
     void this.rt.save(true).then(() => {
       // v4.3 — discreet recap before the next night card.
       this.rt.showNightJournal(journal, () => {
-        this.rt.toast(`Nuit ${prev} terminée`, `Nuit ${s.night} — ${NIGHT_TITLES[s.night]}`, 'info');
-        Audio.sfx('chime');
-        this.run();
+        const go = (): void => {
+          this.rt.toast(`Nuit ${prev} terminée`, `Nuit ${s.night} — ${NIGHT_TITLES[s.night]}`, 'info');
+          Audio.sfx('chime');
+          this.run();
+        };
+        // v5.2 — la nuit suivante est préchargée pendant l'interlude ; on attend son chunk si besoin.
+        if (this.rt.prepareNightData) void this.rt.prepareNightData(s.night).then(go).catch(go);
+        else go();
       });
     });
   }

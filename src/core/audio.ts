@@ -61,6 +61,8 @@ class AudioEngine {
     reduceEffects: false,
     untimedMode: false,
     soundSubtitles: false,
+    timeTrial: true,
+    locale: 'fr',
   };
   private profile = audioProfile({ reducedAudio: false });
   private ambience: { stop: () => void } | null = null;

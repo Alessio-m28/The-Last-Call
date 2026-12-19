@@ -329,6 +329,27 @@ export const CLUES: Record<string, ClueDef> = {
     optional: true,
     secret: true,
   },
+  // ── v5.2 — quatre indices de la nuit 7 « LA NUIT BLANCHE » ───────────────
+  n7_comptine: {
+    id: 'n7_comptine',
+    title: 'La comptine des treize marches',
+    text: 'Dans la cage d’escalier, un enfant compte les marches : « Treize marches, minuit blanc, le standard compte en montant. » Il y en avait douze avant la nuit blanche. La treizième mène au palier du standard, puis au toit.',
+  },
+  n7_registre_standard: {
+    id: 'n7_registre_standard',
+    title: 'Le registre de Mme Arnaud',
+    text: 'Mme Arnaud a tenu le standard de Bellgrave de 1974 à 2011. Quatre fiches reviennent chaque nuit blanche : 04 (vous), 11 (l’enfant de la cage), 13 (le toit) et 00 (le standard). On ne rallume pas le standard pour les morts, mais pour que les vivants répondent.',
+  },
+  n7_ligne_sortante: {
+    id: 'n7_ligne_sortante',
+    title: 'La ligne sortante 9',
+    text: 'Le poste 04 possède une ligne sortante unique, numéro 9. Elle n’appelle que vous-même, ou le toit si l’on bascule l’appel vers la fiche 13. Le standard enregistre chaque voix qui accepte d’aller au bout.',
+  },
+  n7_voix_nora: {
+    id: 'n7_voix_nora',
+    title: 'La voix de Nora à 02:14',
+    text: 'Nora Vasseur a appelé le poste 04 à 02:14 pendant la nuit blanche. Elle dit que le standard s’allume avec quelqu’un qui reste, pas avec du courant. Elle a laissé une clé dans le bureau : elle ne sert à ouvrir aucune porte, mais à rallumer les lignes.',
+  },
 };
 
 export const CLUE_ORDER = Object.keys(CLUES);

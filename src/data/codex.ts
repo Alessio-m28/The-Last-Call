@@ -173,6 +173,18 @@ export const CODEX_PLACES: CodexPlace[] = [
     floor: 'Niveau −2 — ancien central',
     text: 'Sous le local technique, une réserve humide et sans fenêtre où dorment l’ancien central de la ville et les caisses de SUTURE. C’est là que Léo se réveille dans la fin « Elle a pris le poste ».',
   },
+  {
+    id: 'cage',
+    name: 'Cage d’escalier',
+    floor: 'Niveau 2 — accès toit',
+    text: 'L’escalier de service monte au-dessus du palier jusqu’au toit. Treize marches, une lucarne pâle et une comptine que quelqu’un compte à voix basse. C’est ici que le badge de la continuité attend, entre deux paliers qui n’existent pas.',
+  },
+  {
+    id: 'toit',
+    name: 'Le toit',
+    floor: 'Niveau 2 — terrasse technique',
+    text: 'La terrasse du centre, sous la neige de la nuit blanche : l’antenne, les conduits et le vieux standard de 1974. C’est depuis le toit que la ligne 0 peut être rallumée, ou laissée éteinte pour de bon.',
+  },
 ];
 
 export const CODEX_CALLS: CodexCall[] = [
@@ -287,5 +299,47 @@ export const CODEX_CALLS: CodexCall[] = [
     night: 6,
     from: 'Nora Vasseur — LIGNE 0, 14/03/2011',
     text: 'Appel bonus de la Nouvelle partie +. La ligne 2 n’existe pas sur le standard ; elle sonne pourtant une seule fois, avec le grésillement doux des bandes de 2011. Au bout du fil, Nora Vasseur parle enfin pour elle-même.',
+  },
+  {
+    id: 'n7_c01',
+    title: 'Le standard se réveille',
+    night: 7,
+    from: 'Standard 1974 — 00 00',
+    text: 'La nuit blanche s’ouvre sur un appel du standard manuel de 1974. Personne n’a composé ce numéro : la vieille plaque s’allume seule et une voix de standardiste demande si l’on veut « reprendre la ligne ».',
+  },
+  {
+    id: 'n7_c02',
+    title: 'L’enfant qui compte',
+    night: 7,
+    from: 'Cage d’escalier — 04 11',
+    text: 'Depuis la cage d’escalier, un enfant compte les marches : treize, puis treize encore. Il demande à l’opérateur de ne pas raccrocher avant que le compte soit juste.',
+  },
+  {
+    id: 'n7_c03',
+    title: 'La standardiste de 1974',
+    night: 7,
+    from: 'Mme Arnaud — standardiste',
+    text: 'Mme Arnaud tenait le standard manuel en 1974. Elle explique comment rallumer la ligne 0 sans brûler le bâtiment, et ce qu’il en coûte de laisser le standard s’éteindre.',
+  },
+  {
+    id: 'n7_c04',
+    title: 'L’appel sortant',
+    night: 7,
+    from: 'Ligne sortante — 9',
+    text: 'Pour la première fois, la ligne 0 permet un appel sortant. Au bout du fil, le standard de secours de Bellgrave, en 2011, décroche enfin.',
+  },
+  {
+    id: 'n7_c05',
+    title: 'Minuit blanc',
+    night: 7,
+    from: 'Nora Vasseur — 04',
+    text: 'Nora appelle à minuit pile, depuis le poste 04 de 2011. Elle ne demande rien : elle vérifie seulement que quelqu’un répond encore, et que son fils n’a pas pris la ligne.',
+  },
+  {
+    id: 'n7_c06',
+    title: 'Le dernier standard',
+    night: 7,
+    from: 'Le standard',
+    text: 'Le standard parle avec toutes les voix qu’il a gardées. Il propose un dernier choix : tourner la clé et rallumer, ou redescendre et laisser la nuit blanche se refermer.',
   },
 ];

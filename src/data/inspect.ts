@@ -367,6 +367,29 @@ const LATE: Record<string, InspectDef> = {
 };
 
 export function getInspect(id: string, state: GameState): InspectDef {
+  // v5.2 — objets examinables de la nuit 7 (cage d'escalier et toit).
+  if (id === 'n7_cage_marches') {
+    return {
+      title: 'Marches de la cage d’escalier',
+      text: 'Vous posez le pied sur la première marche. Elle est tiède. Vous comptez : une, deux, trois… À la douzième, la cage continue pourtant vers le haut. Une treizième marche est apparue, recouverte d’une fine couche de neige qui ne fond pas. Au-dessus, le palier du standard ; plus haut encore, la porte du toit.',
+      effect: {
+        flags: { n7_cage_marches_seen: true },
+        standard: 1,
+        note: 'La cage d’escalier compte treize marches depuis la nuit blanche. La treizième mène au toit et au standard.',
+      },
+    };
+  }
+  if (id === 'n7_toit_antenne') {
+    return {
+      title: 'La fiche du standard sous la neige',
+      text: 'Au pied de l’antenne, la neige a reculé autour d’une fiche de bakélite noire, gravée « STANDARD 13 — LIGNE 00 ». Six logements attendent une clé. Le câble qui la relie descend le long de la cage d’escalier jusqu’au local technique. Vous posez la main dessus : elle est chaude, et quelque part en dessous, toutes les lignes du centre frémissent.',
+      effect: {
+        flags: { n7_toit_antenne: true },
+        standard: 1,
+        note: 'La fiche du standard 13 est intacte sur le toit. Six logements attendent la clé pour rallumer les lignes.',
+      },
+    };
+  }
   if (state.night >= 5) {
     if (id === 'miroir') return LATE.miroir;
     if (id === 'poste_surv') return LATE.poste_surv_late;

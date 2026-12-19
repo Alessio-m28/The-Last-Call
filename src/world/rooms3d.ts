@@ -98,15 +98,17 @@ export interface BuiltRoom {
   weather: number;
 }
 
-/** v5.1 — météo de la nuit : pluie, orage (nuit 4) ou neige légère (nuit 3). */
+/** v5.1 — météo de la nuit : pluie, orage (nuit 4) ou neige légère (nuit 3).
+ * v5.2 — la nuit 7 a sa propre météo : « nuit blanche » (tempête de neige blanche, code 4). */
 export function weatherForNight(night: number): number {
+  if (night === 7) return 4;
   if (night === 3) return 3;
   if (night === 4) return 2;
   return 1;
 }
 export function weatherName(night: number): string {
   const w = weatherForNight(night);
-  return w === 2 ? 'storm' : w === 3 ? 'snow' : 'rain';
+  return w === 2 ? 'storm' : w === 3 ? 'snow' : w === 4 ? 'whiteout' : 'rain';
 }
 
 const GW = 26;
@@ -124,6 +126,8 @@ const WALL_HEIGHTS: Record<string, number> = {
   vestiaire: 2.8,
   palier: 2.9,
   sous_sol: 2.6,
+  cage: 3.1,
+  toit: 2.9,
 };
 const WALL_STYLE: Record<string, string> = {
   accueil: 'wall_institutional',
@@ -138,8 +142,10 @@ const WALL_STYLE: Record<string, string> = {
   vestiaire: 'wall_tile',
   palier: 'wall_institutional',
   sous_sol: 'wall_concrete',
+  cage: 'wall_concrete',
+  toit: 'wall_concrete',
 };
-const CONCRETE_ROOMS = new Set(['couloir', 'surveillance', 'archives', 'technique', 'sous_sol']);
+const CONCRETE_ROOMS = new Set(['couloir', 'surveillance', 'archives', 'technique', 'sous_sol', 'cage', 'toit']);
 const FLOOR_MAT: Record<FloorKind, string> = {
   carpet: 'floor_carpet',
   tile: 'floor_tile',
@@ -177,6 +183,9 @@ function nightTint(night: number): { mul: [number, number, number]; intensity: n
       return { mul: [0.86, 0.92, 1.16], intensity: 0.83, flicker: 0.18, window: [0.3, 0.44, 0.86] };
     case 6:
       return { mul: [1.2, 0.7, 0.66], intensity: 0.8, flicker: 0.24, window: [0.62, 0.3, 0.34] };
+    case 7:
+      // Nuit blanche : lumière blanche et froide, sans orage.
+      return { mul: [1.06, 1.12, 1.22], intensity: 1.06, flicker: 0.05, window: [0.74, 0.84, 1.0] };
     default:
       return { mul: [1, 1, 1], intensity: 1, flicker: 0, window: [0.32, 0.5, 0.86] };
   }
@@ -1519,16 +1528,17 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
         // v5.1 — la lumière de la fenêtre suit la météo : pluie froide, éclairs
         // d’orage, neige bleutée plus douce.
         const wn = weatherForNight(night);
-        const wm = wn === 3 ? 1.22 : wn === 2 ? 0.92 : 1.0;
+        const snow = wn === 3 || wn === 4;
+        const wm = wn === 4 ? 1.36 : wn === 3 ? 1.22 : wn === 2 ? 0.92 : 1.0;
         addExtraLight({
           x: a.x + a.nx * 0.62,
           y,
           z: a.z + a.nz * 0.62,
-          r: tint.window[0] * 1.15 * wm * (wn === 3 ? 1.06 : 1),
-          g: tint.window[1] * 1.15 * wm * (wn === 3 ? 1.12 : 1),
-          b: tint.window[2] * 1.15 * wm * (wn === 3 ? 1.2 : 1),
-          range: wn === 3 ? 5.8 : 5.2,
-          flicker: wn === 2 ? 0.24 : wn === 3 ? 0.03 : 0.09,
+          r: tint.window[0] * 1.15 * wm * (snow ? 1.06 : 1),
+          g: tint.window[1] * 1.15 * wm * (snow ? 1.12 : 1),
+          b: tint.window[2] * 1.15 * wm * (snow ? 1.2 : 1),
+          range: wn === 4 ? 6.4 : snow ? 5.8 : 5.2,
+          flicker: wn === 2 ? 0.24 : snow ? 0.03 : 0.09,
           phase: a.x * 2.9 + a.z * 1.7,
         });
         break;
@@ -1993,7 +2003,7 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
       if (mp.kind !== 'window') continue;
       const wx = mp.x + mp.nx * 0.45;
       const wz = mp.z + mp.nz * 0.45;
-      if (wNow === 3) {
+      if (wNow === 3 || wNow === 4) {
         // Givre sur le mur près de la fenêtre et neige fondue au sol.
         wallDecal(mp.x + (mp.nx !== 0 ? 0.4 : 0.95), mp.z + (mp.nx !== 0 ? 0.95 : 0.4), mp.nx, mp.nz, 1.42, 0.52, 0.62, 'decal_frost', 0.05);
         floorDecal(wx, wz, 1.15, 0.9, 'decal_puddle', 0.2, 0.015);

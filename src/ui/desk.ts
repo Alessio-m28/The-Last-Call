@@ -1,8 +1,7 @@
 import { Audio } from '../core/audio';
 import { announce } from '../core/a11y';
 import type { CallDef, CallNode, Choice, GameState, Line as ScriptLine, RecordingDef, ReportRecord } from '../core/types';
-import { CALLS, COMPARE_PAIRS, DOCS, MAILS, MONITOR_LINES, RECORDINGS } from '../data';
-import { CLUES } from '../data/clues';
+import { CALLS, COMPARE_PAIRS, DOCS, MAILS, MONITOR_LINES, RECORDINGS, CLUES } from '../data/live';
 import { DEDUCTIONS, findDeduction } from '../data/deductions';
 import { ringModeForTone } from '../core/audio-model';
 import { knownTruths, nextTruth, truthProgress } from '../data/truth';

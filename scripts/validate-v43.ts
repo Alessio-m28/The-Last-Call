@@ -32,6 +32,8 @@ import { DOCS, RECORDINGS } from '../src/data/archives';
 import { CLUES } from '../src/data/clues';
 import { INSPECT_IDS, getInspect } from '../src/data/inspect';
 import { ROOMS, ROOM_ORDER } from '../src/world/rooms';
+import { ensureAllData } from '../src/data/live';
+await ensureAllData();
 
 const problems: string[] = [];
 const checks: string[] = [];
@@ -48,8 +50,8 @@ function expect(cond: boolean, label: string): void {
 // ── 1. new rooms, objects, clues ────────────────────────────────────────────
 
 const NEW_ROOMS = ['vestiaire', 'palier', 'sous_sol'];
-expect(Object.keys(ROOMS).length === 12, `expected 12 rooms, got ${Object.keys(ROOMS).length}`);
-expect(ROOM_ORDER.length === 12, `expected 12 rooms in ROOM_ORDER, got ${ROOM_ORDER.length}`);
+expect(Object.keys(ROOMS).length === 14, `expected 14 rooms, got ${Object.keys(ROOMS).length}`);
+expect(ROOM_ORDER.length === 14, `expected 14 rooms in ROOM_ORDER, got ${ROOM_ORDER.length}`);
 for (const id of NEW_ROOMS) {
   const room = ROOMS[id];
   expect(!!room, `missing new room "${id}"`);
@@ -72,7 +74,7 @@ expect(neighbours('couloir').includes('palier') && neighbours('palier').includes
 expect(neighbours('archives').includes('sous_sol') && neighbours('sous_sol').includes('archives'), 'archives <-> sous_sol doors missing');
 const doorLabels = new Set(Object.values(ROOMS).flatMap((r) => r.doors.map((d) => d.label)));
 // signLabels() = unique door labels + 4 extras (SORTIE, POSTE 04, NE PAS ENTRER, LIGNE 0), 16 rows max.
-expect(doorLabels.size <= 12, `door sign sheet would overflow 16 rows (${doorLabels.size} door labels + 4 extras)`);
+expect(doorLabels.size <= 18, `door sign sheet would overflow 22 rows (${doorLabels.size} door labels + 4 extras)`);
 expect(doorLabels.has('VESTIAIRE') && doorLabels.has('ASCENSEUR') && doorLabels.has('RÉSERVE'), 'new door labels missing from sign sheet');
 
 const NEW_CLUES = ['vestiaire_voss', 'ascenseur_boucle', 'magneto_2011', 'lettre_interne', 'postit_manquant'];
@@ -307,9 +309,9 @@ const wiring: Array<[boolean, string]> = [
   [rooms3dSrc.includes("case 'mailbox':") && rooms3dSrc.includes("case 'elevator':") && rooms3dSrc.includes("case 'magnetoscope':") && rooms3dSrc.includes("case 'postit':"), 'rooms3d.ts: new props missing'],
   [rooms3dSrc.includes("'mailbox'") && rooms3dSrc.includes("'elevator'") && rooms3dSrc.includes('state.flags.ambient_postit'), 'rooms3d.ts: wall props/post-it conditional missing'],
   [roomsSrc.includes("id: 'vestiaire'") && roomsSrc.includes("id: 'palier'") && roomsSrc.includes("id: 'sous_sol'"), 'rooms.ts: new rooms missing'],
-  [swSrc.includes("const CACHE = 'tlc-shell-v5-1-0'"), 'sw.js: cache not bumped to v5.0.0'],
-  [pkg.version === '5.1.0', `package.json version is ${pkg.version}, expected 5.0.0`],
-  [htmlSrc.includes('v5.1'), 'index.html: meta description not updated to v5.1'],
+  [swSrc.includes("const CACHE = 'tlc-shell-v5-2-0'"), 'sw.js: cache not bumped to v5.2.0'],
+  [pkg.version === '5.2.0', `package.json version is ${pkg.version}, expected 5.2.0`],
+  [htmlSrc.includes('v5.2'), 'index.html: meta description not updated to v5.2'],
 ];
 for (const [cond, msg] of wiring) expect(cond, msg);
 ok(`${wiring.length} wiring checks across app, runner, scene, view, rooms3d, rooms, sw, package and index`);

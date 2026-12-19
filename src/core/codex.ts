@@ -6,10 +6,13 @@
 import type { GameState } from './types';
 import { CALLS, RECORDINGS } from '../data';
 import { CLUES } from '../data/clues';
+import { DOCS } from '../data/archives';
 import { CODEX_CALLS, CODEX_CHARACTERS, CODEX_PLACES } from '../data/codex';
 import { unlockedRooms } from './state';
 
 export const CODEX_STORAGE_KEY = 'tlc.codex.v1';
+/** v5.2 — le plan interactif a été consulté (débloque le succès Cartographe). */
+export const PLAN_STORAGE_KEY = 'tlc.codex.plan.v1';
 
 export interface CodexStored {
   characters: string[];
@@ -17,6 +20,8 @@ export interface CodexStored {
   calls: string[];
   clues: string[];
   recordings: string[];
+  /** v5.2 — documents lus, affichés sur le plan de l'immeuble (hors total des entrées). */
+  docs: string[];
 }
 
 export interface CodexDiscovery extends CodexStored {
@@ -42,7 +47,7 @@ export const CODEX_COUNTS = {
 export const CODEX_TOTAL = CODEX_COUNTS.characters + CODEX_COUNTS.places + CODEX_COUNTS.calls + CODEX_COUNTS.clues + CODEX_COUNTS.recordings;
 
 export function emptyCodexStored(): CodexStored {
-  return { characters: [], places: [], calls: [], clues: [], recordings: [] };
+  return { characters: [], places: [], calls: [], clues: [], recordings: [], docs: [] };
 }
 
 export function normalizeCodexStored(raw: unknown): CodexStored {
@@ -55,6 +60,7 @@ export function normalizeCodexStored(raw: unknown): CodexStored {
     calls: new Set(CODEX_CALLS.map((c) => c.id)),
     clues: new Set(Object.keys(CLUES)),
     recordings: new Set(Object.keys(RECORDINGS)),
+    docs: new Set(Object.keys(DOCS)),
   };
   for (const key of Object.keys(out) as Array<keyof CodexStored>) {
     const seen = new Set<string>();
@@ -107,6 +113,7 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   const flags = new Set<string>();
   const clues = new Set<string>(input.uniqueClues ?? []);
   const recordings = new Set<string>();
+  const docs = new Set<string>();
   const calls = new Set<string>();
   const rooms = new Set<string>();
   const texts: string[] = [];
@@ -126,7 +133,10 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
     }
     for (const e of s.endings ?? []) seenEndings.add(e);
     if (typeof s.flags?.__ending === 'string' && s.flags.__ending) seenEndings.add(s.flags.__ending);
-    for (const d of s.docs ?? []) texts.push(d);
+    for (const d of s.docs ?? []) {
+      texts.push(d);
+      docs.add(d);
+    }
     for (const m of s.mails ?? []) texts.push(m);
     for (const l of s.lines ?? []) texts.push(l);
     for (const n of s.notes ?? []) texts.push(n);
@@ -134,6 +144,7 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   for (const c of clues) if (!(c in CLUES)) clues.delete(c);
   for (const r of recordings) if (!(r in RECORDINGS)) recordings.delete(r);
   for (const c of calls) if (!(c in CALLS)) calls.delete(c);
+  for (const d of docs) if (!(d in DOCS)) docs.delete(d);
   // Seuls les appels marquants du dossier sont listés.
   const notableCallIds = new Set(CODEX_CALLS.map((c) => c.id));
 
@@ -185,6 +196,7 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   const mergedCalls = uniq([...calls].filter((c) => notableCallIds.has(c)).concat(stored.calls.filter((c) => notableCallIds.has(c))));
   const mergedCharacters = uniq([...characters, ...stored.characters]);
   const mergedPlaces = uniq([...places, ...stored.places]);
+  const mergedDocs = uniq([...docs, ...stored.docs].filter((d) => d in DOCS));
 
   const discovery: CodexDiscovery = {
     characters: mergedCharacters,
@@ -192,6 +204,7 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
     calls: mergedCalls,
     clues: mergedClues,
     recordings: mergedRecordings,
+    docs: mergedDocs,
     total: 0,
   };
   discovery.total =
@@ -211,6 +224,7 @@ export function discoveryToStored(d: CodexStored): CodexStored {
     calls: [...d.calls],
     clues: [...d.clues],
     recordings: [...d.recordings],
+    docs: [...(d.docs ?? [])],
   };
 }
 
@@ -227,6 +241,30 @@ export function codexCardModel(found: boolean, index: number): { found: boolean;
     title: found ? 'Découverte' : 'Entrée non découverte',
     key: found ? `found-${index}` : `hidden-${index}`,
   };
+}
+
+/** v5.2 — marque le plan consulté et débloque le succès Cartographe immédiatement. */
+export function markPlanVisited(): void {
+  try {
+    localStorage.setItem(PLAN_STORAGE_KEY, '1');
+    const raw = localStorage.getItem('tlc.achievements');
+    const list = raw ? (JSON.parse(raw) as unknown) : [];
+    const arr = Array.isArray(list) ? (list as string[]) : [];
+    if (!arr.includes('dossier_cartographer')) {
+      arr.push('dossier_cartographer');
+      localStorage.setItem('tlc.achievements', JSON.stringify(arr));
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+export function planVisited(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(PLAN_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 
 /** Rassemble les sauvegardes locales lisibles (miroir localStorage). */

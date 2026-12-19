@@ -818,6 +818,49 @@ _P.-S. : Léo a peur du noir. Laisse-lui la veilleuse._
 
 **Note RH ajoutée en 2011** : lettre saisie dans le casier de Mme Vasseur. Non remise à la destinataire. Dossier scellé jusqu’à la majorité de l’enfant.`,
   },
+  // ── v5.2 — document inédit de la nuit 7 ───────────────────────────────────
+  n7_manuel_standard: {
+    id: 'n7_manuel_standard',
+    folder: 'archives',
+    title: 'Manuel du standard — procédure de nuit blanche',
+    titleEn: 'Switchboard manual — white-night procedure',
+    night: 7,
+    date: '1974 — révisé le 14/03/2011',
+    dateEn: '1974 — revised 14/03/2011',
+    effect: {
+      flags: { n7_manuel_lu: true },
+      standard: 1,
+      note: 'Manuel du standard : la nuit blanche s’ouvre quand la ligne 0 se tait. Trois gestes : écouter les six appels, monter au toit, tourner la clé. Le standard ne se rallume pas pour les morts, mais pour que les vivants répondent.',
+    },
+    body: `**STANDARD TÉLÉPHONIQUE — CENTRE 911 DE BELLGRAVE**
+**PROCÉDURE DE NUIT BLANCHE — DOCUMENT INTERNE**
+
+**1. Définition.** On appelle « nuit blanche » l’intervalle qui suit la fermeture d’une ligne laissée trop longtemps en attente. La neige qui tombe à l’intérieur du bâtiment signale que le standard historique (1974) s’est réveillé.
+
+**2. Appels.** Six appels sont émis par le standard. Ils n’ont pas de durée imposée. Chaque appel accepté ajoute un rang au standard (fiche, clé, écho). Les fiches 04, 11, 13 et 00 sont prioritaires.
+
+**3. Lieux.** La cage d’escalier relie le couloir du niveau 1 au toit. La fiche du standard dépasse de la neige sous l’antenne. Ne pas couper la ligne 00.
+
+**4. Décision.** Au terme des six appels, l’opérateur monte au toit. S’il tourne la clé, toutes les lignes se rallument et le centre répond à nouveau. S’il repose la clé, la nuit blanche se referme sans réponse. Les deux gestes sont valides. Un seul rallume le standard.
+
+**5. Règle morale (soulignée deux fois).** Le standard ne se rallume pas pour les morts. Il se rallume pour que les vivants arrêtent de faire semblant de ne pas entendre.
+
+_Note manuscrite en marge : « Léo — la clé est dans le tiroir du bureau. Ne la perds pas. — N. V. »_`,
+    bodyEn: `**TELEPHONE SWITCHBOARD — BELLGRAVE 911 CENTRE**
+**WHITE-NIGHT PROCEDURE — INTERNAL DOCUMENT**
+
+**1. Definition.** The interval that follows the closure of a line left on hold for too long is called a “white night”. The snow falling inside the building signals that the historic switchboard (1974) has woken up.
+
+**2. Calls.** Six calls are sent out by the switchboard. They have no set duration. Each accepted call adds a rank to the switchboard (card, key, echo). Cards 04, 11, 13 and 00 have priority.
+
+**3. Locations.** The stairwell links the level 1 corridor to the roof. The switchboard card sticks out of the snow beneath the antenna. Do not cut line 00.
+
+**4. Decision.** After the six calls, the operator climbs to the roof. If they turn the key, every line lights up again and the centre answers once more. If they put the key back down, the white night closes without an answer. Both actions are valid. Only one relights the switchboard.
+
+**5. Moral rule (underlined twice).** The switchboard does not relight for the dead. It relights so that the living stop pretending not to hear.
+
+_Handwritten note in the margin: “Léo — the key is in the office drawer. Don’t lose it. — N. V.”_`,
+  },
 };
 
 export const MAILS: Record<string, MailDef> = {

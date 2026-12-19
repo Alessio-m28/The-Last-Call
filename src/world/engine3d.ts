@@ -592,7 +592,7 @@ export class Renderer3D {
     mp.f('uTime', time);
     mp.f('uGlassLayer', GLASS_LAYER);
     const wk = params.weather ?? 0;
-    mp.v3('uWeather', wk === 1 ? 1 : wk === 2 ? 1.25 : 0, wk === 3 ? 1 : 0, wk === 2 ? params.flashSky : 0);
+    mp.v3('uWeather', wk === 1 ? 1 : wk === 2 ? 1.25 : 0, wk === 3 ? 1 : wk === 4 ? 1.8 : 0, wk === 2 ? params.flashSky : 0);
     mp.f('uSkinned', 0);
     mp.v3('uCamPos', eye[0], eye[1], eye[2]);
     mp.v3('uFogColor', params.fogColor[0], params.fogColor[1], params.fogColor[2]);

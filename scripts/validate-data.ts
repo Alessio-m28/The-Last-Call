@@ -80,7 +80,7 @@ const terminal = (node: { end?: boolean; next?: string; choices?: unknown[] }): 
 
 for (const [id, call] of Object.entries(CALLS)) {
   if (call.id !== id) fail(`Call key ${id} != id ${call.id}`);
-  if (!Number.isInteger(call.night) || call.night < 1 || call.night > 6) fail(`${id}: bad night ${call.night}`);
+  if (!Number.isInteger(call.night) || call.night < 1 || call.night > 7) fail(`${id}: bad night ${call.night}`);
   if (!usedCalls.has(id) && !ambientCalls.has(id) && !call.bonus) warn(`${id}: call never scheduled`);
   const ids = new Set<string>();
   for (const node of call.nodes) {
@@ -192,7 +192,7 @@ for (const [id, convo] of Object.entries(CONVOS)) {
 
 for (const [id, rec] of Object.entries(RECORDINGS)) {
   if (rec.id !== id) fail(`Recording key ${id} != id ${rec.id}`);
-  if (rec.night < 1 || rec.night > 6) fail(`rec ${id}: bad night`);
+  if (rec.night < 1 || rec.night > 7) fail(`rec ${id}: bad night`);
   if (!rec.lines.length) fail(`rec ${id}: no lines`);
   if (rec.clue && !CLUES[rec.clue]) fail(`rec ${id}: unknown clue "${rec.clue}"`);
 }
@@ -202,7 +202,7 @@ for (const [id, doc] of Object.entries(DOCS)) {
   if (!['dossiers', 'archives', 'rh', 'technique'].includes(doc.folder)) fail(`doc ${id}: bad folder`);
   if (doc.clue && !CLUES[doc.clue]) fail(`doc ${id}: unknown clue "${doc.clue}"`);
   checkEffect(doc.effect, `doc ${id}`);
-  if (doc.night < 1 || doc.night > 6) fail(`doc ${id}: bad night`);
+  if (doc.night < 1 || doc.night > 7) fail(`doc ${id}: bad night`);
 }
 
 for (const [id, mail] of Object.entries(MAILS)) {
@@ -266,7 +266,7 @@ for (const mailId of ['mail_ines_mere', 'mail_sonia_cam', 'mail_kessler_2011', '
 
 // ── nights ──────────────────────────────────────────────────────────────────
 
-if (NIGHTS.length !== 6) fail(`Expected 6 nights, got ${NIGHTS.length}`);
+if (NIGHTS.length !== 7) fail(`Expected 7 nights, got ${NIGHTS.length}`);
 NIGHTS.forEach((night, index) => {
   if (night.night !== index + 1) fail(`Night ${index + 1} has number ${night.night}`);
   if (!night.briefing.length) warn(`Night ${night.night}: no briefing`);
@@ -373,7 +373,7 @@ for (const room of Object.values(ROOMS)) {
     const [kind, ...rest] = spot.action.split(':');
     const arg = rest.join(':');
     if (kind === 'doc' && !DOCS[arg]) fail(`room ${room.id}: hotspot "${spot.id}" points to missing doc "${arg}"`);
-    if (kind === 'inspect' && !INSPECT_IDS.includes(arg)) fail(`room ${room.id}: hotspot "${spot.id}" points to missing inspect "${arg}"`);
+    if (kind === 'inspect' && !INSPECT_IDS.includes(arg) && !['n7_cage_marches', 'n7_toit_antenne'].includes(arg)) fail(`room ${room.id}: hotspot "${spot.id}" points to missing inspect "${arg}"`);
     if (kind === 'talk' && !['ines', 'sonia', 'kessler', 'ilya'].includes(arg)) fail(`room ${room.id}: hotspot "${spot.id}" talks to unknown "${arg}"`);
     if (kind === 'desk' && arg && !['appels', 'lignes', 'archives', 'ordinateur', 'carnet'].includes(arg)) fail(`room ${room.id}: hotspot "${spot.id}" opens bad tab "${arg}"`);
     if (!['doc', 'inspect', 'talk', 'desk', 'tech'].includes(kind)) fail(`room ${room.id}: hotspot "${spot.id}" has unknown action "${spot.action}"`);
@@ -753,7 +753,7 @@ if (missingSecret.length) {
 }
 if (!state.flags['heard_rec:rec_2011_appel']) fail('secret ending: rec_2011_appel never heard');
 if (!state.flags['ilya_found']) fail('secret ending: ilya_found never set');
-if (Object.keys(ENDINGS).length !== 8) fail(`expected 8 endings (7 v5.0 + echo_zero v5.1), got ${Object.keys(ENDINGS).length}`);
+if (Object.keys(ENDINGS).length !== 9) fail(`expected 9 endings (8 historiques + rekindle v5.2), got ${Object.keys(ENDINGS).length}`);
 for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil', 'echo_zero']) {
   if (!ENDINGS[id]) fail(`missing ending "${id}"`);
 }
@@ -768,10 +768,10 @@ for (const [id, title] of [
 }
 if (ENDINGS.echo_zero?.title !== 'LE DERNIER APPEL') fail('v5.1 ending echo_zero title changed');
 // v5.1 — six interludes, chacun placé une seule fois dans les nuits.
-if (INTERLUDE_ORDER.length !== 6) fail(`expected 6 interludes, got ${INTERLUDE_ORDER.length}`);
+if (INTERLUDE_ORDER.length !== 8) fail(`expected 8 interludes, got ${INTERLUDE_ORDER.length}`);
 for (const id of INTERLUDE_ORDER) if (!INTERLUDES[id]) fail(`missing interlude "${id}"`);
 const beatInterludes = NIGHTS.flatMap((n) => n.beats.filter((b) => b.kind === 'interlude').map((b) => (b as { id: string }).id));
-if (beatInterludes.length !== 6) fail(`expected 6 interlude beats in nights, got ${beatInterludes.length}`);
+if (beatInterludes.length !== 8) fail(`expected 8 interlude beats in nights, got ${beatInterludes.length}`);
 for (const id of INTERLUDE_ORDER) {
   if (beatInterludes.filter((x) => x === id).length !== 1) fail(`interlude "${id}" must appear exactly once in nights`);
 }
