@@ -1345,7 +1345,7 @@ export class App implements Runtime {
         close();
       }
     };
-    const card = h('div', { class: 'nightcard', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Nuit ${def.night} — ${def.title}`, style: `--night-art:url('${import.meta.env.BASE_URL}art/v3-switchboard.jpg')` }, [
+    const card = h('div', { class: 'nightcard', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Nuit ${def.night} — ${def.title}`, style: `--night-art:url('${new URL(`${import.meta.env.BASE_URL}art/v3-switchboard.jpg`, document.baseURI).href}')` }, [
       h('div', { class: 'nightcard__noise', 'aria-hidden': 'true' }),
       h('div', { class: 'nightcard__inner' }, [
         h('div', { class: 'nightcard__k', text: `NUIT ${String(def.night).padStart(2, '0')} — ${def.date}` }),

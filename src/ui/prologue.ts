@@ -183,7 +183,7 @@ export class PrologueView {
     this.choiceEl.innerHTML = '';
     this.root.classList.toggle('gore', this.rt.settings.gore);
     this.root.classList.toggle('imaged', !!beat.image);
-    this.root.style.setProperty('--prologue-art', beat.image ? `url('${import.meta.env.BASE_URL}art/${beat.image}')` : 'none');
+    this.root.style.setProperty('--prologue-art', beat.image ? `url('${new URL(`${import.meta.env.BASE_URL}art/${beat.image}`, document.baseURI).href}')` : 'none');
     const head = h('div', { class: 'prologue__head' }, [
       beat.eyebrow ? h('div', { class: 'prologue__eyebrow', text: beat.eyebrow }) : null,
       beat.title ? h('h1', { class: 'prologue__title', text: beat.title }) : null,
