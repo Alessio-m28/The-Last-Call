@@ -40,6 +40,28 @@ const ENT_SPEED = 3.4;
 const ENT_START_DELAY = 0.45;
 const ENT_SCARE_DIST = 5.2;
 
+/** v4.0 — one atmosphere per night: fog, density, exposure, bloom and flashlight tint. */
+interface NightMood {
+  fog: [number, number, number];
+  density: number;
+  ambient: number;
+  exposure: number;
+  bloom: number;
+  flash: [number, number, number];
+  stressLift: number;
+}
+const NIGHT_MOODS: Record<number, NightMood> = {
+  1: { fog: [0.006, 0.01, 0.014], density: 0.026, ambient: 1.06, exposure: 1.3, bloom: 0.62, flash: [1.0, 0.92, 0.8], stressLift: 0.6 },
+  2: { fog: [0.005, 0.011, 0.017], density: 0.03, ambient: 1.0, exposure: 1.28, bloom: 0.62, flash: [0.95, 0.93, 0.86], stressLift: 0.65 },
+  3: { fog: [0.009, 0.011, 0.009], density: 0.034, ambient: 0.96, exposure: 1.24, bloom: 0.58, flash: [0.98, 0.95, 0.82], stressLift: 0.72 },
+  4: { fog: [0.015, 0.009, 0.007], density: 0.037, ambient: 0.9, exposure: 1.22, bloom: 0.62, flash: [1.0, 0.88, 0.74], stressLift: 0.8 },
+  5: { fog: [0.01, 0.007, 0.013], density: 0.044, ambient: 0.82, exposure: 1.18, bloom: 0.68, flash: [0.9, 0.9, 0.98], stressLift: 0.9 },
+  6: { fog: [0.018, 0.006, 0.006], density: 0.052, ambient: 0.76, exposure: 1.16, bloom: 0.72, flash: [1.0, 0.82, 0.78], stressLift: 1.0 },
+};
+function nightMood(night: number): NightMood {
+  return NIGHT_MOODS[Math.max(1, Math.min(6, night))] ?? NIGHT_MOODS[1];
+}
+
 interface Focus {
   kind: 'hotspot' | 'door';
   label: string;
@@ -1255,7 +1277,7 @@ export class WorldController {
     const blackout = now < this.blackoutUntil;
     const lights: RenderLight[] = [];
     const src: RoomLightDef[] = this.built.lights;
-    for (let i = 0; i < src.length && i < 16; i++) {
+    for (let i = 0; i < src.length && i < 22; i++) {
       const l = src[i];
       let f = 1;
       if (l.flicker > 0) {
@@ -1306,11 +1328,11 @@ export class WorldController {
     const camY = this.eyeY + eyeBob + breathe;
 
     const night = st.night;
-    const ambientBase = night >= 5 ? 0.86 : 1.04;
-    const ambient = ambientBase * (1 - clamp(st.stress / 320, 0, 0.3));
-    const fogColor: [number, number, number] = night >= 5 ? [0.013, 0.008, 0.008] : [0.005, 0.008, 0.011];
+    const mood = nightMood(night);
+    const ambient = mood.ambient * (1 - clamp(st.stress / 320, 0, 0.3));
+    const fogColor: [number, number, number] = mood.fog;
     const flashColor: [number, number, number] = this.flashOn
-      ? [1.0 * flashK, 0.9 * flashK, 0.76 * flashK]
+      ? [mood.flash[0] * flashK, mood.flash[1] * flashK, mood.flash[2] * flashK]
       : [0, 0, 0];
 
     // Flashlight beam trails slightly behind fast camera turns.
@@ -1374,15 +1396,16 @@ export class WorldController {
       flashColor,
       flashRange: 17,
       fogColor,
-      fogDensity: 0.03,
+      fogDensity: mood.density,
       ambient,
-      exposure: 1.28,
+      exposure: mood.exposure,
       flashSky: sky,
       lowQuality: low,
+      reduceMotion,
       characters,
       markerVisible: !!this.marker,
-      bloomStrength: 0.6,
-      stress: clamp((st.stress - 50) / 50, 0, 1),
+      bloomStrength: mood.bloom,
+      stress: clamp((st.stress - 50) / 50, 0, 1) * mood.stressLift,
       night,
       flashYawLag: this.flashYaw - yaw,
       flashPitchLag: this.flashPitch - pitch,

@@ -1429,7 +1429,7 @@ export class App implements Runtime {
     if (!this._state || this.cinematic) return;
     this.paused = true;
     this.world?.setVisible(false);
-    const el = h('div', { class: 'ending' });
+    const el = h('div', { class: 'ending pause' });
     const inner = h('div', { class: 'ending__inner' }, [
       h('div', { class: 'ending__eyebrow', text: 'PAUSE' }),
       h('h1', { class: 'ending__title', text: 'Le centre 911 attend.' }),

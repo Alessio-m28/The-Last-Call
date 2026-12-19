@@ -1522,6 +1522,263 @@ function genSignSheet(): RawLayer {
   });
 }
 
+// ── v4.0 wall dressing: posters, notices, dispatch screen ───────────────────
+
+function posterGrime(ctx: CanvasRenderingContext2D, seed: number): void {
+  // Fold creases, damp corners and pin shadows shared by every paper poster.
+  ctx.strokeStyle = 'rgba(30,26,20,0.16)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, 128);
+  ctx.lineTo(256, 128);
+  ctx.moveTo(128, 0);
+  ctx.lineTo(128, 256);
+  ctx.stroke();
+  const edge = ctx.createLinearGradient(0, 0, 0, 256);
+  edge.addColorStop(0, 'rgba(20,16,10,0.34)');
+  edge.addColorStop(0.12, 'rgba(20,16,10,0.02)');
+  edge.addColorStop(0.86, 'rgba(20,16,10,0.04)');
+  edge.addColorStop(1, 'rgba(20,16,10,0.36)');
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 26; i++) {
+    const x = hash(i, seed, 331) * 256;
+    const y = hash(i, seed, 337) * 256;
+    const r = 1 + hash(i, seed, 339) * 3;
+    ctx.fillStyle = `rgba(60,44,26,${0.04 + hash(i, seed, 341) * 0.05})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const [tx, ty, rot] of [
+    [8, 8, -0.5],
+    [248, 8, 0.5],
+    [8, 248, 0.5],
+    [248, 248, -0.5],
+  ] as [number, number, number][]) {
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.rotate(rot);
+    ctx.fillStyle = 'rgba(196,182,140,0.62)';
+    ctx.fillRect(-17, -6, 34, 12);
+    ctx.restore();
+  }
+}
+
+function genPoster911(): RawLayer {
+  return drawn(MAT_SIZE, (ctx) => {
+    ctx.fillStyle = '#d8cdb6';
+    ctx.fillRect(0, 0, 256, 256);
+    // White paper margin.
+    ctx.strokeStyle = 'rgba(40,34,26,0.35)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(4, 4, 248, 248);
+    // Red emergency band.
+    const band = ctx.createLinearGradient(0, 14, 0, 76);
+    band.addColorStop(0, '#a52a20');
+    band.addColorStop(1, '#7d1913');
+    ctx.fillStyle = band;
+    ctx.fillRect(14, 14, 228, 60);
+    ctx.fillStyle = '#f4ead6';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 46px Georgia, "Times New Roman", serif';
+    ctx.fillText('911', 86, 46);
+    ctx.font = 'bold 15px Arial, sans-serif';
+    ctx.fillText('URGENCES', 180, 36);
+    ctx.font = 'bold 9px Arial, sans-serif';
+    ctx.fillStyle = '#f0c9a0';
+    ctx.fillText('24 H / 24', 180, 53);
+    // Headline.
+    ctx.fillStyle = '#1c1d1c';
+    ctx.font = 'bold 22px Georgia, "Times New Roman", serif';
+    ctx.fillText('UNE URGENCE ?', 128, 104);
+    ctx.fillStyle = '#8b2019';
+    ctx.font = 'bold 26px Georgia, "Times New Roman", serif';
+    ctx.fillText('UN SEUL NUMÉRO.', 128, 132);
+    // Stylised handset.
+    ctx.save();
+    ctx.translate(128, 172);
+    ctx.strokeStyle = '#1c1d1c';
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(0, 0, 21, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+    ctx.fillStyle = '#1c1d1c';
+    ctx.beginPath();
+    ctx.ellipse(-19, -3, 9, 12, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(19, -3, 9, 12, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#26282a';
+    ctx.font = '10px Arial, sans-serif';
+    ctx.fillText('Ne raccrochez jamais avant d’avoir transmis', 128, 208);
+    ctx.fillText('l’adresse et la nature de l’urgence.', 128, 221);
+    // Footer seal.
+    ctx.fillStyle = '#17242b';
+    ctx.fillRect(14, 232, 228, 22);
+    ctx.fillStyle = '#d8cdb6';
+    ctx.font = 'bold 9px Arial, sans-serif';
+    ctx.fillText('CENTRE 911 DE BELLGRAVE — SERVICE PUBLIC', 128, 243.5);
+    posterGrime(ctx, 11);
+  });
+}
+
+function genPosterNotice(): RawLayer {
+  return drawn(MAT_SIZE, (ctx) => {
+    ctx.fillStyle = '#d5cfbf';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = 'rgba(30,34,34,0.4)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(4, 4, 248, 248);
+    ctx.fillStyle = '#17252b';
+    ctx.fillRect(14, 14, 228, 54);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e8dcc4';
+    ctx.font = 'bold 12px Arial, sans-serif';
+    ctx.fillText('CENTRE 911 DE BELLGRAVE', 24, 31);
+    ctx.fillStyle = '#e0ac69';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText('CONSIGNE DE NUIT — POSTE 04', 24, 50);
+    ctx.fillStyle = '#20272a';
+    ctx.font = 'bold 13px Georgia, serif';
+    ctx.fillText('PROCÉDURE 911', 24, 90);
+    ctx.fillStyle = '#9a8f7a';
+    ctx.fillRect(24, 100, 208, 1.5);
+    const rules = [
+      ['01', 'Décrocher en moins de trois sonneries.'],
+      ['02', 'Ne jamais laisser une ligne 0 ouverte.'],
+      ['03', 'Noter l’adresse avant de transférer.'],
+      ['04', 'Transmettre la fiche 911 au superviseur.'],
+    ];
+    rules.forEach(([num, text], i) => {
+      const y = 118 + i * 22;
+      ctx.fillStyle = '#8b2019';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(num, 24, y);
+      ctx.fillStyle = '#252a2b';
+      ctx.font = '10.5px Arial, sans-serif';
+      ctx.fillText(text, 46, y);
+    });
+    // Red stamp.
+    ctx.save();
+    ctx.translate(190, 190);
+    ctx.rotate(-0.22);
+    ctx.strokeStyle = 'rgba(150,36,28,0.72)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 30, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(150,36,28,0.78)';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 10px Arial, sans-serif';
+    ctx.fillText('UNITÉ', 0, -5);
+    ctx.fillText('DE NUIT', 0, 7);
+    ctx.restore();
+    ctx.fillStyle = '#4b4a44';
+    ctx.font = 'italic 10px Georgia, serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('R. Kessler — supervision', 24, 222);
+    posterGrime(ctx, 23);
+  });
+}
+
+function genScreenCentral(): RawLayer {
+  return drawn(MAT_SIZE, (ctx) => {
+    ctx.fillStyle = '#04121a';
+    ctx.fillRect(0, 0, 256, 256);
+    const glow = ctx.createRadialGradient(128, 120, 20, 128, 120, 190);
+    glow.addColorStop(0, 'rgba(40,130,150,0.28)');
+    glow.addColorStop(1, 'rgba(4,18,26,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#0c2a31';
+    ctx.fillRect(10, 10, 236, 26);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffbf66';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText('CENTRE 911 — FILE D’APPEL', 18, 23);
+    ctx.fillStyle = '#7fd6c8';
+    ctx.font = '9px monospace';
+    ctx.fillText('POSTE 04', 198, 23);
+    // Column headers.
+    ctx.fillStyle = '#4d8c8a';
+    ctx.font = 'bold 9px monospace';
+    ctx.fillText('LIGNE', 18, 48);
+    ctx.fillText('APPELANT', 62, 48);
+    ctx.fillText('HEURE', 152, 48);
+    ctx.fillText('ÉTAT', 198, 48);
+    ctx.fillStyle = '#1f4b52';
+    ctx.fillRect(14, 55, 228, 1);
+    const rows = [
+      ['L01', 'ACCUEIL', '01:12', 'TERMINÉ'],
+      ['L02', '—', '—', 'LIBRE'],
+      ['L03', 'ARCHIVES', '00:47', 'ATTENTE'],
+      ['L04', 'LIGNE 0', '00:00', 'SONNE'],
+      ['L05', 'REPOS', '02:03', 'TRANSFERT'],
+      ['L06', '—', '—', 'LIBRE'],
+    ];
+    rows.forEach((r, i) => {
+      const y = 70 + i * 22;
+      const hot = i === 3;
+      if (hot) {
+        ctx.fillStyle = 'rgba(224,172,105,0.24)';
+        ctx.fillRect(12, y - 9, 232, 18);
+        ctx.fillStyle = '#ffbf66';
+      } else {
+        ctx.fillStyle = i % 2 === 0 ? '#8fc7bf' : '#6fa9a2';
+      }
+      ctx.font = `${hot ? 'bold ' : ''}10px monospace`;
+      ctx.fillText(r[0], 18, y);
+      ctx.fillText(r[1], 62, y);
+      ctx.fillText(r[2], 152, y);
+      ctx.fillStyle = hot ? '#ffd9a0' : r[3] === 'LIBRE' ? '#3f6a68' : '#7fd6c8';
+      ctx.fillText(r[3], 190, y);
+    });
+    // Signal strip.
+    ctx.strokeStyle = '#4fb3a8';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let x = 16; x <= 240; x += 4) {
+      const amp = (Math.sin(x * 0.21) * 0.5 + Math.sin(x * 0.63 + 1.3) * 0.3) * (x > 150 ? 9 : 3.5);
+      const y = 222 + amp;
+      if (x === 16) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#ff6a58';
+    ctx.beginPath();
+    ctx.arc(18, 244, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#c85548';
+    ctx.font = 'bold 9px monospace';
+    ctx.fillText('LIGNE 0 OUVERTE', 27, 244.5);
+    ctx.fillStyle = '#4d8c8a';
+    ctx.textAlign = 'right';
+    ctx.fillText('OPÉRATEUR 911 · NUIT', 244, 244.5);
+    // Glass reflection + scanlines.
+    const refl = ctx.createLinearGradient(0, 0, 256, 140);
+    refl.addColorStop(0, 'rgba(180,230,240,0.13)');
+    refl.addColorStop(0.35, 'rgba(180,230,240,0.02)');
+    refl.addColorStop(1, 'rgba(180,230,240,0)');
+    ctx.fillStyle = refl;
+    ctx.fillRect(0, 0, 256, 140);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    for (let y = 0; y < 256; y += 3) ctx.fillRect(0, y, 256, 1);
+    const vig = ctx.createRadialGradient(128, 128, 90, 128, 128, 185);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.5)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, 256, 256);
+  });
+}
+
 // ── decals (alpha) ──────────────────────────────────────────────────────────
 
 function genDecalBlood(): RawLayer {
@@ -1818,6 +2075,9 @@ const SPECS: Spec[] = [
   { name: 'photo', rough: 0.36, emit: 0.05, make: genPhoto },
   { name: 'panel_grey', rough: 0.44, normalStrength: 1.6, cavity: 0.6, make: genPanelGrey },
   { name: 'sign_sheet', rough: 0.38, make: genSignSheet },
+  { name: 'poster_911', rough: 0.64, normalStrength: 1.2, cavity: 0.6, make: genPoster911 },
+  { name: 'poster_notice', rough: 0.64, normalStrength: 1.2, cavity: 0.6, make: genPosterNotice },
+  { name: 'screen_central', rough: 0.14, emit: 1.05, make: genScreenCentral },
   // Props
   { name: 'leaf', rough: 0.5, flags: MF_FOLIAGE, normalStrength: 3.2, cavity: 0.8, make: genLeaf },
   { name: 'pot', rough: 0.84, normalStrength: 3, cavity: 0.9, make: genPot },

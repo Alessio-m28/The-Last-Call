@@ -340,6 +340,8 @@ uniform float uBloomStrength;
 uniform float uGrain;
 uniform float uVignette;
 uniform float uCA;
+uniform float uDof;
+uniform float uFocus;
 uniform float uSaturation;
 uniform float uContrast;
 uniform float uAOStr;
@@ -366,11 +368,39 @@ void main() {
   vec2 c = vUv - 0.5;
   float r2 = dot(c, c);
   vec2 uv = clamp(0.5 + c * (1.0 + r2 * 0.014), vec2(0.001), vec2(0.999));
-  vec2 ca = c * r2 * uCA;
+  // v4.0 — chromatic aberration grows with fear and breathes slightly.
+  float fear = uStress * (0.75 + 0.25 * sin(uTime * 17.0));
+  vec2 ca = c * r2 * (uCA * (1.0 + fear * 5.0) + fear * 0.0007);
   vec3 col;
   col.r = texture(uScene, clamp(uv + ca, vec2(0.001), vec2(0.999))).r;
   col.g = texture(uScene, uv).g;
   col.b = texture(uScene, clamp(uv - ca, vec2(0.001), vec2(0.999))).b;
+
+  float dCenter = linDepth(texture(uDepth, uv).x);
+  // v4.0 — light depth of field: the eye focuses on the desk distance, the far
+  // end of a room and very close surfaces soften. Disabled in low quality /
+  // reduced motion (uDof = 0).
+  if (uDof > 0.001) {
+    float farCoc = clamp((dCenter - uFocus) / 15.0, 0.0, 1.0);
+    farCoc = farCoc * farCoc * 0.9 * uDof;
+    float nearCoc = clamp((1.5 - dCenter) / 1.4, 0.0, 1.0) * 0.3 * uDof;
+    float coc = max(farCoc, nearCoc);
+    if (coc > 0.004) {
+      vec3 acc = col;
+      float wsum = 1.0;
+      for (int k = 0; k < 8; k++) {
+        float a = float(k) * 0.7853982 + 0.3927;
+        vec2 off = vec2(cos(a) / uRes.x, sin(a) / uRes.y) * coc * 3.4;
+        vec2 suv = clamp(uv + off, vec2(0.001), vec2(0.999));
+        float sd = linDepth(texture(uDepth, suv).x);
+        float w = sd >= dCenter - 0.35 ? 1.0 : 0.25;
+        acc += texture(uScene, suv).rgb * w;
+        wsum += w;
+      }
+      col = acc / wsum;
+    }
+  }
+
   col += texture(uSSR, uv).rgb;
   col += texture(uVol, uv).rgb;
 
@@ -380,7 +410,7 @@ void main() {
     vec2 hc = uv * hs - 0.5;
     vec2 i0 = floor(hc);
     vec2 f = hc - i0;
-    float dC = linDepth(texture(uDepth, uv).x);
+    float dC = dCenter;
     float ao = 0.0;
     float ws = 0.0;
     for (int y = 0; y < 2; y++) {
@@ -417,14 +447,14 @@ void main() {
   col = mix(vec3(l2), col, uSaturation);
   col += uLift * (1.0 - col);
 
-  float vig = smoothstep(1.08, 0.3, sqrt(r2) * uVignette);
-  col *= mix(0.3, 1.0, vig);
+  float vig = smoothstep(1.12, 0.3, sqrt(r2) * uVignette);
+  col *= mix(0.26, 1.0, vig);
 
   float g = hash12(vUv * uRes + fract(uTime) * 137.0) - 0.5;
-  col += g * uGrain * (0.42 + 0.58 * (1.0 - clamp(l2, 0.0, 1.0)));
+  col += g * uGrain * (0.42 + 0.58 * (1.0 - clamp(l2, 0.0, 1.0))) * (1.0 + uStress * 0.9);
 
-  float edge = smoothstep(0.12, 0.55, sqrt(r2));
-  col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(1.08, 0.86, 0.84), uStress * 0.4 * edge);
+  float edge = smoothstep(0.1, 0.52, sqrt(r2));
+  col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(1.08, 0.86, 0.84), uStress * 0.42 * edge);
   col += uFlashCol * edge;
 
   col += (hash12(gl_FragCoord.xy + 17.0) - 0.5) / 255.0;

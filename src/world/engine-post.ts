@@ -11,22 +11,29 @@ export interface GradeSettings {
 }
 
 export function computeGrade(night: number, stress: number): GradeSettings {
-  const nightK = night >= 5 ? 1 : 0;
   const s = Math.min(1, Math.max(0, stress));
   const mix3 = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [
     a[0] + (b[0] - a[0]) * t,
     a[1] + (b[1] - a[1]) * t,
     a[2] + (b[2] - a[2]) * t,
   ];
-  const shadowBase: [number, number, number] = nightK ? [0.84, 0.94, 1.14] : [0.94, 0.985, 1.07];
-  const highBase: [number, number, number] = nightK ? [1.07, 1.0, 0.92] : [1.06, 1.0, 0.92];
-  const liftBase: [number, number, number] = nightK ? [0.003, 0.007, 0.014] : [0.005, 0.006, 0.01];
+  // v4.0 — one grade per night: neutral, cold cyan, sickly green, amber,
+  // blue-red split and finally blood red.
+  const table: { shadow: [number, number, number]; high: [number, number, number]; lift: [number, number, number]; sat: number; con: number }[] = [
+    { shadow: [0.95, 0.99, 1.07], high: [1.06, 1.0, 0.92], lift: [0.005, 0.006, 0.01], sat: 1.06, con: 1.08 },
+    { shadow: [0.88, 0.99, 1.14], high: [1.03, 1.0, 0.95], lift: [0.004, 0.008, 0.013], sat: 1.04, con: 1.09 },
+    { shadow: [0.93, 1.02, 0.98], high: [1.05, 1.03, 0.87], lift: [0.006, 0.009, 0.006], sat: 1.0, con: 1.1 },
+    { shadow: [0.98, 0.96, 1.05], high: [1.09, 0.98, 0.86], lift: [0.008, 0.006, 0.008], sat: 1.02, con: 1.1 },
+    { shadow: [0.84, 0.95, 1.16], high: [1.08, 1.0, 0.92], lift: [0.004, 0.007, 0.015], sat: 0.98, con: 1.12 },
+    { shadow: [1.0, 0.9, 0.96], high: [1.14, 0.92, 0.86], lift: [0.012, 0.004, 0.006], sat: 0.94, con: 1.14 },
+  ];
+  const row = table[Math.max(0, Math.min(table.length - 1, night - 1))];
   return {
-    shadowTint: mix3(shadowBase, [1.1, 0.82, 0.8], s * 0.45),
-    highTint: mix3(highBase, [1.08, 0.9, 0.86], s * 0.25),
-    lift: mix3(liftBase, [0.016, 0.002, 0.003], s * 0.4),
-    saturation: 1.05 - s * 0.28,
-    contrast: 1.08 + s * 0.06,
+    shadowTint: mix3(row.shadow, [1.1, 0.82, 0.8], s * 0.45),
+    highTint: mix3(row.high, [1.08, 0.9, 0.86], s * 0.25),
+    lift: mix3(row.lift, [0.016, 0.002, 0.003], s * 0.4),
+    saturation: row.sat - s * 0.28,
+    contrast: row.con + s * 0.06,
   };
 }
 
@@ -52,6 +59,7 @@ export interface PostInput {
   hq: boolean;
   hdr: boolean;
   low: boolean;
+  reduceMotion: boolean;
   aoComputed: boolean;
   ssrComputed: boolean;
   volComputed: boolean;
@@ -215,9 +223,12 @@ export function runPost(gl: WebGL2RenderingContext, p: PostInput): void {
   fn.f('uTime', p.time);
   fn.f('uExposure', p.exposure);
   fn.f('uBloomStrength', bloomOn ? p.bloomStrength : 0);
-  fn.f('uGrain', p.low ? 0.02 : 0.036);
-  fn.f('uVignette', 1.0);
-  fn.f('uCA', p.low ? 0.012 : 0.02);
+  const calm = p.low || p.reduceMotion;
+  fn.f('uGrain', calm ? 0.014 : 0.04);
+  fn.f('uVignette', 1.03);
+  fn.f('uCA', calm ? 0.002 : 0.011);
+  fn.f('uDof', calm ? 0 : 0.8);
+  fn.f('uFocus', 4.4);
   fn.f('uSaturation', p.grade.saturation);
   fn.f('uContrast', p.grade.contrast);
   fn.f('uAOStr', p.aoComputed ? (p.low ? 0.6 : 0.84) : 0);

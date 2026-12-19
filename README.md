@@ -2,7 +2,7 @@
 
 Jeu d'horreur psychologique 3D à la première personne en six nuits. Vous êtes opérateur 911 de nuit au centre 911 de Bellgrave. Vous remplacez quelqu'un qui n'est jamais parti.
 
-**Nightmare Cut v3.7 — 3D** : le monde est passé en 3D à la première personne avec un moteur WebGL 2 maison. Rendu PBR en HDR, ombres, réflexions et volume de lampe torche, bloom, personnages animés (respiration, regards, clignements, gestes et parole), Ilya assis sous sa couverture et silhouette qui avance vers le joueur par à-coups. Déplacements et collisions retravaillés, marqueur d'objectif et boussole. Poste téléphonique retravaillé en console de centre 911 : ligne 911, procédure affichée, mise en attente avec patience, transfert vers les pompiers, la police ou l'ambulance, fiche 911 et raccourcis clavier. Cinématiques retravaillées : cinq nouvelles scènes et des effets d'image (feu, pluie, glitch, néons, spectre).
+**Nightmare Cut v4.0 — graphismes & interface** : le monde 3D en WebGL 2 maison reçoit un éclairage retravaillé (plafonnier du poste, néons du couloir, suspensions de la salle, lueur froide des fenêtres, lampe torche), du post-traitement léger (flou de champ, grain, vignette, aberration chromatique liée à la peur) et une ambiance propre à chaque nuit : couleur, brouillard, intensité, lampes mortes et détails qui se dégradent. Les matériaux procéduraux se multiplient (béton, carrelage, bois de bureau, écran du central, affiches). Toute l'interface est refaite avec une police d'affichage serif, une police de lecture système, des animations sobres et une mise en page propre sur mobile : menu, paramètres, pause, console 911, carnet, fiches, cinématiques, cartes de nuit, prologue et fins.
 
 - **Techno** : TypeScript, moteur 3D WebGL 2 maison (aucune bibliothèque 3D), DOM/CSS (interface, dialogues, ordinateur), Vite.
 - **Plateformes** : navigateurs de bureau et mobiles avec WebGL 2 (clavier/souris, manette, tactile).
@@ -27,6 +27,17 @@ npm run preview    # http://localhost:4173
 - **Clavier et souris** : ZQSD ou WASD pour marcher (claviers AZERTY, QWERTY et QWERTZ : sur QWERTZ, **Z** avance et **Q** va à gauche ; **W**, **A**, **S**, **D** marchent aussi), **Maj** pour courir, **Ctrl** ou **C** pour s'accroupir, souris pour regarder, **E**, **Entrée** ou clic pour interagir, **F** pour la lampe torche, **Échap** pour la pause. Un clic dans la vue capture la souris ; si la capture est refusée, glissez la souris pour regarder.
 - **Manette** : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe, B pour la pause.
 - **Mobile** : moitié gauche de l'écran pour marcher (joystick), glisser à droite pour regarder, boutons à l'écran pour interagir, courir et allumer la lampe. Le jeu se joue en paysage ou en portrait.
+
+## Nouveautés v4.0 — graphismes & interface
+
+- **Éclairage** : plafonnier chaud au-dessus du poste 04, vrais néons dans le couloir, suspensions au-dessus des bureaux de la salle, lueur froide des fenêtres et lampe torche du joueur. Chaque nuit a sa couleur, son brouillard, son exposition et sa lampe torche.
+- **Nuits différentes** : teinte froide en nuit 1, plus ambrée ensuite, rougeâtre en nuit 6. Des lampes s'éteignent à partir de la nuit 5, et les détails se dégradent au fil des nuits (feuilles au sol, câbles, salissures, murs vieillis).
+- **Post-traitement léger** : flou de champ sur l'arrière-plan, grain de film, vignette et aberration chromatique qui s'intensifie avec la tension et la peur. « Qualité graphique : Performante » et « Réduire les animations » coupent le flou de champ, l'aberration chromatique et une partie du grain.
+- **Matières** : nouveaux matériaux procéduraux (affiche 911, note de service, écran du central), bois de bureau, carrelage des sanitaires, fenêtres lumineuses ; moins de surfaces lisses uniformes.
+- **Interface** : nouvelle feuille de style complète. Police d'affichage serif (Bodoni, Didot, Playfair, Palatino, Georgia) et police de lecture système (Avenir Next, Segoe UI, system-ui) ; aucune police n'est téléchargée. Menu principal, paramètres, pause, console 911, carnet, fiches, historique, cinématiques, cartes de nuit, prologue et fins sont refaits, avec des animations d'entrée sobres et des états de boutons nets.
+- **Mobile** : mise en page vérifiée en 390×844. Les cinq onglets du poste restent visibles, les applications du terminal se replient sur deux lignes, le menu tient sans défilement et le HUD ne se chevauche plus.
+- **HUD** : carte de lieu discrète, boussole, objectif en bas à gauche, raccourcis POSTE / CARNET / PAUSE, invite d'interaction repensée.
+- **Sans changement** : 40 appels, 6 nuits, 22 cinématiques, 27 indices, 5 fins, sauvegardes, console 911, cinématiques et clavier QWERTZ.
 
 ## Nouveautés v3.7 — centre 911
 

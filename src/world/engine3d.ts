@@ -84,6 +84,8 @@ export interface FrameParams {
   exposure: number;
   flashSky: number;
   lowQuality: boolean;
+  /** v4.0 — cut depth of field, grain and chromatic aberration when animations are reduced. */
+  reduceMotion?: boolean;
   /** Per-frame character poses (NPCs and the pale figure). */
   characters?: SkinnedDraw[];
   markerVisible: boolean;
@@ -678,6 +680,7 @@ export class Renderer3D {
       hq,
       hdr: this.hdr,
       low,
+      reduceMotion: !!params.reduceMotion,
       aoComputed: hq,
       ssrComputed: hq,
       volComputed: hq && useFlashShadow,

@@ -113,9 +113,9 @@ const WALL_STYLE: Record<string, string> = {
   accueil: 'wall_institutional',
   salle: 'wall_plaster',
   couloir: 'wall_concrete',
-  bureau: 'wall_plaster',
+  bureau: 'wall_panel',
   repos: 'wall_institutional',
-  sanitaires: 'wall_institutional',
+  sanitaires: 'wall_tile',
   surveillance: 'wall_concrete',
   archives: 'wall_concrete',
   technique: 'wall_concrete',
@@ -128,7 +128,48 @@ const FLOOR_MAT: Record<FloorKind, string> = {
   wood: 'floor_wood',
 };
 
-const WALL_MOUNTED = new Set(['whiteboard', 'clock', 'exit', 'photo', 'window', 'mirror', 'pipes', 'breaker', 'sink']);
+const WALL_MOUNTED = new Set(['whiteboard', 'clock', 'exit', 'photo', 'window', 'mirror', 'pipes', 'breaker', 'sink', 'poster', 'centralscreen']);
+
+/** v4.0 — each night gets its own light colour, intensity and decay. */
+function nightTint(night: number): { mul: [number, number, number]; intensity: number; flicker: number; window: [number, number, number] } {
+  switch (night) {
+    case 2:
+      return { mul: [0.9, 1.0, 1.12], intensity: 0.97, flicker: 0.05, window: [0.36, 0.54, 0.9] };
+    case 3:
+      return { mul: [1.03, 1.05, 0.82], intensity: 0.93, flicker: 0.09, window: [0.4, 0.56, 0.74] };
+    case 4:
+      return { mul: [1.12, 0.93, 0.78], intensity: 0.9, flicker: 0.14, window: [0.44, 0.46, 0.68] };
+    case 5:
+      return { mul: [0.86, 0.92, 1.16], intensity: 0.83, flicker: 0.18, window: [0.3, 0.44, 0.86] };
+    case 6:
+      return { mul: [1.2, 0.7, 0.66], intensity: 0.8, flicker: 0.24, window: [0.62, 0.3, 0.34] };
+    default:
+      return { mul: [1, 1, 1], intensity: 1, flicker: 0, window: [0.32, 0.5, 0.86] };
+  }
+}
+
+/** Wall dressing added in v4.0: posters and the central dispatch screen. */
+function dressingProps(roomId: string): PropDef[] {
+  const posters: Record<string, [number, number][]> = {
+    accueil: [[9.1, 5.4], [15.2, 5.1], [24.2, 8.4]],
+    salle: [[9.4, 4.4], [16.9, 4.3], [23.2, 6.6]],
+    couloir: [[5.2, 10.4], [8.4, 10.4], [15.4, 10.4], [22.6, 10.4]],
+    bureau: [[16.4, 4.6]],
+    repos: [[9.8, 4.5], [14.6, 4.5]],
+    sanitaires: [[12.2, 4.4]],
+    surveillance: [[20.4, 4.6], [8.6, 4.6]],
+    archives: [[8.8, 4.6], [17.2, 4.6]],
+    technique: [[12.2, 4.4], [21.2, 4.2]],
+  };
+  const out: PropDef[] = [];
+  for (const [x, y] of posters[roomId] ?? []) out.push({ kind: 'poster', x, y });
+  if (roomId === 'salle') out.push({ kind: 'centralscreen', x: 12.8, y: 4.5 });
+  if (roomId === 'accueil') {
+    out.push({ kind: 'window', x: 2.4, y: 7.2 });
+    out.push({ kind: 'window', x: 23.6, y: 7.2 });
+  }
+  return out;
+}
 
 function isWallCell(room: RoomDef, x: number, z: number): boolean {
   if (x < 0 || z < 0 || x >= GW || z >= GH) return true;
@@ -945,6 +986,42 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
     if (room.id === 'bureau') extraProps.push({ kind: 'papers2', x: 14, y: 7.2 });
     if (room.id === 'repos') extraProps.push({ kind: 'papers2', x: 10, y: 9.6 });
   }
+  // v4.0 — wall dressing (posters, dispatch screen, windows) and decay over the week.
+  extraProps.push(...dressingProps(room.id));
+  const decay: Record<number, Partial<Record<string, string[]>>> = {
+    2: { salle: ['papers2', 'cable'], couloir: ['papers2'], accueil: ['papers2'], repos: ['papers2'] },
+    3: { salle: ['papers2', 'cable'], couloir: ['papers2', 'papers2'], bureau: ['papers2'], surveillance: ['papers2', 'cable'], archives: ['papers2'] },
+    4: { salle: ['papers2', 'cable'], couloir: ['papers2', 'cable', 'papers2'], repos: ['papers2', 'cable'], sanitaires: ['papers2'], archives: ['papers2', 'cable'] },
+    5: { salle: ['papers2', 'cable'], couloir: ['papers2', 'papers2', 'cable'], accueil: ['papers2', 'cable'], surveillance: ['papers2'], technique: ['papers2'] },
+    6: { salle: ['papers2', 'cable', 'cable'], couloir: ['papers2', 'papers2', 'cable'], accueil: ['papers2', 'cable', 'papers2'], repos: ['papers2', 'papers2'], archives: ['papers2', 'cable'] },
+  };
+  const spread = (roomId: string): [number, number][] => {
+    const spots: Record<string, [number, number][]> = {
+      salle: [[11.6, 8.6], [15.2, 9.8], [7.4, 6.6], [19.2, 10.6], [13.2, 6.4]],
+      couloir: [[7.4, 8.2], [10.6, 6.2], [15.8, 8.8], [21.4, 6.4], [18.2, 7.2]],
+      accueil: [[10.4, 8.2], [15.2, 9.2], [18.6, 7.4], [7.6, 10.2]],
+      repos: [[12.6, 6.4], [16.2, 8.2], [8.2, 7.2]],
+      bureau: [[13.6, 9.2], [9.2, 8.4], [15.6, 6.8]],
+      sanitaires: [[11.6, 9.2], [16.4, 9.6]],
+      surveillance: [[10.2, 8.6], [15.6, 6.8], [7.2, 9.2]],
+      archives: [[9.2, 8.4], [16.6, 8.8], [12.2, 10.4]],
+      technique: [[11.4, 9.2], [19.4, 8.8], [15.6, 10.2]],
+    };
+    return spots[roomId] ?? [[9, 9], [16, 9]];
+  };
+  for (let n = 2; n <= night; n++) {
+    const list = decay[n]?.[room.id];
+    if (!list) continue;
+    const k = n === night ? 1 : 0.4;
+    list.forEach((kind, i) => {
+      if (k < 1 && i % 2 === 1) return;
+      const base = spread(room.id);
+      const spot = base[(i + night + room.id.length) % base.length];
+      const jx = ((i * 37 + n * 17) % 11) * 0.07 - 0.35;
+      const jz = ((i * 53 + n * 29) % 13) * 0.06 - 0.36;
+      extraProps.push({ kind, x: spot[0] + jx, y: spot[1] + jz });
+    });
+  }
   if (night >= 6 && room.id === 'salle') {
     extraProps.push({ kind: 'candle', x: 5.6, y: 8.4 });
     extraProps.push({ kind: 'papers2', x: 9, y: 10.4 });
@@ -952,37 +1029,53 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
   const allProps = [...room.props, ...extraProps];
 
   // ── lights (must exist before geometry: lamp panels reference their index) ──
+  const tint = nightTint(night);
+  const roomLightCount = room.lights.length;
   const lights: RoomLightDef[] = [];
-  for (const l of room.lights) {
+  for (let li = 0; li < room.lights.length; li++) {
+    const l = room.lights[li];
     const warm = !!l.warm;
     const red = !!l.red;
     const base = red ? [1.0, 0.2, 0.11] : warm ? [1.0, 0.73, 0.45] : [0.78, 0.9, 1.0];
     const k = red ? 1.35 : warm ? 1.7 : 1.95;
+    let flick = (l.flicker ?? 0) + tint.flicker;
+    let dim = tint.intensity;
+    // Lamps die one after the other as the week goes on.
+    if (night >= 5 && roomLightCount >= 3 && li === 1) {
+      dim *= 0.1;
+      flick = Math.max(flick, 0.92);
+    }
+    if (night >= 6 && roomLightCount >= 3 && li === roomLightCount - 2) {
+      dim *= 0.08;
+      flick = Math.max(flick, 0.95);
+    }
     lights.push({
       x: l.x,
       y: H - 0.22,
       z: l.y,
-      r: base[0] * k,
-      g: base[1] * k,
-      b: base[2] * k,
+      r: base[0] * k * tint.mul[0] * dim,
+      g: base[1] * k * tint.mul[1] * dim,
+      b: base[2] * k * tint.mul[2] * dim,
       range: l.r * 0.105 + 1.7,
-      flicker: l.flicker ?? 0,
+      flicker: Math.min(0.95, flick),
       phase: l.x * 1.7 + l.y * 2.3,
       lamp: true,
     });
   }
   const lampCount = lights.length;
 
-  // Small practical lights from screens and candles.
+  // Small practical lights from screens, windows, lamps and candles.
   const addExtraLight = (ld: Omit<RoomLightDef, 'lamp'>) => {
-    if (lights.length < 16) lights.push({ ...ld, lamp: false });
+    if (lights.length < 22) lights.push({ ...ld, lamp: false });
   };
   if (room.id === 'salle') {
     for (const p of room.props) {
       if (p.kind === 'desk') {
-        addExtraLight({ x: p.x, y: 1.2, z: p.y - 0.45, r: 0.32, g: 0.6, b: 0.55, range: 2.1, flicker: 0.03, phase: p.x * 2.1 });
+        addExtraLight({ x: p.x, y: 1.2, z: p.y - 0.45, r: 0.32, g: 0.6, b: 0.55, range: 2.3, flicker: 0.03, phase: p.x * 2.1 });
       }
     }
+    // Warm desk lamp on poste 04.
+    addExtraLight({ x: 3.7, y: 1.08, z: 9.3, r: 0.95, g: 0.6, b: 0.32, range: 3.4, flicker: 0.05, phase: 4.2 });
   }
   if (room.id === 'surveillance') {
     const mb = room.props.find((p) => p.kind === 'monitorBank');
@@ -1016,7 +1109,7 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
   };
 
   // ── floor, ceiling, walls ────────────────────────────────────────────────
-  const floorMat = FLOOR_MAT[room.floor];
+  const floorMat = room.id === 'sanitaires' ? 'floor_tile_white' : FLOOR_MAT[room.floor];
   const cornerAO = (px: number, pz: number, walkableOnly: boolean): number => {
     const tx = Math.floor(px - 0.001);
     const tz = Math.floor(pz - 0.001);
@@ -1150,12 +1243,23 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
 
   // ── ceiling lamp fixtures ────────────────────────────────────────────────
   const industrial = CONCRETE_ROOMS.has(room.id);
+  const neonTubes = room.id === 'couloir';
   for (let i = 0; i < lampCount; i++) {
     const l = room.lights[i];
     const fx = l.x;
     const fz = l.y;
     const emit = -(i + 1);
-    if (industrial) {
+    if (neonTubes) {
+      // v4.0 — corridor neon tubes: steel tray, two glowing tubes, end caps.
+      sb.box(fx, H - 0.045, fz, 1.42, 0.06, 0.26, 'metal_dark', { ao: 0.82, bevel: 0.012 });
+      sb.box(fx, H - 0.08, fz, 1.24, 0.02, 0.17, 'metal_steel', { ao: 0.7, bevel: 0.004 });
+      for (const oz of [-0.066, 0.066]) {
+        sb.limb([fx - 0.58, H - 0.105, fz + oz], [fx + 0.58, H - 0.105, fz + oz], 0.029, 0.029, 'lamp_tube', { segments: 10, emit, ao: 1 });
+      }
+      for (const ox of [-0.63, 0.63]) {
+        sb.box(fx + ox, H - 0.085, fz, 0.05, 0.1, 0.28, 'metal_dark', { aoBottom: 0.72, aoTop: 0.9 });
+      }
+    } else if (industrial) {
       // Hanging workshop fixture: ceiling rose, rod, enamel shade, bulb.
       sb.cylinder(fx, H - 0.035, fz, 0.075, 0.035, 'metal_dark', { segments: 14, aoBottom: 0.7, aoTop: 0.9 });
       sb.limb([fx, H - 0.03, fz], [fx, H - 0.46, fz], 0.013, 0.013, 'metal_dark', { segments: 8, ao: 0.8 });
@@ -1173,6 +1277,23 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
         { normal: [0, -1, 0], emit, ao: 1 },
       );
       sb.ellipsoid(fx, H - 0.675, fz, 0.06, 0.075, 0.06, 'lamp_diffuser', { seg: 12, rings: 8, emit, ao: 1 });
+    } else if (room.id === 'salle' && l.warm) {
+      // v4.0 — warm pendant lamps above the desks and poste 04.
+      sb.cylinder(fx, H - 0.03, fz, 0.065, 0.03, 'metal_dark', { segments: 12, aoBottom: 0.7, aoTop: 0.9 });
+      sb.limb([fx, H - 0.025, fz], [fx, H - 0.58, fz], 0.012, 0.012, 'metal_dark', { segments: 8, ao: 0.8 });
+      sb.cylinder(fx, H - 0.74, fz, 0.25, 0.17, 'metal_dark', { segments: 22, rTop: 0.055, top: false, bottom: false, aoBottom: 0.95, aoTop: 0.8 });
+      sb.cylinder(fx, H - 0.735, fz, 0.235, 0.02, 'gold', { segments: 22, top: true, aoBottom: 0.75, aoTop: 1 });
+      sb.quad(
+        [
+          [fx - 0.2, H - 0.72, fz - 0.2],
+          [fx + 0.2, H - 0.72, fz - 0.2],
+          [fx + 0.2, H - 0.72, fz + 0.2],
+          [fx - 0.2, H - 0.72, fz + 0.2],
+        ],
+        'lamp_diffuser',
+        { normal: [0, -1, 0], emit, ao: 1 },
+      );
+      sb.ellipsoid(fx, H - 0.775, fz, 0.055, 0.07, 0.055, 'lamp_diffuser', { seg: 12, rings: 8, emit, ao: 1 });
     } else {
       // Recessed troffer: steel bezel, prismatic diffuser and louver bars.
       sb.box(fx, H - 0.022, fz, 0.98, 0.044, 0.64, 'metal_steel', { ao: 0.82, bottom: false, bevel: 0.012 });
@@ -1207,6 +1328,8 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
       breaker: [0.56, 0.76, 1.45],
       pipes: [2.6, 0.3, H - 0.38],
       sink: [0.68, 0.52, 0.86],
+      poster: [0.68, 0.92, 1.62],
+      centralscreen: [2.3, 1.02, 1.78],
     };
     const s = sizes[p.kind] ?? [0.6, 0.4, 1.5];
     return { a, y: s[2], size: [s[0], s[1]] };
@@ -1252,7 +1375,7 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
       }
       case 'window': {
         wallQuad(sb, a.x, a.z, a.nx, a.nz, y, w + 0.12, h + 0.12, 'metal_dark', { offset: 0.022, ao: 0.86 });
-        wallQuad(sb, a.x, a.z, a.nx, a.nz, y, w, h, 'glass_window', { offset: 0.03 });
+        wallQuad(sb, a.x, a.z, a.nx, a.nz, y, w, h, 'glass_window', { offset: 0.03, emit: 0.62 });
         // Cross bars.
         const alongX = a.nz !== 0;
         const barMat = 'wood_dark';
@@ -1266,6 +1389,46 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
         // Deep sill.
         if (alongX) sb.box(a.x, y - h / 2 - 0.04, a.z + a.nz * 0.07, w + 0.16, 0.05, 0.14, 'wood_dark', { aoBottom: 0.75 });
         else sb.box(a.x + a.nx * 0.07, y - h / 2 - 0.04, a.z, 0.14, 0.05, w + 0.16, 'wood_dark', { aoBottom: 0.75 });
+        // v4.0 — cold street glow spilling in from the window.
+        addExtraLight({
+          x: a.x + a.nx * 0.62,
+          y,
+          z: a.z + a.nz * 0.62,
+          r: tint.window[0] * 1.15,
+          g: tint.window[1] * 1.15,
+          b: tint.window[2] * 1.15,
+          range: 5.2,
+          flicker: 0.07,
+          phase: a.x * 2.9 + a.z * 1.7,
+        });
+        break;
+      }
+      case 'poster': {
+        wallQuad(sb, a.x, a.z, a.nx, a.nz, y, w + 0.035, h + 0.035, 'paper', { offset: 0.024, ao: 0.82 });
+        wallQuad(sb, a.x, a.z, a.nx, a.nz, y, w, h, idx % 2 === 0 ? 'poster_911' : 'poster_notice', { offset: 0.031, ao: 0.94 });
+        break;
+      }
+      case 'centralscreen': {
+        wallQuad(sb, a.x, a.z, a.nx, a.nz, y, w + 0.08, h + 0.08, 'metal_dark', { offset: 0.024, ao: 0.86 });
+        wallQuad(sb, a.x, a.z, a.nx, a.nz, y, w, h, 'screen_central', { offset: 0.034, emit: 1.05, ao: 1 });
+        // Small status LEDs under the screen.
+        const tx = a.nz;
+        const tz = -a.nx;
+        for (let li = 0; li < 4; li++) {
+          const off = -0.6 + li * 0.13;
+          sb.box(a.x + tx * off + a.nx * 0.045, y - h / 2 - 0.05, a.z + tz * off + a.nz * 0.045, 0.035, 0.022, 0.035, li === 2 ? 'exit_sign' : 'marker_amber', { ao: 0.9, emit: li === 2 ? 1.1 : 0.6 });
+        }
+        addExtraLight({
+          x: a.x + a.nx * 0.55,
+          y: y - 0.1,
+          z: a.z + a.nz * 0.55,
+          r: 0.24,
+          g: 0.52,
+          b: 0.66,
+          range: 4.6,
+          flicker: 0.05,
+          phase: 2.4,
+        });
         break;
       }
       case 'mirror': {
@@ -1592,6 +1755,24 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
     // A few faint stains before the night turns.
     if (room.id === 'couloir') {
       floorDecal(9.4, 8.8, 1.2, 1.0, 'decal_blood', 0.32, 0.011);
+    }
+  }
+
+  // v4.0 — the building decays through the week: damp streaks and floor stains.
+  if (night >= 2 && !low) {
+    const gc = night === 2 ? 2 : night === 3 ? 4 : night === 4 ? 6 : 8;
+    const gr = rng(900 + room.id.length * 7 + night * 13);
+    const spanX = Math.max(2, bounds.xMax - bounds.xMin - 2.4);
+    for (let i = 0; i < gc; i++) {
+      const gx = bounds.xMin + 1.2 + gr() * spanX;
+      const gy = 1.0 + gr() * Math.max(0.4, H - 1.9);
+      wallDecal(gx, bounds.zMin, 0, 1, gy, 1.3 + gr() * 1.3, 1.1 + gr() * 1.2, 'decal_grime', (gr() - 0.5) * 0.14);
+    }
+    const fc = Math.ceil(gc / 2);
+    for (let i = 0; i < fc; i++) {
+      const gx = bounds.xMin + 1.4 + gr() * Math.max(1, bounds.xMax - bounds.xMin - 2.8);
+      const gz = bounds.zMin + 1.3 + gr() * Math.max(1, bounds.zMax - bounds.zMin - 2.6);
+      floorDecal(gx, gz, 1.2 + gr() * 1.4, 1.0 + gr() * 1.2, 'decal_grime', gr() * 3, 0.0105);
     }
   }
 
