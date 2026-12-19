@@ -10,6 +10,7 @@ import { ACHIEVEMENTS } from '../data/achievements';
 import { CLUES } from '../data/clues';
 import { endingRecord, loadCareer } from '../core/career';
 import { REPLAY_ENDING_ORDER, replayVariantFor } from '../core/replay';
+import { applyUpdate, isUpdateReady, onPwaChange } from '../core/pwa';
 
 export interface MenuActions {
   onNewGame: (slot: number) => void;
@@ -29,11 +30,35 @@ export class Menus {
     private host: HTMLElement,
     private actions: MenuActions,
     private settings: Settings,
-  ) {}
+  ) {
+    onPwaChange(() => this.refreshUpdateBanner());
+  }
 
   private settingsScreen: (() => void) | null = null;
   private ringTimer: number | null = null;
   private pendingReplay: string | null = null;
+
+  /** v4.6 — a waiting service worker never reloads the game by itself. */
+  private mountUpdateBanner(root: HTMLElement): void {
+    const existing = root.querySelector('.update-banner');
+    if (!isUpdateReady()) {
+      existing?.remove();
+      return;
+    }
+    if (existing) return;
+    const banner = h('div', { class: 'update-banner', role: 'status' }, [
+      h('span', { text: 'Mise à jour prête — la partie en cours reste intacte.' }),
+      button('Appliquer', 'primary small', () => {
+        applyUpdate();
+      }),
+    ]);
+    root.appendChild(banner);
+  }
+
+  private refreshUpdateBanner(): void {
+    const menu = this.host.querySelector('.menu');
+    if (menu) this.mountUpdateBanner(menu as HTMLElement);
+  }
 
   stopMenuAmbience(): void {
     if (this.ringTimer) window.clearInterval(this.ringTimer);
@@ -89,7 +114,7 @@ export class Menus {
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: 'THE LAST CALL — v4.5 REJOUER · NIGHTMARE CUT 3D' }),
+        h('span', { text: 'THE LAST CALL — v4.6 MOBILE & HORS LIGNE · NIGHTMARE CUT 3D' }),
         h('span', { text: `FINS ${found.length} / ${ENDING_COUNT}` }),
         h('span', { text: `SUCCÈS ${achievements.length} / ${ACHIEVEMENTS.length}` }),
         h('span', { text: `CARRIÈRE ${career.runsCompleted} PARTIE${career.runsCompleted > 1 ? 'S' : ''}` }),
@@ -98,6 +123,7 @@ export class Menus {
       ]),
     ]);
     this.host.appendChild(root);
+    this.mountUpdateBanner(root);
 
     void SaveSystem.latest().then((latest) => {
       const cont = root.querySelector('.menu__actions .btn.primary') as HTMLButtonElement | null;
@@ -469,7 +495,7 @@ export class Menus {
     const toggleRow = (
       label: string,
       hint: string,
-      key: 'muted' | 'reducedAudio' | 'vibration' | 'newPlayer',
+      key: 'muted' | 'reducedAudio' | 'vibration' | 'newPlayer' | 'autoQuality',
       onText: string,
       disabled = false,
     ) => {
@@ -562,9 +588,17 @@ export class Menus {
     });
     form.appendChild(
       h('div', { class: 'setting-row' }, [
-        h('div', { class: 'label' }, ['Qualité graphique', h('small', { text: 'Réduit les particules et les effets de lumière sur les appareils modestes.' })]),
+        h('div', { class: 'label' }, ['Qualité graphique', h('small', { text: 'Réduit les particules et les effets de lumière sur les appareils modestes. La qualité automatique peut l’abaisser si le matériel peine.' })]),
         quality,
       ]),
+    );
+    form.appendChild(
+      toggleRow(
+        'Qualité automatique',
+        'Abaisse la résolution puis les effets si les images par seconde passent sous la cible (30 sur téléphone), sans retirer le jeu. Remonte après une longue période fluide.',
+        'autoQuality',
+        'Activée',
+      ),
     );
 
     const motion = h('input', { type: 'checkbox' }) as HTMLInputElement;
@@ -640,14 +674,14 @@ export class Menus {
     );
     const page = h('div', { class: 'page credits' });
     page.append(
-      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v4.5 Rejouer · Nightmare Cut' })]),
+      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v4.6 Mobile & hors ligne · Nightmare Cut' })]),
       h('div', {}, [
         h('h3', { text: 'Conception & écriture' }),
         h('p', { text: 'Scénario original, personnages, six nuits et sept fins écrits pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),
       ]),
       h('div', {}, [
         h('h3', { text: 'Programmation' }),
-        h('p', { text: 'TypeScript, moteur 3D WebGL 2 maison sans bibliothèque 3D, Vite. Interface HTML/CSS maison, sauvegardes IndexedDB avec secours localStorage, synthèse audio WebAudio.' }),
+        h('p', { text: 'TypeScript, moteur 3D WebGL 2 maison sans bibliothèque 3D, Vite. Interface HTML/CSS maison, sauvegardes IndexedDB avec secours localStorage, synthèse audio WebAudio. Service worker et préchargement complet pour l’installation et le jeu hors ligne.' }),
       ]),
       h('div', {}, [
         h('h3', { text: 'Direction artistique' }),
@@ -659,7 +693,7 @@ export class Menus {
       ]),
       h('div', {}, [
         h('h3', { text: 'Accessibilité' }),
-        h('p', { text: 'Textes redimensionnables par le navigateur, commandes tactiles, réglage de vitesse de texte, réduction des animations, volumes séparés. Le jeu ne bloque jamais l’orientation de l’appareil.' }),
+        h('p', { text: 'Textes redimensionnables, commandes tactiles complètes (joystick, regard, rotation des objets au doigt, plan de présence), qualité automatique, réglage de vitesse de texte, réduction des animations, volumes séparés. Le jeu ne bloque jamais l’orientation de l’appareil et reste lisible en portrait comme en paysage.' }),
       ]),
       h('div', {}, [
         h('h3', { text: 'Avertissement' }),

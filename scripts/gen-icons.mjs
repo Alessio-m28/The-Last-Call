@@ -138,6 +138,9 @@ function png(size) {
   ]);
 }
 mkdirSync('public/icons', { recursive: true });
+writeFileSync('public/icons/icon-180.png', png(180));
 writeFileSync('public/icons/icon-192.png', png(192));
 writeFileSync('public/icons/icon-512.png', png(512));
+// v4.6 — dedicated maskable icon (same full-bleed artwork, declared maskable in manifest.json).
+writeFileSync('public/icons/icon-maskable-512.png', png(512));
 console.log('icons written');

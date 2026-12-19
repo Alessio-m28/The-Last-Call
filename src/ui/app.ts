@@ -33,6 +33,7 @@ import {
 } from '../core/presence';
 import { CONTEXT_HELP, OPERATOR_GUIDE, helpKey, shouldShowHelp } from '../core/help';
 import { SaveSystem } from '../core/save';
+import { auditLayout as runLayoutAudit, type LayoutAuditReport } from '../core/layout';
 import { applyEffect, loadSettings, newGame, saveSettings, stressLabel, unlockedRooms } from '../core/state';
 import type { CallDef, CinematicDef, Effect, GameState, Goal, NightDef, NightJournal, Settings } from '../core/types';
 import { clamp, clockString, enterFullscreen, exitFullscreen, fullscreenSupported, h, isFullscreen, isStandalone, isTouch, richText } from '../core/util';
@@ -103,6 +104,9 @@ export class App implements Runtime {
   private signalEl: HTMLElement | null = null;
   private signalRaf = 0;
   private controlsHintShown = false;
+  private saveHeartbeat = 0;
+  /** v4.6 — last `auditLayout()` report (DEV browser test + diagnostics). */
+  lastLayoutAudit: LayoutAuditReport | null = null;
 
   constructor(private root: HTMLElement) {
     this.settings = loadSettings();
@@ -817,6 +821,28 @@ export class App implements Runtime {
     void this.save(true);
   }
 
+  /** v4.6 — the 3D governor asks to lower or restore effects without removing gameplay. */
+  private onAutoQuality(quality: 'low' | 'high'): void {
+    if (!this._state || this.settings.autoQuality === false) return;
+    if (this.settings.quality === quality) return;
+    this.settings = { ...this.settings, quality };
+    saveSettings(this.settings);
+    this.applySettings(this.settings);
+    if (quality === 'low') {
+      this.toast('Qualité automatique', 'Le matériel peine : résolution et effets réduits pour viser 30 images par seconde.', 'info');
+    } else {
+      this.toast('Qualité automatique', 'Le matériel suit : les effets graphiques sont rétablis.', 'info');
+    }
+    Audio.sfx('switch');
+  }
+
+  /** v4.6 — audit the current screen: document width, tap targets, nested scroll, overflow. */
+  auditLayout(name = 'ecran'): LayoutAuditReport {
+    const report = runLayoutAudit(this.root, name);
+    this.lastLayoutAudit = report;
+    return report;
+  }
+
   private startHorror(): void {
     this.horror.start();
     this.horror.setActive(true);
@@ -1476,6 +1502,7 @@ export class App implements Runtime {
         /* the 3D crosshair prompt already shows the focus label */
       },
       onScare: (kind) => this.horror.worldScare(kind),
+      onAutoQuality: (quality) => this.onAutoQuality(quality),
     });
     this.world.start(this.state, this.roomId);
     this.worldEl.style.pointerEvents = 'auto';
@@ -1558,6 +1585,7 @@ export class App implements Runtime {
     effect?: Effect,
     extras?: { id: string; def: InspectDef },
   ): void {
+    const swipe = { id: -1, x: 0, y: 0 };
     const id = extras?.id;
     const def = extras?.def;
     const s = this._state;
@@ -1572,7 +1600,12 @@ export class App implements Runtime {
     const titleEl = h('h3', { text: title });
     const subEl = h('div', {
       class: 'sub',
-      text: alreadySeen && (def?.rotation?.length ?? 0) > 0 ? 'OBSERVATION — DÉJÀ EXAMINÉ, TOURNEZ L’OBJET' : 'OBSERVATION — POSTE 04',
+      text:
+        alreadySeen && (def?.rotation?.length ?? 0) > 0
+          ? 'OBSERVATION — DÉJÀ EXAMINÉ, TOURNEZ L’OBJET (BOUTON OU GLISSER)'
+          : (def?.rotation?.length ?? 0) > 0
+            ? 'OBSERVATION — TOURNEZ L’OBJET (BOUTON OU GLISSER)'
+            : 'OBSERVATION — POSTE 04',
     });
     let viewIndex = 0;
     const rotBtn: HTMLButtonElement | null =
@@ -1594,6 +1627,7 @@ export class App implements Runtime {
       viewIndex = idx;
       const v = views[idx] ?? views[0];
       body.innerHTML = richText(v.text);
+      body.dataset.view = String(idx);
       titleEl.textContent = idx === 0 ? title : `${title} — ${v.label}`;
       if (rotBtn) rotBtn.textContent = '';
       if (rotBtn) rotBtn.appendChild(h('span', { text: `${views.length > 1 ? 'Tourner' : ''} — ${views[(idx + 1) % views.length].label}` }));
@@ -1624,9 +1658,31 @@ export class App implements Runtime {
       this.world?.refreshRoom();
       this.flushGoalCheck();
     };
-    const modal = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
+    body.classList.add('inspect-body');
+    if (rotBtn) {
+      // v4.6 — horizontal swipe rotates the object on touch; vertical scroll stays free.
+      body.addEventListener('pointerdown', (e) => {
+        if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return;
+        swipe.id = e.pointerId;
+        swipe.x = e.clientX;
+        swipe.y = e.clientY;
+      });
+      body.addEventListener('pointerup', (e) => {
+        if (swipe.id !== e.pointerId) return;
+        swipe.id = -1;
+        const dx = e.clientX - swipe.x;
+        const dy = e.clientY - swipe.y;
+        if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+        applyView((viewIndex + (dx < 0 ? 1 : views.length - 1)) % views.length);
+        Audio.sfx('click');
+      });
+      body.addEventListener('pointercancel', () => {
+        swipe.id = -1;
+      });
+    }
+    const modal = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, 'data-views': String(views.length) }, [
       h('div', { class: 'modal__head' }, [h('div', {}, [titleEl, subEl])]),
-      h('div', { class: 'modal__body' }, [body]),
+      h('div', { class: 'modal__body inspect-body' }, [body]),
       h('div', { class: 'modal__foot' }, foot),
     ]);
     root.appendChild(modal);
@@ -1804,6 +1860,128 @@ export class App implements Runtime {
     this.checkAchievements();
   }
 
+  /** v4.6 — tactile, readable presence plan sheet opened from the HUD or the mini-map. */
+  private openPresencePanel(): void {
+    const s = this._state;
+    if (!s) return;
+    const existing = this.overlayEl.querySelector('.presence-layer');
+    if (existing) {
+      existing.remove();
+      this.refreshOverlayPointer();
+      return;
+    }
+    const plan = presencePlan(s, s.night, this.roomId);
+    const variant = replayVariantOf(s);
+    const hideSilhouette = !!variant?.presenceDiscreet && this.roomId !== plan.silhouette;
+    const glyph: Record<string, string> = { trace: 'T', cold: 'F', light: 'L', sound: 'S' };
+    const signLabel: Record<string, string> = { trace: 'Traces mouillées', cold: 'Froid de cave', light: 'Lumière éteinte', sound: 'Pas qui s’éloignent' };
+    const close = (): void => {
+      layer.remove();
+      document.removeEventListener('keydown', key);
+      this.refreshOverlayPointer();
+    };
+    const key = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+      }
+    };
+    const map = h('div', { class: 'presence-sheet__map' });
+    const rows = h('div', { class: 'presence-sheet__rooms' });
+    for (const [id, pos] of Object.entries(ROOM_PLAN)) {
+      const visited = plan.visited.includes(id) || id === 'salle' || id === 'couloir' || id === 'accueil';
+      const here = plan.you === id;
+      const sign = plan.signs.find((sg) => sg.room === id);
+      const sil = plan.silhouette === id && visited && !hideSilhouette;
+      map.appendChild(
+        h('span', {
+          class: `plan-node plan-node--lg${visited ? '' : ' unvisited'}${here ? ' here' : ''}`,
+          style: `left:${pos.x}%;top:${pos.y}%`,
+          'aria-label': visited ? pos.name : 'Pièce inconnue',
+        }, [h('i', { text: visited ? pos.short : '?' })]),
+      );
+      if (sign && visited) {
+        map.appendChild(
+          h('span', {
+            class: `plan-sign sign-${sign.kind}${sign.read ? ' read' : ''}`,
+            style: `left:${pos.x}%;top:${pos.y}%`,
+            'aria-label': `${signLabel[sign.kind] ?? sign.kind}${sign.read ? ' (lu)' : ' (non lu)'}`,
+          }, [h('i', { text: glyph[sign.kind] ?? '•' })]),
+        );
+      }
+      if (sil) {
+        map.appendChild(
+          h('span', { class: 'plan-sil', style: `left:${pos.x}%;top:${pos.y}%`, 'data-sil-room': id, 'aria-label': 'La silhouette est ici' }, [h('i')]),
+        );
+      }
+      const badges: HTMLElement[] = [];
+      if (here) badges.push(h('b', { class: 'ps-badge ps-badge--you', text: 'VOUS' }));
+      if (sil) badges.push(h('b', { class: 'ps-badge ps-badge--sil', text: 'ELLE EST ICI' }));
+      if (sign && visited) {
+        badges.push(
+          h('b', {
+            class: `ps-badge ps-badge--sign sign-${sign.kind}`,
+            text: `${glyph[sign.kind] ?? '•'} · ${signLabel[sign.kind] ?? sign.kind}${sign.read ? ' (lu)' : ' (non lu)'}`,
+          }),
+        );
+      }
+      rows.appendChild(
+        h('div', { class: `presence-sheet__room${here ? ' here' : ''}${visited ? '' : ' unvisited'}` }, [
+          h('div', { class: 'ps-room__name', text: visited ? pos.name : 'Pièce inconnue' }),
+          h('div', { class: 'ps-room__badges' }, badges.length ? badges : [h('span', { class: 'ps-room__calm', text: visited ? 'RAS' : 'À découvrir' })]),
+        ]),
+      );
+    }
+    const legendItem = (cls: string, text: string, label: string): HTMLElement =>
+      h('span', { class: 'ps-key' }, [h('i', { class: `ps-key__g ${cls}`, text }), h('span', { text: label })]);
+    const emprise = Math.min(SILHOUETTE_WIN, plan.emprise);
+    const sheet = h('div', { class: 'presence-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Plan de présence', 'data-presence-sheet': '1' }, [
+      h('div', { class: 'presence-sheet__head' }, [
+        h('div', {}, [
+          h('div', { class: 'presence-sheet__kicker', text: `PLAN DE PRÉSENCE — NUIT ${String(s.night).padStart(2, '0')}` }),
+          h('h3', { text: 'Où en est la silhouette ?' }),
+          h('div', {
+            class: 'sub',
+            text: `Vous êtes dans ${ROOMS[this.roomId]?.name ?? this.roomId} · Emprise ${emprise}/${SILHOUETTE_WIN}${plan.emprise >= SILHOUETTE_WIN ? ' — critique' : ''}`,
+          }),
+        ]),
+        h('button', { class: 'presence-sheet__x', type: 'button', 'aria-label': 'Fermer le plan', text: '✕' }),
+      ]),
+      h('div', { class: 'presence-sheet__body' }, [
+        map,
+        h('div', { class: 'presence-sheet__side' }, [
+          h('div', { class: 'presence-sheet__rooms-title', text: 'PIÈCES' }),
+          rows,
+          h('div', { class: 'presence-sheet__legend-title', text: 'LÉGENDE' }),
+          h('div', { class: 'presence-sheet__legend' }, [
+            legendItem('sign-trace', 'T', 'Traces mouillées'),
+            legendItem('sign-cold', 'F', 'Froid de cave'),
+            legendItem('sign-light', 'L', 'Lumière éteinte'),
+            legendItem('sign-sound', 'S', 'Pas qui s’éloignent'),
+            h('span', { class: 'ps-key ps-key--sil' }, [h('i', { class: 'ps-key__sil' }), h('span', { text: 'Silhouette' })]),
+          ]),
+          hideSilhouette
+            ? h('p', { class: 'presence-sheet__note', text: 'Écho discret : la silhouette n’apparaît que dans votre pièce.' })
+            : null,
+          h('p', { class: 'presence-sheet__note', text: 'Lisez un signe en l’examinant dans la pièce. Un signe ignoré augmente l’emprise.' }),
+        ]),
+      ]),
+      h('div', { class: 'presence-sheet__foot' }, [
+        h('span', { class: 'presence-sheet__hint', text: 'Le plan se met à jour à chaque pas.' }),
+        button('Fermer le plan', 'primary', close),
+      ]),
+    ]);
+    const layer = h('div', { class: 'presence-layer modal-layer', role: 'presentation' }, [sheet]);
+    sheet.querySelector('.presence-sheet__x')?.addEventListener('click', close);
+    layer.addEventListener('click', (e) => {
+      if (e.target === layer) close();
+    });
+    document.addEventListener('keydown', key);
+    this.overlayEl.appendChild(layer);
+    this.overlayEl.style.pointerEvents = 'auto';
+    Audio.sfx('open');
+  }
+
   /** v4.4 — mini-plan du bâtiment : pièces, joueur, silhouette et signes lisibles. */
   private renderPresencePlan(): void {
     const el = this.presenceEl;
@@ -1871,6 +2049,7 @@ export class App implements Runtime {
     const buttons = h('div', { class: 'hud__buttons' }, [
       mkButton('POSTE', 'TRAVAILLER', () => this.openDesk(this.objectiveTab())),
       mkButton('CARNET', 'INDICES', () => this.openDesk('carnet')),
+      mkButton('PLAN', 'PRÉSENCE', () => this.openPresencePanel()),
       mkButton('PAUSE', 'ÉCHAP', () => this.togglePause()),
     ]);
     if (isTouch() && !isStandalone()) {
@@ -1878,7 +2057,20 @@ export class App implements Runtime {
       buttons.appendChild(this.fsBtn);
       this.syncFullscreenButton();
     }
-    this.presenceEl = h('div', { class: 'presence-plan', 'aria-hidden': 'true' });
+    this.presenceEl = h('div', {
+      class: 'presence-plan',
+      role: 'button',
+      tabindex: '0',
+      'aria-label': 'Ouvrir le plan de présence',
+      title: 'Ouvrir le plan de présence',
+    });
+    this.presenceEl.addEventListener('click', () => this.openPresencePanel());
+    this.presenceEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this.openPresencePanel();
+      }
+    });
     this.hudEl.innerHTML = '';
     this.hudEl.append(top, this.presenceEl, h('div', { class: 'hud__bottom' }, [this.goalEl, buttons]), this.hintEl, this.saveIndEl);
     this.hudEl.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -2021,7 +2213,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: 'v4.5 — REJOUER' }),
+          h('span', { text: 'v4.6 — MOBILE & HORS LIGNE' }),
           h('span', { text: 'AUDIO WEB SYNTHÉTISÉ' }),
           h('span', { text: 'SAUVEGARDE LOCALE' }),
         ]),
@@ -2149,14 +2341,21 @@ export class App implements Runtime {
     window.addEventListener('resize', () => this.updateHud());
     const flush = () => {
       if (!this._state || !this.sessionStarted) return;
-      SaveSystem.saveLocal(this._state);
-      void SaveSystem.save(this._state);
+      // v4.6 — synchronous local mirror first, then best-effort IndexedDB.
+      SaveSystem.freeze(this._state);
     };
     window.addEventListener('pagehide', flush);
     window.addEventListener('beforeunload', flush);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) flush();
     });
+    // Chrome Android freezes tabs without always firing pagehide first.
+    document.addEventListener('freeze', flush);
+    // A light heartbeat bounds loss to a few seconds even on a crash or battery cut.
+    this.saveHeartbeat = window.setInterval(() => {
+      if (this._state && this.sessionStarted && !this._state.flags.__endingLocked) SaveSystem.saveLocal(this._state);
+    }, 8000);
+    void this.saveHeartbeat;
   }
 
   private togglePause(): void {
@@ -2346,8 +2545,13 @@ export class App implements Runtime {
     document.body.classList.toggle('gore-off', !settings.gore);
     document.body.classList.toggle('reduced-audio', settings.reducedAudio);
     document.body.classList.toggle('audio-muted', settings.muted);
+    document.body.classList.toggle('auto-quality', settings.autoQuality !== false);
     this.fxEl.classList.toggle('off', !settings.crt);
-    if (this._state) this._state.flags.quality = settings.quality;
+    if (this._state) {
+      this._state.flags.quality = settings.quality;
+      // The 3D scene reads quality from state flags: refresh its resolution now.
+      this.world?.updateState(this.state);
+    }
     Audio.applySettings(settings);
   }
 

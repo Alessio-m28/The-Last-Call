@@ -232,11 +232,15 @@ hr.rule {
   transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
   -webkit-tap-highlight-color: transparent;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.btn:hover {
+
+.btn:hover  {
   border-color: var(--amber-dim);
   background: rgba(224, 172, 105, 0.07);
 }
+}
+
 
 .btn:active {
   transform: translateY(1px);
@@ -251,32 +255,44 @@ hr.rule {
   color: var(--paper);
   background: linear-gradient(180deg, rgba(224, 172, 105, 0.2), rgba(224, 172, 105, 0.06));
 }
+@media (hover: hover) and (pointer: fine) {
 
-.btn.primary:hover {
+
+.btn.primary:hover  {
   background: rgba(224, 172, 105, 0.26);
 }
+}
+
 
 .btn.danger {
   border-color: rgba(194, 87, 76, 0.5);
   color: #e6a49d;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.btn.danger:hover {
+
+.btn.danger:hover  {
   background: rgba(194, 87, 76, 0.12);
   border-color: var(--red);
 }
+}
+
 
 .btn.ghost {
   border-color: transparent;
   color: var(--dim);
   background: transparent;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.btn.ghost:hover {
+
+.btn.ghost:hover  {
   color: var(--ink);
   border-color: var(--line);
   background: rgba(255, 255, 255, 0.03);
 }
+}
+
 
 .btn.small {
   min-height: 34px;
@@ -324,13 +340,17 @@ hr.rule {
   line-height: 1.35;
   transition: background 0.14s, border-color 0.14s, padding-left 0.14s;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.choice:hover {
+
+.choice:hover  {
   background: rgba(224, 172, 105, 0.07);
   border-color: var(--line2);
   border-left-color: var(--amber);
   padding-left: 18px;
 }
+}
+
 
 .choice .tag {
   flex: none;
@@ -767,11 +787,15 @@ hr.rule {
   background: rgba(5, 9, 11, 0.55);
   backdrop-filter: blur(6px);
 }
+@media (hover: hover) and (pointer: fine) {
 
-.menu__actions .btn:hover {
+
+.menu__actions .btn:hover  {
   background: rgba(224, 172, 105, 0.13);
   border-color: var(--amber-dim);
 }
+}
+
 
 .menu__actions .key {
   font-size: 0.6rem;
@@ -866,11 +890,15 @@ hr.rule {
   background: var(--panel);
   transition: border-color 0.15s, background 0.15s;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.slot:hover {
+
+.slot:hover  {
   border-color: var(--line2);
   background: var(--panel2);
 }
+}
+
 
 .slot__no {
   font-family: var(--font-mono);
@@ -1153,11 +1181,15 @@ hr.rule {
   justify-content: center;
   gap: 2px;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.hud-btn:hover {
+
+.hud-btn:hover  {
   border-color: var(--amber-dim);
   color: var(--amber);
 }
+}
+
 
 .hud-btn.on {
   border-color: var(--amber);
@@ -1370,11 +1402,15 @@ hr.rule {
   color: var(--faint);
   opacity: 0.7;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.tab:hover {
+
+.tab:hover  {
   color: var(--ink);
   background: rgba(255, 255, 255, 0.025);
 }
+}
+
 
 .tab.on {
   color: var(--amber);
@@ -1695,10 +1731,14 @@ hr.rule {
   text-align: left;
   transition: background 0.15s;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.qitem:hover {
+
+.qitem:hover  {
   background: rgba(255, 255, 255, 0.03);
 }
+}
+
 
 .qitem.ringing {
   background: rgba(194, 87, 76, 0.07);
@@ -1777,11 +1817,15 @@ hr.rule {
   flex-direction: column;
   gap: 6px;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.linecard:hover {
+
+.linecard:hover  {
   border-color: var(--line2);
   background: var(--panel2);
 }
+}
+
 
 .linecard.on {
   border-color: var(--amber-dim);
@@ -1872,10 +1916,14 @@ hr.rule {
   border-bottom: 1px solid var(--line);
   transition: background 0.15s;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.rec:hover {
+
+.rec:hover  {
   background: rgba(255, 255, 255, 0.03);
 }
+}
+
 
 .rec.on {
   background: rgba(224, 172, 105, 0.07);
@@ -2093,11 +2141,15 @@ hr.rule {
   text-align: left;
   border-radius: 2px;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.app:hover {
+
+.app:hover  {
   background: rgba(255, 255, 255, 0.04);
   color: var(--ink);
 }
+}
+
 
 .app.on {
   background: rgba(224, 172, 105, 0.1);
@@ -2152,11 +2204,15 @@ hr.rule {
   line-height: 1.35;
   color: var(--ink);
 }
+@media (hover: hover) and (pointer: fine) {
 
-.file:hover {
+
+.file:hover  {
   border-color: var(--line);
   background: rgba(255, 255, 255, 0.03);
 }
+}
+
 
 .file .ico {
   font-family: var(--font-mono);
@@ -2240,10 +2296,14 @@ hr.rule {
   align-items: center;
   font-size: 0.84rem;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.mail:hover {
+
+.mail:hover  {
   background: rgba(255, 255, 255, 0.03);
 }
+}
+
 
 .mail.convo {
   border-left-color: var(--amber);
@@ -2300,10 +2360,14 @@ hr.rule {
   align-items: center;
   text-align: left;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.person:hover {
+
+.person:hover  {
   background: rgba(255, 255, 255, 0.03);
 }
+}
+
 
 .person .pn {
   font-size: 0.92rem;
@@ -2661,10 +2725,14 @@ hr.rule {
   min-height: 34px;
   padding: 0 8px;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.dlg__logbtn:hover {
+
+.dlg__logbtn:hover  {
   color: var(--ink);
 }
+}
+
 
 .cursor {
   display: inline-block;
@@ -2884,11 +2952,15 @@ hr.rule {
   text-transform: uppercase;
   flex: none;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.cine__skip:hover {
+
+.cine__skip:hover  {
   color: var(--ink);
   border-color: var(--line2);
 }
+}
+
 
 .cine__caption {
   position: relative;
@@ -3207,9 +3279,13 @@ hr.rule {
     font-size: 0.9rem;
     padding: 9px 11px;
   }
-  .choice:hover {
+@media (hover: hover) and (pointer: fine) {
+
+  .choice:hover  {
     padding-left: 14px;
   }
+}
+
   .call__actions {
     padding: 6px 8px;
   }

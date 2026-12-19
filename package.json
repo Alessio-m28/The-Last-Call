@@ -1,14 +1,14 @@
 {
   "name": "the-last-call",
   "private": true,
-  "version": "4.5.0",
+  "version": "4.6.0",
   "description": "THE LAST CALL — jeu d'horreur psychologique 3D à la première personne",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "validate": "esbuild scripts/validate-data.ts --bundle --platform=node --format=esm --outfile=.cache/validate-data.mjs && node .cache/validate-data.mjs && esbuild scripts/validate-v42.ts --bundle --platform=node --format=esm --outfile=.cache/validate-v42.mjs && node .cache/validate-v42.mjs && esbuild scripts/validate-v43.ts --bundle --platform=node --format=esm --outfile=.cache/validate-v43.mjs && node .cache/validate-v43.mjs && esbuild scripts/validate-v44.ts --bundle --platform=node --format=esm --outfile=.cache/validate-v44.mjs && node .cache/validate-v44.mjs && esbuild scripts/validate-v45.ts --bundle --platform=node --format=esm --outfile=.cache/validate-v45.mjs && node .cache/validate-v45.mjs",
+    "validate": "esbuild scripts/validate-data.ts --bundle --platform=node --format=esm --outfile=.cache/validate-data.mjs && node .cache/validate-data.mjs && esbuild scripts/validate-v42.ts --bundle --platform=node --format=esm --outfile=.cache/validate-v42.mjs && node .cache/validate-v42.mjs && esbuild scripts/validate-v43.ts --bundle --platform=node --format=esm --outfile=.cache/validate-v43.mjs && node .cache/validate-v43.mjs && esbuild scripts/validate-v44.ts --bundle --platform=node --format=esm --outfile=.cache/validate-v44.mjs && node .cache/validate-v44.mjs && esbuild scripts/validate-v45.ts --bundle --platform=node --format=esm --outfile=.cache/validate-v45.mjs && node .cache/validate-v45.mjs && esbuild scripts/validate-v46.ts --bundle --platform=node --format=esm --outfile=.cache/validate-v46.mjs && node .cache/validate-v46.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 4173"
   },
   "dependencies": {},

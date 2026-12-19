@@ -51,6 +51,7 @@ class AudioEngine {
     textSpeed: 1,
     crt: true,
     quality: 'high',
+    autoQuality: true,
     reduceMotion: false,
     textSize: 'm',
     highContrast: false,
@@ -82,6 +83,18 @@ class AudioEngine {
   private sfxCount = 0;
   private blipCount = 0;
   private lastSfx = '';
+  // v4.6 — mobile lifecycle: robust suspension and clean restart after lock screen / phone call.
+  private ringWanted = false;
+  private holdWanted = false;
+  private lineNoiseWanted = false;
+  private lineNoiseMode: RingMode = 'normal';
+  private backgrounded = false;
+  private suspendedByLifecycle = false;
+  private lifecycleBound = false;
+  private suspendCount = 0;
+  private resumeCount = 0;
+  private resumeFailures = 0;
+  private lastResumeReason = '';
 
   init(settings: Settings): void {
     this.settings = settings;
@@ -173,13 +186,129 @@ class AudioEngine {
     droneB.start();
     this.drone = { gain: droneGain, filter: droneFilter };
 
-    document.addEventListener('visibilitychange', () => {
-      if (!this.ctx) return;
-      if (document.hidden) void this.ctx.suspend();
-      else void this.ctx.resume();
-    });
+    this.bindLifecycle();
     this.applyVolumes();
     if (this.night > 0) this.buildNightLayers();
+  }
+
+  /** v4.6 — one lifecycle listener set: tab hidden, lock screen, app switch, phone call, bfcache. */
+  private bindLifecycle(): void {
+    if (this.lifecycleBound) return;
+    this.lifecycleBound = true;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || document.visibilityState === 'hidden') this.suspendForBackground();
+      else this.resumeFromBackground('visible');
+    });
+    window.addEventListener('pagehide', () => this.suspendForBackground());
+    window.addEventListener('pageshow', () => {
+      this.backgrounded = false;
+      this.resumeFromBackground('pageshow');
+    });
+    window.addEventListener('focus', () => {
+      if (!this.backgrounded) this.resumeFromBackground('focus');
+    });
+    this.ctx?.addEventListener('statechange', () => {
+      // iOS may move the context to the non-standard 'interrupted' state
+      // (incoming call, Siri, other audio app) and back on its own.
+      if (!this.ctx) return;
+      if (this.ctx.state === 'running' && !this.backgrounded) this.restartLifecycleAudio();
+    });
+    const gesture = (): void => {
+      this.resumeFromBackground('gesture');
+    };
+    window.addEventListener('pointerdown', gesture, true);
+    window.addEventListener('keydown', gesture, true);
+    window.addEventListener('touchstart', gesture, { capture: true, passive: true });
+  }
+
+  /** Suspend WebAudio and remember every looping output that must come back. */
+  private suspendForBackground(): void {
+    const ctx = this.ctx;
+    if (!ctx || this.backgrounded) return;
+    this.backgrounded = true;
+    this.suspendedByLifecycle = true;
+    this.suspendCount += 1;
+    if (this.ringTimer !== null) {
+      this.ringWanted = true;
+      window.clearInterval(this.ringTimer);
+      this.ringTimer = null;
+    }
+    if (this.holdTimer !== null) {
+      this.holdWanted = true;
+      window.clearInterval(this.holdTimer);
+      this.holdTimer = null;
+    }
+    if (this.lineNoise) {
+      // Stop the public wrapper, but keep the intent so it restarts on return.
+      this.lineNoiseWanted = true;
+      const stop = this.lineNoise.stop;
+      this.lineNoise = null;
+      try {
+        stop();
+      } catch {
+        /* ignore */
+      }
+    }
+    stopVibration(navigator);
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') return;
+    try {
+      const p = ctx.suspend() as Promise<void> | undefined;
+      if (p && typeof p.catch === 'function') p.catch(() => undefined);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /**
+   * Resume WebAudio after background, lock screen, phone call, bfcache or a
+   * fresh user gesture. Returns true when the context is usable or resuming.
+   */
+  resumeFromBackground(reason = 'visible'): boolean {
+    const ctx = this.ctx;
+    if (!ctx) return false;
+    const wasBackgrounded = this.backgrounded;
+    this.backgrounded = false;
+    this.lastResumeReason = reason;
+    if (ctx.state === 'running') {
+      if (wasBackgrounded) {
+        this.resumeCount += 1;
+        this.suspendedByLifecycle = false;
+      }
+      this.restartLifecycleAudio();
+      return true;
+    }
+    try {
+      const result = ctx.resume() as Promise<void> | undefined;
+      if (result && typeof result.then === 'function') {
+        result
+          .then(() => {
+            if (!this.ctx) return;
+            this.resumeCount += 1;
+            this.suspendedByLifecycle = false;
+            this.applyVolumes();
+            this.restartLifecycleAudio();
+          })
+          .catch(() => {
+            this.resumeFailures += 1;
+          });
+      } else {
+        this.resumeCount += 1;
+        this.suspendedByLifecycle = false;
+        this.restartLifecycleAudio();
+      }
+    } catch {
+      this.resumeFailures += 1;
+    }
+    return true;
+  }
+
+  /** Restart the ring / hold / line hiss that were interrupted by the system. */
+  private restartLifecycleAudio(): void {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    if (this.ringWanted && this.ringTimer === null) this.startRing(this.ringMode);
+    if (this.holdWanted && this.holdTimer === null) this.startHold();
+    if (this.lineNoiseWanted && !this.lineNoise) this.startLineNoise(this.lineNoiseMode);
   }
 
   get ready(): boolean {
@@ -869,8 +998,9 @@ class AudioEngine {
     const m: RingMode = typeof mode === 'boolean' ? (mode ? 'urgent' : 'normal') : mode;
     const pat = RING_PATTERNS[m];
     this.ringMode = m;
+    this.ringWanted = true;
     const ringOnce = () => {
-      if (!this.ctx) return;
+      if (!this.ctx || this.ctx.state !== 'running') return;
       const t = this.now;
       for (let p = 0; p < pat.pulses; p++) {
         const at = t + p * (pat.dur + pat.gap);
@@ -911,11 +1041,12 @@ class AudioEngine {
       }
       vibrate(navigator, vibrationKindForRing(m), this.settings.vibration);
     };
-    ringOnce();
+    if (this.ctx.state === 'running') ringOnce();
     this.ringTimer = window.setInterval(ringOnce, pat.intervalMs);
   }
 
   stopRing(): void {
+    this.ringWanted = false;
     if (this.ringTimer) window.clearInterval(this.ringTimer);
     this.ringTimer = null;
     stopVibration(navigator);
@@ -929,6 +1060,8 @@ class AudioEngine {
     this.stopLineNoise();
     const ctx = this.ctx;
     const m: RingMode = mode === 'odd' || mode === 'urgent' || mode === 'impossible' ? mode : ringModeForTone(mode);
+    this.lineNoiseMode = m;
+    this.lineNoiseWanted = true;
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
     src.loop = true;
@@ -947,7 +1080,7 @@ class AudioEngine {
     let crackle: number | null = null;
     if (this.profile.randomEvents) {
       crackle = window.setInterval(() => {
-        if (!this.ctx || document.hidden) return;
+        if (!this.ctx || this.ctx.state !== 'running' || document.hidden) return;
         this.noise(0.03, m === 'odd' ? 0.022 : 0.012, 2600, 'bandpass');
       }, m === 'odd' ? 1400 : 2600);
     }
@@ -971,6 +1104,7 @@ class AudioEngine {
   }
 
   stopLineNoise(): void {
+    this.lineNoiseWanted = false;
     this.lineNoise?.stop();
     this.lineNoise = null;
   }
@@ -1001,16 +1135,18 @@ class AudioEngine {
   startHold(): void {
     if (!this.ctx) return;
     this.stopHold();
+    this.holdWanted = true;
     const play = () => {
-      if (!this.ctx || document.hidden) return;
+      if (!this.ctx || this.ctx.state !== 'running' || document.hidden) return;
       this.tone(392, 0.55, { type: 'sine', gain: 0.011, attack: 0.08, filter: 900 });
       this.tone(494, 0.55, { type: 'sine', gain: 0.008, attack: 0.08, filter: 900, detune: 6 });
     };
-    play();
+    if (this.ctx.state === 'running') play();
     this.holdTimer = window.setInterval(play, 2400);
   }
 
   stopHold(): void {
+    this.holdWanted = false;
     if (this.holdTimer !== null) window.clearInterval(this.holdTimer);
     this.holdTimer = null;
   }
@@ -1319,6 +1455,17 @@ class AudioEngine {
       lastSfx: this.lastSfx,
       gains: effectiveBusGains(this.settings),
       nightLayers: this.nightLayers.length,
+      // v4.6 — lifecycle diagnostics (used by the cut/resume browser test).
+      backgrounded: this.backgrounded,
+      suspendedByLifecycle: this.suspendedByLifecycle,
+      suspendCount: this.suspendCount,
+      resumeCount: this.resumeCount,
+      resumeFailures: this.resumeFailures,
+      lastResumeReason: this.lastResumeReason,
+      ringWanted: this.ringWanted,
+      holdWanted: this.holdWanted,
+      lineNoiseWanted: this.lineNoiseWanted,
+      lineNoiseMode: this.lineNoiseMode,
     };
   }
 

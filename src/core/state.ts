@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   textSpeed: 1,
   crt: true,
   quality: 'high',
+  autoQuality: true,
   reduceMotion: false,
   textSize: 'm',
   highContrast: false,
@@ -55,6 +56,8 @@ export function normalizeSettings(raw: Partial<Settings> | null | undefined, opt
     vibration: merged.vibration !== false,
     crt: merged.crt !== false,
     quality: merged.quality === 'low' ? 'low' : 'high',
+    // v4.6 — older settings do not have the field: automatic quality is on by default.
+    autoQuality: merged.autoQuality !== false,
     reduceMotion: merged.reduceMotion === true,
     textSize: merged.textSize === 's' || merged.textSize === 'l' ? merged.textSize : 'm',
     highContrast: merged.highContrast === true,

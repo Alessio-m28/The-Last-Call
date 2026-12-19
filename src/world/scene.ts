@@ -8,6 +8,7 @@
  */
 import { Audio } from '../core/audio';
 import { PERFORMANCE_TARGETS, stepSoundFor } from '../core/audio-model';
+import { PerformanceGovernor } from '../core/performance';
 import type { GameState } from '../core/types';
 import { h, isTouch } from '../core/util';
 import { ROOMS, type RoomDef } from './rooms';
@@ -24,6 +25,8 @@ export interface WorldCallbacks {
   onNear: (label: string | null) => void;
   /** Optional horror hook. Older hosts can ignore it. */
   onScare?: (kind: ScareKind) => void;
+  /** v4.6 — automatic quality governor asks the host to lower/restore effects. */
+  onAutoQuality?: (quality: 'low' | 'high') => void;
 }
 
 const PLAYER_R = 0.27;
@@ -107,8 +110,7 @@ export class WorldController {
   private perfFrames = 0;
   private perfAccum = 0;
   private perfFps = 60;
-  private perfLow = 0;
-  private perfHigh = 0;
+  private governor: PerformanceGovernor;
 
   // DOM overlay
   private canvas!: HTMLCanvasElement;
@@ -217,6 +219,9 @@ export class WorldController {
     private callbacks: WorldCallbacks,
   ) {
     this.touchMode = isTouch();
+    this.governor = new PerformanceGovernor({
+      targetFps: this.touchMode ? PERFORMANCE_TARGETS.mobileFps : PERFORMANCE_TARGETS.desktopFps,
+    });
     this.buildDom();
     try {
       this.renderer = new Renderer3D(this.canvas);
@@ -467,7 +472,20 @@ export class WorldController {
     this.renderer.setSize(pw, ph);
   }
 
-  /** v4.2 — measure real frame time and adapt internal resolution if needed. */
+  /** v4.6 — feed one fps window to the pure governor and apply its decision. */
+  private applyPerfSample(fps: number): void {
+    const target = this.touchMode ? PERFORMANCE_TARGETS.mobileFps : PERFORMANCE_TARGETS.desktopFps;
+    const action = this.governor.sample(fps, target);
+    if (action.scaleChanged) {
+      this.renderScale = action.scale;
+      this.resize();
+    }
+    if (action.qualityChange && this.callbacks.onAutoQuality) {
+      this.callbacks.onAutoQuality(action.qualityChange);
+    }
+  }
+
+  /** v4.2 — measure real frame time; v4.6 delegates decisions to the governor. */
   private trackPerformance(frameMs: number): void {
     if (frameMs <= 0 || frameMs > 250) return;
     if (!this.perfWindow) this.perfWindow = this.now;
@@ -479,35 +497,27 @@ export class WorldController {
     this.perfWindow = this.now;
     this.perfFrames = 0;
     this.perfAccum = 0;
-    const low = this.state?.flags.quality === 'low';
-    if (low) return;
-    const target = this.touchMode ? PERFORMANCE_TARGETS.mobileFps : PERFORMANCE_TARGETS.desktopFps;
-    if (fps < target * 0.82) {
-      this.perfLow += 1;
-      this.perfHigh = 0;
-      if (this.perfLow >= 2 && this.renderScale > 0.75) {
-        this.renderScale = Math.max(0.75, this.renderScale * 0.9);
-        this.perfLow = 0;
-        this.resize();
-      }
-    } else if (fps > target * 0.97) {
-      this.perfHigh += 1;
-      this.perfLow = 0;
-      if (this.perfHigh >= 3 && this.renderScale < 1) {
-        this.renderScale = Math.min(1, this.renderScale + 0.05);
-        this.perfHigh = 0;
-        this.resize();
-      }
-    } else {
-      this.perfLow = 0;
-      this.perfHigh = 0;
-    }
+    this.applyPerfSample(fps);
+  }
+
+  /** v4.6 — deterministic hook for browser tests and the dev console. */
+  debugPerfSample(fps: number): Record<string, unknown> {
+    this.applyPerfSample(fps);
+    return this.perfStats();
+  }
+
+  /** v4.6 — reset the governor (tests switching the automatic quality off/on). */
+  resetPerf(): void {
+    this.governor.reset();
+    this.renderScale = 1;
+    this.resize();
   }
 
   perfStats(): Record<string, unknown> {
     const w = this.container.clientWidth || window.innerWidth;
     const hgt = this.container.clientHeight || window.innerHeight;
     const r = this.renderer;
+    const gov = this.governor.status();
     return {
       fps: +this.perfFps.toFixed(1),
       targetFps: this.touchMode ? PERFORMANCE_TARGETS.mobileFps : PERFORMANCE_TARGETS.desktopFps,
@@ -521,6 +531,8 @@ export class WorldController {
       lowQuality: this.state?.flags.quality === 'low',
       hdr: !!r?.hdr,
       lowAtlas: !!r?.lowAtlas,
+      governor: gov,
+      autoLow: gov.autoLow,
     };
   }
 
@@ -991,8 +1003,12 @@ export class WorldController {
 
   private onVisibility = (): void => {
     if (document.hidden) {
+      // v4.6 — a locked phone or incoming call must not leave the joystick stuck.
       this.keys.clear();
+      this.letters.clear();
       this.releaseLock();
+      this.lookPointer = -1;
+      this.resetStick();
     }
   };
 

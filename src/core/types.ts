@@ -324,6 +324,8 @@ export interface Settings {
   textSpeed: number;
   crt: boolean;
   quality: 'high' | 'low';
+  /** v4.6 — automatic quality governor: lowers resolution then effects on slow devices. */
+  autoQuality: boolean;
   reduceMotion: boolean;
   textSize: TextSize;
   highContrast: boolean;

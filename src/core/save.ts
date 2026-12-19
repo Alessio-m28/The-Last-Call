@@ -231,6 +231,20 @@ export const SaveSystem = {
     }
   },
 
+  /**
+   * v4.6 — synchronous mirror for brutal tab closure / phone lock, then a
+   * best-effort IndexedDB write. The returned boolean reports the mirror.
+   */
+  freeze(state: GameState): boolean {
+    const ok = this.saveLocal(state);
+    try {
+      void this.save(state);
+    } catch {
+      /* the synchronous mirror is already durable */
+    }
+    return ok;
+  },
+
   async save(state: GameState): Promise<boolean> {
     const rec = makeRecord(state);
     try {

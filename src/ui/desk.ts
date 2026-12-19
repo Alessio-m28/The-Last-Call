@@ -6,7 +6,7 @@ import { DEDUCTIONS, findDeduction } from '../data/deductions';
 import { ringModeForTone } from '../core/audio-model';
 import { knownTruths, nextTruth, truthProgress } from '../data/truth';
 import { choiceAvailable } from '../core/state';
-import { clockString, h, richText } from '../core/util';
+import { clockString, h, isTouch, richText } from '../core/util';
 import { button } from './common';
 import type { DeskTab, Runtime } from './runtime';
 
@@ -115,6 +115,8 @@ export class DeskScreen {
   private search = '';
   private log: string[] = [];
   private destroyed = false;
+  /** v4.6 — portrait phones see a clear, dismissible "turn the phone" notice above calls. */
+  private rotateHintDismissed = false;
 
   constructor(
     private rt: Runtime,
@@ -122,6 +124,11 @@ export class DeskScreen {
     forcedCall?: string,
   ) {
     this.tab = initialTab;
+    try {
+      this.rotateHintDismissed = localStorage.getItem('tlc.rotateCallHint') === '1';
+    } catch {
+      this.rotateHintDismissed = false;
+    }
     this.scriptCallPending = forcedCall ?? this.rt.activeScriptedCall();
     this.el = h('div', { class: 'desk' });
     this.clockEl = h('span', { class: 'chip' }, [h('span', { class: 'dot amber' }), h('b', { text: clockString(this.rt.state.clock) })]);
@@ -440,6 +447,7 @@ export class DeskScreen {
   }
 
   private renderCalls(panel: HTMLElement): void {
+    this.renderRotateNotice(panel);
     if (this.session?.phase === 'ringing') {
       this.renderRinging(panel);
       return;
@@ -454,6 +462,25 @@ export class DeskScreen {
     wrap.appendChild(left);
     wrap.appendChild(this.queuePanel());
     panel.appendChild(wrap);
+  }
+
+  /** v4.6 — landscape gives a much wider call; portrait phones get a clear, light notice. */
+  private renderRotateNotice(panel: HTMLElement): void {
+    if (this.rotateHintDismissed) return;
+    if (!isTouch() || window.innerHeight <= window.innerWidth) return;
+    const strip = h('div', { class: 'desk-rotate', role: 'note', 'data-rotate-hint': '1' }, [
+      h('span', { text: 'Tournez le téléphone : le paysage agrandit l’appel.' }),
+      button('Compris', 'ghost small', () => {
+        this.rotateHintDismissed = true;
+        try {
+          localStorage.setItem('tlc.rotateCallHint', '1');
+        } catch {
+          /* ignore */
+        }
+        strip.remove();
+      }),
+    ]);
+    panel.appendChild(strip);
   }
 
   private renderRinging(panel: HTMLElement): void {
@@ -986,8 +1013,12 @@ export class DeskScreen {
   private scrollCallBody(): void {
     window.setTimeout(() => {
       if (this.destroyed) return;
-      const body = this.el.querySelector('.call__body');
-      if (body) body.scrollTop = body.scrollHeight;
+      // Desktop: the transcript scrolls inside the call. Phones: the single
+      // panel scroll (no nested scrollbar) follows the newest line.
+      const body = this.el.querySelector('.call__body') as HTMLElement | null;
+      const panel = this.el.querySelector('.desk-panel') as HTMLElement | null;
+      if (panel && panel.scrollHeight > panel.clientHeight + 4) panel.scrollTop = panel.scrollHeight;
+      if (body && body.scrollHeight > body.clientHeight + 4) body.scrollTop = body.scrollHeight;
     }, 30);
   }
 
@@ -1757,7 +1788,8 @@ export class DeskScreen {
         barFill.style.width = `${pct}%`;
         timeEl.textContent = def.lines[i]?.t ?? '';
         Audio.blip(def.lines[i]?.who === 'vous' ? 'vous' : 'appelant');
-        list.scrollTop = rows[i].getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop - 60;
+        const row = rows[i] as HTMLElement | undefined;
+        if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
         i++;
       }, 1300);
     };
@@ -1791,8 +1823,8 @@ export class DeskScreen {
       this.rt.toast('Recoupement impossible', 'Il faut au moins deux indices dans le carnet.', 'warning');
       return;
     }
-    const selectA = h('select', { class: 'field' }) as HTMLSelectElement;
-    const selectB = h('select', { class: 'field' }) as HTMLSelectElement;
+    const selectA = h('select', { class: 'field', 'aria-label': 'Premier indice' }) as HTMLSelectElement;
+    const selectB = h('select', { class: 'field', 'aria-label': 'Second indice' }) as HTMLSelectElement;
     for (const clue of owned) {
       selectA.appendChild(h('option', { value: clue.id, text: clue.title }) as HTMLOptionElement);
       selectB.appendChild(h('option', { value: clue.id, text: clue.title }) as HTMLOptionElement);
@@ -1850,7 +1882,7 @@ export class DeskScreen {
       this.rt.toast('Comparaison impossible', 'Il faut avoir écouté au moins une autre bande.', 'warning');
       return;
     }
-    const select = h('select', { class: 'field' }) as HTMLSelectElement;
+    const select = h('select', { class: 'field', 'aria-label': 'Seconde bande' }) as HTMLSelectElement;
     for (const r of others) select.appendChild(h('option', { value: r.id, text: `${r.date} — ${r.title}` }) as HTMLOptionElement);
     this.modal(
       'Comparer deux enregistrements',
@@ -1969,7 +2001,7 @@ export class DeskScreen {
         main.appendChild(
           h('div', { class: 'queue__empty', text: 'Ce document a disparu des archives. La silhouette est passée par là.' }),
         );
-        const back = h('button', { class: 'mono small', type: 'button', text: '← RETOUR AU DOSSIER' });
+        const back = h('button', { class: 'mono small doc-back', type: 'button', text: '← RETOUR AU DOSSIER' });
         back.addEventListener('click', () => {
           this.selectedDoc = null;
           this.render();
@@ -1978,7 +2010,7 @@ export class DeskScreen {
         return;
       }
       if (doc) {
-        const back = h('button', { class: 'mono small', type: 'button', text: '← RETOUR AU DOSSIER' });
+        const back = h('button', { class: 'mono small doc-back', type: 'button', text: '← RETOUR AU DOSSIER' });
         back.addEventListener('click', () => {
           this.selectedDoc = null;
           this.render();

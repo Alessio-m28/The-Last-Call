@@ -216,7 +216,7 @@ Et s'il a :
 - écouté la bande complète `rec_2011_appel` (`heard_rec:rec_2011_appel`) ;
 - retrouvé Ilya et terminé son dialogue (`ilya_found`).
 
-Les cinq indices facultatifs sont dispersés : la bande 6, le dossier RH de Nora, la photo de la salle de repos, la lettre de Voss ou l'enregistrement pour Maëlle, et la bande complète / le carnet de Voss. Le joueur doit Explorer, comparer et écouter. La fin secrète n'est pas un choix « magique » : c'est la récompense de la compréhension.
+Les cinq indices facultatifs sont dispersés : la bande 6, le dossier RH de Nora, la photo de la salle de repos, la lettre de Voss ou l'enregistrement pour Maëlle, et la bande complète et le carnet de Voss. Le joueur doit Explorer, comparer et écouter. La fin secrète n'est pas un choix « magique » : c'est la récompense de la compréhension.
 
 **v4.1 — inchangé, mais vérifié par le validateur** : les cinq indices facultatifs, `rec_2011_appel` et `ilya_found` restent les seules conditions (`secretEndingUnlocked` dans `src/data/endings.ts`). `availableEndingIds` expose les 4 fins de base sur un état neuf et les 5 fins sur l'état completionist. `npm run validate` le vérifie sur deux parcours (choix normaux puis choix alternatifs).
 
@@ -236,28 +236,28 @@ Des lignes personnelles s'ajoutent aussi pour `ines_mere_confiee` (Inès et sa m
 
 | Indice | Où le trouver | Nuit |
 | --- | --- | --- |
-| `mme_fontaine_dcd` | Appel de Mme Fontaine / enregistrement 2026 / comparaison 2024–2026 | 2–3 |
-| `ligne_0` | Schéma de brassage (technique) / ligne 0 / bâtie | 2–5 |
+| `mme_fontaine_dcd` | Appel de Mme Fontaine et enregistrement 2026 et comparaison 2024–2026 | 2–3 |
+| `ligne_0` | Schéma de brassage (technique) et ligne 0 et bâtie | 2–5 |
 | `voss_disparu` | Dossier Voss, mails RH, registre d'accueil, ligne 02 | 1–3 |
-| `lissage` | Mail de conformité après signalement / comparaison des bandes de Voss | 2–3 |
-| `enregistrement_2011` | Registre 2011 / rapport municipal / ligne 07 | 3 |
-| `enfant_2011` (optionnel) | Bande 6 extrait / comparaison 2011–Léo / dossier de placement / dialogue d'Ilya | 3–6 |
-| `nora_vasseur` (optionnel) | Dossier RH de Nora / appel de Nora / mail de Nora | 5–6 |
+| `lissage` | Mail de conformité après signalement et comparaison des bandes de Voss | 2–3 |
+| `enregistrement_2011` | Registre 2011 et rapport municipal et ligne 07 | 3 |
+| `enfant_2011` (optionnel) | Bande 6 extrait et comparaison 2011–Léo et dossier de placement et dialogue d'Ilya | 3–6 |
+| `nora_vasseur` (optionnel) | Dossier RH de Nora et appel de Nora et mail de Nora | 5–6 |
 | `photo_mere` (optionnel) | Photographie de la salle de repos | 6 |
-| `lettre_ilya` (optionnel) | Lettre de Voss / enregistrement pour Maëlle / brouillon de mail | 3–5 |
-| `techniques` | Fiches techniques / procédure / archives | 4–5 |
-| `anchor` | Carnet de Voss / procédure de mise en attente | 5 |
+| `lettre_ilya` (optionnel) | Lettre de Voss et enregistrement pour Maëlle et brouillon de mail | 3–5 |
+| `techniques` | Fiches techniques et procédure et archives | 4–5 |
+| `anchor` | Carnet de Voss et procédure de mise en attente | 5 |
 | `reves` | Dialogue avec Inès | 2–4 |
-| `kessler_sait` | Ligne du bureau / mail de Kessler / dialogue | 2–3 |
-| `sonia_carnet` | Note de Sonia / poste de Sonia | 3–5 |
-| `voix_leo` | Miroir / ligne 04 / registre après l'incident / enregistrement 03:22 | 4–5 |
-| `double_appel` | Ligne 3 / enregistrements / comparaison | 2 |
+| `kessler_sait` | Ligne du bureau et mail de Kessler et dialogue | 2–3 |
+| `sonia_carnet` | Note de Sonia et poste de Sonia | 3–5 |
+| `voix_leo` | Miroir et ligne 04 et registre après l'incident et enregistrement 03:22 | 4–5 |
+| `double_appel` | Ligne 3 et enregistrements et comparaison | 2 |
 | `mme_fontaine_chat` (optionnel) | Enregistrement 2024 | 1 |
-| `souterrain` | Plan / local technique | 4–5 |
+| `souterrain` | Plan et local technique | 4–5 |
 | `preuve_suture` | Rapport interne SUTURE 2012 | 5 |
-| `mot_de_passe` | Fiche de maintenance / terminal d'archives | 3 |
-| `derniere_parole` (optionnel) | Bande complète / carnet / appel de Nora / ligne 0 | 5–6 |
-| `ines_depart` | Poste d'Inès / ligne 05 | 1–4 |
+| `mot_de_passe` | Fiche de maintenance et terminal d'archives | 3 |
+| `derniere_parole` (optionnel) | Bande complète et carnet et appel de Nora et ligne 0 | 5–6 |
+| `ines_depart` | Poste d'Inès et ligne 05 | 1–4 |
 | `delcourt_2341` (v4.1) | Appel `n1_c10` de Suzanne Delcourt | 1 |
 | `voiture_suture` (v4.1) | Appel `n2_c10` de Yanis Kaddour | 2 |
 | `milo_comptage` (v4.1) | Appel `n3_c10` de Milo Dufresne | 3 |
@@ -286,7 +286,7 @@ Des lignes personnelles s'ajoutent aussi pour `ines_mere_confiee` (Inès et sa m
 - **Surveillance** : changer de ligne, écouter les conversations, comparer. Les lignes 02, 03, 04, 05, 07 et 0 portent des informations que les personnages ne donnent pas.
 - **Archives** : les bandes se comparent deux à deux. Les différences sont des indices, pas des bugs.
 - **Ordinateur** : dossiers RH, archives, technique, mails, rapports, carnet. Le terminal d'archives demande le code `TILLEULS` (indice `mot_de_passe`).
-- **Rapports** : les choix « normal / anomalie / vérification / transfert / ignorer » sont enregistrés et modifient les mails et les réactions.
+- **Rapports** : les choix « normal et anomalie et vérification et transfert et ignorer » sont enregistrés et modifient les mails et les réactions.
 - **Sauvegarde** : nuit, beat, objectif, indices, documents, enregistrements, rapports, flags, relations, fins. Une sauvegarde ne doit jamais être perdue par un rafraîchissement.
 - **Fins** : la fin dépend du choix final et de la condition secrète. Les fins découvertes sont conservées entre les parties.
 
@@ -309,7 +309,7 @@ Cette version n'efface rien de la v4.0 : elle ajoute six appels, huit indices, c
 
 ### 11.1 Les six appels de nuit (`src/data/calls/extra.ts`)
 
-| Nuit | Appel | Qui appelle | Ce que l'appel ajoute | Indice / conséquence |
+| Nuit | Appel | Qui appelle | Ce que l'appel ajoute | Indice et conséquence |
 | --- | --- | --- | --- | --- |
 | 1 | `n1_c10` | Suzanne Delcourt, 86 ans, ancienne standardiste du central manuel | Sa ligne sonne chaque soir à 23 h 41. Le 14 mars 2011, elle a entendu un enfant compter et la machine dire « Veuillez patienter ». | `delcourt_2341` (choix écouter). La raccrocher trop vite pose `delcourt_brusque` ; la calmer pose `delcourt_apaisee`. |
 | 2 | `n2_c10` | Yanis Kaddour, 19 ans, dans le fossé route de Mireval | Une camionnette blanche SUTURE l'a forcé hors de la route. Le conducteur retire la plaque avant ; un siège d'enfant vide est à l'arrière. | `voiture_suture`. Le choix « SUTURE » (`yanis_suture`) n'est disponible que si l'indice est déjà obtenu. Autres choix : `yanis_vexe`, `yanis_pompiers`, `yanis_ambulance`. |
@@ -363,7 +363,7 @@ Cette version n'efface ni ne modifie rien des contenus v4.0 à v4.2 : les 46 app
 
 ### 12.1 Trois nouveaux lieux du centre de Bellgrave
 
-| Pièce | Accès | Éclairage / ambiance | Objets et interactions | Indice / document |
+| Pièce | Accès | Éclairage et ambiance | Objets et interactions | Indice et document |
 | --- | --- | --- | --- | --- |
 | **Vestiaire des opérateurs** (`vestiaire`, niveau 1 — aile est) | Couloir, porte VESTIAIRE, ouverte dès la nuit 1 | Néon froid qui grésille côté casiers, ampoule chaude au centre, applique chaude côté boîte aux lettres ; ambiance `deep` | Casiers, banc, miroir, boîte aux lettres interne ; casier 04 de Voss à ouvrir et retourner (deux faces), boîte aux lettres à ouvrir, tourner et fouiller | `casier_voss` → `vestiaire_voss` + document `lettre_demission_voss` (derrière la porte) ; `boite_lettres` → lettre interne emportable → document `lettre_interne` → indice `lettre_interne` |
 | **Palier de l'ascenseur** (`palier`, niveau 1 — cage nord) | Couloir, porte ASCENSEUR, ouvert dès la nuit 1 | Plafonnier froid au-dessus des portes, veilleuse chaude près du banc, lumière froide clignotante près du classeur ; ambiance `deep` | Ascenseur scellé (afficheur −2, bouton d'appel, grille du monte-charge), baie vitrée sur la cage, classeur d'entretien | `ascenseur` (rotation « Bouton d'appel ») → `ascenseur_boucle` ; classeur → document `maintenance_ascenseur` → `ascenseur_boucle` ; `baie_palier` (rotation « Reflet dans la vitre ») |
@@ -380,7 +380,7 @@ La **boîte aux lettres interne** est un panneau de bois à douze cases vitrées
 
 ### 12.3 Indices v4.3 (total 40)
 
-| Indice | Source | Texte / portée |
+| Indice | Source | Texte et portée |
 | --- | --- | --- |
 | `vestiaire_voss` | Casier 04 (rotation « Derrière la porte ») ; document `lettre_demission_voss` | Voss n'a pas démissionné : lettre non signée, dossier maintenu ouvert, casier vidé avant son départ. |
 | `ascenseur_boucle` | Ascenseur (rotation « Bouton d'appel ») ; document `maintenance_ascenseur` | L'ascenseur du palier ne dessert plus le niveau −2 depuis 2011, mais la cabine s'y arrête seule quatorze minutes et affiche « session ouverte ». |
@@ -490,7 +490,7 @@ Une **confrontation** survient quand le joueur se trouve dans la pièce où la s
 | `tendu` (TENDU) | 1 | ×1,12 | 0,34 | vignette ambrée, grain plus vif |
 | `panique` (PANIQUE) | 2 | ×1,26 | 0,58 | vignette rouge pulsée, grain dense, chip pulsante |
 
-Le palier est affiché en permanence dans le HUD (« PEUR · CALME/TENDU/PANIQUE »), surcharge les classes `.fx.fear-tendu` / `.fx.fear-panique`, alimente `Audio.setFear` (plancher de tension + cœur) et multiplie la vitesse de frappe (`Runtime.typeSpeed`) dans les dialogues, cinématiques, le prologue et le rythme des répliques téléphoniques (`DeskScreen.playNextLine`). La peur ne bloque jamais une action ni un choix.
+Le palier est affiché en permanence dans le HUD (« PEUR · CALME/TENDU/PANIQUE »), surcharge les classes `.fx.fear-tendu` et `.fx.fear-panique`, alimente `Audio.setFear` (plancher de tension + cœur) et multiplie la vitesse de frappe (`Runtime.typeSpeed`) dans les dialogues, cinématiques, le prologue et le rythme des répliques téléphoniques (`DeskScreen.playNextLine`). La peur ne bloque jamais une action ni un choix.
 
 ### 13.5 Nouvelles fins et épilogues
 
@@ -499,7 +499,7 @@ Les cinq fins historiques (`disconnect`, `wrongline`, `lastmessage`, `relay`, `f
 - `taken` — **ELLE A PRIS LE POSTE**, sous-titre « Fin mauvaise — la silhouette a gagné. » : proposée au local technique dès que l'emprise atteint 4. Le joueur ne peut plus se lever ; la silhouette s'assoit au poste 04 et répond avec sa voix. Effet de fin : `ending_silenced`.
 - `vigil` — **LA RONDE**, sous-titre « Fin cachée — vous l'avez comprise sans la fuir. », marquée secrète : proposée quand `hiddenEndingUnlocked` est vrai. Le joueur décroche, dit « Nora », et fait la ronde avec elle jusqu'à l'aube. Effet de fin : `ending_vigil` + `presence_observed`.
 
-`availableEndingIds` expose `taken` si `silhouetteWon` (emprise ≥ 4) et `vigil` si `hiddenEndingUnlocked` (observée + `veilleuse_nom` + 4 signes lus + emprise < 4). Les compteurs « / 5 » de l'écran de fin et du menu utilisent désormais le nombre réel de fins (7). `AFTER` et la variante d'épilogue reçoivent leurs textes, et deux souvenirs supplémentaires apparaissent selon `veilleuse_nom` (fin `vigil`) et `ronde_silhouette`.
+`availableEndingIds` expose `taken` si `silhouetteWon` (emprise ≥ 4) et `vigil` si `hiddenEndingUnlocked` (observée + `veilleuse_nom` + 4 signes lus + emprise < 4). Les compteurs « et 5 » de l'écran de fin et du menu utilisent désormais le nombre réel de fins (7). `AFTER` et la variante d'épilogue reçoivent leurs textes, et deux souvenirs supplémentaires apparaissent selon `veilleuse_nom` (fin `vigil`) et `ronde_silhouette`.
 
 ### 13.6 Indices, objet et journal
 
@@ -526,21 +526,21 @@ Les cinq fins historiques (`disconnect`, `wrongline`, `lastmessage`, `relay`, `f
 Une fin obtenue n'est plus une fin de partie : elle devient un **écho** proposé dans le menu principal (`Nouvelle partie +`) et sur l'écran de fin. Les six nuits, les appels, les objectifs, les textes et les fins restent identiques. Quatre variations déterministes, dérivées de la fin source, donnent au joueur une seconde écoute différente sans le perdre :
 
 1. **Un personnage agit autrement** : la première réplique de chaque conversation avec le personnage de l'écho est précédée d'une ligne d'écho (`withReplayEcho`). Les données de conversation d'origine ne sont pas modifiées.
-2. **Un appel arrive plus tôt ou plus tard** : le beat de l'appel cible est déplacé avant l'exploration la plus proche (avancé) ou après elle (retardé) par `shiftReplayBeats` / `replayBeatsFor`. La liste des beats garde exactement les mêmes entrées et le même nombre de pas ; le décalage est relu depuis la sauvegarde.
+2. **Un appel arrive plus tôt ou plus tard** : le beat de l'appel cible est déplacé avant l'exploration la plus proche (avancé) ou après elle (retardé) par `shiftReplayBeats` et `replayBeatsFor`. La liste des beats garde exactement les mêmes entrées et le même nombre de pas ; le décalage est relu depuis la sauvegarde.
 3. **Un indice supplémentaire apparaît** : un indice d'écho optionnel (marqué `replay: <fin>` dans `CLUES`) est ajouté au carnet au début de la nuit 1 par `Runner.prepareNight`, avec note au journal et toast « Écho de la partie précédente ».
 4. **La silhouette est plus rapide et plus discrète** : `presenceSchedule(nuit, pace)` multiplie le premier délai et l'écart par les facteurs de l'écho (0,62 à 0,75), sans changer les pièces ni les signes. Dans le HUD, le marqueur de silhouette reste masqué tant qu'elle n'est pas dans la pièce du joueur, l'indice de passage est voilé et le chip `ÉCHO · <FIN>` rappelle la partie en cours.
 
 `startNew(slot, replayId)` n'accepte un écho que si la fin correspondante figure dans `tlc.endings`. La Nouvelle partie + saute le prologue (`prologue_done`, `prologue_skipped`), conserve les 6 nuits et la sauvegarde dans l'emplacement choisi. La carte de la nuit 1 affiche un bloc d'écho dédié (titre, phrase et nom de l'indice ajouté) au-dessus du briefing habituel.
 
-| Fin source | Écho | Personnage | Appel décalé | Indice d'écho | Délais silhouette (1er / écart) |
+| Fin source | Écho | Personnage | Appel décalé | Indice d'écho | Délais silhouette (1er et écart) |
 | --- | --- | --- | --- | --- | --- |
-| `disconnect` | L'ÉCHO DE LA DÉCONNEXION | Inès : elle savait que la ligne vous ramènerait | `n1_c02` avancé avant le dialogue avec Inès | `echo_raccroche` | ×0,72 / ×0,78 |
-| `wrongline` | L'ÉCHO DE LA MAUVAISE LIGNE | Kessler : il vous parle comme à un futur collègue | `n2_c04` retardé après Sonia | `echo_poste_bleu` | ×0,70 / ×0,76 |
-| `lastmessage` | L'ÉCHO DU DERNIER MESSAGE | Ilya : il évoque Maëlle sans attendre | `n5_c01` avancé avant la bobine | `echo_maelle` | ×0,68 / ×0,75 |
-| `relay` | L'ÉCHO DU RELAIS | Sonia : votre voix sonne déjà comme le local technique | `n2_c01` avancé avant la ligne 3 | `echo_standard` | ×0,75 / ×0,80 |
-| `firstword` | L'ÉCHO DU PREMIER MOT | Inès : elle connaît le prénom Nora | `n6_c02` avancé avant la photo de la salle de repos | `echo_je_suis_la` | ×0,66 / ×0,72 |
-| `taken` | L'ÉCHO DE LA SILHOUETTE | Kessler : inquiet, il vous prévient pour le local technique | `n6_c01` retardé après le dossier de Nora | `echo_ronde` | ×0,64 / ×0,70 |
-| `vigil` | L'ÉCHO DE LA RONDE | Inès : elle parle de la ronde et de Nora sans détour | `n3_c04` retardé après Kessler | `echo_ronde_faite` | ×0,62 / ×0,68 |
+| `disconnect` | L'ÉCHO DE LA DÉCONNEXION | Inès : elle savait que la ligne vous ramènerait | `n1_c02` avancé avant le dialogue avec Inès | `echo_raccroche` | ×0,72 et ×0,78 |
+| `wrongline` | L'ÉCHO DE LA MAUVAISE LIGNE | Kessler : il vous parle comme à un futur collègue | `n2_c04` retardé après Sonia | `echo_poste_bleu` | ×0,70 et ×0,76 |
+| `lastmessage` | L'ÉCHO DU DERNIER MESSAGE | Ilya : il évoque Maëlle sans attendre | `n5_c01` avancé avant la bobine | `echo_maelle` | ×0,68 et ×0,75 |
+| `relay` | L'ÉCHO DU RELAIS | Sonia : votre voix sonne déjà comme le local technique | `n2_c01` avancé avant la ligne 3 | `echo_standard` | ×0,75 et ×0,80 |
+| `firstword` | L'ÉCHO DU PREMIER MOT | Inès : elle connaît le prénom Nora | `n6_c02` avancé avant la photo de la salle de repos | `echo_je_suis_la` | ×0,66 et ×0,72 |
+| `taken` | L'ÉCHO DE LA SILHOUETTE | Kessler : inquiet, il vous prévient pour le local technique | `n6_c01` retardé après le dossier de Nora | `echo_ronde` | ×0,64 et ×0,70 |
+| `vigil` | L'ÉCHO DE LA RONDE | Inès : elle parle de la ronde et de Nora sans détour | `n3_c04` retardé après Kessler | `echo_ronde_faite` | ×0,62 et ×0,68 |
 
 Les sept indices d'écho (`echo_raccroche`, `echo_poste_bleu`, `echo_maelle`, `echo_standard`, `echo_je_suis_la`, `echo_ronde`, `echo_ronde_faite`) sont **optionnels** et n'entrent pas dans `SECRET_REQUIRED` : le total passe de 42 à **49 indices** sans toucher aux 42 historiques.
 
@@ -548,7 +548,7 @@ Les sept indices d'écho (`echo_raccroche`, `echo_poste_bleu`, `echo_maelle`, `e
 
 `src/core/career.ts` gère une carrière locale (`localStorage`, clé `tlc.career.v1`), distincte des sauvegardes :
 
-- `runsStarted` / `runsCompleted` : parties commencées / terminées ;
+- `runsStarted` et `runsCompleted` : parties commencées et terminées ;
 - `callsHandled` : somme des appels traités (`call_done:*`) à la clôture d'une partie ;
 - `cluesFound` et `uniqueClues` : indices rassemblés (cumul et liste distincte) ;
 - `playSeconds` : temps de jeu cumulé des parties terminées ;
@@ -562,7 +562,7 @@ La page **Succès & carrière** affiche six statistiques (`PARTIES TERMINÉES`, 
 | Succès v4.5 | Titre | Action précise |
 | --- | --- | --- |
 | `difficult_call` | Déchiffrer l'impossible | Traiter jusqu'au bout un appel de ton `impossible`. |
-| `caller_saved` | Les secours sont en route | Envoyer pompiers ou ambulance à Yanis Kaddour (`yanis_pompiers` / `yanis_ambulance`). |
+| `caller_saved` | Les secours sont en route | Envoyer pompiers ou ambulance à Yanis Kaddour (`yanis_pompiers` et `yanis_ambulance`). |
 | `silhouette_understood` | Sans la fuir | Réunir les conditions de la fin cachée (`hiddenEndingUnlocked`). |
 | `all_recordings` | Bande originale | Écouter les 15 bandes magnétiques. |
 | `all_docs` | Toute la paperasse | Lire les 19 documents, document caché compris. |
@@ -599,3 +599,45 @@ La galerie (`showEndings`) affiche les 7 fins dans l'ordre de `ENDINGS`. Chaque 
 - `scripts/validate-v45.ts` couvre 5 groupes : (1) les 7 échos (personnage, 7 appels décalés tôt/tard sans perte de beat, 7 indices optionnels, 7 personnages/conversations, rythme de silhouette compressé déterministe, 4 personnages et 7 appels distincts) ; (2) carrière (comptage unique par partie, numéro de première obtention, migration, persistance), 26 succès et galerie ; (3) les 3 secrets et leurs verrous ; (4) sauvegardes v4.4/v4.5 ; (5) 20 contrôles de câblage et de version.
 - `scripts/validate-v44.ts` accepte les 49 indices (42 v4.4 + 7 échos) et reste vert ; `scripts/validate-v43.ts` vérifie la version 4.5.0 et le cache `tlc-shell-v4-5-0` ; `scripts/validate-data.ts` simule toujours les deux parcours complets et note les sources des 7 indices d'écho.
 - **Fichiers touchés** : `src/core/career.ts` (nouveau), `src/core/replay.ts` (nouveau), `src/core/secrets.ts` (nouveau), `src/core/presence.ts` (rythme paramétrable, beats décalés pour les conséquences), `src/core/save.ts`, `src/core/types.ts`, `src/data/clues.ts`, `src/data/archives.ts`, `src/data/endings.ts`, `src/data/achievements.ts`, `src/data/calls/secrets.ts` (nouveau), `src/data/index.ts`, `src/game/runner.ts`, `src/ui/app.ts`, `src/ui/menu.ts`, `src/v4.css`, `public/sw.js` (`tlc-shell-v4-5-0`), `index.html`, `package.json` (`4.5.0`), `package-lock.json`, `README.md`, `docs/bible-narrative.md`, `scripts/validate-v45.ts` (nouveau), `scripts/validate-data.ts`, `scripts/validate-v43.ts`, `scripts/validate-v44.ts`.
+---
+
+## 15. v4.6 — MOBILE ET HORS LIGNE
+
+### 15.1 Principe : le même jeu, pensé pour le pouce et pour l'avion
+
+La v4.6 ne change aucun contenu narratif : **47 appels**, **49 indices**, **7 fins**, **26 succès**, 19 documents, 15 bandes, 12 pièces, 37 objets et 7 échos de Nouvelle partie + restent exactement ceux de la v4.5. Elle change la façon dont le jeu se tient dans la main et se lance sans réseau : mise en page téléphone vérifiée écran par écran, gestes tactiles complets sans survol collant, application installable avec cache complet, qualité automatique, audio mobile qui revient après une coupure, sauvegarde qui résiste à la fermeture brutale.
+
+### 15.2 Mise en page téléphone (390×844 et 360×740)
+
+- **Audit automatique** : `src/core/layout.ts` expose `auditLayoutSnapshots` (pur, testé en Node) et `collectLayoutSnapshot` et `auditLayout` (DOM, appelé en développement par `window.__TLC__.auditLayout(nom)`). L'audit échoue si `document.scrollWidth > innerWidth` (tolérance 1,5 px), si le `body` dépasse, si un élément visible porteur de texte ou un contrôle sort de l'écran, si un bouton visible mesure moins de 44 px de large ou de haut, ou si plus d'une zone de défilement vertical déborde sur le même écran.
+- **Écrans repris** : menu et sous-écrans (paramètres, sauvegardes, fins, succès & carrière, crédits, guide, histoire, Nouvelle partie +), HUD, carnet, documents (liste, lecture en ligne, modale), bandes et archives, appel en cours (sonnerie, décroché, transcription, choix, actions), plan de présence, journal de nuit, écran de fin. Tous passent l'audit en **390×844** et **360×740** : largeur du document = largeur de l'écran, zéro bouton sous 44 px, un seul défilement.
+- **Règles CSS v4.6** (dernier bloc de `src/v4.css`) : cibles tactiles globales (`.btn`, `.seg button`, `.check`, champs 46 px et 16 px), onglets du poste 64 px en portrait, boutons HUD 48 px, choix ≥ 52 px, portrait en flux unique (le panneau du poste défile, la file et le transcript suivent), modales en un seul défilement avec verrou de l'arrière-plan (`body:has(.modal-layer)`), `<380 px` légèrement resserré, et `(orientation: landscape) and (max-height: 520px)` pour le téléphone couché. En paysage, l'appel occupe la hauteur, les onglets passent à gauche et tout l'appel défile d'un bloc ; l'ordinateur, les archives et le carnet tiennent dans le seul défilement du panneau.
+- **Avis de rotation** : sur tactile et en portrait uniquement, l'écran d'appel affiche un bandeau `.desk-rotate` « Tournez le téléphone pour plus de lisibilité » avec bouton « Ne plus afficher » (clé `tlc.rotateCallHint`). Le jeu reste jouable en portrait.
+- **Captures** : `shots/v46-*` documentent les écrans réels aux deux tailles portrait et en paysage.
+
+### 15.3 Tactile
+
+- **Gestes** : déplacement au joystick virtuel et regard par glissement (déjà présents), boutons HUD `POSTE`, `CARNET`, `PLAN`, `PAUSE`, onglets, choix de réponse, actions d'appel, lecture des documents et des bandes, rapports, menus déroulants étiquetés (`aria-label` sur les recoupements et la seconde bande), et **plan de présence** ouvrable au doigt (`openPresencePanel`, fiche `.presence-sheet` : carte agrandie, pièces, badges VOUS et ELLE EST ICI et signes T-F-L-S, légende, emprise, fermeture 48 px). Le mini-plan du HUD est cliquable au clavier, à la souris et au doigt.
+- **Inspection et rotation** : dans `.inspect-body`, un glissement horizontal (≥ 42 px et ≥ 1,6 fois le déplacement vertical) change de face ; `touch-action: pan-y` réserve le geste vertical au défilement. Les boutons précédent/suivant restent utilisables.
+- **Survol** : chaque règle `:hover` de `styles.css`, `v3.css` et `v4.css` est encapsulée dans `@media (hover: hover) and (pointer: fine)`. Sur `(hover: none), (pointer: coarse)`, seul `:active` donne un retour bref (`translateY(1px) scale(0.995)`) et le halo de focus souris est masqué (`:focus:not(:focus-visible)`). Les vibrations existantes sont conservées.
+- **Tests tactiles** (émulation `Emulation.setTouchEmulationEnabled`, `pointer: coarse`, `hover: none`, événements tactiles CDP) : le survol souris ne modifie aucun style de bouton ; le plan de présence s'ouvre et se ferme au doigt (12 pièces, croix 48 px) ; **DÉCROCHER** et un choix de réponse fonctionnent au doigt (3 → 5 lignes) ; les menus déroulants de « Recouper deux indices » font 46 px de haut, 16 px de police, ont leurs `aria-label` et prennent le focus au toucher ; l'inspection de `casier_voss` (3 faces) tourne au glissement horizontal (face 0 → 1), ignore un glissement vertical, revient par glissement inverse et expose `touch-action: pan-y` ; l'avis « Tournez le téléphone » (bouton 44 px) se mémorise.
+
+### 15.4 Application installable et hors ligne
+
+- **Manifeste** : `public/manifest.json` décrit `THE LAST CALL` et `Last Call`, mode `standalone` (repli `minimal-ui`), couleurs `#05080a`, départ et portée relatifs `./`, `id: "./"`, `lang: fr`, catégories jeux/divertissement, icônes `icon.svg` (any), `icon-192.png` (192×192), `icon-512.png` (512×512) et `icon-maskable-512.png` (512×512 maskable). `index.html` ajoute `apple-touch-icon` 180×180, les métas `apple-mobile-web-app-capable`, `mobile-web-app-capable`, `application-name`, `apple-mobile-web-app-title` et `viewport-fit=cover`.
+- **Service worker** : `public/sw.js`, cache **`tlc-shell-v4-6-0`**. Le build Vite (`offlinePrecache` dans `vite.config.ts`) remplace le marqueur `/* __TLC_PRECACHE__ */` de `dist/sw.js` par la liste triée de **tous** les fichiers de `dist/` sauf `sw.js` (26 entrées : `./`, `./index.html`, le JS et le CSS hachés, `./manifest.json`, les 5 icônes, les 16 images de `./art/`), puis échoue si le marqueur reste. L'installation fait `cache.addAll` (atomique) ; l'activation supprime les anciens caches `tlc-shell-*`, appelle `clients.claim()` et ne se déclenche jamais seule : `skipWaiting()` n'est appelé que sur message `SKIP_WAITING`. La navigation répond d'abord par `index.html` en cache, les assets en cache-first avec repli réseau puis réponse 503 vide hors ligne.
+- **Mise à jour sans casser la partie** : `src/core/pwa.ts` enregistre `./sw.js` en production, surveille `updatefound`, marque le worker en attente (`tlc:update-ready`, `__TLC_PWA__`), et le menu affiche un bandeau `.update-banner` avec « Appliquer » (`applyUpdate()` → `SKIP_WAITING` → rechargement unique sur `controllerchange`). Aucune partie en cours n'est rechargée automatiquement ; l'ancien cache continue de servir l'onglet ouvert tant que le joueur n'applique pas. Test navigateur : un `sw.js` modifié déclenche `reg.update()`, le worker attend, le bandeau apparaît (bouton 94×44 px) sans rechargement (marqueur de page conservé) ; « Appliquer » recharge une fois, le worker passe actif, le cache garde ses 26 entrées et les 4 sauvegardes locales restent intactes.
+- **Hors ligne** : aucune police externe (polices système), aucune requête CDN dans `index.html`. Test réel sur le build de production en Chromium : chargement en ligne jusqu'à l'activation du worker et aux **26 entrées** du cache, coupure réseau (`context.setOffline(true)`), vérification qu'un `fetch` externe échoue et qu'une URL non précachée reçoit `503` du worker, puis rechargement complet : boot, menu et « Continuer la partie » se chargent depuis le cache. L'appel « Appelante — voix de femme » (nuit 4) sonne hors ligne, **DÉCROCHER** répond, « Tout afficher » produit 6 lignes et 4 choix, le choix au doigt ajoute 2 lignes (8 au total). Le test échoue si le démarrage réclame le réseau : tous les fichiers nécessaires sont dans le précache et la navigation est servie par le cache.
+
+### 15.5 Performance, audio mobile, sauvegarde
+
+- **Gouverneur de performance** (`src/core/performance.ts`) : cible 30 i/s sur tactile, 60 sur bureau. Chaque fenêtre de 2 s sous 82 % de la cible compte ; deux fenêtres lentes font baisser l'échelle interne (1 → 0,9 → 0,81 → 0,75), puis deux fenêtres lentes au plancher passent en **qualité basse automatique** (`low-quality`, effets réduits, plafond 0,7 Mpx, DPR 0,66) sans retirer le jeu. Huit fenêtres consécutives ≥ 97 % de la cible restaurent la qualité haute (échelle 0,8). `WorldController` construit le gouverneur avec la cible tactile ou bureau, applique l'échelle à `renderer.setSize` et remonte `onAutoQuality` ; `App.onAutoQuality` respecte `settings.autoQuality` (défaut `true`, normalisé pour les anciennes options), applique la qualité, sauvegarde et affiche un toast. `WorldView` expose `debugPerfSample`, `perfStats` et `resetPerf` pour les tests.
+- **Audio mobile** (`src/core/audio.ts`) : l'état voulu est mémorisé (`ringWanted`, `holdWanted`, `lineNoiseWanted`, `lineNoiseMode`). `bindLifecycle()` écoute `visibilitychange`, `pagehide`, `pageshow`, `focus`, `statechange` et les gestes ; `suspendForBackground()` note la raison, suspend le contexte et arrête les boucles ; `resumeFromBackground()` reprend le contexte et `restartLifecycleAudio()` relance sonnerie, attente et bruit de ligne si voulus. Les compteurs `suspendCount`, `resumeCount`, `resumeFailures`, `lastResumeReason` sont exposés par `debugState()`. Test : sonnerie → masqué → `suspended` (`ringWanted: true`) → retour → `running` (`ringing: true`), 0 échec ; même résultat en appel avec `lineNoise: true`.
+- **Sauvegarde résistante** : `SaveSystem.freeze(state)` écrit le miroir `localStorage` synchrone (record checksummé) puis lance IndexedDB sans bloquer. `App.bindGlobal` l'appelle sur `pagehide`, `beforeunload`, `visibilitychange` masqué et `freeze`, et un battement de 8 s réécrit le miroir. Test navigateur : état modifié → `pagehide` → lecture immédiate du miroir (valeur et checksum valides) → rechargement → « Continuer » restitue l'état.
+
+### 15.6 Compatibilité, validation, fichiers et limites
+
+- **Intacts** : 47 appels, 49 indices, 7 fins, 26 succès, 19 documents, 15 bandes, 3 secrets, 7 échos, 12 pièces, 37 objets ; sauvegardes v4.4 et v4.5 chargées sans migration destructive (testées dans `validate-v45.ts` et rejouées dans le navigateur). Format de sauvegarde inchangé.
+- **Validation** : `scripts/validate-v46.ts` couvre 8 groupes — gouverneur, audit de mise en page pur, réglage `autoQuality` + état PWA initial, `SaveSystem.freeze` (quota, miroir altéré), manifeste + dimensions réelles des PNG, service worker source et construit (précache exhaustif, marqueur remplacé, pas de `skipWaiting` à l'installation, cache `tlc-shell-v4-6-0`), garde `:hover`, câblage/version/docs. Les validateurs v4.3, v4.4 et v4.5 restent verts (ils vérifient désormais la version `4.6.0` et le cache `tlc-shell-v4-6-0`). Tests navigateur Chromium : `auditLayout` sur 390×844 et 360×740 (tous les écrans, `ok: true`), paysage 844×390 (`ok: true`), captures `shots/v46-*`, tactile, qualité automatique (baisse 1 → 0,75 puis `low` au 8e échantillon lent, retour `high` après 8 fenêtres à 60 i/s, `autoQuality: false` respecté), audio (sonnerie coupée puis reprise, `resumeFailures: 0`), sauvegarde après `pagehide` (stress 77 et drapeau restitués après rechargement) et hors ligne réel avec rechargement et appel joué.
+- **Fichiers touchés** : `src/core/performance.ts` (nouveau), `src/core/layout.ts` (nouveau), `src/core/pwa.ts` (nouveau), `src/core/save.ts`, `src/core/audio.ts`, `src/core/state.ts`, `src/core/types.ts`, `src/world/scene.ts`, `src/world/view.ts`, `src/ui/app.ts`, `src/ui/menu.ts`, `src/ui/desk.ts`, `src/styles.css`, `src/v3.css`, `src/v4.css`, `src/main.ts`, `vite.config.ts`, `index.html`, `public/manifest.json`, `public/sw.js` (`tlc-shell-v4-6-0`), `public/icons/icon-180.png` et `icon-maskable-512.png` (générés), `scripts/gen-icons.mjs`, `scripts/validate-v46.ts` (nouveau), `scripts/validate-v43.ts`, `scripts/validate-v44.ts`, `scripts/validate-v45.ts`, `package.json` (`4.6.0`), `package-lock.json`, `README.md`, `docs/bible-narrative.md`.
+- **Limites** : pas de téléphone physique testé (Chromium avec émulation tactile, 390×844, 360×740 et paysage 844×390) ; fps réels non mesurés sur matériel réel (gouverneur validé par échantillons) ; audio non écouté par un humain, et sur iOS la reprise dépend d'un geste ; premier chargement en ligne requis (~12 Mo, 26 fichiers précachés), cache évincable par le navigateur si l'espace manque ; bannière de mise à jour visible seulement quand un nouveau worker est détecté ; le verrou de défilement des modales utilise `:has` (navigateurs modernes).

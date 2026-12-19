@@ -307,9 +307,9 @@ const wiring: Array<[boolean, string]> = [
   [rooms3dSrc.includes("case 'mailbox':") && rooms3dSrc.includes("case 'elevator':") && rooms3dSrc.includes("case 'magnetoscope':") && rooms3dSrc.includes("case 'postit':"), 'rooms3d.ts: new props missing'],
   [rooms3dSrc.includes("'mailbox'") && rooms3dSrc.includes("'elevator'") && rooms3dSrc.includes('state.flags.ambient_postit'), 'rooms3d.ts: wall props/post-it conditional missing'],
   [roomsSrc.includes("id: 'vestiaire'") && roomsSrc.includes("id: 'palier'") && roomsSrc.includes("id: 'sous_sol'"), 'rooms.ts: new rooms missing'],
-  [swSrc.includes("const CACHE = 'tlc-shell-v4-5-0'"), 'sw.js: cache not bumped to v4.5.0'],
-  [pkg.version === '4.5.0', `package.json version is ${pkg.version}, expected 4.5.0`],
-  [htmlSrc.includes('v4.5'), 'index.html: meta description not updated to v4.5'],
+  [swSrc.includes("const CACHE = 'tlc-shell-v4-6-0'"), 'sw.js: cache not bumped to v4.6.0'],
+  [pkg.version === '4.6.0', `package.json version is ${pkg.version}, expected 4.6.0`],
+  [htmlSrc.includes('v4.6'), 'index.html: meta description not updated to v4.6'],
 ];
 for (const [cond, msg] of wiring) expect(cond, msg);
 ok(`${wiring.length} wiring checks across app, runner, scene, view, rooms3d, rooms, sw, package and index`);

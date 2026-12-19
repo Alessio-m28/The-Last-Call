@@ -1,26 +1,53 @@
-/* THE LAST CALL — service worker.
-   The app shell is cached on install. Hashed Vite assets are cached at runtime
-   after their first request, so the game can be relaunched offline. */
-const CACHE = 'tlc-shell-v4-5-0';
-const SHELL = ['./', './index.html', './manifest.json', './icons/icon.svg'];
+/* THE LAST CALL — service worker v4.6.
+   The complete game (HTML, JS, CSS, images, icons, manifest) is pre-cached at
+   install time by the Vite build plugin. Navigation and assets are served
+   cache-first, so a launched offline game never waits for the network.
+
+   Updates are clean: a new worker installs, waits, and only activates when
+   the page posts SKIP_WAITING (the menu's « Appliquer » button). The old cache
+   keeps the current game alive until that explicit reload. */
+const CACHE = 'tlc-shell-v4-6-0';
+const PRECACHE = /* __TLC_PRECACHE__ */ ['./', './index.html', './manifest.json', './icons/icon.svg'];
+const UPDATE_MESSAGE = 'SKIP_WAITING';
+
+const escaped = (prefix) => prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const scopeMatcher = new RegExp('^' + escaped(CACHE) + '(?:-|$)');
+
+function scopeUrl(path) {
+  return new URL(path, self.registration.scope).href;
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
-      .catch(() => undefined)
-      .then(() => self.skipWaiting())
+    (async () => {
+      const cache = await caches.open(CACHE);
+      // addAll is atomic: if one game file is missing, the install fails
+      // instead of publishing half an offline game.
+      await cache.addAll(PRECACHE.map((path) => new Request(scopeUrl(path), { cache: 'reload' })));
+    })(),
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+    (async () => {
+      const keys = await caches.keys();
+      // Remove older game caches only after the new worker takes control.
+      await Promise.all(keys.filter((key) => scopeMatcher.test(key) && key !== CACHE).map((key) => caches.delete(key)));
+      await self.clients.claim();
+    })(),
   );
+});
+
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || typeof data !== 'object') return;
+  if (data.type === UPDATE_MESSAGE) {
+    // Explicit user action only: never called from install.
+    self.skipWaiting();
+  } else if (data.type === 'GET_VERSION' && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ cache: CACHE, precache: PRECACHE.length });
+  }
 });
 
 self.addEventListener('fetch', (event) => {
@@ -31,27 +58,41 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy)).catch(() => undefined);
-          return response;
-        })
-        .catch(() => caches.match('./index.html').then((hit) => hit || caches.match('./')))
+      (async () => {
+        // Offline-first navigation: the cached shell starts the game at once.
+        const cache = await caches.open(CACHE);
+        const cached = (await cache.match(scopeUrl('./index.html'))) || (await cache.match(scopeUrl('./')));
+        if (cached) return cached;
+        try {
+          const fresh = await fetch(request);
+          if (fresh && fresh.ok) await cache.put(scopeUrl('./index.html'), fresh.clone());
+          return fresh;
+        } catch (err) {
+          return new Response('<!doctype html><meta charset="utf-8"><title>THE LAST CALL</title><p>Hors ligne : ouvrez le jeu une première fois avec le réseau pour installer le cache complet.</p>', {
+            status: 503,
+            headers: { 'Content-Type': 'text/html; charset=utf-8' },
+          });
+        }
+      })(),
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then((hit) => {
+    (async () => {
+      const cache = await caches.open(CACHE);
+      const hit = await cache.match(request, { ignoreSearch: true });
       if (hit) return hit;
-      return fetch(request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
+      try {
+        const fresh = await fetch(request);
+        if (fresh && fresh.ok) {
+          const copy = fresh.clone();
+          cache.put(request, copy).catch(() => undefined);
         }
-        return response;
-      });
-    })
+        return fresh;
+      } catch (err) {
+        return new Response('', { status: 503, statusText: 'Offline' });
+      }
+    })(),
   );
 });

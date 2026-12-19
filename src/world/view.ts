@@ -63,6 +63,19 @@ export class WorldView {
     this.controller?.presenceAppear(label, here);
   }
 
+  /** v4.6 — deterministic performance hooks for browser tests and diagnostics. */
+  debugPerfSample(fps: number): Record<string, unknown> | null {
+    return this.controller ? this.controller.debugPerfSample(fps) : null;
+  }
+
+  perfStats(): Record<string, unknown> | null {
+    return this.controller ? this.controller.perfStats() : null;
+  }
+
+  resetPerf(): void {
+    this.controller?.resetPerf();
+  }
+
   setVisible(visible: boolean): void {
     this.container.style.pointerEvents = visible ? 'auto' : 'none';
     this.controller?.setVisible(visible);

@@ -183,11 +183,15 @@ body {
   padding: 8px 10px;
   background: rgba(4, 2, 2, 0.5);
 }
+@media (hover: hover) and (pointer: fine) {
 
-.prologue__skip:hover {
+
+.prologue__skip:hover  {
   color: #fff;
   border-color: rgba(233, 226, 210, 0.5);
 }
+}
+
 
 .prologue__stage {
   position: relative;
@@ -274,12 +278,16 @@ body {
   text-align: left;
   transition: background 0.16s, border-color 0.16s, transform 0.16s;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.prologue__choice:hover {
+
+.prologue__choice:hover  {
   background: rgba(48, 16, 11, 0.88);
   border-color: #c33a2c;
   transform: translateX(3px);
 }
+}
+
 
 .prologue__choice-tag {
   font-family: var(--font-mono);
@@ -302,11 +310,15 @@ body {
   font-size: 0.64rem;
   color: #eadfcc;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.prologue__hold:hover {
+
+.prologue__hold:hover  {
   border-color: #c33a2c;
   background: rgba(40, 12, 8, 0.9);
 }
+}
+
 
 .prologue__hold small {
   color: #9a5a3e;
@@ -1262,11 +1274,15 @@ body.reduce-motion .fx.fx-bleed {
   color: var(--faint);
   text-transform: uppercase;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.ringbtn:hover {
+
+.ringbtn:hover  {
   border-color: var(--red);
   background: radial-gradient(circle at 50% 40%, rgba(194, 87, 76, 0.34), rgba(194, 87, 76, 0.08));
 }
+}
+
 
 /* speaking bar */
 
@@ -1510,10 +1526,14 @@ body.reduce-motion .fx.fx-bleed {
   gap: 2px;
   padding: 11px 34px 11px 14px;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.xfer .choice:hover {
+
+.xfer .choice:hover  {
   padding-left: 18px;
 }
+}
+
 
 .xfer .choice .txt {
   font-size: 0.95rem;
@@ -1578,11 +1598,15 @@ body.reduce-motion .fx.fx-bleed {
   transition: background 0.14s, border-color 0.14s, color 0.14s;
   text-align: left;
 }
+@media (hover: hover) and (pointer: fine) {
 
-.rep-cat:hover {
+
+.rep-cat:hover  {
   color: var(--ink);
   border-color: var(--line2);
 }
+}
+
 
 .rep-cat.on {
   color: var(--paper);
