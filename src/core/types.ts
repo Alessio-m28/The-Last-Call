@@ -304,7 +304,7 @@ export interface GameState {
   replay?: { variant: string; run: number };
 }
 
-export type TextSize = 's' | 'm' | 'l';
+export type TextSize = 'm' | 'l' | 'xl';
 
 export interface Settings {
   master: number;
@@ -331,6 +331,14 @@ export interface Settings {
   highContrast: boolean;
   /** Full graphic content by default; players can turn it off. */
   gore: boolean;
+  /** v5.0 — police lisible pour la dyslexie, sans police externe. */
+  dyslexiaFont: boolean;
+  /** v5.0 — réduit le grain, les secousses et les flashs. */
+  reduceEffects: boolean;
+  /** v5.0 — les appels attendent le joueur, sans compte à rebours. */
+  untimedMode: boolean;
+  /** v5.0 — sous-titres sonores des sons importants. */
+  soundSubtitles: boolean;
 }
 
 export interface SaveMeta {

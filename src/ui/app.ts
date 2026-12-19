@@ -1,4 +1,16 @@
 import { Audio } from '../core/audio';
+import {
+  announce as announceLive,
+  auditA11y as runA11yAudit,
+  bindArrowNavigation,
+  bindScreenBack,
+  exposeA11yTestApi,
+  installLiveRegions,
+  type A11yAudit,
+} from '../core/a11y';
+import { loadPostludeProgress, readSeenEndings, stateUnlocksPostlude } from '../core/postlude';
+import { POSTLUDES } from '../data/postludes';
+import { PostludeView } from './postlude';
 import { ambientEnabled, ambientSchedule, type AmbientCue } from '../core/ambient-events';
 import { ambientLogKey, journalClueTitles, journalDocTitles, journalRecordingTitles, parseAmbientLog } from '../core/journal';
 import { fearForState, fearTypingSpeed } from '../core/fear';
@@ -34,7 +46,7 @@ import {
 import { CONTEXT_HELP, OPERATOR_GUIDE, helpKey, shouldShowHelp } from '../core/help';
 import { SaveSystem } from '../core/save';
 import { auditLayout as runLayoutAudit, type LayoutAuditReport } from '../core/layout';
-import { applyEffect, loadSettings, newGame, saveSettings, stressLabel, unlockedRooms } from '../core/state';
+import { applyEffect, loadSettings, newGame, saveSettings, settingsDomState, stressLabel, unlockedRooms } from '../core/state';
 import type { CallDef, CinematicDef, Effect, GameState, Goal, NightDef, NightJournal, Settings } from '../core/types';
 import { clamp, clockString, enterFullscreen, exitFullscreen, fullscreenSupported, h, isFullscreen, isStandalone, isTouch, richText } from '../core/util';
 import { CALLS, CINEMATICS, CONVOS, DOCS, ENDINGS, NIGHTS, RECORDINGS } from '../data';
@@ -66,6 +78,9 @@ export class App implements Runtime {
   private uiEl: HTMLElement;
   private overlayEl: HTMLElement;
   private toastsEl: HTMLElement;
+  private captionsEl: HTMLElement;
+  private captionTimer = 0;
+  private postlude: PostludeView | null = null;
   private fxEl: HTMLElement;
   private menus!: Menus;
   private world: WorldView | null = null;
@@ -107,6 +122,8 @@ export class App implements Runtime {
   private saveHeartbeat = 0;
   /** v4.6 — last `auditLayout()` report (DEV browser test + diagnostics). */
   lastLayoutAudit: LayoutAuditReport | null = null;
+  /** v5.0 — dernier audit d'accessibilité de l'écran courant (test navigateur). */
+  lastA11yAudit: A11yAudit | null = null;
 
   constructor(private root: HTMLElement) {
     this.settings = loadSettings();
@@ -116,8 +133,23 @@ export class App implements Runtime {
     this.uiEl = h('div', { class: 'layer' });
     this.overlayEl = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.toastsEl = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
+    // v5.0 — sous-titres sonores visuels des sons importants (sirène, porte, téléphone...).
+    this.captionsEl = h('div', {
+      class: 'sound-captions',
+      id: 'sound-captions',
+      role: 'status',
+      'aria-live': 'polite',
+      'aria-atomic': 'true',
+      'data-sound-captions': '1',
+    });
     this.fxEl = h('div', { class: 'fx', 'aria-hidden': 'true' }, [h('div', { class: 'grain' })]);
-    root.append(this.worldEl, this.hudEl, this.uiEl, this.overlayEl, this.toastsEl, this.fxEl);
+    root.append(this.worldEl, this.hudEl, this.uiEl, this.overlayEl, this.toastsEl, this.captionsEl, this.fxEl);
+    installLiveRegions();
+    window.addEventListener('tlc:sound-caption', (ev) => {
+      const detail = (ev as CustomEvent<{ name: string; text: string }>).detail;
+      if (detail) this.showSoundCaption(detail.name, detail.text);
+    });
+    announceLive('Jeu chargé — menu principal.');
 
     this.horror = new HorrorDirector({
       fx: this.fxEl,
@@ -156,6 +188,8 @@ export class App implements Runtime {
       (window as unknown as { __TLC_AUDIO__: typeof Audio }).__TLC_AUDIO__ = Audio;
     }
     this.bindGlobal();
+    bindArrowNavigation(this.root);
+    exposeA11yTestApi();
     this.buildHud();
     this.showHud(false);
     this.uiEl.style.pointerEvents = 'auto';
@@ -223,6 +257,70 @@ export class App implements Runtime {
     Audio.sfx(name);
   }
 
+  /** v5.0 — annonce lecteur d'écran (zone live polie ou urgente). */
+  announce(text: string, urgent = false): void {
+    announceLive(text, urgent);
+  }
+
+  /** v5.0 — sous-titre visuel d'un son important, pendant 2,6 s. */
+  showSoundCaption(name: string, text: string): void {
+    if (!this.settings.soundSubtitles) return;
+    window.clearTimeout(this.captionTimer);
+    this.captionsEl.textContent = text;
+    this.captionsEl.dataset.sound = name;
+    this.captionsEl.classList.add('show');
+    this.captionTimer = window.setTimeout(() => {
+      this.captionsEl.classList.remove('show');
+    }, 2600);
+  }
+
+  /** v5.0 — audit automatique de l'écran courant (commandes nommées, focus, zone live). */
+  auditAccessibility(name = ''): A11yAudit & { name: string } {
+    const scope = (document.getElementById('app') ?? document.body) as HTMLElement;
+    const report = runA11yAudit(scope);
+    this.lastA11yAudit = report;
+    return { ...report, name };
+  }
+
+  /** v5.0 — ouvre un épilogue jouable (depuis une fin ou depuis la galerie). */
+  openPostlude(endingId: string): void {
+    const def = POSTLUDES[endingId];
+    if (!def) return;
+    const seen = [...new Set([...this.endings, ...readSeenEndings(), ...(this._state?.endings ?? [])])];
+    const unlocked = seen.includes(endingId) || stateUnlocksPostlude(this._state, endingId);
+    if (!unlocked) {
+      this.toast('Épilogue verrouillé', 'Découvrez d’abord cette fin pour jouer son épilogue.', 'info');
+      return;
+    }
+    this.closeAllOverlays();
+    this.postlude?.destroy();
+    this.postlude = null;
+    this.setHudVisible(false);
+    this.world?.setVisible(false);
+    this.audioReady = this.audioReady || true;
+    // L'écran de menu derrière l'épilogue est retiré : un seul défilement, pas de fond focusable.
+    if (this.uiEl) {
+      this.menus.stopMenuAmbience();
+      this.uiEl.innerHTML = '';
+      this.uiEl.style.pointerEvents = 'none';
+    }
+    this.overlayEl.style.pointerEvents = 'auto';
+    this.postlude = new PostludeView(endingId, {
+      onExit: (dest) => this.exitPostlude(dest),
+    });
+    this.postlude.mount(this.overlayEl);
+    Audio.music(def.ending === 'disconnect' || def.ending === 'firstword' ? 'warm' : 'void');
+  }
+
+  private exitPostlude(dest: 'gallery' | 'menu'): void {
+    this.postlude?.destroy();
+    this.postlude = null;
+    this.overlayEl.innerHTML = '';
+    this.overlayEl.style.pointerEvents = 'none';
+    this.leaveToMenu();
+    if (dest === 'gallery') this.menus.showEndings();
+  }
+
   /** v4.4 — peur progressive : la vitesse de frappe suit le palier courant. */
   typeSpeed(base: number): number {
     return fearTypingSpeed(base, this._state);
@@ -250,6 +348,7 @@ export class App implements Runtime {
     this.desk.mount(this.overlayEl);
     this.overlayEl.style.pointerEvents = 'auto';
     const effectiveTab = tab ?? this.objectiveTab();
+    announceLive(`Poste 911 ouvert — onglet ${effectiveTab}.`);
     this.helpTip(effectiveTab === 'carnet' ? 'carnet' : effectiveTab === 'ordinateur' ? 'computer' : 'desk');
   }
 
@@ -258,6 +357,7 @@ export class App implements Runtime {
     this.desk.destroy();
     this.desk = null;
     this.overlayEl.style.pointerEvents = this.cinematic || this.dialogue ? 'auto' : 'none';
+    announceLive('Poste 911 fermé — retour dans le bâtiment.');
     this.showWorld();
     this.updateHud();
     this.flushGoalCheck();
@@ -386,13 +486,28 @@ export class App implements Runtime {
           }),
         );
     }
-    const root = h('div', { class: 'ending' });
+    const root = h('div', { class: 'ending', role: 'main', 'aria-label': `Fin — ${def.title}` });
+    const post = POSTLUDES[def.id];
+    const postDone = post ? loadPostludeProgress().completed.includes(def.id) : false;
+    const postludeSlot = post
+      ? h('div', { class: 'ending__postlude', 'data-ending-postlude': def.id }, [
+          h('div', { class: 'ending__memories-title', text: 'ÉPILOGUE JOUEABLE' }),
+          h('p', {
+            class: 'ending__postlude-text',
+            text: `${post.title} — ${post.place}, ${post.time}. Trois points à explorer, un dernier choix, 2 à 4 minutes.`,
+          }),
+          h('div', { class: 'btn-row' }, [
+            button(postDone ? 'Revoir l’épilogue' : 'Jouer l’épilogue', 'primary', () => this.openPostlude(def.id)),
+            postDone ? h('span', { class: 'tag amber', text: 'ÉPILOGUE TERMINÉ' }) : h('span', { class: 'tag', text: 'DÉBLOQUÉ PAR CETTE FIN' }),
+          ]),
+        ])
+      : null;
     const inner = h('div', { class: 'ending__inner' }, [
       h('div', {
         class: 'ending__eyebrow',
         text: `FIN ${endingNo} / ${ENDING_COUNT} — ${def.secret ? 'FIN SECRÈTE' : def.id === 'taken' ? 'FIN MAUVAISE' : 'FIN'}`,
       }),
-      h('h1', { class: 'ending__title', text: def.title }),
+      h('h1', { class: 'ending__title', tabindex: '-1', text: def.title }),
       h('div', { class: 'ending__sub', text: def.subtitle }),
       h('div', { class: 'ending__text' }, def.lines.map((l) => h('p', { text: l }))),
       h('div', { class: 'ending__memories' }, [
@@ -402,6 +517,7 @@ export class App implements Runtime {
         ),
       ]),
       afterwordSlot,
+      postludeSlot,
       h('div', { class: 'ending__stats' }, [
         h('span', {}, [h('span', { text: 'FINS DÉCOUVERTES ' }), h('b', { text: `${this.endings.length} / ${ENDING_COUNT}` })]),
         h('span', {}, [h('span', { text: 'PARTIE ' }), h('b', { text: String(runInfo.run) })]),
@@ -434,8 +550,10 @@ export class App implements Runtime {
     root.appendChild(inner);
     this.overlayEl.appendChild(root);
     this.overlayEl.style.pointerEvents = 'auto';
+    root.querySelector<HTMLElement>('.ending__title')?.focus({ preventScroll: true });
     Audio.music(def.id === 'disconnect' ? 'warm' : 'void');
     Audio.sfx('ending');
+    announceLive(`Fin atteinte : ${def.title}. ${def.summary ?? ''} Épilogue jouable disponible.`);
     this.showHud(false);
   }
 
@@ -711,6 +829,7 @@ export class App implements Runtime {
 
   private menuActions() {
     return {
+      onPostlude: (endingId: string) => this.openPostlude(endingId),
       onNewGame: (slot: number) => void this.startNew(slot),
       onNewGamePlus: (slot: number, variantId: string) => void this.startNew(slot, variantId),
       onContinue: () => void this.continueGame(),
@@ -885,7 +1004,8 @@ export class App implements Runtime {
   }
 
   private showStory(): void {
-    const root = h('div', { class: 'screen storyscreen' });
+    const root = h('div', { class: 'screen storyscreen', role: 'main', 'aria-label': 'L’histoire jusqu’ici' });
+    announceLive('L’histoire jusqu’ici.');
     root.appendChild(
       h('div', { class: 'topbar' }, [
         h('div', { class: 'topbar__brand' }, [
@@ -959,10 +1079,13 @@ export class App implements Runtime {
     this.uiEl.style.pointerEvents = 'auto';
     this.uiEl.appendChild(root);
     this.menuOpen = true;
+    bindScreenBack(root, () => this.menus.showMain());
+    root.querySelector<HTMLElement>('.topbar .btn')?.focus({ preventScroll: true });
   }
 
   /** v4.3 — discreet end-of-night recap (calls, clues, objects, missed content). */
   showNightJournal(journal: NightJournal, onDone: () => void): void {
+    announceLive('Journal de nuit — récapitulatif de la nuit.');
     this.overlayEl.querySelectorAll('.nightjournal-layer').forEach((el) => el.remove());
     let closed = false;
     const close = (): void => {
@@ -1718,6 +1841,7 @@ export class App implements Runtime {
       this.showHint('Accès refusé. Ce document est verrouillé.', 2600);
       return;
     }
+    announceLive(`Document ouvert : ${doc.title}.`);
     const body = h('div', { class: 'docview' });
     body.innerHTML = `<h2>${doc.title}</h2><div class="dmeta">${doc.date ?? ''} • ${doc.folder.toUpperCase()}</div>` + richText(doc.body);
     const root = h('div', { class: 'modal-layer' });
@@ -2213,7 +2337,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: 'v4.6 — MOBILE & HORS LIGNE' }),
+          h('span', { text: 'v5.0 — ÉDITION DÉFINITIVE' }),
           h('span', { text: 'AUDIO WEB SYNTHÉTISÉ' }),
           h('span', { text: 'SAUVEGARDE LOCALE' }),
         ]),
@@ -2261,6 +2385,8 @@ export class App implements Runtime {
       window.setTimeout(() => {
         el.remove();
         this.bootEl = null;
+        // v5.0 — le focus clavier arrive sur le premier bouton du menu après l'écran de démarrage.
+        this.uiEl.querySelector<HTMLElement>('.menu__actions .btn')?.focus({ preventScroll: true });
       }, 700);
       window.removeEventListener('pointerdown', start);
       window.removeEventListener('keydown', start);
@@ -2321,6 +2447,7 @@ export class App implements Runtime {
       if (e.key !== 'Escape') return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+      if (this.postlude) return;
       if (this.menuOpen) return;
       if (this.desk) {
         this.closeDesk();
@@ -2537,16 +2664,32 @@ export class App implements Runtime {
   }
 
   private applySettings(settings: Settings): void {
-    document.body.classList.toggle('reduce-motion', settings.reduceMotion);
-    document.body.classList.toggle('low-quality', settings.quality === 'low' || !settings.crt);
-    document.body.classList.toggle('text-s', settings.textSize === 's');
-    document.body.classList.toggle('text-l', settings.textSize === 'l');
-    document.body.classList.toggle('high-contrast', settings.highContrast);
-    document.body.classList.toggle('gore-off', !settings.gore);
-    document.body.classList.toggle('reduced-audio', settings.reducedAudio);
-    document.body.classList.toggle('audio-muted', settings.muted);
-    document.body.classList.toggle('auto-quality', settings.autoQuality !== false);
-    this.fxEl.classList.toggle('off', !settings.crt);
+    // v5.0 — classes calculées par settingsDomState (testées une à une).
+    const dom = settingsDomState(settings);
+    document.documentElement.classList.remove('text-l', 'text-xl');
+    for (const c of dom.html) document.documentElement.classList.add(c);
+    document.body.classList.remove(
+      'text-s',
+      'text-l',
+      'text-xl',
+      'reduce-motion',
+      'reduce-effects',
+      'high-contrast',
+      'dyslexia-font',
+      'untimed-mode',
+      'sound-subtitles',
+      'gore-off',
+      'reduced-audio',
+      'audio-muted',
+      'low-quality',
+      'auto-quality',
+    );
+    for (const c of dom.body) document.body.classList.add(c);
+    this.fxEl.classList.toggle('off', !settings.crt || settings.reduceEffects);
+    if (!settings.soundSubtitles) {
+      this.captionsEl.classList.remove('show');
+      this.captionsEl.textContent = '';
+    }
     if (this._state) {
       this._state.flags.quality = settings.quality;
       // The 3D scene reads quality from state flags: refresh its resolution now.

@@ -1,0 +1,946 @@
+/* ─────────────────────────────────────────────────────────────
+   THE LAST CALL — v5.0 ÉDITION DÉFINITIVE
+   Accessibilité, Dossier Bellgrave, épilogues jouables.
+   ───────────────────────────────────────────────────────────── */
+
+/* ── Utilitaires lecteur d'écran et focus clavier ─────────── */
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #f0c07a;
+  outline-offset: 2px;
+}
+
+body.high-contrast button:focus-visible,
+body.high-contrast a:focus-visible,
+body.high-contrast input:focus-visible,
+body.high-contrast select:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* ── Tailles de texte : Normal / Grand / Très grand ───────── */
+
+html.text-l {
+  font-size: 18px;
+}
+
+html.text-xl {
+  font-size: 21px;
+}
+
+body.text-l {
+  font-size: 18px;
+}
+
+body.text-xl {
+  font-size: 21px;
+}
+
+body.text-xl .postlude__inner,
+body.text-xl .codex-page,
+body.text-xl .page {
+  max-width: min(100%, 900px);
+}
+
+/* ── Police lisible pour la dyslexie (sans téléchargement) ── */
+
+body.dyslexia-font,
+body.dyslexia-font * {
+  font-family: Verdana, Tahoma, "Trebuchet MS", sans-serif !important;
+  letter-spacing: 0.035em !important;
+  word-spacing: 0.14em !important;
+  line-height: 1.65 !important;
+}
+
+body.dyslexia-font .menu__title,
+body.dyslexia-font .ending__title,
+body.dyslexia-font .display,
+body.dyslexia-font .postlude__title {
+  letter-spacing: 0.06em !important;
+  line-height: 1.15 !important;
+}
+
+/* ── Fort contraste ───────────────────────────────────────── */
+
+body.high-contrast {
+  --ink: #ffffff;
+  --dim: #eaf3ef;
+  --faint: #d2e0da;
+  --line: rgba(255, 255, 255, 0.62);
+  --line2: rgba(255, 255, 255, 0.9);
+  --panel: #000000;
+  --panel2: #050909;
+  --hair: rgba(255, 255, 255, 0.35);
+}
+
+body.high-contrast .menu__line,
+body.high-contrast .page__head p,
+body.high-contrast .setting-row .label small,
+body.high-contrast .codex-card__text,
+body.high-contrast .codex-card__sub,
+body.high-contrast .codex-hint,
+body.high-contrast .codex-summary__counts,
+body.high-contrast .postlude__intro p,
+body.high-contrast .postlude__detail p,
+body.high-contrast .postlude__closing,
+body.high-contrast .ending__text p,
+body.high-contrast .ending__postlude-text,
+body.high-contrast .ending-card__summary,
+body.high-contrast .ending-card__sub,
+body.high-contrast .ending-card__postlude-sub,
+body.high-contrast .call__hint,
+body.high-contrast .small.dim,
+body.high-contrast .dim {
+  color: #f2f7f3;
+}
+
+body.high-contrast .menu__actions .btn,
+body.high-contrast .btn,
+body.high-contrast .codex-tab,
+body.high-contrast .codex-card,
+body.high-contrast .postlude__spot,
+body.high-contrast .postlude__detail,
+body.high-contrast .postlude__conclusion,
+body.high-contrast .choice,
+body.high-contrast .setting-row {
+  border-color: rgba(255, 255, 255, 0.55);
+  background-color: #000000;
+  color: #ffffff;
+}
+
+body.high-contrast .btn.primary,
+body.high-contrast .ringbtn {
+  background: #ffd27a;
+  color: #050505;
+  border-color: #ffffff;
+}
+
+body.high-contrast .tag {
+  border-color: rgba(255, 255, 255, 0.7);
+  color: #ffffff;
+}
+
+body.high-contrast .tag.amber {
+  color: #ffd27a;
+  border-color: #ffd27a;
+}
+
+body.high-contrast .postlude,
+body.high-contrast .ending,
+body.high-contrast .screen,
+body.high-contrast .menu {
+  background-color: #000000;
+}
+
+/* ── Réduction des effets : grain, secousses, flashs ──────── */
+
+body.reduce-effects .fx .grain,
+body.reduce-effects .cine__grain,
+body.reduce-effects .jumpscare__flash,
+body.reduce-effects .menu__flash {
+  display: none !important;
+}
+
+body.reduce-effects .fx::before,
+body.reduce-effects .fx::after {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+body.reduce-effects .fx.fear-tendu .grain,
+body.reduce-effects .fx.fear-panique .grain {
+  display: none !important;
+}
+
+body.reduce-effects .shake,
+body.reduce-effects .flash,
+body.reduce-effects .fx-shake,
+body.reduce-effects .cine.fx-shake,
+body.reduce-effects .dlg-layer.fx-shake .dlg,
+body.reduce-effects .menu__title,
+body.reduce-effects .ending,
+body.reduce-effects .postlude,
+body.reduce-effects .jumpscare__img {
+  animation: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+body.reduce-effects .flash,
+body.reduce-effects .jumpscare__flash {
+  opacity: 0 !important;
+}
+
+body.reduce-effects .sound-captions,
+body.reduce-effects .postlude__spot,
+body.reduce-effects .codex-tab {
+  transition: none !important;
+}
+
+/* ── Mode sans minutage ───────────────────────────────────── */
+
+.untimed-badge {
+  color: #f0c07a;
+  border: 1px solid rgba(240, 192, 122, 0.55);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+}
+
+body.untimed-mode .call__prompt {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ── Sous-titres sonores ──────────────────────────────────── */
+
+.sound-captions {
+  position: absolute;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 10px);
+  z-index: 960;
+  max-width: min(92vw, 560px);
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(240, 192, 122, 0.7);
+  background: rgba(2, 5, 6, 0.92);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 0.86rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  line-height: 1.35;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.sound-captions:empty {
+  display: none;
+}
+
+.sound-captions.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+body.high-contrast .sound-captions {
+  background: #000000;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+}
+
+/* ── Écran d'épilogue jouable ─────────────────────────────── */
+
+.postlude {
+  position: absolute;
+  inset: 0;
+  z-index: 240;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse 70% 50% at 16% 0%, rgba(224, 172, 105, 0.13), transparent 58%),
+    radial-gradient(ellipse 65% 55% at 86% 100%, rgba(143, 35, 28, 0.16), transparent 60%),
+    linear-gradient(180deg, #070c0f 0%, #05080a 55%, #030607 100%);
+  color: var(--ink);
+  padding: calc(20px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+}
+
+.postlude__inner {
+  width: min(820px, 100%);
+  margin: 0 auto;
+  padding: 10px 4px 24px;
+}
+
+.postlude__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.postlude__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  color: #e6b77b;
+  line-height: 1.5;
+}
+
+.postlude__close {
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.postlude__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 5.6vw, 3rem);
+  line-height: 1.02;
+  color: #f1f4ee;
+  margin: 0 0 12px;
+  outline: none;
+}
+
+.postlude__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.postlude__intro p {
+  font-size: 0.96rem;
+  line-height: 1.62;
+  color: #dbe3de;
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+
+.postlude__progress {
+  color: #e6b77b;
+  letter-spacing: 0.12em;
+  margin: 14px 0 10px;
+}
+
+.postlude__spots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.postlude__spot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid rgba(224, 172, 105, 0.55);
+  border-radius: 10px;
+  background: rgba(10, 18, 21, 0.72);
+  color: #eef3ef;
+  text-align: left;
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .postlude__spot:hover {
+    border-color: rgba(224, 172, 105, 0.85);
+    background: rgba(18, 28, 31, 0.85);
+  }
+}
+
+.postlude__spot.done {
+  border-left-color: #65c9a3;
+  background: rgba(18, 36, 34, 0.55);
+}
+
+.postlude__spot-dot {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(224, 172, 105, 0.55);
+  color: #e6b77b;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.postlude__spot.done .postlude__spot-dot {
+  border-color: #65c9a3;
+  color: #65c9a3;
+}
+
+.postlude__spot-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.postlude__spot-go {
+  flex: 0 0 auto;
+  color: #e6b77b;
+}
+
+.postlude__details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.postlude__detail {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(8, 14, 17, 0.78);
+}
+
+.postlude__detail h3 {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: #f1f4ee;
+  margin: 0 0 8px;
+}
+
+.postlude__detail p {
+  margin: 0 0 8px;
+  color: #dbe3de;
+  font-size: 0.93rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.postlude__detail p:last-child {
+  margin-bottom: 0;
+}
+
+.postlude__final {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.postlude__final.locked {
+  border-top-style: dashed;
+}
+
+.postlude__locked {
+  margin: 0;
+  color: #b9c7c1;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.postlude__final-tag {
+  color: #e6b77b;
+  letter-spacing: 0.16em;
+  font-size: 0.64rem;
+  margin-bottom: 8px;
+}
+
+.postlude__prompt {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 3.6vw, 1.55rem);
+  line-height: 1.25;
+  color: #f1f4ee;
+  margin: 0 0 12px;
+}
+
+.postlude__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.postlude__choice {
+  min-height: 54px;
+  cursor: pointer;
+}
+
+.postlude__choice .txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.postlude__conclusion-slot {
+  margin-top: 8px;
+}
+
+.postlude__conclusion {
+  margin-top: 16px;
+  padding: 18px 16px;
+  border: 1px solid rgba(224, 172, 105, 0.5);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(20, 18, 12, 0.72), rgba(8, 14, 17, 0.88));
+}
+
+.postlude__conclusion-title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: #f1f4ee;
+  margin: 0 0 10px;
+  outline: none;
+}
+
+.postlude__conclusion-text {
+  margin: 0 0 12px;
+  color: #e4ebe6;
+  font-size: 0.97rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.postlude__closing {
+  margin: 0 0 14px;
+  padding-left: 12px;
+  border-left: 2px solid #e6b77b;
+  color: #f0d6ad;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.postlude__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.postlude__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.postlude__actions .btn {
+  min-height: 44px;
+}
+
+/* ── Épilogue dans l'écran de fin et la galerie ───────────── */
+
+.ending__postlude {
+  margin-top: 22px;
+  padding: 16px;
+  border: 1px solid rgba(224, 172, 105, 0.35);
+  border-radius: 12px;
+  background: rgba(12, 18, 20, 0.72);
+}
+
+.ending__postlude-text {
+  margin: 0 0 12px;
+  color: #dbe3de;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+
+.ending-card__postlude {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ending-card__postlude-k {
+  color: #e6b77b;
+  font-size: 0.6rem;
+  letter-spacing: 0.16em;
+}
+
+.ending-card__postlude-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: #f1f4ee;
+  overflow-wrap: anywhere;
+}
+
+.ending-card__postlude-sub {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #b9c7c1;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ending-card__postlude-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ending-card__postlude-row .btn {
+  min-height: 44px;
+}
+
+/* ── Dossier Bellgrave (codex) ────────────────────────────── */
+
+.codex-screen .page {
+  width: min(1080px, 100%);
+}
+
+.codex-page {
+  padding-bottom: 40px;
+}
+
+.codex-summary {
+  padding: 14px 16px;
+  margin: 16px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(10, 18, 21, 0.76);
+}
+
+.codex-summary__big {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: #e8eee9;
+}
+
+.codex-summary__big b {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  color: #f0c07a;
+}
+
+.codex-summary__bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin: 10px 0 10px;
+}
+
+.codex-summary__bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #b47a3e, #f0c07a);
+  border-radius: inherit;
+}
+
+.codex-summary__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: #b9c7c1;
+  line-height: 1.5;
+}
+
+.codex-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.codex-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(10, 18, 21, 0.74);
+  color: #e8eee9;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.codex-tab.on {
+  border-color: #f0c07a;
+  background: rgba(240, 192, 122, 0.14);
+  color: #ffe3b8;
+}
+
+.codex-tab__count {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #e6b77b;
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.codex-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(9, 15, 18, 0.8);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.codex-card.locked {
+  border-style: dashed;
+  border-color: rgba(220, 240, 232, 0.24);
+  background: rgba(7, 12, 14, 0.55);
+}
+
+.codex-card__no {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  color: #8fa098;
+}
+
+.codex-card__title {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  line-height: 1.2;
+  color: #f1f4ee;
+  overflow-wrap: anywhere;
+}
+
+.codex-card__sub {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: #e6b77b;
+  overflow-wrap: anywhere;
+}
+
+.codex-card__text {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.58;
+  color: #dbe3de;
+  overflow-wrap: anywhere;
+}
+
+.codex-card__extra {
+  margin: 0;
+  padding-left: 9px;
+  border-left: 2px solid rgba(224, 172, 105, 0.35);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: #b9c7c1;
+  overflow-wrap: anywhere;
+}
+
+.codex-blur {
+  filter: blur(5px);
+  opacity: 0.72;
+  user-select: none;
+  pointer-events: none;
+}
+
+.codex-blur .codex-card__title {
+  color: #a9b8b2;
+}
+
+.codex-blur__line {
+  height: 9px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: rgba(200, 220, 212, 0.32);
+}
+
+.codex-blur__line.short {
+  width: 58%;
+}
+
+.codex-hint {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #aebdb7;
+}
+
+.codex-notice {
+  margin-top: 18px;
+  line-height: 1.5;
+}
+
+/* ── Téléphones : une colonne, onglets confortables ───────── */
+
+@media (max-width: 680px) {
+  .codex-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Cinq onglets lisibles sans défilement horizontal sur téléphone : grille 2 colonnes. */
+  .codex-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    overflow-x: visible;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 2px 0 8px;
+  }
+
+  .codex-tab {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .codex-tab:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .codex-tab__label,
+  .codex-tab__count {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .codex-summary__big b {
+    font-size: 1.45rem;
+  }
+
+  .postlude {
+    padding-left: calc(12px + env(safe-area-inset-left, 0px));
+    padding-right: calc(12px + env(safe-area-inset-right, 0px));
+  }
+
+  .postlude__inner {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .postlude__top {
+    align-items: flex-start;
+  }
+
+  .postlude__spot {
+    min-height: 56px;
+  }
+
+  .postlude__actions .btn {
+    flex: 1 1 100%;
+    min-height: 48px;
+  }
+
+  .sound-captions {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    font-size: 0.82rem;
+    padding: 8px 12px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .codex-grid {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  }
+}
+
+/* ── Paysage téléphone : épilogue et codex en un seul défilement ── */
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .postlude__inner {
+    width: min(920px, 100%);
+  }
+
+  .postlude__title {
+    font-size: 1.7rem;
+  }
+
+  .postlude__spots {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .postlude__spot {
+    min-height: 48px;
+  }
+
+  .postlude__actions .btn,
+  .postlude__close {
+    min-height: 48px;
+  }
+
+  .codex-tab {
+    min-height: 48px;
+  }
+}
+
+/* ── Réglages : segments et interrupteurs accessibles ─────── */
+
+.setting-row .seg {
+  flex-wrap: wrap;
+}
+
+.setting-row .seg button {
+  min-height: 44px;
+}
+
+/* Trois tailles de texte : trois boutons égaux sur une seule ligne, sans pilule géante. */
+.setting-row--size {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+}
+
+.setting-row--size > div:last-child {
+  min-width: 0;
+}
+
+.setting-row--size .seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex-wrap: nowrap;
+  width: 100%;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 16px;
+}
+
+.setting-row--size .seg button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 6px;
+  border-radius: 12px;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+@media (max-width: 680px) {
+  .setting-row--size {
+    grid-template-columns: 1fr;
+  }
+}
+
+body.dyslexia-font .setting-row .seg button,
+body.text-xl .setting-row .seg button {
+  min-height: 48px;
+}

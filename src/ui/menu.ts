@@ -11,6 +11,19 @@ import { CLUES } from '../data/clues';
 import { endingRecord, loadCareer } from '../core/career';
 import { REPLAY_ENDING_ORDER, replayVariantFor } from '../core/replay';
 import { applyUpdate, isUpdateReady, onPwaChange } from '../core/pwa';
+import { announce, bindScreenBack } from '../core/a11y';
+import {
+  CODEX_COUNTS,
+  CODEX_TOTAL,
+  collectCodexDiscovery,
+  loadCodexStored,
+  persistCodexDiscovery,
+  readLocalSaveStates,
+} from '../core/codex';
+import { CODEX_CALLS, CODEX_CHARACTERS, CODEX_PLACES } from '../data/codex';
+import { RECORDINGS } from '../data/archives';
+import { loadPostludeProgress } from '../core/postlude';
+import { POSTLUDES } from '../data/postludes';
 
 export interface MenuActions {
   onNewGame: (slot: number) => void;
@@ -20,6 +33,8 @@ export interface MenuActions {
   onLoad: (slot: number) => void;
   onDelete: (slot: number) => void;
   onSettings: (settings: Settings) => void;
+  /** v5.0 — rejouer un épilogue jouable depuis la galerie des fins. */
+  onPostlude: (endingId: string) => void;
   onGuide: () => void;
   onCredits: () => void;
   onMainMenu: () => void;
@@ -37,6 +52,23 @@ export class Menus {
   private settingsScreen: (() => void) | null = null;
   private ringTimer: number | null = null;
   private pendingReplay: string | null = null;
+  private codexTab: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' = 'characters';
+
+  /** v5.0 — point d'entrée commun des écrans : rôle main, annonce, Échap, focus utile. */
+  private present(root: HTMLElement): void {
+    const label = root.querySelector('.topbar__title')?.textContent?.trim() || 'Menu principal';
+    root.setAttribute('role', 'main');
+    root.setAttribute('aria-label', label);
+    this.host.appendChild(root);
+    announce(`${label} — écran.`);
+    const backBtn = root.querySelector<HTMLButtonElement>('.topbar .btn');
+    if (backBtn) bindScreenBack(root, () => backBtn.click());
+    // Priorité à l'onglet actif du dossier, puis au premier bouton d'action ; Retour en dernier recours.
+    const target =
+      root.querySelector<HTMLElement>('.codex-tabs .on') ??
+      root.querySelector<HTMLElement>('.menu__actions .btn, .btn-row .btn, .topbar .btn');
+    target?.focus({ preventScroll: true });
+  }
 
   /** v4.6 — a waiting service worker never reloads the game by itself. */
   private mountUpdateBanner(root: HTMLElement): void {
@@ -109,12 +141,13 @@ export class Menus {
           button('Sauvegardes', '', () => this.showSlots('load')),
           button('Paramètres', '', () => this.showSettings()),
           button('Fins découvertes', '', () => this.showEndings()),
+          button('Dossier Bellgrave', '', () => this.showCodex()),
           button('Succès & carrière', '', () => this.showAchievements()),
           button('Crédits', '', () => this.showCredits()),
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: 'THE LAST CALL — v4.6 MOBILE & HORS LIGNE · NIGHTMARE CUT 3D' }),
+        h('span', { text: 'THE LAST CALL — v5.0 ÉDITION DÉFINITIVE · NIGHTMARE CUT 3D' }),
         h('span', { text: `FINS ${found.length} / ${ENDING_COUNT}` }),
         h('span', { text: `SUCCÈS ${achievements.length} / ${ACHIEVEMENTS.length}` }),
         h('span', { text: `CARRIÈRE ${career.runsCompleted} PARTIE${career.runsCompleted > 1 ? 'S' : ''}` }),
@@ -122,7 +155,7 @@ export class Menus {
         h('span', { text: 'Casque recommandé' }),
       ]),
     ]);
-    this.host.appendChild(root);
+    this.present(root);
     this.mountUpdateBanner(root);
 
     void SaveSystem.latest().then((latest) => {
@@ -170,7 +203,7 @@ export class Menus {
     const list = h('div', { class: 'slots' });
     page.appendChild(list);
     root.appendChild(page);
-    this.host.appendChild(root);
+    this.present(root);
 
     void SaveSystem.list().then((metas) => {
       const byslot = new Map(metas.map((m) => [m.slot, m]));
@@ -321,7 +354,7 @@ export class Menus {
       ]),
     );
     root.appendChild(page);
-    this.host.appendChild(root);
+    this.present(root);
   }
 
   showAchievements(): void {
@@ -385,7 +418,7 @@ export class Menus {
       ]),
     );
     root.appendChild(page);
-    this.host.appendChild(root);
+    this.present(root);
   }
 
   /** v4.5 — galerie complète : résumé, condition et partie d'obtention ; indices pour les fins masquées. */
@@ -406,10 +439,10 @@ export class Menus {
     page.appendChild(
       h('div', { class: 'page__head' }, [
         h('h2', { text: 'Ce que la ligne a gardé' }),
-        h('p', { text: 'Chaque fin vue affiche son résumé, sa condition et le numéro de la partie où elle a été obtenue. Les fins non découvertes restent floues, avec un indice pour les chercher.' }),
+        h('p', { text: 'Chaque fin vue affiche son résumé, sa condition, le numéro de la partie où elle a été obtenue et son épilogue jouable. Les fins non découvertes restent floues, avec un indice pour les chercher.' }),
       ]),
     );
-    const grid = h('div', { class: 'endings-grid gallery' });
+    const grid = h('div', { class: 'endings-grid gallery', 'data-arrow-nav': '1' });
     Object.values(ENDINGS).forEach((e, i) => {
       const unlocked = found.has(e.id);
       const rec = endingRecord(career, e.id);
@@ -434,6 +467,22 @@ export class Menus {
             h('span', { text: `PARTIE ${runText}${rec?.legacy ? ' — archive v4.4' : ''}` }),
           ]),
         );
+        // v5.0 — épilogue jouable débloqué par cette fin, rejouable depuis la galerie.
+        const post = POSTLUDES[e.id];
+        if (post) {
+          const postDone = loadPostludeProgress().completed.includes(e.id);
+          card.appendChild(
+            h('div', { class: 'ending-card__postlude', 'data-postlude-card': e.id }, [
+              h('div', { class: 'ending-card__postlude-k mono', text: 'ÉPILOGUE JOUEABLE' }),
+              h('div', { class: 'ending-card__postlude-title', text: post.title }),
+              h('div', { class: 'ending-card__postlude-sub', text: `${post.place} — ${post.time}` }),
+              h('div', { class: 'ending-card__postlude-row' }, [
+                button(postDone ? 'Revoir l’épilogue' : 'Jouer l’épilogue', `small ${postDone ? '' : 'primary'}`, () => this.actions.onPostlude(e.id)),
+                h('span', { class: `tag${postDone ? ' amber' : ''}`, text: postDone ? 'TERMINÉ' : 'DISPONIBLE' }),
+              ]),
+            ]),
+          );
+        }
       } else {
         card.append(
           h('div', { class: 'ending-blur', 'aria-hidden': 'true' }, [
@@ -451,11 +500,176 @@ export class Menus {
     page.appendChild(
       h('div', { class: 'notice', style: 'margin-top:22px' }, [
         h('strong', { text: `${found.size} / ${ENDING_COUNT} fins. ` }),
-        h('span', { text: 'Les fins découvertes restent enregistrées dans ce navigateur, même après avoir effacé une sauvegarde. Le numéro de partie est celui de leur première obtention.' }),
+        h('span', { text: 'Les fins découvertes restent enregistrées dans ce navigateur, même après avoir effacé une sauvegarde. Chaque fin débloque son épilogue jouable, à terminer puis à rejouer autant de fois que vous voulez.' }),
       ]),
     );
     root.appendChild(page);
-    this.host.appendChild(root);
+    this.present(root);
+  }
+
+  /**
+   * v5.0 — Dossier Bellgrave : personnages, lieux, appels marquants, indices et
+   * bandes découverts au fil des parties. Une entrée inconnue reste floutée.
+   */
+  showCodex(tab?: 'characters' | 'places' | 'calls' | 'clues' | 'recordings'): void {
+    if (tab) this.codexTab = tab;
+    this.host.innerHTML = '';
+    Audio.music('menu');
+    const seen = this.readEndings();
+    const career = loadCareer(seen);
+    const stored = loadCodexStored();
+    const discovery = collectCodexDiscovery({
+      states: readLocalSaveStates(),
+      seenEndings: seen,
+      uniqueClues: career.uniqueClues,
+      stored,
+    });
+    persistCodexDiscovery(discovery);
+    const foundSets: Record<'characters' | 'places' | 'calls' | 'clues' | 'recordings', Set<string>> = {
+      characters: new Set(discovery.characters),
+      places: new Set(discovery.places),
+      calls: new Set(discovery.calls),
+      clues: new Set(discovery.clues),
+      recordings: new Set(discovery.recordings),
+    };
+    const tabs: Array<{ key: 'characters' | 'places' | 'calls' | 'clues' | 'recordings'; label: string; total: number }> = [
+      { key: 'characters', label: 'Personnages', total: CODEX_COUNTS.characters },
+      { key: 'places', label: 'Lieux', total: CODEX_COUNTS.places },
+      { key: 'calls', label: 'Appels', total: CODEX_COUNTS.calls },
+      { key: 'clues', label: 'Indices', total: CODEX_COUNTS.clues },
+      { key: 'recordings', label: 'Bandes', total: CODEX_COUNTS.recordings },
+    ];
+    const root = h('div', { class: 'screen codex-screen' });
+    root.appendChild(
+      h('div', { class: 'topbar' }, [
+        h('div', { class: 'topbar__brand' }, [h('span', { class: 'topbar__title', text: 'DOSSIER BELLGRAVE' }), h('span', { class: 'topbar__sub', text: 'THE LAST CALL' })]),
+        button('Retour', 'ghost small', () => this.showMain()),
+      ]),
+    );
+    const page = h('div', { class: 'page codex-page' });
+    page.appendChild(
+      h('div', { class: 'page__head' }, [
+        h('h2', { text: 'Dossier Bellgrave' }),
+        h('p', {
+          text: 'Tout ce que la ligne vous a laissé voir : les visages, les pièces du centre, les appels qui comptent, les indices et les bandes. Le dossier se remplit au fil des parties ; une entrée que vous n’avez pas encore trouvée reste floutée.',
+        }),
+      ]),
+    );
+    const total = CODEX_TOTAL;
+    page.appendChild(
+      h('div', { class: 'codex-summary', role: 'status', 'aria-label': `Progression du dossier : ${discovery.total} entrées découvertes sur ${total}` }, [
+        h('div', { class: 'codex-summary__big' }, [h('b', { text: String(discovery.total) }), h('span', { text: ` / ${total} entrées découvertes` })]),
+        h('div', { class: 'codex-summary__bar', 'aria-hidden': 'true' }, [h('i', { style: `width:${Math.round((discovery.total / total) * 100)}%` })]),
+        h('div', { class: 'codex-summary__counts mono small' }, tabs.map((t) => h('span', { 'data-codex-count': t.key, text: `${t.label} ${foundSets[t.key].size} / ${t.total}` }))),
+      ]),
+    );
+    const tabbar = h('div', { class: 'codex-tabs', role: 'tablist', 'aria-label': 'Sections du dossier Bellgrave', 'data-arrow-nav': '1' });
+    tabs.forEach((t) => {
+      const on = this.codexTab === t.key;
+      const b = h('button', {
+        class: `codex-tab${on ? ' on' : ''}`,
+        type: 'button',
+        role: 'tab',
+        id: `codex-tab-${t.key}`,
+        'aria-selected': on ? 'true' : 'false',
+        'aria-controls': 'codex-grid',
+        'aria-label': `${t.label} — ${foundSets[t.key].size} sur ${t.total} découverts`,
+        'data-codex-tab': t.key,
+      }, [
+        h('span', { class: 'codex-tab__label', text: t.label }),
+        h('span', { class: 'codex-tab__count', text: `${foundSets[t.key].size}/${t.total}` }),
+      ]);
+      b.addEventListener('click', () => {
+        Audio.sfx('click');
+        this.showCodex(t.key);
+      });
+      tabbar.appendChild(b);
+    });
+    page.appendChild(tabbar);
+
+    interface CardOpts {
+      id: string;
+      found: boolean;
+      no: number;
+      title: string;
+      sub?: string;
+      body?: string;
+      extra?: string[];
+      tags?: string[];
+      hint: string;
+    }
+    const section = this.codexTab;
+    const sectionLabel = tabs.find((t) => t.key === section)?.label ?? 'Entrées';
+    const sectionNo = String(tabs.findIndex((t) => t.key === section) + 1).padStart(2, '0');
+    const card = (o: CardOpts): HTMLElement => {
+      const num = `${sectionNo}·${String(o.no + 1).padStart(2, '0')}`;
+      if (!o.found) {
+        return h('article', { class: 'codex-card locked', 'data-found': '0', 'aria-label': 'Entrée non découverte' }, [
+          h('div', { class: 'codex-blur', 'aria-hidden': 'true' }, [
+            h('div', { class: 'codex-card__no', text: num }),
+            h('div', { class: 'codex-card__title', text: 'Entrée masquée' }),
+            h('div', { class: 'codex-blur__line' }),
+            h('div', { class: 'codex-blur__line short' }),
+            h('div', { class: 'codex-blur__line' }),
+          ]),
+          h('span', { class: 'tag', text: 'À DÉCOUVRIR' }),
+          h('p', { class: 'codex-hint', text: o.hint }),
+        ]);
+      }
+      return h('article', { class: 'codex-card found', 'data-codex-id': o.id, 'data-found': '1', 'aria-label': `${o.title}${o.sub ? `, ${o.sub}` : ''}` }, [
+        h('div', { class: 'codex-card__no', text: num }),
+        h('div', { class: 'codex-card__title', text: o.title }),
+        o.sub ? h('div', { class: 'codex-card__sub', text: o.sub }) : null,
+        ...(o.tags ?? []).map((t) => h('span', { class: `tag${t === 'SECRET' ? ' amber' : ''}`, text: t })),
+        o.body ? h('p', { class: 'codex-card__text', text: o.body }) : null,
+        ...(o.extra ?? []).map((line) => h('p', { class: 'codex-card__extra', text: line })),
+      ]);
+    };
+    const order = <T,>(items: T[], isFound: (item: T) => boolean): T[] => [...items].sort((a, b) => Number(isFound(b)) - Number(isFound(a)));
+    const grid = h('div', { class: 'codex-grid', id: 'codex-grid', role: 'tabpanel', 'aria-labelledby': `codex-tab-${section}` });
+    if (section === 'characters') {
+      order(CODEX_CHARACTERS, (c) => foundSets.characters.has(c.id)).forEach((c, i) => {
+        grid.appendChild(card({ id: c.id, found: foundSets.characters.has(c.id), no: i, title: c.name, sub: c.role, body: c.text, hint: 'Rencontrez ou écoutez ce personnage au fil des six nuits.' }));
+      });
+    } else if (section === 'places') {
+      order(CODEX_PLACES, (p) => foundSets.places.has(p.id)).forEach((p, i) => {
+        grid.appendChild(card({ id: p.id, found: foundSets.places.has(p.id), no: i, title: p.name, sub: p.floor, body: p.text, hint: 'Visitez cette pièce du centre pendant une nuit.' }));
+      });
+    } else if (section === 'calls') {
+      order(CODEX_CALLS, (c) => foundSets.calls.has(c.id)).forEach((c, i) => {
+        grid.appendChild(card({ id: c.id, found: foundSets.calls.has(c.id), no: i, title: c.title, sub: `NUIT ${c.night} — ${c.from}`, body: c.text, hint: 'Traitez cet appel au poste 911 pour l’inscrire au dossier.' }));
+      });
+    } else if (section === 'clues') {
+      const clues = Object.values(CLUES);
+      order(clues, (c) => foundSets.clues.has(c.id)).forEach((c, i) => {
+        grid.appendChild(card({ id: c.id, found: foundSets.clues.has(c.id), no: i, title: c.title, sub: c.secret ? 'Indice secret' : 'Indice du carnet', body: c.text, tags: c.optional ? ['SECRET'] : [], hint: 'Explorez, écoutez les bandes et décidez pour trouver cet indice.' }));
+      });
+    } else {
+      const recs = Object.values(RECORDINGS);
+      order(recs, (r) => foundSets.recordings.has(r.id)).forEach((r, i) => {
+        const excerpt = r.lines.slice(0, 2).map((l) => `${l.t} — ${l.who} : ${l.text}`);
+        const extra = [...(r.note ? [r.note] : []), ...excerpt];
+        grid.appendChild(card({
+          id: r.id,
+          found: foundSets.recordings.has(r.id),
+          no: i,
+          title: r.title,
+          sub: `${r.date} · ${r.time} · ${r.duration} — ${r.source}`,
+          body: `Bande ${r.id}${r.clue ? ` — indice lié : ${CLUES[r.clue]?.title ?? r.clue}` : ''}.`,
+          extra,
+          hint: 'Écoutez et archivez cette bande pour la retrouver ici.',
+        }));
+      });
+    }
+    page.appendChild(grid);
+    page.appendChild(
+      h('div', { class: 'notice codex-notice' }, [
+        h('strong', { text: `${sectionLabel} : ${foundSets[section].size} / ${tabs.find((t) => t.key === section)?.total ?? 0} découverts. ` }),
+        h('span', { text: 'Le dossier est conservé dans ce navigateur et se met à jour à chaque partie, à chaque indice et à chaque bande découverts.' }),
+      ]),
+    );
+    root.appendChild(page);
+    this.present(root);
   }
 
   showSettings(): void {
@@ -474,7 +688,7 @@ export class Menus {
 
     const slider = (label: string, key: 'master' | 'music' | 'sfx' | 'ambience' | 'voice', hint?: string) => {
       const value = h('span', { class: 'mono small', text: `${Math.round(this.settings[key] * 100)} %` });
-      const input = h('input', { class: 'range', type: 'range', min: '0', max: '100', step: '1', value: String(Math.round(this.settings[key] * 100)) }) as HTMLInputElement;
+      const input = h('input', { class: 'range', type: 'range', min: '0', max: '100', step: '1', value: String(Math.round(this.settings[key] * 100)), 'aria-label': label }) as HTMLInputElement;
       input.addEventListener('input', () => {
         this.settings[key] = Number(input.value) / 100;
         value.textContent = `${input.value} %`;
@@ -495,7 +709,16 @@ export class Menus {
     const toggleRow = (
       label: string,
       hint: string,
-      key: 'muted' | 'reducedAudio' | 'vibration' | 'newPlayer' | 'autoQuality',
+      key:
+        | 'muted'
+        | 'reducedAudio'
+        | 'vibration'
+        | 'newPlayer'
+        | 'autoQuality'
+        | 'dyslexiaFont'
+        | 'reduceEffects'
+        | 'untimedMode'
+        | 'soundSubtitles',
       onText: string,
       disabled = false,
     ) => {
@@ -614,11 +837,45 @@ export class Menus {
       ]),
     );
 
-    const size = h('div', { class: 'seg' });
+    // v5.0 — accessibilité : police dyslexie, effets réduits, sans minutage, sous-titres sonores.
+    form.appendChild(
+      toggleRow(
+        'Police lisible (dyslexie)',
+        'Police sans empattement, lettres et mots plus espacés, interlignes aérés. Sans police à télécharger.',
+        'dyslexiaFont',
+        'Activée',
+      ),
+    );
+    form.appendChild(
+      toggleRow(
+        'Réduire les effets',
+        'Coupe le grain, les secousses, les flashs et les animations brusques (sans retirer le jeu).',
+        'reduceEffects',
+        'Activé',
+      ),
+    );
+    form.appendChild(
+      toggleRow(
+        'Mode sans minutage',
+        'Les appels et les choix attendent le joueur : aucun compte à rebours ne fait perdre un appel ni ne met le correspondant en attente de force.',
+        'untimedMode',
+        'Activé',
+      ),
+    );
+    form.appendChild(
+      toggleRow(
+        'Sous-titres sonores',
+        'Affiche un sous-titre pour les sons importants : sirène, porte, coup de téléphone, ligne, murmures.',
+        'soundSubtitles',
+        'Activés',
+      ),
+    );
+
+    const size = h('div', { class: 'seg', 'data-arrow-nav': '1', role: 'group', 'aria-label': 'Taille du texte' });
     ([
-      { v: 's', l: 'Petit' },
       { v: 'm', l: 'Normal' },
       { v: 'l', l: 'Grand' },
+      { v: 'xl', l: 'Très grand' },
     ] as const).forEach((s) => {
       const b = h('button', { class: this.settings.textSize === s.v ? 'on' : '', type: 'button', text: s.l });
       b.addEventListener('click', () => {
@@ -630,8 +887,8 @@ export class Menus {
       size.appendChild(b);
     });
     form.appendChild(
-      h('div', { class: 'setting-row' }, [
-        h('div', { class: 'label' }, ['Taille du texte', h('small', { text: 'Agrandit l’interface et les dialogues, sans changer le monde.' })]),
+      h('div', { class: 'setting-row setting-row--size' }, [
+        h('div', { class: 'label' }, ['Taille du texte', h('small', { text: 'Normal, grand ou très grand : agrandit toute l’interface, les appels et les dialogues, sans changer le monde.' })]),
         size,
       ]),
     );
@@ -654,12 +911,12 @@ export class Menus {
       h('div', { class: 'notice', style: 'margin-top:24px' }, [
         h('strong', { text: 'Commandes. ' }),
         h('span', {
-          text: 'Clavier et souris : ZQSD ou WASD pour marcher (claviers AZERTY, QWERTZ et QWERTY : sur QWERTZ, Z avance et Q va à gauche), Maj pour courir, Ctrl ou C pour s’accroupir, souris pour regarder, clic ou E pour interagir, F pour la lampe torche, Échap pour la pause. Manette : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe. Écran tactile : moitié gauche pour marcher, glisser à droite pour regarder, boutons à l’écran pour interagir et allumer la lampe.',
+          text: 'Navigation complète au clavier dans les menus, le poste 911, les appels, les documents et les épilogues : Tab pour passer d’un contrôle à l’autre, Entrée ou Espace pour valider, Échap pour revenir ou fermer, flèches pour parcourir les groupes de boutons et les onglets. En jeu : ZQSD ou WASD pour marcher (sur QWERTZ, Z avance et Q va à gauche), Maj pour courir, Ctrl ou C pour s’accroupir, souris pour regarder, clic ou E pour interagir, F pour la lampe torche, Échap pour la pause. Manette : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe. Écran tactile : moitié gauche pour marcher, glisser à droite pour regarder, boutons à l’écran pour interagir et allumer la lampe.',
         }),
       ]),
     );
     root.appendChild(page);
-    this.host.appendChild(root);
+    this.present(root);
   }
 
   showCredits(): void {
@@ -674,7 +931,7 @@ export class Menus {
     );
     const page = h('div', { class: 'page credits' });
     page.append(
-      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v4.6 Mobile & hors ligne · Nightmare Cut' })]),
+      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v5.0 Édition définitive · Nightmare Cut' })]),
       h('div', {}, [
         h('h3', { text: 'Conception & écriture' }),
         h('p', { text: 'Scénario original, personnages, six nuits et sept fins écrits pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),
@@ -693,7 +950,7 @@ export class Menus {
       ]),
       h('div', {}, [
         h('h3', { text: 'Accessibilité' }),
-        h('p', { text: 'Textes redimensionnables, commandes tactiles complètes (joystick, regard, rotation des objets au doigt, plan de présence), qualité automatique, réglage de vitesse de texte, réduction des animations, volumes séparés. Le jeu ne bloque jamais l’orientation de l’appareil et reste lisible en portrait comme en paysage.' }),
+        h('p', { text: 'Trois tailles de texte (normal, grand, très grand), police lisible pour la dyslexie, contraste élevé, réduction du grain, des secousses et des flashs, mode sans minutage où les appels attendent le joueur, sous-titres sonores des sons importants, navigation complète au clavier (Tab, Entrée, Échap, flèches) et annonces lecteur d’écran des écrans et des appels entrants. Commandes tactiles complètes (joystick, regard, rotation des objets au doigt, plan de présence), qualité automatique, vitesse de texte et volumes séparés. Le jeu ne bloque jamais l’orientation de l’appareil et reste lisible en portrait comme en paysage.' }),
       ]),
       h('div', {}, [
         h('h3', { text: 'Avertissement' }),
@@ -705,6 +962,6 @@ export class Menus {
       ]),
     );
     root.appendChild(page);
-    this.host.appendChild(root);
+    this.present(root);
   }
 }

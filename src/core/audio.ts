@@ -1,4 +1,5 @@
 import type { Settings } from './types';
+import { emitSoundCaption } from './a11y';
 import {
   MUSIC_LOOPS,
   RING_PATTERNS,
@@ -56,6 +57,10 @@ class AudioEngine {
     textSize: 'm',
     highContrast: false,
     gore: true,
+    dyslexiaFont: false,
+    reduceEffects: false,
+    untimedMode: false,
+    soundSubtitles: false,
   };
   private profile = audioProfile({ reducedAudio: false });
   private ambience: { stop: () => void } | null = null;
@@ -993,9 +998,10 @@ class AudioEngine {
 
   /** v4.2 — the ring pattern changes with the call tone (normal, odd, urgent, impossible). */
   startRing(mode: RingMode | boolean = 'normal'): void {
+    const m: RingMode = typeof mode === 'boolean' ? (mode ? 'urgent' : 'normal') : mode;
+    if (this.settings.soundSubtitles) emitSoundCaption('ring');
     if (!this.ctx) return;
     this.stopRing();
-    const m: RingMode = typeof mode === 'boolean' ? (mode ? 'urgent' : 'normal') : mode;
     const pat = RING_PATTERNS[m];
     this.ringMode = m;
     this.ringWanted = true;
@@ -1152,6 +1158,8 @@ class AudioEngine {
   }
 
   sfx(name: string): void {
+    // v5.0 — les sous-titres sonores décrivent les sons importants même sans contexte audio.
+    if (this.settings.soundSubtitles) emitSoundCaption(name);
     if (!this.ctx) return;
     this.sfxCount += 1;
     this.lastSfx = name;

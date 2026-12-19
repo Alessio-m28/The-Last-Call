@@ -1,0 +1,291 @@
+/**
+ * v5.0 — Dossier Bellgrave : fiches humaines, lieux, appels marquants.
+ * Les indices et les bandes sont assemblés depuis CLUES et RECORDINGS.
+ * Chaque fiche reste masquée et floutée tant que le joueur ne l'a pas découverte.
+ */
+export interface CodexCharacter {
+  id: string;
+  name: string;
+  role: string;
+  text: string;
+}
+
+export interface CodexPlace {
+  id: string;
+  name: string;
+  floor: string;
+  text: string;
+}
+
+export interface CodexCall {
+  id: string;
+  title: string;
+  night: number;
+  from: string;
+  text: string;
+}
+
+export const CODEX_CHARACTERS: CodexCharacter[] = [
+  {
+    id: 'leo',
+    name: 'Léo Vasseur',
+    role: 'Opérateur 911 de nuit — poste 04',
+    text: 'Vingt et un ans. Il prend le poste de nuit au centre 911 de Bellgrave en novembre 2026. Il a grandi aux Tilleuls ; sa mère, Nora, est morte dans l’incendie du 14 mars 2011. Il n’a jamais su pourquoi personne n’avait répondu à l’appel de cette nuit-là.',
+  },
+  {
+    id: 'ines',
+    name: 'Inès Ferrand',
+    role: 'Opératrice 911 — poste 02',
+    text: 'Collègue de Léo en salle des opérateurs. Elle connaît les consignes, les pauses et les silences du centre. Elle parle peu de sa famille et encore moins de la ligne 0. Selon les nuits, elle reste jusqu’à l’aube ou elle coupe son badge.',
+  },
+  {
+    id: 'sonia',
+    name: 'Sonia Varga',
+    role: 'Opératrice surveillance — ligne interne 03',
+    text: 'Elle tient la salle de surveillance et les caméras. En 2026, elle remarque que le poste 04 apparaît occupé sur la caméra 3 avec un horodatage de 2011. Elle garde une copie de la bande avant de quitter Bellgrave.',
+  },
+  {
+    id: 'kessler',
+    name: 'Roland Kessler',
+    role: 'Superviseur de site',
+    text: 'Il a trente-sept ans en 2011 et signe déjà les feuilles de service de l’unité de nuit. En 2026, il gère les plannings, le stylo SUTURE et les dossiers qu’on ne rouvre pas. Il propose à Léo de rester, avec un badge bleu et un poste de superviseur adjoint.',
+  },
+  {
+    id: 'ilya',
+    name: 'Ilya Voss',
+    role: 'Ancien opérateur du poste 04 — porté disparu',
+    text: 'Opérateur de nuit, père de Maëlle. Il a quitté son poste le 3 septembre 2026 sans préavis. On le retrouve dans le local technique, les doigts en sang, branché sur la ligne 0. Il refuse de prononcer les mots que la machine attend.',
+  },
+  {
+    id: 'nora',
+    name: 'Nora Vasseur',
+    role: 'Mère de Léo — morte le 14 mars 2011',
+    text: 'Elle habitait au troisième étage de la résidence des Tilleuls avec son fils de six ans. Elle est morte dans l’incendie. Depuis, une silhouette pâle refait la ronde dans Bellgrave : elle compte les pièces et vérifie que quelqu’un répond encore. Son prénom s’écrit dans la buée du couloir.',
+  },
+  {
+    id: 'helene',
+    name: 'Hélène Ferrand',
+    role: 'Voisine des Tilleuls en 2011 — 74 ans',
+    text: 'Elle a gardé Léo le soir de l’incendie et signé une décharge pour SUTURE. Elle a reçu 3 000 euros qu’elle n’a jamais dépensés. En 2026, elle appelle le poste 04 pour dire ce qu’elle sait de la ligne 0 et de la nuit du 14 mars.',
+  },
+  {
+    id: 'adele',
+    name: 'Adèle Fontaine',
+    role: 'Appelante décédée le 4 août 2026',
+    text: 'Une voix identique à celle de ses appels de 2024 revient sur la ligne pendant la nuit du 14 au 15 novembre 2026. Elle parle d’un autre monsieur, de Joseph, et d’une porte qui claque. Sa fiche 911 a été remplie par une morte.',
+  },
+  {
+    id: 'milo',
+    name: 'Milo Dufresne',
+    role: 'Habitant des Tilleuls — 8 ans',
+    text: 'Il appelle seul depuis la résidence des Tilleuls, bâtiment D. Derrière le radiateur de la cuisine, un bruit compte jusqu’à quatorze. Il compte lui aussi pour ne pas avoir peur. Sa mère fait changer le radiateur ; le nouveau ne sait compter que jusqu’à midi.',
+  },
+  {
+    id: 'yanis',
+    name: 'Yanis Kaddour',
+    role: 'Témoin de la route de Mireval — 19 ans',
+    text: 'Retrouvé dans le fossé après le pont des Tilleuls. Une camionnette blanche de SUTURE l’a forcé à sortir de la route, puis a retiré sa plaque. Il a lu le numéro à l’envers dans son rétroviseur : 2011.',
+  },
+  {
+    id: 'suzanne',
+    name: 'Suzanne Delcourt',
+    role: 'Ancienne standardiste du central — 86 ans',
+    text: 'Elle a travaillé sur le central manuel de Bellgrave avant sa fermeture. Chaque soir, son téléphone sonne à 23 h 41 : l’heure exacte de l’appel de 2011. Elle ne décroche plus. Elle dit que quelqu’un a fini par répondre.',
+  },
+  {
+    id: 'nadia',
+    name: 'Nadia Kervella',
+    role: 'Appelante du premier accident — route 9',
+    text: 'Elle signale un accident sur la route 9 pendant la première nuit. Sa voix tremble, mais elle reste en ligne et suit les consignes. Elle donne le tempo de la nuit : écouter d’abord, transmettre ensuite.',
+  },
+];
+
+export const CODEX_PLACES: CodexPlace[] = [
+  {
+    id: 'accueil',
+    name: 'Accueil',
+    floor: 'Niveau 0 — entrée sud',
+    text: 'Le hall d’entrée du centre 911, entre la baie vitrée et le comptoir de garde. Les visiteurs n’y restent jamais longtemps. C’est le premier lieu que Léo traverse en arrivant, et la dernière porte avant le parking.',
+  },
+  {
+    id: 'salle',
+    name: 'Salle des opérateurs',
+    floor: 'Niveau 1 — poste 04',
+    text: 'La grande salle des standardistes, ses écrans, ses néons et le poste 04. Inès et Sonia y travaillent selon les nuits. C’est ici que le téléphone noir de la ligne 0 apparaît et que tout commence.',
+  },
+  {
+    id: 'couloir',
+    name: 'Couloir',
+    floor: 'Niveau 1 — circulation',
+    text: 'Le couloir relie la salle, le bureau du superviseur, la salle de repos et le palier. La veilleuse des archives s’y éteint parfois toute seule. Sur le mur, la buée porte un prénom quand la silhouette passe.',
+  },
+  {
+    id: 'bureau',
+    name: 'Bureau du superviseur',
+    floor: 'Niveau 1 — accès restreint',
+    text: 'Le bureau de Roland Kessler : buvard, tiroir fermé à clé, stylo SUTURE et chemises en attente. On y trouve les plannings, la clé plate et les traces de ce qui a été signé en 2011.',
+  },
+  {
+    id: 'repos',
+    name: 'Salle de repos',
+    floor: 'Niveau 1 — pause',
+    text: 'Une petite pièce avec un canapé, une table et une photo de Nora posée contre le mur. Les opérateurs y prennent leur pause entre deux appels. C’est aussi là que Sonia laisse parfois une note.',
+  },
+  {
+    id: 'sanitaires',
+    name: 'Sanitaires',
+    floor: 'Niveau 1 — aile ouest',
+    text: 'Les toilettes du personnel. Le miroir s’y couvre de buée même quand l’eau ne coule pas. Les traces mouillées qui sortent du couloir passent souvent par ici.',
+  },
+  {
+    id: 'surveillance',
+    name: 'Salle de surveillance',
+    floor: 'Niveau 1 — lignes et écoutes',
+    text: 'Écrans de caméras, banc d’écoute et magnétophones. Sonia y surveille les couloirs et les lignes. La caméra 3 a enregistré le poste 04 occupé un 14 mars 2011 à 23 h 41.',
+  },
+  {
+    id: 'archives',
+    name: 'Archives',
+    floor: 'Niveau −1 — accès badge',
+    text: 'Des rayonnages de dossiers RH, de rapports municipaux et de registres d’appels. On y retrouve les pièces de 2011 : la fiche de Nora, la décharge d’Hélène Ferrand et les consignes de SUTURE.',
+  },
+  {
+    id: 'technique',
+    name: 'Local technique',
+    floor: 'Niveau −1 — ligne 0',
+    text: 'La pièce de la bâtie de brassage, des câbles et du central manuel. La ligne 0 y aboutit, sur un téléphone noir qui n’existe sur aucun plan. C’est ici qu’Ilya s’est enfermé et que la chaise technique attend.',
+  },
+  {
+    id: 'vestiaire',
+    name: 'Vestiaire des opérateurs',
+    floor: 'Niveau 1 — aile est',
+    text: 'Les casiers du personnel, les badges et les manteaux de nuit. Le casque de Voss y est resté accroché. Une bonne partie des affaires oubliées de 2011 n’a jamais été réclamée.',
+  },
+  {
+    id: 'palier',
+    name: 'Palier de l’ascenseur',
+    floor: 'Niveau 1 — cage nord',
+    text: 'L’ascenseur de service relie les niveaux du centre. Son carnet d’entretien signale des arrêts à des étages qui n’existent pas. La porte s’ouvre parfois sur un couloir qui n’est plus le bon.',
+  },
+  {
+    id: 'sous_sol',
+    name: 'Réserve du sous-sol',
+    floor: 'Niveau −2 — ancien central',
+    text: 'Sous le local technique, une réserve humide et sans fenêtre où dorment l’ancien central de la ville et les caisses de SUTURE. C’est là que Léo se réveille dans la fin « Elle a pris le poste ».',
+  },
+];
+
+export const CODEX_CALLS: CodexCall[] = [
+  {
+    id: 'n1_c01',
+    title: 'Le premier appel',
+    night: 1,
+    from: 'Berthe Lemoine, 82 ans',
+    text: 'Premier appel de la première nuit. Une voix de 82 ans cherche à joindre quelqu’un et parle d’un autre monsieur. Le ton est posé, presque quotidien ; derrière, déjà, la ligne 0 écoute.',
+  },
+  {
+    id: 'n1_c06',
+    title: 'Odeur de gaz aux Tilleuls',
+    night: 1,
+    from: 'Résidence des Tilleuls — bâtiment C',
+    text: 'Une odeur de gaz monte dans la cage d’escalier du bâtiment C, 44 rue des Tilleuls. L’adresse de l’enfance de Léo. La standardiste doit choisir entre transmettre vite et vérifier le numéro.',
+  },
+  {
+    id: 'n1_c08',
+    title: 'La lumière de la vieille bâtie',
+    night: 1,
+    from: 'Atelier Bellgrave — Pak, entretien',
+    text: 'Pak remonte du sous-sol : une lumière clignote sur la vieille bâtie, celle de la ligne 0. Il n’y a pas de ligne 0 sur les plans de Léo. Elle figure pourtant sur l’ancien central de la ville.',
+  },
+  {
+    id: 'n1_c09',
+    title: '« Il est au poste quatre »',
+    night: 1,
+    from: 'Numéro masqué — voix de femme',
+    text: 'Une femme demande à parler à son fils, au poste 04. Elle dit qu’il est petit et qu’il va avoir peur. Derrière sa voix : une cage d’escalier, une alarme lointaine et un crépitement qui n’est pas de la friture.',
+  },
+  {
+    id: 'n2_c01',
+    title: 'L’appel du proche décédé',
+    night: 2,
+    from: 'Camille Roux',
+    text: 'Camille Roux déclare avoir reçu un appel d’un proche décédé. La nuit 2 commence par un témoignage que le standard ne sait pas classer : canular, détresse, ou quelque chose qui remonte la ligne.',
+  },
+  {
+    id: 'n2_c05',
+    title: 'L’enfant sur une ligne interne',
+    night: 2,
+    from: 'Appelant — enfant',
+    text: 'Un enfant parle sur une ligne interne impossible : aucun poste du centre ne correspond. Sa voix connaît le bâtiment, les couloirs et le nom de gens qu’il ne devrait pas connaître.',
+  },
+  {
+    id: 'n3_c01',
+    title: 'Adèle Fontaine, décédée',
+    night: 3,
+    from: 'Adèle Fontaine — fichier 911',
+    text: 'Le fichier affiche Adèle Fontaine, décédée le 4 août 2026. Elle appelle pourtant cette nuit-là, avec la même voix que sur les bandes de 2024. La vérification demandée par le poste 04 ne change rien : la morte parle.',
+  },
+  {
+    id: 'n3_line0',
+    title: 'La ligne 0 appelle',
+    night: 3,
+    from: 'LIGNE 0 — interne',
+    text: 'Le standard interne affiche LIGNE 0. Aucun poste du bâtiment ne porte ce numéro. La communication est pourtant établie, avec un souffle que Léo commence à reconnaître.',
+  },
+  {
+    id: 'n4_all_phones',
+    title: 'Toutes les lignes à la fois',
+    night: 4,
+    from: '24 LIGNES',
+    text: 'Toutes les lignes du centre sonnent en même temps. Vingt-quatre sonneries, un seul souffle au bout du fil, et l’ordre habituel du standard qui se fissure. C’est le pic de la nuit 4.',
+  },
+  {
+    id: 'n4_c10',
+    title: 'La caméra 3',
+    night: 4,
+    from: 'Sonia Varga — ligne interne 03',
+    text: 'Sonia appelle la surveillance : sur la caméra 3, le poste 04 apparaît occupé avec un horodatage du 14 mars 2011 à 23 h 41. Elle garde une copie de la bande. Elle demande à Léo de ne pas prononcer son nom.',
+  },
+  {
+    id: 'n5_c09',
+    title: 'La femme du 22',
+    night: 5,
+    from: 'La femme du 22',
+    text: 'Une femme appelle au sujet de son mari, qui « travaille chez vous, au poste 04 ». Elle le voit assis dans le couloir par la vitre. Dans le reflet, elle est derrière Léo, téléphone collé à l’oreille : elle n’est pas dans la rue.',
+  },
+  {
+    id: 'n6_c01',
+    title: 'Kessler au bout du fil',
+    night: 6,
+    from: 'R. Kessler — superviseur',
+    text: 'Kessler appelle depuis sa voiture, sous la pluie. Il dit à Léo de quitter le bâtiment tout de suite : prendre son manteau, descendre, ne pas se retourner. Sa voix est celle d’un homme qui sait ce qui attend au sous-sol.',
+  },
+  {
+    id: 'n6_c02',
+    title: 'Inès, la dernière nuit',
+    night: 6,
+    from: 'Inès Ferrand — collègue',
+    text: 'Inès appelle depuis sa voiture, garée en face du centre. Elle dit s’être réveillée là, sans souvenir d’être entrée. Elle voit la silhouette de Léo au poste 04 et les traînées rouges qui coulent vers le haut derrière les vitres.',
+  },
+  {
+    id: 'n6_c03',
+    title: 'La session de 2011',
+    night: 6,
+    from: 'Appelant — enfant',
+    text: 'L’enfant de l’appel de 2011 revient sur la ligne. C’est la session restée ouverte depuis quinze ans. Il ne demande pas d’explication : il attend une phrase d’enfant, celle que la machine n’a jamais reçue.',
+  },
+  {
+    id: 'n6_c10',
+    title: 'La voisine de 2011',
+    night: 6,
+    from: 'Hélène Ferrand, 74 ans',
+    text: 'Hélène Ferrand demande le poste 04. Elle dit avoir gardé Léo le soir du 14 mars 2011, avoir signé pour SUTURE et gardé l’argent sans jamais y toucher. Elle donne le nom de l’homme au carton d’archives.',
+  },
+  {
+    id: 'n6_bonus_nora',
+    title: 'L’appel oublié',
+    night: 6,
+    from: 'Nora Vasseur — LIGNE 0, 14/03/2011',
+    text: 'Appel bonus de la Nouvelle partie +. La ligne 2 n’existe pas sur le standard ; elle sonne pourtant une seule fois, avec le grésillement doux des bandes de 2011. Au bout du fil, Nora Vasseur parle enfin pour elle-même.',
+  },
+];

@@ -21,7 +21,36 @@ export const DEFAULT_SETTINGS: Settings = {
   textSize: 'm',
   highContrast: false,
   gore: true,
+  /** v5.0 — police lisible pour la dyslexie, sans police externe. */
+  dyslexiaFont: false,
+  /** v5.0 — coupe grain, secousses et flashs. */
+  reduceEffects: false,
+  /** v5.0 — les appels attendent le joueur, sans compte à rebours. */
+  untimedMode: false,
+  /** v5.0 — sous-titres visuels des sons importants. */
+  soundSubtitles: false,
 };
+
+/** Classes et attributs appliqués au document pour chaque réglage (v5.0, testé). */
+export function settingsDomState(s: Settings): { html: string[]; body: string[] } {
+  return {
+    html: [s.textSize === 'l' ? 'text-l' : s.textSize === 'xl' ? 'text-xl' : ''].filter(Boolean),
+    body: [
+      s.textSize === 'l' ? 'text-l' : s.textSize === 'xl' ? 'text-xl' : '',
+      s.reduceMotion ? 'reduce-motion' : '',
+      s.reduceEffects ? 'reduce-effects' : '',
+      s.highContrast ? 'high-contrast' : '',
+      s.dyslexiaFont ? 'dyslexia-font' : '',
+      s.untimedMode ? 'untimed-mode' : '',
+      s.soundSubtitles ? 'sound-subtitles' : '',
+      s.gore ? '' : 'gore-off',
+      s.reducedAudio ? 'reduced-audio' : '',
+      s.muted ? 'audio-muted' : '',
+      s.quality === 'low' || !s.crt ? 'low-quality' : '',
+      s.autoQuality !== false ? 'auto-quality' : '',
+    ].filter(Boolean),
+  };
+}
 
 const SETTINGS_KEY = 'tlc.settings.v1';
 
@@ -59,9 +88,15 @@ export function normalizeSettings(raw: Partial<Settings> | null | undefined, opt
     // v4.6 — older settings do not have the field: automatic quality is on by default.
     autoQuality: merged.autoQuality !== false,
     reduceMotion: merged.reduceMotion === true,
-    textSize: merged.textSize === 's' || merged.textSize === 'l' ? merged.textSize : 'm',
+    // v5.0 — « s » (Petit, v2.0) devient « m » (Normal) ; « l » et « xl » sont conservés.
+    textSize: merged.textSize === 'l' || merged.textSize === 'xl' ? merged.textSize : 'm',
     highContrast: merged.highContrast === true,
     gore: merged.gore !== false,
+    // v5.0 — les réglages absents des sauvegardes v4.6 prennent des valeurs sûres.
+    dyslexiaFont: merged.dyslexiaFont === true,
+    reduceEffects: merged.reduceEffects === true,
+    untimedMode: merged.untimedMode === true,
+    soundSubtitles: merged.soundSubtitles === true,
   };
 }
 

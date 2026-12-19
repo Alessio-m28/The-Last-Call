@@ -1,4 +1,5 @@
 import { Audio } from '../core/audio';
+import { announce } from '../core/a11y';
 import type { CallDef, CallNode, Choice, GameState, Line as ScriptLine, RecordingDef, ReportRecord } from '../core/types';
 import { CALLS, COMPARE_PAIRS, DOCS, MAILS, MONITOR_LINES, RECORDINGS } from '../data';
 import { CLUES } from '../data/clues';
@@ -130,7 +131,7 @@ export class DeskScreen {
       this.rotateHintDismissed = false;
     }
     this.scriptCallPending = forcedCall ?? this.rt.activeScriptedCall();
-    this.el = h('div', { class: 'desk' });
+    this.el = h('div', { class: 'desk', role: 'region', 'aria-label': 'Poste 911 — centre de Bellgrave' });
     this.clockEl = h('span', { class: 'chip' }, [h('span', { class: 'dot amber' }), h('b', { text: clockString(this.rt.state.clock) })]);
     this.stressEl = h('span', { class: 'chip opt' }, [h('span', { text: 'ÉTAT' }), h('b', { text: '—' })]);
     const header = h('header', { class: 'desk__header' }, [
@@ -416,6 +417,8 @@ export class DeskScreen {
     this.elapsed = 0;
     this.session = this.newSession(def, 'ringing', isScripted);
     Audio.startRing(ringModeForTone(def.tone));
+    // v5.0 — annonce lecteur d'écran de l'appel entrant (zone assertive).
+    announce(`Appel entrant : ${def.from}. ${def.label ?? ''}`.trim(), true);
     if (this.rt.state.flags[`call_degraded:${id}`]) Audio.sfx('static');
     Audio.consoleBeep('line');
     this.rt.help('ring');
@@ -502,7 +505,7 @@ export class DeskScreen {
             ])
           : null,
         h('div', { class: 'ring-actions' }, [
-          h('button', { class: 'ringbtn', type: 'button', text: 'DÉCROCHER' }),
+          h('button', { class: 'ringbtn', type: 'button', text: 'DÉCROCHER', 'aria-label': `Décrocher l’appel de ${def.from}` }),
           button('Refuser', 'ghost small', () => this.refuseCall()),
         ]),
         h('div', { class: 'call__hint', text: 'Entrée : décrocher' }),
@@ -672,20 +675,25 @@ export class DeskScreen {
   }
 
   private renderHold(s: CallSession): HTMLElement {
-    const low = s.holdLeft <= HOLD_WARN;
-    const pct = Math.max(0, Math.min(100, (s.holdLeft / HOLD_LIMIT) * 100));
+    const untimed = !!this.rt.settings.untimedMode;
+    const low = !untimed && s.holdLeft <= HOLD_WARN;
+    const pct = untimed ? 100 : Math.max(0, Math.min(100, (s.holdLeft / HOLD_LIMIT) * 100));
     return h('div', { class: `callwait holdwait ${low ? 'low' : ''}` }, [
       h('div', { class: 'mono amber', text: 'LIGNE 1 · 911 — EN ATTENTE' }),
       h('div', { class: 'big', text: s.def.from }),
-      h('div', { class: 'holdwait__time', 'data-hold-time': '1', text: this.formatTime(s.holdLeft) }),
+      h('div', { class: 'holdwait__time', 'data-hold-time': '1', text: untimed ? '∞' : this.formatTime(s.holdLeft) }),
       h('div', { class: `patience ${low ? 'low' : ''}`, 'data-hold-patience': '1' }, [h('i', { 'data-hold-bar': '1', style: `width:${pct}%` })]),
       h('div', {
         class: 'small dim holdwait__msg',
         'data-hold-msg': '1',
-        text: s.holdWarned ? 'Le correspondant s’impatiente. Reprenez la ligne.' : 'Le correspondant patiente. Vous pouvez consulter les dossiers, les archives ou le système : la ligne 911 reste en attente.',
+        text: untimed
+          ? 'Mode sans minutage : le correspondant attend sans limite. Vous pouvez consulter les dossiers, les archives ou le système.'
+          : s.holdWarned
+            ? 'Le correspondant s’impatiente. Reprenez la ligne.'
+            : 'Le correspondant patiente. Vous pouvez consulter les dossiers, les archives ou le système : la ligne 911 reste en attente.',
       }),
       button('Reprendre l’appel', 'primary', () => this.resumeHold()),
-      h('div', { class: 'call__hint', text: `Passé ${HOLD_LIMIT} s d’attente, le correspondant raccroche.` }),
+      h('div', { class: 'call__hint', text: untimed ? 'Aucune limite d’attente (mode sans minutage).' : `Passé ${HOLD_LIMIT} s d’attente, le correspondant raccroche.` }),
     ]);
   }
 
@@ -744,7 +752,7 @@ export class DeskScreen {
           ]),
         );
       }
-      const choicesEl = h('div', { class: 'call__choices' });
+      const choicesEl = h('div', { class: 'call__choices', role: 'group', 'aria-label': 'Choix de réponse' });
       if (s.connecting) {
         choicesEl.appendChild(
           h('div', { class: 'anomaly-note' }, [
@@ -793,10 +801,16 @@ export class DeskScreen {
 
   private renderChoices(container: HTMLElement, s: CallSession): void {
     container.innerHTML = '';
+    // v5.0 — mode sans minutage : les appels attendent le joueur, sans compte à rebours.
+    const untimed = !!this.rt.settings.untimedMode;
     container.appendChild(
       h('div', { class: 'call__prompt' }, [
         h('span', { class: 'mono amber', text: 'À VOUS DE RÉPONDRE' }),
-        s.timeoutLeft > 0 ? h('span', { class: 'mono small', 'data-timeout-left': '1', text: `${s.timeoutLeft} s` }) : null,
+        untimed
+          ? h('span', { class: 'mono small untimed-badge', 'data-untimed': '1', text: 'SANS MINUTAGE — PRENEZ VOTRE TEMPS' })
+          : s.timeoutLeft > 0
+            ? h('span', { class: 'mono small', 'data-timeout-left': '1', text: `${s.timeoutLeft} s` })
+            : null,
       ]),
     );
     s.choices?.forEach((c, i) => {
@@ -809,7 +823,7 @@ export class DeskScreen {
       b.addEventListener('click', () => this.pickChoice(c));
       container.appendChild(b);
     });
-    if (s.timeoutLeft > 0) {
+    if (s.timeoutLeft > 0 && !untimed) {
       const pct = s.timeoutTotal > 0 ? Math.min(100, Math.max(0, (s.timeoutLeft / s.timeoutTotal) * 100)) : 0;
       container.appendChild(
         h('div', { class: `call__timeout ${s.timeoutLeft <= 5 ? 'low' : ''}` }, [
@@ -1027,7 +1041,7 @@ export class DeskScreen {
     this.timeoutTimer = null;
     const s = this.session;
     if (!s) return;
-    if (!node.timeout) {
+    if (!node.timeout || this.rt.settings.untimedMode) {
       s.timeoutLeft = 0;
       s.timeoutTotal = 0;
       return;
@@ -1121,7 +1135,7 @@ export class DeskScreen {
     Audio.sfx('hold');
     Audio.startHold();
     if (this.holdTimer) window.clearInterval(this.holdTimer);
-    this.holdTimer = window.setInterval(() => this.tickHold(), 1000);
+    if (!this.rt.settings.untimedMode) this.holdTimer = window.setInterval(() => this.tickHold(), 1000);
     if (!silent) {
       this.renderTabs();
       this.render();
@@ -1141,6 +1155,7 @@ export class DeskScreen {
       this.stopHold();
       return;
     }
+    if (this.rt.settings.untimedMode) return;
     s.holdLeft = Math.max(0, s.holdLeft - 1);
     if (s.holdLeft <= HOLD_WARN && !s.holdWarned) {
       s.holdWarned = true;
@@ -1221,8 +1236,9 @@ export class DeskScreen {
     const show = !!s && s.phase === 'hold' && this.tab !== 'appels';
     this.holdbar.classList.toggle('hidden', !show);
     if (!show || !s || s.phase !== 'hold') return;
-    const low = s.holdLeft <= HOLD_WARN;
-    const pct = Math.max(0, Math.min(100, (s.holdLeft / HOLD_LIMIT) * 100));
+    const untimed = !!this.rt.settings.untimedMode;
+    const low = !untimed && s.holdLeft <= HOLD_WARN;
+    const pct = untimed ? 100 : Math.max(0, Math.min(100, (s.holdLeft / HOLD_LIMIT) * 100));
     this.holdbar.innerHTML = '';
     this.holdbar.append(
       h('div', { class: `holdbar__dot ${low ? 'low' : ''}` }),
@@ -1231,7 +1247,7 @@ export class DeskScreen {
         h('div', { class: 'holdbar__who', text: s.def.from }),
         h('div', { class: `patience ${low ? 'low' : ''}` }, [h('i', { 'data-hold-bar': '1', style: `width:${pct}%` })]),
       ]),
-      h('div', { class: 'holdbar__time mono', 'data-hold-time': '1', text: this.formatTime(s.holdLeft) }),
+      h('div', { class: 'holdbar__time mono', 'data-hold-time': '1', text: untimed ? '∞' : this.formatTime(s.holdLeft) }),
       button('Reprendre', 'small primary', () => {
         this.tab = 'appels';
         this.resumeHold();

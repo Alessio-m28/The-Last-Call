@@ -1,0 +1,252 @@
+/**
+ * v5.0 — Dossier Bellgrave : calcul des découvertes.
+ * Les découvertes viennent de toutes les sauvegardes, de la carrière, des fins
+ * vues et d'un stockage persistant propre au dossier (tlc.codex.v1).
+ */
+import type { GameState } from './types';
+import { CALLS, RECORDINGS } from '../data';
+import { CLUES } from '../data/clues';
+import { CODEX_CALLS, CODEX_CHARACTERS, CODEX_PLACES } from '../data/codex';
+import { unlockedRooms } from './state';
+
+export const CODEX_STORAGE_KEY = 'tlc.codex.v1';
+
+export interface CodexStored {
+  characters: string[];
+  places: string[];
+  calls: string[];
+  clues: string[];
+  recordings: string[];
+}
+
+export interface CodexDiscovery extends CodexStored {
+  /** Nombre total d'entrées découvertes, toutes sections confondues. */
+  total: number;
+}
+
+export interface CodexInput {
+  states?: GameState[];
+  seenEndings?: string[];
+  uniqueClues?: string[];
+  stored?: Partial<CodexStored> | null;
+}
+
+export const CODEX_COUNTS = {
+  characters: CODEX_CHARACTERS.length,
+  places: CODEX_PLACES.length,
+  calls: CODEX_CALLS.length,
+  clues: Object.keys(CLUES).length,
+  recordings: Object.keys(RECORDINGS).length,
+};
+
+export const CODEX_TOTAL = CODEX_COUNTS.characters + CODEX_COUNTS.places + CODEX_COUNTS.calls + CODEX_COUNTS.clues + CODEX_COUNTS.recordings;
+
+export function emptyCodexStored(): CodexStored {
+  return { characters: [], places: [], calls: [], clues: [], recordings: [] };
+}
+
+export function normalizeCodexStored(raw: unknown): CodexStored {
+  const out = emptyCodexStored();
+  if (!raw || typeof raw !== 'object') return out;
+  const r = raw as Partial<CodexStored>;
+  const valid: Record<keyof CodexStored, Set<string>> = {
+    characters: new Set(CODEX_CHARACTERS.map((c) => c.id)),
+    places: new Set(CODEX_PLACES.map((p) => p.id)),
+    calls: new Set(CODEX_CALLS.map((c) => c.id)),
+    clues: new Set(Object.keys(CLUES)),
+    recordings: new Set(Object.keys(RECORDINGS)),
+  };
+  for (const key of Object.keys(out) as Array<keyof CodexStored>) {
+    const seen = new Set<string>();
+    const list = Array.isArray(r[key]) ? (r[key] as unknown[]) : [];
+    for (const id of list) {
+      if (typeof id !== 'string' || !valid[key].has(id) || seen.has(id)) continue;
+      seen.add(id);
+      out[key].push(id);
+    }
+  }
+  return out;
+}
+
+export function parseCodexStored(raw: string | null | undefined): CodexStored {
+  if (!raw) return emptyCodexStored();
+  try {
+    return normalizeCodexStored(JSON.parse(raw));
+  } catch {
+    return emptyCodexStored();
+  }
+}
+
+export function loadCodexStored(): CodexStored {
+  try {
+    return parseCodexStored(localStorage.getItem(CODEX_STORAGE_KEY));
+  } catch {
+    return emptyCodexStored();
+  }
+}
+
+export function saveCodexStored(stored: CodexStored): void {
+  try {
+    localStorage.setItem(CODEX_STORAGE_KEY, JSON.stringify(normalizeCodexStored(stored)));
+  } catch {
+    /* ignore */
+  }
+}
+
+function uniq(list: Iterable<string>): string[] {
+  return [...new Set(list)];
+}
+
+/**
+ * Fusionne toutes les sources de progression. Une entrée reste découverte
+ * d'une partie à l'autre ; une entrée jamais rencontrée reste inconnue.
+ */
+export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
+  const states = input.states ?? [];
+  const seenEndings = new Set(input.seenEndings ?? []);
+  const flags = new Set<string>();
+  const clues = new Set<string>(input.uniqueClues ?? []);
+  const recordings = new Set<string>();
+  const calls = new Set<string>();
+  const rooms = new Set<string>();
+  const texts: string[] = [];
+  let hasState = false;
+
+  for (const s of states) {
+    if (!s || typeof s !== 'object') continue;
+    hasState = true;
+    for (const c of s.clues ?? []) clues.add(c);
+    for (const r of s.recordings ?? []) recordings.add(r);
+    for (const room of s.rooms ?? []) rooms.add(room);
+    for (const room of unlockedRooms(s.night ?? 1)) rooms.add(room);
+    for (const key of Object.keys(s.flags ?? {})) {
+      if (!s.flags[key]) continue;
+      flags.add(key);
+      if (key.startsWith('call_done:')) calls.add(key.slice('call_done:'.length));
+    }
+    for (const e of s.endings ?? []) seenEndings.add(e);
+    if (typeof s.flags?.__ending === 'string' && s.flags.__ending) seenEndings.add(s.flags.__ending);
+    for (const d of s.docs ?? []) texts.push(d);
+    for (const m of s.mails ?? []) texts.push(m);
+    for (const l of s.lines ?? []) texts.push(l);
+    for (const n of s.notes ?? []) texts.push(n);
+  }
+  for (const c of clues) if (!(c in CLUES)) clues.delete(c);
+  for (const r of recordings) if (!(r in RECORDINGS)) recordings.delete(r);
+  for (const c of calls) if (!(c in CALLS)) calls.delete(c);
+  // Seuls les appels marquants du dossier sont listés.
+  const notableCallIds = new Set(CODEX_CALLS.map((c) => c.id));
+
+  const flagAny = (prefix: string) => [...flags].some((f) => f === prefix || f.startsWith(prefix));
+  const hasText = (prefix: string) => texts.some((t) => t === prefix || t.startsWith(prefix));
+  const ending = (id: string) => seenEndings.has(id);
+
+  const characters = new Set<string>();
+  if (hasState || seenEndings.size > 0) characters.add('leo');
+  if (
+    flagAny('talked_ines') || flagAny('ines_') || flagAny('choice:ines') ||
+    calls.has('n6_c02') || clues.has('ines_depart') || hasText('mail_ines')
+  ) characters.add('ines');
+  if (
+    flagAny('talked_sonia') || flagAny('sonia_') ||
+    calls.has('n4_c10') || clues.has('sonia_carnet') || clues.has('bande_sonia')
+  ) characters.add('sonia');
+  if (
+    flagAny('talked_kessler') || flagAny('kessler_') || flagAny('choice:kessler') ||
+    calls.has('n6_c01') || clues.has('kessler_sait') || clues.has('badge_continuite')
+  ) characters.add('kessler');
+  if (
+    clues.has('voss_disparu') || clues.has('lettre_ilya') || clues.has('ilya_voix') ||
+    recordings.has('rec_ilya_consigne') || recordings.has('rec_ilya_appel') || recordings.has('rec_ilya_fille') ||
+    hasText('dossier_voss') || flagAny('ilya_') || calls.has('n6_c03')
+  ) characters.add('ilya');
+  if (
+    ending('firstword') || ending('vigil') || ending('taken') ||
+    clues.has('nora_vasseur') || clues.has('photo_mere') || clues.has('veilleuse_nom') || clues.has('ronde_silhouette') ||
+    calls.has('n6_bonus_nora') || flagAny('lettre_nora')
+  ) characters.add('nora');
+  if (
+    clues.has('ferrand_temoin') || calls.has('n6_c10') || calls.has('n2_c02') || hasText('mail_helene')
+  ) characters.add('helene');
+  if (
+    clues.has('mme_fontaine_dcd') || clues.has('mme_fontaine_chat') ||
+    calls.has('n3_c01') || recordings.has('rec_fontaine_2024') || recordings.has('rec_fontaine_2026')
+  ) characters.add('adele');
+  if (clues.has('milo_comptage') || calls.has('n3_c10')) characters.add('milo');
+  if (clues.has('voiture_suture') || calls.has('n2_c10')) characters.add('yanis');
+  if (clues.has('delcourt_2341') || calls.has('n1_c10')) characters.add('suzanne');
+  if (calls.has('n1_c04')) characters.add('nadia');
+
+  const places = new Set<string>(rooms);
+
+  const stored = normalizeCodexStored(input.stored);
+  const mergedClues = uniq([...clues, ...stored.clues]);
+  const mergedRecordings = uniq([...recordings, ...stored.recordings]);
+  const mergedCalls = uniq([...calls].filter((c) => notableCallIds.has(c)).concat(stored.calls.filter((c) => notableCallIds.has(c))));
+  const mergedCharacters = uniq([...characters, ...stored.characters]);
+  const mergedPlaces = uniq([...places, ...stored.places]);
+
+  const discovery: CodexDiscovery = {
+    characters: mergedCharacters,
+    places: mergedPlaces,
+    calls: mergedCalls,
+    clues: mergedClues,
+    recordings: mergedRecordings,
+    total: 0,
+  };
+  discovery.total =
+    discovery.characters.length +
+    discovery.places.length +
+    discovery.calls.length +
+    discovery.clues.length +
+    discovery.recordings.length;
+  return discovery;
+}
+
+/** Convertit une découverte en stockage persistant (sans champ total). */
+export function discoveryToStored(d: CodexStored): CodexStored {
+  return {
+    characters: [...d.characters],
+    places: [...d.places],
+    calls: [...d.calls],
+    clues: [...d.clues],
+    recordings: [...d.recordings],
+  };
+}
+
+/** Sauvegarde les découvertes d'une partie dans le dossier persistant. */
+export function persistCodexDiscovery(d: CodexDiscovery): void {
+  saveCodexStored(discoveryToStored(d));
+}
+
+/** Modèle d'affichage d'une fiche : trouvée ou floutée. */
+export function codexCardModel(found: boolean, index: number): { found: boolean; blurred: boolean; title: string; key: string } {
+  return {
+    found,
+    blurred: !found,
+    title: found ? 'Découverte' : 'Entrée non découverte',
+    key: found ? `found-${index}` : `hidden-${index}`,
+  };
+}
+
+/** Rassemble les sauvegardes locales lisibles (miroir localStorage). */
+export function readLocalSaveStates(): GameState[] {
+  const out: GameState[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith('tlc.save.')) continue;
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      try {
+        const rec = JSON.parse(raw) as { state?: GameState };
+        if (rec && rec.state && typeof rec.state === 'object' && Array.isArray(rec.state.clues)) out.push(rec.state);
+      } catch {
+        /* ignore une sauvegarde illisible */
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return out;
+}
