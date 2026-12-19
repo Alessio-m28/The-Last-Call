@@ -4,6 +4,7 @@
  */
 import { POSTLUDES } from '../data/live';
 import type { GameState } from './types';
+import { profileGet, profileSet } from './profile';
 
 export const POSTLUDE_STORAGE_KEY = 'tlc.postludes.v1';
 
@@ -48,7 +49,7 @@ export function parsePostludeProgress(raw: string | null | undefined): PostludeP
 
 export function loadPostludeProgress(): PostludeProgress {
   try {
-    return parsePostludeProgress(localStorage.getItem(POSTLUDE_STORAGE_KEY));
+    return parsePostludeProgress(profileGet(POSTLUDE_STORAGE_KEY));
   } catch {
     return { completed: [], choices: {} };
   }
@@ -56,7 +57,7 @@ export function loadPostludeProgress(): PostludeProgress {
 
 export function savePostludeProgress(progress: PostludeProgress): void {
   try {
-    localStorage.setItem(POSTLUDE_STORAGE_KEY, JSON.stringify(normalizePostludeProgress(progress)));
+    profileSet(POSTLUDE_STORAGE_KEY, JSON.stringify(normalizePostludeProgress(progress)));
   } catch {
     /* ignore */
   }
@@ -85,7 +86,7 @@ export function postludeEntryFor(ending: string): string | null {
 /** Fins vues dans le stockage local (même source que la galerie). */
 export function readSeenEndings(): string[] {
   try {
-    const raw = localStorage.getItem('tlc.endings');
+    const raw = profileGet('tlc.endings');
     const list = raw ? (JSON.parse(raw) as unknown) : [];
     return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
   } catch {

@@ -9,6 +9,7 @@ import { CLUES } from '../data/clues';
 import { DOCS } from '../data/archives';
 import { CODEX_CALLS, CODEX_CHARACTERS, CODEX_PLACES } from '../data/codex';
 import { unlockedRooms } from './state';
+import { canonicalProfileKey, getActiveProfileId, profileGet, profileKeys, profileSet } from './profile';
 
 export const CODEX_STORAGE_KEY = 'tlc.codex.v1';
 /** v5.2 — le plan interactif a été consulté (débloque le succès Cartographe). */
@@ -85,7 +86,7 @@ export function parseCodexStored(raw: string | null | undefined): CodexStored {
 
 export function loadCodexStored(): CodexStored {
   try {
-    return parseCodexStored(localStorage.getItem(CODEX_STORAGE_KEY));
+    return parseCodexStored(profileGet(CODEX_STORAGE_KEY));
   } catch {
     return emptyCodexStored();
   }
@@ -93,7 +94,7 @@ export function loadCodexStored(): CodexStored {
 
 export function saveCodexStored(stored: CodexStored): void {
   try {
-    localStorage.setItem(CODEX_STORAGE_KEY, JSON.stringify(normalizeCodexStored(stored)));
+    profileSet(CODEX_STORAGE_KEY, JSON.stringify(normalizeCodexStored(stored)));
   } catch {
     /* ignore */
   }
@@ -246,13 +247,13 @@ export function codexCardModel(found: boolean, index: number): { found: boolean;
 /** v5.2 — marque le plan consulté et débloque le succès Cartographe immédiatement. */
 export function markPlanVisited(): void {
   try {
-    localStorage.setItem(PLAN_STORAGE_KEY, '1');
-    const raw = localStorage.getItem('tlc.achievements');
+    profileSet(PLAN_STORAGE_KEY, '1');
+    const raw = profileGet('tlc.achievements');
     const list = raw ? (JSON.parse(raw) as unknown) : [];
     const arr = Array.isArray(list) ? (list as string[]) : [];
     if (!arr.includes('dossier_cartographer')) {
       arr.push('dossier_cartographer');
-      localStorage.setItem('tlc.achievements', JSON.stringify(arr));
+      profileSet('tlc.achievements', JSON.stringify(arr));
     }
   } catch {
     /* ignore */
@@ -261,7 +262,7 @@ export function markPlanVisited(): void {
 
 export function planVisited(): boolean {
   try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(PLAN_STORAGE_KEY) === '1';
+    return typeof localStorage !== 'undefined' && profileGet(PLAN_STORAGE_KEY) === '1';
   } catch {
     return false;
   }
@@ -271,9 +272,9 @@ export function planVisited(): boolean {
 export function readLocalSaveStates(): GameState[] {
   const out: GameState[] = [];
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key || !key.startsWith('tlc.save.')) continue;
+    const id = getActiveProfileId();
+    for (const key of profileKeys(id)) {
+      if (!canonicalProfileKey(key, id).startsWith('tlc.save.')) continue;
       const raw = localStorage.getItem(key);
       if (!raw) continue;
       try {

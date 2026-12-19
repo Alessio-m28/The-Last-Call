@@ -1,0 +1,97 @@
+/**
+ * v5.3 — règles des fins (sans les textes) pour garder le premier écran léger.
+ * Les textes complets de ENDINGS restent dans data/endings.ts, chargé à la demande.
+ */
+import type { GameState } from './types';
+import { hiddenEndingUnlocked, silhouetteWon } from './presence';
+import { INES_ECHO_ENDING, INES_RELAIS_ENDING, inesEchoUnlocked, inesRelaisUnlocked } from './ines';
+
+/** v5.2 — mêmes cinq indices obligatoires que la fin secrète. */
+export const SECRET_REQUIRED = ['enfant_2011', 'nora_vasseur', 'photo_mere', 'lettre_ilya', 'derniere_parole'];
+
+export type CanonicalEndingId =
+  | 'disconnect'
+  | 'wrongline'
+  | 'lastmessage'
+  | 'relay'
+  | 'firstword'
+  | 'taken'
+  | 'vigil'
+  | 'echo_zero'
+  | 'rekindle'
+  | 'ines_relais'
+  | 'ines_echo';
+
+/** The secret ending needs the five optional clues, the full tape and Ilya. */
+export function secretEndingUnlocked(state: GameState): boolean {
+  return (
+    SECRET_REQUIRED.every((c) => state.clues.includes(c)) &&
+    !!state.flags['heard_rec:rec_2011_appel'] &&
+    !!state.flags.ilya_found
+  );
+}
+
+/** Endings offered to the player at the finale for this state. */
+export function availableEndingIds(state: GameState): CanonicalEndingId[] {
+  const ids: CanonicalEndingId[] = ['disconnect', 'wrongline', 'lastmessage', 'relay'];
+  if (secretEndingUnlocked(state)) ids.push('firstword');
+  if (silhouetteWon(state)) ids.push('taken');
+  if (hiddenEndingUnlocked(state)) ids.push('vigil');
+  if (echoZeroUnlocked(state)) ids.push('echo_zero');
+  if (night7EndingUnlocked(state)) ids.push('rekindle');
+  // v5.3 — deux fins alternatives courtes réservées au carnet d'Inès.
+  if (inesRelaisUnlocked(state)) ids.push(INES_RELAIS_ENDING);
+  if (inesEchoUnlocked(state)) ids.push(INES_ECHO_ENDING);
+  return ids;
+}
+
+/** v5.1 — indices délivrés par les cinq appels optionnels (ligne 2, nuits 2 à 6). */
+export const OPTIONAL_CALL_CLUES = [
+  'opt_cafe_minuit',
+  'opt_neige_comptait',
+  'opt_orage_2011',
+  'opt_bande_zero',
+  'opt_derniere_sonnerie',
+] as const;
+
+/** v5.1 — drapeaux posés par le choix d'écoute de chaque appel optionnel. */
+export const ECHO_ZERO_FLAGS = ['opt_n2_ecoute', 'opt_n3_ecoute', 'opt_n4_ecoute', 'opt_n5_ecoute', 'opt_n6_ecoute'] as const;
+
+/**
+ * v5.1 — 8e fin, très difficile : il faut avoir écouté les cinq appels
+ * optionnels avec le bon choix, leurs cinq indices, la fin secrète de 2011
+ * (secretEndingUnlocked) ET avoir compris la silhouette sans la fuir
+ * (hiddenEndingUnlocked). Les sept fins existantes ne changent pas.
+ */
+export function echoZeroUnlocked(state: GameState): boolean {
+  return (
+    OPTIONAL_CALL_CLUES.every((c) => state.clues.includes(c)) &&
+    ECHO_ZERO_FLAGS.every((f) => !!state.flags[f]) &&
+    secretEndingUnlocked(state) &&
+    hiddenEndingUnlocked(state)
+  );
+}
+
+export const ENDING_COUNT = 11;
+
+/**
+ * v5.2 — 9e fin « Le standard rallume » : uniquement à l'issue de la nuit 7,
+ * une fois les six appels traités et la fiche du toit examinée. La fin est
+ * refusée hors nuit 7 : elle ne peut jamais se déclencher dans les nuits 1 à 6.
+ */
+export function night7EndingUnlocked(state: GameState): boolean {
+  if (state.night !== 7) return false;
+  const callsDone = ['n7_c01', 'n7_c02', 'n7_c03', 'n7_c04', 'n7_c05', 'n7_c06'].every((id) => !!state.flags[`call_done:${id}`]);
+  return callsDone && !!state.flags.n7_ready && !!state.flags.n7_toit_antenne;
+}
+
+/** v5.2 — la nuit 7 se débloque après avoir vu la fin 8 (echo_zero). */
+export function night7Unlocked(seenEndings: string[]): boolean {
+  return seenEndings.includes('echo_zero');
+}
+
+/** v5.2 — le nom de la 9e fin, pour la galerie et les tests. */
+export const NINTH_ENDING_ID = 'rekindle';
+
+/** v5.3 — les deux fins alternatives courtes d'Inès, en 10e et 11e position. */
+export const INES_ENDING_IDS = [INES_RELAIS_ENDING, INES_ECHO_ENDING] as const;

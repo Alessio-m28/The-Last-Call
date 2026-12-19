@@ -1,5 +1,5 @@
 /**
- * v5.2 — PLUS RAPIDE, PLUS PROFOND (Node).
+ * v5.3 — LA MAISON ENTIÈRE (Node).
  *
  * 1. Découpage : imports dynamiques, préchargement des nuits, SW précache,
  *    premier écran JS gzip < 300 ko (mesuré sur dist/).
@@ -8,7 +8,7 @@
  * 3. Mode contre-la-montre : module pur, records, badge six nuits, temps total.
  * 4. Plan interactif du Dossier : étages/pièces, couverture, liens, a11y, EN.
  * 5. Succès (32) et traductions FR/EN des nouveautés v5.2.
- * 6. Version 5.2.0, cache tlc-shell-v5-2-0, README et bible §18.
+ * 6. Version 5.3.0, cache tlc-shell-v5-3-0, README et bible §18.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -83,7 +83,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   expect(!menuSrc.includes("from '../core/building-map'") && !menuSrc.includes("from '../data/archives'") && !menuSrc.includes("from '../data/calls/"), 'menu.ts must not statically import heavy data');
   expect(menuSrc.includes("import('../core/codex')") && menuSrc.includes("import('../ui/plan')") && menuSrc.includes("import('../core/building-map')"), 'menu.ts: dossier/plan must load dynamically');
   expect(viteSrc.includes('__TLC_PRECACHE__') && viteSrc.includes('offlinePrecache'), 'vite.config.ts: offline precache plugin missing');
-  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-2-0'") && swSrc.includes('skipWaiting') && swSrc.includes("CACHE_PREFIX = 'tlc-shell-'"), 'sw.js: v5.2 cache/purge missing');
+  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-3-0'") && swSrc.includes('skipWaiting') && swSrc.includes("CACHE_PREFIX = 'tlc-shell-'"), 'sw.js: v5.2 cache/purge missing');
 
   // Mesure sur le build de production : coquille + application = premier écran.
   expect(existsSync('dist/index.html'), 'dist/index.html missing (run npm run build before validate)');
@@ -105,7 +105,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
       expect(assets.some((f) => f.startsWith(`${prefix}-`) && f.endsWith('.js')), `dist/assets: ${prefix} chunk missing`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v5-2-0'), 'dist/sw.js: cache v5.2 missing');
+    expect(swDist.includes('tlc-shell-v5-3-0'), 'dist/sw.js: cache v5.2 missing');
     const precacheMatch = /__TLC_PRECACHE__|precache|urls/i.test(swDist);
     expect(precacheMatch, 'dist/sw.js: precache list missing');
     expect(/night7-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js: night7 chunk not precached');
@@ -169,7 +169,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 
   // 9e fin : débloquée uniquement en nuit 7 avec les 6 appels + fiche du toit.
   const ids = Object.keys(ENDINGS);
-  expect(ids.length === 9 && ENDING_COUNT === 9 && NINTH_ENDING_ID === 'rekindle', '9 endings expected with rekindle as ninth');
+  expect(ids.length === 11 && ENDING_COUNT === 11 && NINTH_ENDING_ID === 'rekindle', '11 endings expected with rekindle as ninth');
   expect(ids[8] === 'rekindle', 'rekindle must be listed in 9th position');
   expect(ENDINGS.rekindle.title === 'LE STANDARD RALLUME', '9th ending title mismatch');
   expect(!night7Unlocked([]) && !night7Unlocked(['firstword', 'echo_zero']) === false && night7Unlocked(['echo_zero']), 'night 7 must unlock after echo_zero');
@@ -293,13 +293,13 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 
 // ── 5. Succès (32) et traductions FR/EN ────────────────────────────────────
 {
-  expect(ACHIEVEMENTS.length === 32 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 32, '32 unique achievements expected');
+  expect(ACHIEVEMENTS.length === 38 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 38, '38 unique achievements expected');
   for (const id of ['night_7_done', 'ending_rekindle', 'time_trial_first', 'time_streak_six', 'time_full_run', 'dossier_cartographer']) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
     expect(!!a, `v5.2 achievement ${id} missing`);
     if (a) expect(!!a.titleEn && !!a.descriptionEn && !!EN[a.title] && !!EN[a.description], `achievement ${id}: EN translation missing`);
   }
-  expect(ACHIEVEMENTS.find((a) => a.id === 'all_endings')?.description.includes('neuf'), 'all_endings description must mention nine endings');
+  expect(ACHIEVEMENTS.find((a) => a.id === 'all_endings')?.description.includes('onze'), 'all_endings description must mention eleven endings');
   for (const a of ACHIEVEMENTS) {
     expect(!!EN[a.title], `achievement EN title missing: ${a.title}`);
     expect(!!EN[a.description], `achievement EN description missing: ${a.description}`);
@@ -337,7 +337,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   ok(`traductions: 32 succès (dont 6 v5.2) et 9 fins couverts en FR/EN, 2 lieux + 6 appels + 4 indices + manuel de la nuit 7 traduits, plan et interface bilingues ; choix de langue et chrono dans les réglages`);
 }
 
-// ── 6. Version 5.2.0, cache, documentation ─────────────────────────────────
+// ── 6. Version 5.3.0, cache, documentation ─────────────────────────────────
 {
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: Record<string, string> };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
@@ -346,15 +346,15 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   const pwaSrc = read('src/core/pwa.ts');
   const readme = read('README.md');
   const bible = read('docs/bible-narrative.md');
-  expect(pkg.version === '5.2.0', `package.json version is ${pkg.version}`);
-  expect(lock.version === '5.2.0' && lock.packages?.['']?.version === '5.2.0', 'package-lock.json version must be 5.2.0');
+  expect(pkg.version === '5.3.0', `package.json version is ${pkg.version}`);
+  expect(lock.version === '5.3.0' && lock.packages?.['']?.version === '5.3.0', 'package-lock.json version must be 5.3.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v52.ts'), 'package.json: validate must run validate-v52.ts');
-  expect(META.version === '5.2.0' && META.calls === 58 && META.clues === 58 && META.endings === 9 && META.epilogues === 8 && META.achievements === 32 && META.interludes === 8 && META.codexTotal === 121 && META.nights === 7, 'meta.ts counters mismatch');
+  expect(META.version === '5.3.0' && META.calls === 58 && META.clues === 58 && META.endings === 11 && META.epilogues === 8 && META.achievements === 38 && META.interludes === 8 && META.codexTotal === 121 && META.nights === 7, 'meta.ts counters mismatch');
   expect(CODEX_TOTAL === 121 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.places === 14 && CODEX_COUNTS.clues === 58 && CODEX_COUNTS.recordings === 15, 'codex totals mismatch');
-  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-2-0'") && swSrc.includes('service worker v5.2'), 'sw.js: v5.2 cache missing');
+  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-3-0'") && swSrc.includes('service worker v5.3'), 'sw.js: v5.2 cache missing');
   expect(swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && swSrc.includes('caches.delete'), 'sw.js: old cache purge missing');
-  expect(pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-2-0'"), 'pwa.ts: CACHE_VERSION not v5.2');
-  for (const token of ['v5.2', 'PLUS RAPIDE, PLUS PROFOND', '58 appels', '58 indices', '9 fins', '8 épilogues jouables', '8 interludes', '32 succès', '121 entrées', 'Nouvelle partie +']) {
+  expect(pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-3-0'"), 'pwa.ts: CACHE_VERSION not v5.2');
+  for (const token of ['v5.3', 'PLUS RAPIDE, PLUS PROFOND', '58 appels', '58 indices', '11 fins', '8 épilogues jouables', '8 interludes', '38 succès', '121 entrées', 'Nouvelle partie +']) {
     expect(html.includes(token), `index.html: missing ${token}`);
   }
   expect(readme.includes('## Nouveautés v5.2 — PLUS RAPIDE, PLUS PROFOND'), 'README.md: v5.2 section missing');
@@ -370,7 +370,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   for (const f of ['src/core/timer.ts', 'src/core/i18n.ts', 'src/core/building-map.ts', 'src/ui/plan.ts', 'src/v5_2.css', 'scripts/validate-v52.ts', 'src/data/calls/night7.ts', 'src/data/cinematics7.ts']) {
     expect(existsSync(f), `missing file ${f}`);
   }
-  ok('version 5.2.0 (package, lock, meta, html), cache tlc-shell-v5-2-0 avec purge, validate-v52 câblé, README et bible §18 à jour');
+  ok('version 5.3.0 (package, lock, meta, html), cache tlc-shell-v5-3-0 avec purge, validate-v52 câblé, README et bible §18 à jour');
 }
 
 if (problems.length > 0) {

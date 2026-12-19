@@ -18,7 +18,7 @@ import {
   ensureCoreData,
   ensureDossierData,
 } from '../data/live';
-import { ENDING_COUNT } from '../data/endings';
+import { ENDING_COUNT } from '../core/ending-rules';
 import { META } from '../data/meta';
 import { endingRecord, loadCareer } from '../core/career';
 import { REPLAY_ENDING_ORDER, replayVariantFor } from '../core/replay';
@@ -27,10 +27,15 @@ import { announce, bindScreenBack } from '../core/a11y';
 import { loadPostludeProgress } from '../core/postlude';
 import { fullRunLabel, loadTiming, nightRecordLabel, totalPlayLabel } from '../core/timer';
 import { applyI18n, getLocale, setLocale, t, translateText } from '../core/i18n';
+import type { CharacterId } from '../core/ines';
+import { inesUnlockedByEndings } from '../core/ines';
+import { getActiveProfileId, getProfile, profileGet } from '../core/profile';
+import { ANOMALIES_PER_NIGHT, ANOMALY_NIGHTS, loadAnomalyJournal, type AnomalyKind } from '../core/anomalies';
 
 export interface MenuActions {
-  onNewGame: (slot: number) => void;
-  onNewGamePlus: (slot: number, variantId: string) => void;
+  onNewGame: (slot: number, character?: CharacterId) => void;
+  onNewGamePlus: (slot: number, variantId: string, character?: CharacterId) => void;
+  onProfileChosen?: () => void;
   onContinue: () => void;
   onStory: () => void;
   onLoad: (slot: number) => void;
@@ -57,7 +62,8 @@ export class Menus {
   private settingsScreen: (() => void) | null = null;
   private ringTimer: number | null = null;
   private pendingReplay: string | null = null;
-  private codexTab: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' = 'characters';
+  private codexTab: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' = 'characters';
+  private pendingCharacter: CharacterId = 'leo';
 
   /** v5.0 — point d'entrée commun des écrans : rôle main, annonce, Échap, focus utile. */
   private present(root: HTMLElement): void {
@@ -104,6 +110,116 @@ export class Menus {
     this.ringTimer = null;
   }
 
+  /** v5.3 — écran de choix des trois profils (module chargé à la demande). */
+  showProfiles(initial = false): void {
+    this.stopMenuAmbience();
+    this.host.innerHTML = '';
+    Audio.music('menu');
+    void import('./profiles-screen').then(({ renderProfilesScreen }) => {
+      renderProfilesScreen(this.host, {
+        initial,
+        onChosen: () => {
+          this.actions.onProfileChosen?.();
+          this.pendingCharacter = 'leo';
+          this.showMain();
+        },
+        onBack: () => this.showMain(),
+      });
+    });
+  }
+
+  /** v5.3 — écran de choix de personnage : Léo, et Inès débloquée par la fin 3. */
+  async showCharacterSelect(kind: 'new' | 'replay' = 'new'): Promise<void> {
+    await ensureCoreData();
+    this.host.innerHTML = '';
+    Audio.music('menu');
+    const seens = this.readEndings();
+    const inesOpen = inesUnlockedByEndings(seens);
+    const ending3 = ENDINGS['lastmessage'];
+    const replay = kind === 'replay' && this.pendingReplay ? replayVariantFor(this.pendingReplay) : null;
+    const root = h('div', { class: 'screen character-screen', 'data-character-select': '1' });
+    root.appendChild(
+      h('div', { class: 'topbar' }, [
+        h('div', { class: 'topbar__brand' }, [
+          h('span', { class: 'topbar__title', text: 'THE LAST CALL' }),
+          h('span', { class: 'topbar__sub', text: t('CHOIX DU PERSONNAGE', 'CHARACTER SELECT') }),
+        ]),
+        button(t('Retour', 'Back'), 'ghost small', () => (kind === 'replay' && this.pendingReplay ? void this.showReplay() : this.showMain())),
+      ]),
+    );
+    const page = h('div', { class: 'page character-page' });
+    page.appendChild(
+      h('div', { class: 'page__head' }, [
+        h('h2', { text: t('Qui prend le poste 04 cette nuit ?', 'Who takes desk 04 tonight?') }),
+        h('p', {
+          text: replay
+            ? t(
+                `Nouvelle partie + — ${replay.title}. Choisissez qui incarne l’opérateur : Léo, ou Inès si elle est débloquée.`,
+                `New game + — ${replay.title}. Choose who plays the operator: Léo, or Inès if she is unlocked.`,
+              )
+            : t(
+                'Léo suit la procédure. Inès note ce que les appelants ne disent pas : son carnet modifie les choix disponibles et révèle deux fins alternatives courtes.',
+                'Léo follows procedure. Inès writes down what callers do not say: her notebook changes available choices and reveals two short alternative endings.',
+              ),
+        }),
+      ]),
+    );
+    const grid = h('div', { class: 'character-grid', role: 'list' });
+    grid.appendChild(
+      h('article', { class: 'character-card character-card--leo', role: 'listitem', 'data-character': 'leo' }, [
+        h('div', { class: 'character-card__glyph', 'aria-hidden': 'true', text: 'L' }),
+        h('span', { class: 'tag amber mono', text: t('DISPONIBLE', 'AVAILABLE') }),
+        h('h3', { class: 'character-card__name', text: 'Léo' }),
+        h('div', { class: 'character-card__role mono', text: t('OPÉRATEUR DE NUIT — POSTE 04', 'NIGHT OPERATOR — DESK 04') }),
+        h('p', { text: t('L’opérateur habituel. Six nuits, les appels du standard, le carnet d’indices classique et les onze fins.', 'The usual operator. Six nights, switchboard calls, the classic clue notebook and all eleven endings.') }),
+        h('div', { class: 'character-card__actions' }, [
+          button(replay ? t('Incarner Léo — écho', 'Play as Léo — echo') : t('Incarner Léo', 'Play as Léo'), 'primary character-choose character-choose--leo', () => {
+            Audio.sfx('click');
+            this.pendingCharacter = 'leo';
+            this.showSlots('new');
+          }),
+        ]),
+      ]),
+    );
+    const inesCard = h('article', { class: `character-card character-card--ines${inesOpen ? '' : ' is-locked'}`, role: 'listitem', 'data-character': 'ines', 'data-unlocked': inesOpen ? '1' : '0' }, [
+      h('div', { class: 'character-card__glyph', 'aria-hidden': 'true', text: 'I' }),
+      h('span', { class: `tag mono${inesOpen ? ' teal' : ''}`, text: inesOpen ? t('DÉBLOQUÉE', 'UNLOCKED') : t('VERROUILLÉE', 'LOCKED') }),
+      h('h3', { class: 'character-card__name', text: 'Inès' }),
+      h('div', { class: 'character-card__role mono', text: t('VEILLEUSE DE NUIT — CARNET D’ANNOTATIONS', 'NIGHT WATCH — ANNOTATION NOTEBOOK') }),
+      h('p', {
+        text: inesOpen
+          ? t('Nuits 1 à 6 jouables avec elle : mêmes appels, dialogues et indices vus autrement. Chaque nuit, une annotation rejoint son carnet et débloque un choix supplémentaire.', 'Nights 1 to 6 playable with her: same calls, dialogues and clues seen differently. Each night, an annotation joins her notebook and unlocks an extra choice.')
+          : t(`Terminez la fin 3 « ${ending3?.title ?? 'LE DERNIER MESSAGE'} » pour débloquer Inès.`, `Finish ending 3 “${ending3?.title ?? 'THE LAST MESSAGE'}” to unlock Inès.`),
+      }),
+      h('div', { class: 'character-card__actions' }, [
+        inesOpen
+          ? button(replay ? t('Incarner Inès — écho', 'Play as Inès — echo') : t('Incarner Inès', 'Play as Inès'), 'primary teal character-choose character-choose--ines', () => {
+              Audio.sfx('click');
+              this.pendingCharacter = 'ines';
+              this.showSlots('new');
+            })
+          : h('button', {
+              class: 'btn character-choose character-choose--ines',
+              type: 'button',
+              disabled: 'disabled',
+              'aria-disabled': 'true',
+              'data-locked-reason': t('Débloquée par la fin 3', 'Unlocked by ending 3'),
+              text: t('Débloquer Inès — fin 3', 'Unlock Inès — ending 3'),
+            }),
+      ]),
+    ]);
+    grid.appendChild(inesCard);
+    page.appendChild(grid);
+    page.appendChild(
+      h('div', { class: 'notice', style: 'margin-top:20px' }, [
+        h('strong', { text: t('Deux façons de tenir la ligne. ', 'Two ways to hold the line. ') }),
+        h('span', { text: t('Les fins, succès, codex et chronos restent propres au profil actif.', 'Endings, achievements, codex and stopwatches stay specific to the active profile.') }),
+      ]),
+    );
+    root.appendChild(page);
+    this.present(root);
+  }
+
   showMain(): void {
     this.pendingReplay = null;
     this.host.innerHTML = '';
@@ -135,7 +251,7 @@ export class Menus {
       return btn;
     };
     const contBtn = decorate(button(t('Continuer la partie', 'Continue'), 'primary', () => this.actions.onContinue()), t('Reprendre la nuit en cours', 'Resume the current night'));
-    const newBtn = decorate(button(t('Nouvelle partie', 'New game'), '', () => this.showSlots('new')), t('Commencer au poste 04', 'Start at desk 04'));
+    const newBtn = decorate(button(t('Nouvelle partie', 'New game'), '', () => this.showCharacterSelect('new')), t('Choisir Léo ou Inès au poste 04', 'Choose Léo or Inès at desk 04'));
     const ngBtn = found.length > 0 ? decorate(button(t('Nouvelle partie +', 'New game +'), 'ngplus', () => this.showReplay()), t('Rejouer avec un écho de fin', 'Replay with an ending echo')) : null;
     const n7Btn = night7Open
       ? decorate(button(t('Nuit 7 — La nuit blanche', 'Night 7 — The White Night'), 'night7', () => this.showSlots('night7')), t('Nuit bonus secrète — débloquée après la fin 8', 'Secret bonus night — unlocked after ending 8'), t('SECRÈTE', 'SECRET'), '❄')
@@ -149,7 +265,9 @@ export class Menus {
     const storyBtn = decorate(button('L’histoire jusqu’ici', '', () => this.actions.onStory()), 'Résumé des nuits précédentes', '', '≡');
     const creditsBtn = decorate(button('Crédits', '', () => this.showCredits()), 'Générique et mentions', '', '·');
     contBtn.dataset.primaryAction = 'continue';
-    const root = h('div', { class: 'menu menu--v52', 'data-version': META.version }, [
+    const activeProfile = getProfile(getActiveProfileId());
+    const anomalyTotal = loadAnomalyJournal().length;
+    const root = h('div', { class: 'menu menu--v52', 'data-version': META.version, 'data-active-profile': String(activeProfile.id) }, [
       h('div', { class: 'menu__bg', style: `background-image:url('${import.meta.env.BASE_URL}art/v3-menu.jpg')` }),
       h('div', { class: 'menu__scrim', 'aria-hidden': 'true' }),
       h('div', { class: 'menu__rain', 'aria-hidden': 'true' }),
@@ -165,12 +283,16 @@ export class Menus {
           h('span', { text: 'ACCÈS RESTREINT' }),
           h('strong', { text: '● LIGNE 0 OUVERTE' }),
         ]),
+        h('div', { class: 'menu__profile', 'data-profile-bar': '1' }, [
+          h('span', { class: 'mono small', text: `${t('PROFIL', 'PROFILE')} ${activeProfile.id} — ${activeProfile.name}` }),
+          button(t('Changer de profil', 'Switch profile'), 'ghost small', () => this.showProfiles(false)),
+        ]),
       ]),
       h('div', { class: 'menu__layout' }, [
         h('section', { class: 'menu__hero' }, [
           h('div', { class: 'menu__eyebrow', text: 'SURVIVAL HORROR 3D — CENTRE 911 DE BELLGRAVE' }),
           h('h1', { class: 'menu__title' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
-          h('div', { class: 'menu__tagline mono', text: t('PLUS RAPIDE, PLUS PROFOND — ÉDITION 5.2', 'FASTER, DEEPER — EDITION 5.2') }),
+          h('div', { class: 'menu__tagline mono', text: t('LA MAISON ENTIÈRE — ÉDITION 5.3', 'THE WHOLE HOUSE — EDITION 5.3') }),
           h('p', {
             class: 'menu__line',
             text: 'Bellgrave, 23 h 00. Un enfant a appelé pendant l’incendie de 2011. Personne n’a décroché. Quinze ans plus tard, il prend le poste. La ligne est toujours ouverte.',
@@ -204,7 +326,7 @@ export class Menus {
           ]),
         ]),
         h('section', { class: 'menu__panel', 'aria-label': 'Actions du menu principal' }, [
-          h('div', { class: 'menu__panel-head' }, [h('span', { class: 'mono', text: t('POSTE 04 — MENU PRINCIPAL', 'DESK 04 — MAIN MENU') }), h('span', { class: 'mono dim', text: 'v5.2' })]),
+          h('div', { class: 'menu__panel-head' }, [h('span', { class: 'mono', text: t('POSTE 04 — MENU PRINCIPAL', 'DESK 04 — MAIN MENU') }), h('span', { class: 'mono dim', text: 'v5.3' })]),
           h('div', { class: 'menu__actions menu__primary' }, [contBtn, newBtn, ngBtn, n7Btn]),
           h('div', { class: 'menu__sep', 'aria-hidden': 'true' }, [h('span', { text: 'EXPLORER' })]),
           h('div', { class: 'menu__actions menu__grid' }, [
@@ -220,14 +342,16 @@ export class Menus {
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: t('THE LAST CALL — v5.2 ÉDITION DÉFINITIVE · PLUS RAPIDE, PLUS PROFOND · NIGHTMARE CUT 3D', 'THE LAST CALL — v5.2 DEFINITIVE EDITION · FASTER, DEEPER · NIGHTMARE CUT 3D') }),
+        h('span', { text: t('THE LAST CALL — v5.3 LA MAISON ENTIÈRE · TROIS PROFILS, ANOMALIES, INÈS · NIGHTMARE CUT 3D', 'THE LAST CALL — v5.3 THE WHOLE HOUSE · THREE PROFILES, ANOMALIES, INÈS · NIGHTMARE CUT 3D') }),
         h('span', { text: `FINS ${found.length} / ${ENDING_COUNT}` }),
         h('span', { text: `SUCCÈS ${achievements.length} / ${META.achievements}` }),
+        h('span', { text: `ANOMALIES ${anomalyTotal} / ${ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT}` }),
         h('span', { text: `CARRIÈRE ${career.runsCompleted} PARTIE${career.runsCompleted > 1 ? 'S' : ''}` }),
         h('span', { text: 'Aucune connexion requise • Sauvegarde locale' }),
         h('span', { text: 'Casque recommandé' }),
       ]),
     ]);
+    root.classList.add('menu--v53');
     this.present(root);
     this.mountUpdateBanner(root);
 
@@ -246,21 +370,25 @@ export class Menus {
   }
 
   showSlots(mode: 'new' | 'load' | 'save' | 'night7'): void {
-    if (mode !== 'new') this.pendingReplay = null;
+    if (mode !== 'new') {
+      this.pendingReplay = null;
+      if (mode !== 'night7') this.pendingCharacter = 'leo';
+    }
     const replay = mode === 'new' && this.pendingReplay ? replayVariantFor(this.pendingReplay) : null;
+    const chosen: CharacterId = mode === 'new' ? this.pendingCharacter : 'leo';
     this.host.innerHTML = '';
     Audio.music('menu');
-    const root = h('div', { class: 'screen' });
+    const root = h('div', { class: 'screen', 'data-character': chosen });
     root.appendChild(
       h('div', { class: 'topbar' }, [
         h('div', { class: 'topbar__brand' }, [
           h('span', { class: 'topbar__title', text: 'THE LAST CALL' }),
           h('span', { class: 'topbar__sub', text: replay ? t('NOUVELLE PARTIE + — ÉCHO', 'NEW GAME + — ECHO') : mode === 'night7' ? t('NUIT 7 — LA NUIT BLANCHE', 'NIGHT 7 — THE WHITE NIGHT') : t('SÉLECTION DE SAUVEGARDE', 'SAVE SELECTION') }),
         ]),
-        button('Retour', 'ghost small', () => this.showMain()),
+        button('Retour', 'ghost small', () => (mode === 'new' ? this.showCharacterSelect(replay ? 'replay' : 'new') : this.showMain())),
       ]),
     );
-    const page = h('div', { class: 'page', 'data-replay': replay ? replay.ending : '', 'data-slots-mode': mode });
+    const page = h('div', { class: 'page', 'data-replay': replay ? replay.ending : '', 'data-slots-mode': mode, 'data-character': chosen });
     page.appendChild(
       h('div', { class: 'page__head' }, [
         h('h2', { text: replay ? `${t('Nouvelle partie + —', 'New game + —')} ${replay.title}` : mode === 'new' ? t('Nouvelle partie', 'New game') : mode === 'night7' ? t('Nuit 7 — La nuit blanche', 'Night 7 — The White Night') : t('Sauvegardes', 'Saves') }),
@@ -268,7 +396,7 @@ export class Menus {
           text: replay
             ? `${replay.tagline} ${t('Choisissez un emplacement : les six nuits recommencent avec cet écho, sans le prologue. Une sauvegarde existante n’est écrasée qu’après confirmation.', 'Choose a slot: the six nights restart with this echo, without the prologue. An existing save is overwritten only after confirmation.')}`
             : mode === 'new'
-              ? t('Choisissez un emplacement. La progression est sauvegardée automatiquement dans cet emplacement. Une sauvegarde existante n’est écrasée qu’après confirmation.', 'Choose a slot. Progress is saved automatically in this slot. An existing save is overwritten only after confirmation.')
+              ? t(`Personnage : ${chosen === 'ines' ? 'Inès — son carnet modifie les choix et révèle deux fins alternatives.' : 'Léo — carnet d’indices classique.'} Choisissez un emplacement. La progression est sauvegardée automatiquement dans cet emplacement. Une sauvegarde existante n’est écrasée qu’après confirmation.`, `Character: ${chosen === 'ines' ? 'Inès — her notebook changes choices and reveals two alternative endings.' : 'Léo — classic clue notebook.'} Choose a slot. Progress is saved automatically in this slot. An existing save is overwritten only after confirmation.`)
               : mode === 'night7'
                 ? t('Choisissez un emplacement : la nuit blanche se joue depuis son propre départ, sans écraser les six nuits classiques. Une sauvegarde existante n’est écrasée qu’après confirmation.', 'Choose a slot: the White Night starts from its own beginning, without overwriting the six classic nights. An existing save is overwritten only after confirmation.')
                 : t('Les sauvegardes sont stockées dans ce navigateur. Elles ne sont pas synchronisées entre appareils.', 'Saves are stored in this browser. They are not synced between devices.'),
@@ -311,7 +439,12 @@ export class Menus {
   private slotRow(slot: number, meta: SaveMeta | undefined, mode: 'new' | 'load' | 'save' | 'night7'): HTMLElement {
     const actions: HTMLElement[] = [];
     const replayId = mode === 'new' && this.pendingReplay && replayVariantFor(this.pendingReplay) ? this.pendingReplay : null;
-    const launch = () => (mode === 'night7' ? this.actions.onNight7(slot) : replayId ? this.actions.onNewGamePlus(slot, replayId) : this.actions.onNewGame(slot));
+    const launch = () =>
+      mode === 'night7'
+        ? this.actions.onNight7(slot)
+        : replayId
+          ? this.actions.onNewGamePlus(slot, replayId, this.pendingCharacter)
+          : this.actions.onNewGame(slot, this.pendingCharacter);
     if (meta) {
       if (mode !== 'new') actions.push(button('Charger', 'small primary', () => this.actions.onLoad(slot)));
       if (mode === 'new' || mode === 'night7')
@@ -348,7 +481,7 @@ export class Menus {
 
   private readEndings(): string[] {
     try {
-      const raw = localStorage.getItem('tlc.endings');
+      const raw = profileGet('tlc.endings');
       return raw ? (JSON.parse(raw) as string[]) : [];
     } catch {
       return [];
@@ -357,7 +490,7 @@ export class Menus {
 
   private readAchievements(): string[] {
     try {
-      const raw = localStorage.getItem('tlc.achievements');
+      const raw = profileGet('tlc.achievements');
       return raw ? (JSON.parse(raw) as string[]) : [];
     } catch {
       return [];
@@ -417,7 +550,7 @@ export class Menus {
         ]),
         button('Relancer les six nuits', 'primary small', () => {
           this.pendingReplay = v.ending;
-          this.showSlots('new');
+          this.showCharacterSelect('replay');
         }),
       ]);
       grid.appendChild(card);
@@ -618,15 +751,17 @@ export class Menus {
    * bandes découverts au fil des parties. v5.2 ajoute le plan interactif de
    * l'immeuble (onglet « Plan ») avec liens directs vers les fiches.
    */
-  async showCodex(tab?: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan', focusId?: string): Promise<void> {
+  async showCodex(tab?: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies', focusId?: string): Promise<void> {
     if (tab) this.codexTab = tab;
-    const [codexMod, planMod, mapMod] = await Promise.all([
+    const [codexMod, planMod, mapMod, anomaliesMod] = await Promise.all([
       import('../core/codex'),
       import('../ui/plan'),
       import('../core/building-map'),
+      import('../core/anomalies'),
       ensureDossierData(),
     ]);
     const { CODEX_COUNTS, CODEX_TOTAL, collectCodexDiscovery, loadCodexStored, persistCodexDiscovery, readLocalSaveStates, markPlanVisited } = codexMod;
+    const anomalyJournal = anomaliesMod.loadAnomalyJournal();
     this.host.innerHTML = '';
     Audio.music('menu');
     const seen = this.readEndings();
@@ -640,7 +775,7 @@ export class Menus {
     });
     persistCodexDiscovery(discovery);
     const roomIds = new Set(mapMod.MAP_ROOM_IDS);
-    type CodexTabKey = 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan';
+    type CodexTabKey = 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies';
     const foundSets: Record<CodexTabKey, Set<string>> = {
       characters: new Set(discovery.characters),
       places: new Set(discovery.places),
@@ -648,6 +783,7 @@ export class Menus {
       clues: new Set(discovery.clues),
       recordings: new Set(discovery.recordings),
       plan: new Set(discovery.places.filter((id) => roomIds.has(id))),
+      anomalies: new Set(anomalyJournal.map((e) => e.id)),
     };
     const entryTabs: Array<{ key: 'characters' | 'places' | 'calls' | 'clues' | 'recordings'; label: string; total: number }> = [
       { key: 'characters', label: t('Personnages', 'Characters'), total: CODEX_COUNTS.characters },
@@ -657,7 +793,8 @@ export class Menus {
       { key: 'recordings', label: t('Bandes', 'Tapes'), total: CODEX_COUNTS.recordings },
     ];
     const planTab = { key: 'plan' as const, label: t('Plan', 'Map'), total: mapMod.MAP_ROOM_IDS.length };
-    const allTabs: Array<{ key: CodexTabKey; label: string; total: number }> = [...entryTabs, planTab];
+    const anomalyTab = { key: 'anomalies' as const, label: t('Anomalies', 'Anomalies'), total: ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT };
+    const allTabs: Array<{ key: CodexTabKey; label: string; total: number }> = [...entryTabs, planTab, anomalyTab];
     const root = h('div', { class: 'screen codex-screen' });
     root.appendChild(
       h('div', { class: 'topbar' }, [
@@ -682,14 +819,14 @@ export class Menus {
       h('div', { class: 'codex-summary', role: 'status', 'aria-label': `${t('Progression du dossier', 'Dossier progress')} : ${discovery.total} ${t('entrées découvertes', 'entries discovered')} / ${total}` }, [
         h('div', { class: 'codex-summary__big' }, [h('b', { text: String(discovery.total) }), h('span', { text: ` / ${total} ${t('entrées découvertes', 'entries discovered')}` })]),
         h('div', { class: 'codex-summary__bar', 'aria-hidden': 'true' }, [h('i', { style: `width:${Math.round((discovery.total / total) * 100)}%` })]),
-        h('div', { class: 'codex-summary__counts mono small' }, entryTabs.map((tb) => h('span', { 'data-codex-count': tb.key, text: `${tb.label} ${foundSets[tb.key].size} / ${tb.total}` }))),
+        h('div', { class: 'codex-summary__counts mono small' }, [...entryTabs, anomalyTab].map((tb) => h('span', { 'data-codex-count': tb.key, text: `${tb.label} ${foundSets[tb.key].size} / ${tb.total}` }))),
       ]),
     );
     const tabbar = h('div', { class: 'codex-tabs', role: 'tablist', 'aria-label': t('Sections du dossier Bellgrave', 'Bellgrave dossier sections'), 'data-arrow-nav': '1' });
     allTabs.forEach((tb) => {
       const on = this.codexTab === tb.key;
       const b = h('button', {
-        class: `codex-tab${on ? ' on' : ''}${tb.key === 'plan' ? ' codex-tab--plan' : ''}`,
+        class: `codex-tab${on ? ' on' : ''}${tb.key === 'plan' ? ' codex-tab--plan' : ''}${tb.key === 'anomalies' ? ' codex-tab--anomalies' : ''}`,
         type: 'button',
         role: 'tab',
         id: `codex-tab-${tb.key}`,
@@ -790,6 +927,57 @@ export class Menus {
       order(clues, (c) => foundSets.clues.has(c.id)).forEach((c, i) => {
         grid.appendChild(card({ id: c.id, found: foundSets.clues.has(c.id), no: i, title: c.title, sub: c.secret ? t('Indice secret', 'Secret clue') : t('Indice du carnet', 'Notebook clue'), body: c.text, tags: c.optional ? ['SECRET'] : [], hint: t('Explorez, écoutez les bandes et décidez pour trouver cet indice.', 'Explore, listen to tapes and decide to find this clue.') }));
       });
+    } else if (section === 'anomalies') {
+      // v5.3 — journal des anomalies : 3 par nuit, 21 au total, propre au profil.
+      grid.classList.add('codex-grid--anomalies');
+      const ines2 = getLocale() === 'en';
+      const kindLabel: Record<AnomalyKind, string> = { objet: t('OBJET', 'OBJECT'), appel: t('APPEL', 'CALL'), piece: t('PIÈCE', 'ROOM'), texte: t('TEXTE', 'TEXT') };
+      grid.appendChild(
+        h('div', { class: 'notice anomaly-journal__intro', style: 'grid-column:1/-1' }, [
+          h('strong', { text: t(`${anomalyJournal.length} / ${ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT} anomalies repérées dans ce profil. `, `${anomalyJournal.length} / ${ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT} anomalies spotted in this profile. `) }),
+          h('span', {
+            text: t(
+              'Le mode Anomalies s’active uniquement quand vous rejouez une nuit déjà terminée : trois anomalies déterministes apparaissent, un clic sur le repère discret donne un indice supplémentaire et coche l’entrée ici. Une nuit jouée pour la première fois n’en contient aucune.',
+              'Anomaly mode only activates when you replay a night you already finished: three deterministic anomalies appear, clicking the discreet marker gives an extra clue and ticks the entry here. A night played for the first time has none.',
+            ),
+          }),
+        ]),
+      );
+      for (const n of ANOMALY_NIGHTS) {
+        const night = h('section', { class: 'anomaly-journal__night', 'data-anomaly-night': String(n), 'aria-label': `${t('Anomalies de la nuit', 'Anomalies of night')} ${n}` }, [
+          h('h3', { class: 'anomaly-journal__title mono', text: `${t('NUIT', 'NIGHT')} ${String(n).padStart(2, '0')} — ${translateText(NIGHT_TITLES[n] ?? '')}` }),
+        ]);
+        const list = h('div', { class: 'anomaly-journal__list' });
+        for (let i = 1; i <= ANOMALIES_PER_NIGHT; i++) {
+          const id = `an_n${n}_${i}`;
+          const entry = anomalyJournal.find((e) => e.id === id);
+          if (entry) {
+            list.appendChild(
+              h('article', { class: 'anomaly-entry has', 'data-anomaly-entry': id, 'data-found': '1' }, [
+                h('div', { class: 'anomaly-entry__head' }, [
+                  h('span', { class: 'tag amber', text: kindLabel[entry.kind] }),
+                  h('b', { text: ines2 && entry.titleEn ? entry.titleEn : entry.title }),
+                ]),
+                h('div', { class: 'anomaly-entry__clue', text: entry.clueTitle }),
+                h('p', { class: 'small dim', text: entry.clueText }),
+                entry.at ? h('span', { class: 'mono small dim', text: dateString(entry.at) }) : null,
+              ]),
+            );
+          } else {
+            list.appendChild(
+              h('article', { class: 'anomaly-entry locked', 'data-anomaly-entry': id, 'data-found': '0' }, [
+                h('div', { class: 'anomaly-entry__head' }, [
+                  h('span', { class: 'tag', text: '???' }),
+                  h('b', { text: t('Anomalie non repérée', 'Anomaly not spotted') }),
+                ]),
+                h('p', { class: 'small dim', text: t(`Rejouez la nuit ${n} et cliquez sur le repère discret pour révéler cet indice.`, `Replay night ${n} and click the discreet marker to reveal this clue.`) }),
+              ]),
+            );
+          }
+        }
+        night.appendChild(list);
+        grid.appendChild(night);
+      }
     } else {
       const recs = Object.values(RECORDINGS);
       order(recs, (r) => foundSets.recordings.has(r.id)).forEach((r, i) => {

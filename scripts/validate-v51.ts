@@ -216,7 +216,7 @@ const HISTORICAL_ENDINGS_SIG = [
 // ── 3. Huitième fin cachée echo_zero ─────────────────────────────────────────
 
 {
-  expect(Object.keys(ENDINGS).length === 9 && ENDING_COUNT === 9, `expected 9 endings, got ${Object.keys(ENDINGS).length}/${ENDING_COUNT}`);
+  expect(Object.keys(ENDINGS).length === 11 && ENDING_COUNT === 11, `expected 11 endings, got ${Object.keys(ENDINGS).length}/${ENDING_COUNT}`);
   expect(Object.keys(ENDINGS)[7] === 'echo_zero', 'echo_zero must be the 8th ending in gallery order');
   for (const [id, title, minLines] of HISTORICAL_ENDINGS_SIG) {
     const e = ENDINGS[id];
@@ -358,7 +358,7 @@ const HISTORICAL_ENDINGS_SIG = [
 {
   const menuSrc = read('src/ui/menu.ts');
   for (const token of [
-    "class: 'menu menu--v52'",
+    "class: 'menu menu--v52'", 'menu--v53',
     'menu__layout',
     'menu__hero',
     'menu__panel',
@@ -376,7 +376,7 @@ const HISTORICAL_ENDINGS_SIG = [
     'Sauvegardes',
     'L’histoire jusqu’ici',
     'Crédits',
-    'v5.2 ÉDITION DÉFINITIVE · PLUS RAPIDE, PLUS PROFOND',
+    'v5.3 LA MAISON ENTIÈRE · TROIS PROFILS, ANOMALIES, INÈS',
     'Continuer',
     'Nouvelle partie',
     'Nouvelle partie +',
@@ -384,7 +384,7 @@ const HISTORICAL_ENDINGS_SIG = [
     expect(menuSrc.includes(token), `menu.ts: missing ${token}`);
   }
   const appSrc = read('src/ui/app.ts');
-  expect(appSrc.includes("v5.2 — PLUS RAPIDE, PLUS PROFOND") && !appSrc.includes("v5.1 — PLUS BEAU, PLUS VIVANT"), 'app.ts: boot version text not updated');
+  expect(appSrc.includes("v5.3 — LA MAISON ENTIÈRE") && !appSrc.includes("v5.1 — PLUS BEAU, PLUS VIVANT"), 'app.ts: boot version text not updated');
   expect(appSrc.includes("p + 9 + Math.random() * 10") && appSrc.includes('}, 60);'), 'app.ts: boot loading must be shortened');
   const deskSrc = read('src/ui/desk.ts');
   for (const token of [
@@ -454,8 +454,8 @@ const HISTORICAL_ENDINGS_SIG = [
 {
   expect(Object.keys(CALLS).length === 58 && Object.values(CALLS).filter((c) => !c.optional).length === 53, 'calls: 58 total with 53 non-optional required');
   expect(Object.keys(CLUES).length === 58 && Object.keys(CLUES).filter((id) => !OPTIONAL_CALL_CLUES.includes(id as never)).length === 53, 'clues: 58 total with 53 non-optional required');
-  expect(Object.keys(ENDINGS).length === 9 && HISTORICAL_ENDINGS.every((id) => !!ENDINGS[id]) && !!ENDINGS.echo_zero && !!ENDINGS.rekindle, 'endings: 9 total with 7 historical + echo_zero + rekindle required');
-  expect(ACHIEVEMENTS.length === 32 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 32, '32 achievements expected');
+  expect(Object.keys(ENDINGS).length === 11 && HISTORICAL_ENDINGS.every((id) => !!ENDINGS[id]) && !!ENDINGS.echo_zero && !!ENDINGS.rekindle && !!ENDINGS.ines_relais && !!ENDINGS.ines_echo, 'endings: 11 total with 7 historical + echo_zero + rekindle + 2 Inès required');
+  expect(ACHIEVEMENTS.length === 38 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 38, '38 achievements expected');
   expect(Object.keys(POSTLUDES).length === 8, '8 epilogues expected');
   expect(Object.keys(RECORDINGS).length === 15 && Object.keys(DOCS).length === 20, '15 recordings and 20 documents expected');
   expect(CODEX_COUNTS.clues === 58 && CODEX_COUNTS.characters === 12 && CODEX_COUNTS.places === 14 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.recordings === 15 && CODEX_TOTAL === 121, `codex must total 121 (104 historical + 5 optional + 12 v5.2), got ${CODEX_TOTAL}`);
@@ -509,20 +509,20 @@ const HISTORICAL_ENDINGS_SIG = [
   const readme = read('README.md');
   const bible = read('docs/bible-narrative.md');
   const wiring: Array<[boolean, string]> = [
-    [swSrc.includes("const CACHE = 'tlc-shell-v5-2-0'") && swSrc.includes('service worker v5.2') && swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))"), 'sw.js: cache v5.2 or old-cache purge missing'],
-    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-2-0'"), 'pwa.ts: cache v5.2 missing'],
-    [pkg.version === '5.2.0', `package.json version is ${pkg.version}, expected 5.2.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v5-3-0'") && swSrc.includes('service worker v5.3') && swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))"), 'sw.js: cache v5.2 or old-cache purge missing'],
+    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-3-0'"), 'pwa.ts: cache v5.2 missing'],
+    [pkg.version === '5.3.0', `package.json version is ${pkg.version}, expected 5.3.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v51.ts') && (pkg.scripts.validate ?? '').includes('validate-v50.ts'), 'package.json: validate script must run v5.0 and v5.1 validators'],
     [
-      htmlSrc.includes('v5.2') &&
+      htmlSrc.includes('v5.3') &&
         htmlSrc.includes('PLUS RAPIDE, PLUS PROFOND') &&
         htmlSrc.includes('58 appels') &&
         htmlSrc.includes('58 indices') &&
-        htmlSrc.includes('9 fins') &&
+        htmlSrc.includes('11 fins') &&
         htmlSrc.includes('8 épilogues jouables') &&
         htmlSrc.includes('8 interludes') &&
         htmlSrc.includes('121 entrées') &&
-        htmlSrc.includes('32 succès'),
+        htmlSrc.includes('38 succès'),
       'index.html: v5.2 meta/counters missing',
     ],
     [

@@ -9,6 +9,7 @@ import { h } from '../core/util';
 import { getLocale, t, translateText } from '../core/i18n';
 import { DOCS } from '../data/archives';
 import { MAP_KINDS, type MapEntry, type MapKind, type MapModel, type MapRoomModel } from '../core/building-map';
+import { ROOM_MOODS, docArtUrl, moodLabel, roomArtUrl } from '../core/art';
 
 export interface PlanOptions {
   model: MapModel;
@@ -151,6 +152,13 @@ export function renderPlan(container: HTMLElement, opts: PlanOptions): void {
       h('h3', { text: roomName(room) }),
       h('p', { class: 'plan-panel__note', text: roomNote(room) }),
       h('span', { class: `tag${room.placeFound ? ' amber' : ''}`, text: room.placeFound ? t('LIEU DÉCOUVERT', 'PLACE DISCOVERED') : t('LIEU NON DÉCOUVERT', 'PLACE UNDISCOVERED') }),
+      // v5.3 — trois ambiances illustrées de la pièce (calme, tendu, panique).
+      h('div', { class: 'plan-triptych', 'data-plan-triptych': room.def.id, 'aria-label': t('Ambiances de la pièce', 'Room moods') }, ROOM_MOODS.map((mood) =>
+        h('figure', { class: `plan-triptych__item plan-triptych__item--${mood}`, 'data-mood': mood }, [
+          h('img', { src: roomArtUrl(room.def.id, mood), alt: `${roomName(room)} — ${moodLabel(mood, getLocale() === 'en')}`, loading: 'lazy' }),
+          h('figcaption', { class: 'mono small', text: moodLabel(mood, getLocale() === 'en') }),
+        ]),
+      )),
     ]);
     panel.appendChild(head);
 
@@ -228,7 +236,9 @@ export function renderPlan(container: HTMLElement, opts: PlanOptions): void {
     const docTitle = (en ? doc.titleEn : undefined) ?? entryTitle(doc.title);
     const docDate = (en ? doc.dateEn : undefined) ?? doc.date;
     const docBody = (en ? doc.bodyEn : undefined) ?? doc.body;
+    const artUrl = docArtUrl(docId);
     const article = h('article', { class: 'plan-doc', 'data-doc-id': docId, 'aria-label': `${t('DOCUMENT', 'DOCUMENT')} — ${docTitle}` }, [
+      artUrl ? h('img', { class: 'plan-doc__art doc-art', src: artUrl, alt: `${t('Illustration du document', 'Document illustration')} — ${docTitle}`, loading: 'lazy' }) : null,
       h('div', { class: 'plan-doc__kicker mono small', text: t('DOCUMENT', 'DOCUMENT') }),
       h('h4', { class: 'plan-doc__title', text: docTitle }),
       docDate ? h('div', { class: 'plan-doc__date mono small dim', text: docDate }) : null,
@@ -254,8 +264,9 @@ export function renderPlan(container: HTMLElement, opts: PlanOptions): void {
       const b = h('button', {
         type: 'button',
         class: `plan-room${found > 0 ? ' has-found' : ''}${room.placeFound ? ' is-found' : ''}`,
-        style: `grid-column:${room.def.x} / span ${room.def.w};grid-row:${room.def.y} / span ${room.def.h}`,
+        style: `grid-column:${room.def.x} / span ${room.def.w};grid-row:${room.def.y} / span ${room.def.h};--room-art:url("${roomArtUrl(room.def.id, 'calme')}")`,
         'data-room': room.def.id,
+        'data-room-art': '1',
         'aria-pressed': 'false',
         'aria-label': `${roomName(room)} — ${found} ${found > 1 ? t('éléments trouvés', 'items found') : t('élément trouvé', 'item found')} / ${all}`,
       }, [

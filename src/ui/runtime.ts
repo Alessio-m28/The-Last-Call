@@ -39,6 +39,16 @@ export interface Runtime {
   prepareNightData?(night: number): Promise<void>;
   /** v5.2 — fin d'une nuit 1 à 6 : chrono, record et suite des six nuits. */
   onNightFinished?(night: number): void;
+  /** v5.3 — battement courant : synchronise le repère d'anomalie. */
+  onBeat?(): void;
+  /** v5.3 — planning d'anomalies préparé pour une nuit rejouée. */
+  onAnomaliesPrepared?(schedule: import('../core/anomalies').AnomalyDef[]): void;
+  /** v5.3 — Inès note automatiquement l'observation de la nuit au premier choix. */
+  noteInesFromChoice?(): void;
+  /** v5.3 — note manuelle du carnet d'Inès. */
+  recordCurrentInesNote?(): boolean;
+  /** v5.3 — ouvre le carnet d'Inès. */
+  openInesNotebook?(): void;
   enterRoom(id: string): void;
   currentRoom(): string;
   setGoal(goal?: Goal): void;

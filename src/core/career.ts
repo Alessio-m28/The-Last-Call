@@ -6,6 +6,7 @@
  * fins déjà connues (tlc.endings) sont migrées avec la partie 1 comme origine.
  */
 import type { GameState } from './types';
+import { profileGet, profileSet } from './profile';
 
 export const CAREER_KEY = 'tlc.career.v1';
 
@@ -27,6 +28,8 @@ export interface CareerStats {
   playSeconds: number;
   replaysStarted: number;
   endingRecords: EndingRecord[];
+  /** v5.3 — nuits 1 à 7 déjà bouclées (pour le mode Anomalies en rejeu). */
+  nightsCompleted: number[];
 }
 
 export function defaultCareer(): CareerStats {
@@ -39,6 +42,7 @@ export function defaultCareer(): CareerStats {
     playSeconds: 0,
     replaysStarted: 0,
     endingRecords: [],
+    nightsCompleted: [],
   };
 }
 
@@ -75,6 +79,9 @@ export function normalizeCareer(raw: unknown): CareerStats {
     playSeconds: int(r.playSeconds),
     replaysStarted: int(r.replaysStarted),
     endingRecords: records,
+    nightsCompleted: Array.isArray(r.nightsCompleted)
+      ? [...new Set(r.nightsCompleted.filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 7))].sort((a, b) => a - b)
+      : [],
   };
 }
 
@@ -91,7 +98,7 @@ export function migrateCareer(career: CareerStats, legacyEndings: string[]): Car
 export function loadCareer(legacyEndings: string[] = []): CareerStats {
   let raw: unknown = null;
   try {
-    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(CAREER_KEY) : null;
+    const stored = typeof localStorage !== 'undefined' ? profileGet(CAREER_KEY) : null;
     raw = stored ? JSON.parse(stored) : null;
   } catch {
     raw = null;
@@ -101,7 +108,7 @@ export function loadCareer(legacyEndings: string[] = []): CareerStats {
 
 export function saveCareer(career: CareerStats): void {
   try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(CAREER_KEY, JSON.stringify(career));
+    if (typeof localStorage !== 'undefined') profileSet(CAREER_KEY, JSON.stringify(career));
   } catch {
     /* ignore */
   }
@@ -151,6 +158,14 @@ export function completeRun(
   const newEnding = !existing;
   if (!existing) career.endingRecords.push({ id: endingId, run, at: now });
   return { run, firstForRun, newEnding };
+}
+
+export function markNightCompleted(career: CareerStats, night: number): void {
+  if (!Number.isInteger(night) || night < 1 || night > 7) return;
+  if (!career.nightsCompleted.includes(night)) {
+    career.nightsCompleted.push(night);
+    career.nightsCompleted.sort((a, b) => a - b);
+  }
 }
 
 export function endingRecord(career: CareerStats, endingId: string): EndingRecord | undefined {

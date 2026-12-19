@@ -5,6 +5,8 @@
  * sauvegardes de partie. Aucune règle de difficulté n'est modifiée : le chrono
  * observe seulement les durées.
  */
+import { profileGet, profileSet } from './profile';
+
 export const TIMING_KEY = 'tlc.timing.v1';
 export const CLASSIC_NIGHTS = [1, 2, 3, 4, 5, 6] as const;
 
@@ -88,7 +90,7 @@ export function parseTiming(raw: string | null | undefined): TimingStats {
 export function loadTiming(): TimingStats {
   try {
     if (typeof localStorage === 'undefined') return emptyTiming();
-    return parseTiming(localStorage.getItem(TIMING_KEY));
+    return parseTiming(profileGet(TIMING_KEY));
   } catch {
     return emptyTiming();
   }
@@ -96,7 +98,7 @@ export function loadTiming(): TimingStats {
 
 export function saveTiming(stats: TimingStats): void {
   try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(TIMING_KEY, JSON.stringify(normalizeTiming(stats)));
+    if (typeof localStorage !== 'undefined') profileSet(TIMING_KEY, JSON.stringify(normalizeTiming(stats)));
   } catch {
     /* ignore */
   }

@@ -146,7 +146,7 @@ export class PrologueView {
       h('div', { class: 'prologue__bar top', 'aria-hidden': 'true' }),
       h('div', { class: 'prologue__bar bottom', 'aria-hidden': 'true' }),
       skip,
-      h('div', { class: 'prologue__stage' }, [this.content]),
+      h('main', { class: 'prologue__stage' }, [this.content]),
       h('div', { class: 'prologue__hint mono', text: 'Une histoire vraie ne se raconte pas deux fois. Écoutez.' }),
     ]);
     document.addEventListener('keydown', this.key);

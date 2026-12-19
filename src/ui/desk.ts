@@ -6,6 +6,8 @@ import { DEDUCTIONS, findDeduction } from '../data/deductions';
 import { ringModeForTone } from '../core/audio-model';
 import { knownTruths, nextTruth, truthProgress } from '../data/truth';
 import { choiceAvailable } from '../core/state';
+import { inesCallNote, inesClueView, inesExtraChoices, isInes } from '../core/ines';
+import { getLocale } from '../core/i18n';
 import { clockString, h, isTouch, richText } from '../core/util';
 import { button } from './common';
 import type { DeskTab, Runtime } from './runtime';
@@ -361,8 +363,19 @@ export class DeskScreen {
   }
 
   private answerCall(id: string): void {
-    const def = CALLS[id];
-    if (!def) return;
+    const rawDef = CALLS[id];
+    if (!rawDef) return;
+    // v5.3 — Inès entend chaque appel autrement : une note de carnet ouvre le dialogue.
+    const def = isInes(this.rt.state)
+      ? {
+          ...rawDef,
+          nodes: rawDef.nodes.map((n, i) =>
+            i === 0
+              ? { ...n, lines: [{ who: 'narrateur' as const, text: `[Carnet d’Inès] ${inesCallNote(id, this.rt.state.night, getLocale() === 'en')}` }, ...n.lines] }
+              : n,
+          ),
+        }
+      : rawDef;
     if (this.session && (this.session.phase === 'active' || this.session.phase === 'hold')) return;
     if (this.ambientTimer) {
       window.clearTimeout(this.ambientTimer);
@@ -875,7 +888,7 @@ export class DeskScreen {
 
   private namesFor(callerName: string): Record<string, string> {
     return {
-      vous: 'Léo',
+      vous: isInes(this.rt.state) ? 'Inès' : 'Léo',
       appelant: callerName,
       inconnu: 'NUMÉRO INCONNU',
       systeme: 'SYSTÈME',
@@ -984,7 +997,10 @@ export class DeskScreen {
       this.render();
       return;
     }
-    const available = node.choices?.filter((c) => choiceAvailable(c, this.rt.state)) ?? [];
+    const available = [
+      ...(node.choices?.filter((c) => choiceAvailable(c, this.rt.state)) ?? []),
+      ...inesExtraChoices(this.rt.state, s.def.id, node.id),
+    ];
     if (available.length) {
       s.choices = available;
       s.phase = 'active';
@@ -1099,10 +1115,13 @@ export class DeskScreen {
     s.timeoutLeft = 0;
     s.timeoutTotal = 0;
     Audio.sfx('click');
-    s.history.push({ who: 'vous', name: 'Léo', text: choice.label, at: this.elapsed });
-    this.log.push(`Léo: ${choice.label}`);
+    const speaker = isInes(this.rt.state) ? 'Inès' : 'Léo';
+    s.history.push({ who: 'vous', name: speaker, text: choice.label, at: this.elapsed });
+    this.log.push(`${speaker}: ${choice.label}`);
     s.choices = null;
     this.rt.effect(choice.effect);
+    // v5.3 — Inès note ce que le joueur lui dit (premier choix de la nuit).
+    this.rt.noteInesFromChoice?.();
     const next = choice.next ?? s.node.next;
     if (choice.effect?.flags) {
       for (const k of Object.keys(choice.effect.flags)) this.rt.state.flags[`choice:${k}`] = true;
@@ -2221,7 +2240,13 @@ export class DeskScreen {
     const journal = h('div', { class: 'journal carnet-v51' });
     const left = h('div', {});
     left.appendChild(
-      h('div', { class: 'panel-title' }, [h('span', { text: 'Carnet de nuit' }), h('span', { class: 'stamp', text: `NUIT ${state.night}` })]),
+      h('div', { class: 'panel-title' }, [
+        h('span', { text: 'Carnet de nuit' }),
+        ...(isInes(state)
+          ? [button('Carnet d’Inès', 'small ghost ines-open-btn', () => this.rt.openInesNotebook?.())]
+          : []),
+        h('span', { class: 'stamp', text: `NUIT ${state.night}` }),
+      ]),
     );
     if (state.goal) {
       left.appendChild(
@@ -2351,17 +2376,23 @@ export class DeskScreen {
       const f = this.carnetFilter;
       let hits = 0;
       if (f === 'all' || f === 'clues') {
-        const visible = clues.filter((c) => matches(`${c.title} ${c.text}`));
+        const inesView = isInes(state);
+        const viewOf = (c: (typeof clues)[number]): { title: string; text: string } => (inesView ? inesClueView(c, getLocale() === 'en') : { title: c.title, text: c.text });
+        const visible = clues.filter((c) => {
+          const v = viewOf(c);
+          return matches(`${v.title} ${v.text}`);
+        });
         hits += visible.length;
         const list = h('div', { class: 'clues' });
         visible.forEach((c, i) => {
           const isNew = this.carnetNew.has(`clue:${c.id}`);
+          const view = viewOf(c);
           list.appendChild(
-            h('div', { class: `clue ${c.optional ? 'secret' : ''}${isNew ? ' is-new' : ''}`, 'data-clue': c.id }, [
+            h('div', { class: `clue ${c.optional ? 'secret' : ''}${isNew ? ' is-new' : ''}${inesView ? ' clue--ines' : ''}`, 'data-clue': c.id, 'data-ines-reading': inesView ? '1' : '' }, [
               h('div', { class: 'n', text: String(clues.indexOf(c) + 1).padStart(2, '0') }),
               h('div', {}, [
-                h('strong', {}, [h('span', { text: c.title }), newBadge(isNew) || '']),
-                h('div', { style: 'margin-top:2px', text: c.text }),
+                h('strong', {}, [h('span', { text: view.title }), newBadge(isNew) || '']),
+                h('div', { style: 'margin-top:2px;white-space:pre-line', text: view.text }),
                 c.optional ? h('small', { text: 'INDICE FACULTATIF — UTILE POUR UNE AUTRE FIN' }) : null,
               ]),
             ]),

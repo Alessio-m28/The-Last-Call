@@ -1,4 +1,5 @@
 import type { CallNode, Choice } from '../core/types';
+import { inesExtraChoices, isInes } from '../core/ines';
 import { Audio } from '../core/audio';
 import { choiceAvailable } from '../core/state';
 import { h, button, portraitElement, speakerLabel, Typewriter } from './common';
@@ -96,7 +97,7 @@ export class DialogueView {
 
   private speakerNameFor(who: string): string {
     const names: Record<string, string> = {
-      vous: 'Léo',
+      vous: isInes(this.rt.state) ? 'Inès' : 'Léo',
       ines: 'Inès',
       sonia: 'Sonia',
       kessler: 'Kessler',
@@ -171,7 +172,9 @@ export class DialogueView {
   }
 
   private availableChoices(): Choice[] {
-    return (this.node?.choices ?? []).filter((choice) => choiceAvailable(choice, this.rt.state));
+    const base = (this.node?.choices ?? []).filter((choice) => choiceAvailable(choice, this.rt.state));
+    if (!base.length || !this.node) return base;
+    return [...base, ...inesExtraChoices(this.rt.state, this.convo.id, this.node.id)];
   }
 
   private onLineDone(): void {
@@ -242,11 +245,13 @@ export class DialogueView {
       b.addEventListener('click', () => {
         Audio.sfx('click');
         this.choicesEl.innerHTML = '';
-        this.history.push({ who: 'Léo', text: c.label });
+        this.history.push({ who: this.speakerNameFor('vous'), text: c.label });
         const echo = h('div', { class: 'tline you' }, [h('div', { class: 'txt', text: c.label })]);
         this.bodyEl.appendChild(echo);
         this.bodyEl.scrollTop = this.bodyEl.scrollHeight;
         this.rt.effect(c.effect);
+        // v5.3 — Inès note ce que le joueur lui dit (premier choix de la nuit).
+        this.rt.noteInesFromChoice?.();
         const next = c.next ?? this.node?.next;
         window.setTimeout(() => this.goto(next), 200);
       });

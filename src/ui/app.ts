@@ -13,7 +13,7 @@ import type { PostludeView } from './postlude';
 import { ambientEnabled, ambientSchedule, type AmbientCue } from '../core/ambient-events';
 import { ambientLogKey, journalClueTitles, journalDocTitles, journalRecordingTitles, parseAmbientLog } from '../core/journal';
 import { fearForState, fearTypingSpeed } from '../core/fear';
-import { beginRun, completeRun, loadCareer, saveCareer, type CareerStats } from '../core/career';
+import { beginRun, completeRun, loadCareer, markNightCompleted, saveCareer, type CareerStats } from '../core/career';
 import { presencePaceFor, replayVariantFor, replayVariantOf, withReplayEcho } from '../core/replay';
 import { AFTERWORD, AFTERWORD_ID, BONUS_CALL_ID, bonusCallUnlocked } from '../core/secrets';
 import {
@@ -46,29 +46,73 @@ import { CONTEXT_HELP, OPERATOR_GUIDE, helpKey, shouldShowHelp } from '../core/h
 import { SaveSystem } from '../core/save';
 import { auditLayout as runLayoutAudit, type LayoutAuditReport } from '../core/layout';
 import { applyEffect, loadSettings, newGame, saveSettings, settingsDomState, stressLabel, unlockedRooms } from '../core/state';
+import {
+  INES_ECHO_ENDING,
+  INES_NOTE_BY_NIGHT,
+  INES_NOTES,
+  INES_RELAIS_ENDING,
+  addInesNote,
+  inesCallNote,
+  inesClueView,
+  inesEndingsUnlocked,
+  isInes,
+  pendingInesNote,
+  type CharacterId,
+  type InesNoteDef,
+} from '../core/ines';
+import {
+  anomaliesFound,
+  anomalyForBeat,
+  anomalyModeKey,
+  anomalyCountForNight,
+  loadAnomalyJournal,
+  nightAnomalies,
+  prepareNightAnomalies,
+  recordAnomalyJournal,
+  spotAnomaly as spotAnomalyState,
+  type AnomalyDef,
+} from '../core/anomalies';
+import { docArtUrl, moodFromStress, roomArtFile } from '../core/art';
+import {
+  allProfilesUsed,
+  clearProfileStorage,
+  completedNightsForProfile,
+  exportProfileData,
+  getActiveProfileId,
+  getProfile,
+  importProfileData,
+  markProfileUsed,
+  profileGet,
+  profileSet,
+  renameProfile,
+  resetProfileMeta,
+  setActiveProfile,
+} from '../core/profile';
 import type { CallDef, CinematicDef, Effect, GameState, Goal, NightDef, NightJournal, Settings } from '../core/types';
 import { clamp, clockString, enterFullscreen, exitFullscreen, fullscreenSupported, h, isFullscreen, isStandalone, isTouch, richText } from '../core/util';
 import { CALLS, CINEMATICS, CONVOS, DOCS, ENDINGS, INTERLUDES, NIGHTS, RECORDINGS, POSTLUDES, CLUES, ACHIEVEMENTS, getConvoFor, getInspect } from '../data/live';
 import { ensureCoreData, ensureAllCalls, ensureGameData, preloadNightCalls } from '../data/live';
-import { InterludeView } from './interlude';
+import type { InterludeView } from './interlude';
 import { epilogueFor } from '../data/epilogues';
-import { ENDING_COUNT, availableEndingIds, night7EndingUnlocked, night7Unlocked, secretEndingUnlocked } from '../data/endings';
+import { ENDING_COUNT, availableEndingIds, night7EndingUnlocked, night7Unlocked, secretEndingUnlocked } from '../core/ending-rules';
 import { NIGHT_DATES, NIGHT_TITLES, speakerName } from '../data/characters';
 import type { InspectDef, InspectView } from '../data/inspect';
 import { ROOMS } from '../world/rooms';
 import type { WorldView } from '../world/view';
-import { CinematicView } from './cinematic';
+import type { CinematicView } from './cinematic';
 import { HorrorDirector } from './horror';
-import { PrologueView } from './prologue';
+import type { PrologueView } from './prologue';
 import { knownShorts, nextTruth, truthProgress } from '../data/truth';
 import { button } from './common';
 import type { DeskScreen } from './desk';
-import { DialogueView } from './dialogue';
-import { Menus } from './menu';
+import type { DialogueView } from './dialogue';
+import type { Menus } from './menu';
 import type { DeskTab, Runtime, ToastKind } from './runtime';
 import { Runner } from '../game/runner';
 import { addPlayTime, formatChrono, loadTiming, recordFullRunTiming, recordNightTiming, saveTiming, type TimingStats } from '../core/timer';
 import { applyI18n, getLocale, setLocale, t, translateText } from '../core/i18n';
+
+const INES_ORDER = [...INES_NOTES].sort((a, b) => a.night - b.night);
 
 export class App implements Runtime {
   private _state: GameState | null = null;
@@ -84,7 +128,8 @@ export class App implements Runtime {
   /** v5.1 — interlude de nuit en cours (~30 s). */
   private interlude: InterludeView | null = null;
   private fxEl: HTMLElement;
-  private menus!: Menus;
+  private menus: Menus | null = null;
+  private menusPromise: Promise<Menus> | null = null;
   private world: WorldView | null = null;
   private desk: DeskScreen | null = null;
   private deskLoading = false;
@@ -134,12 +179,19 @@ export class App implements Runtime {
   private timerRunMs = 0;
   private timerLastTick = 0;
   private timerPersistAt = 0;
+  // v5.3 — mode Anomalies, carnet d'Inès et profils.
+  private anomalyLayerEl: HTMLElement;
+  private anomalyHudEl: HTMLElement | null = null;
+  private inesBtnEl: HTMLElement | null = null;
+  private currentAnomaly: AnomalyDef | null = null;
+  private anomalyScheduleCache: AnomalyDef[] = [];
+  private anomalyNoticeShown = '';
 
   constructor(private root: HTMLElement) {
     this.settings = loadSettings();
     root.innerHTML = '';
     this.worldEl = h('div', { class: 'world hidden' });
-    this.hudEl = h('div', { class: 'hud hidden' });
+    this.hudEl = h('div', { class: 'hud hidden', role: 'main', 'aria-label': 'Interface de jeu' });
     this.uiEl = h('div', { class: 'layer' });
     this.overlayEl = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.toastsEl = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
@@ -154,6 +206,8 @@ export class App implements Runtime {
     });
     this.fxEl = h('div', { class: 'fx', 'aria-hidden': 'true' }, [h('div', { class: 'grain' })]);
     root.append(this.worldEl, this.hudEl, this.uiEl, this.overlayEl, this.toastsEl, this.captionsEl, this.fxEl);
+    this.anomalyLayerEl = h('div', { class: 'anomaly-layer', 'aria-live': 'polite' });
+    root.appendChild(this.anomalyLayerEl);
     installLiveRegions();
     window.addEventListener('tlc:sound-caption', (ev) => {
       const detail = (ev as CustomEvent<{ name: string; text: string }>).detail;
@@ -190,9 +244,10 @@ export class App implements Runtime {
     this.career = loadCareer(this.endings);
     saveCareer(this.career);
     this.applySettings(this.settings);
-    this.menus = new Menus(this.uiEl, this.menuActions(), this.settings);
-    this.menus.showMain();
     this.showBoot();
+    // v5.3 — le choix du profil est le premier écran après le démarrage ;
+    // le menu et ses gros modules sont chargés seulement après le choix du profil.
+    void this.openProfilesGate();
     if (import.meta.env.DEV) {
       (window as unknown as { __TLC__: App }).__TLC__ = this;
       (window as unknown as { __TLC_AUDIO__: typeof Audio }).__TLC_AUDIO__ = Audio;
@@ -211,6 +266,20 @@ export class App implements Runtime {
 
   get state(): GameState {
     return this._state as GameState;
+  }
+
+  /** v5.3 — recharge les données du profil actif après un changement de profil. */
+  reloadProfileData(): void {
+    this.endings = this.readEndings();
+    this.achievements = this.readAchievements();
+    this.career = loadCareer(this.endings);
+    saveCareer(this.career);
+    this.timing = loadTiming();
+    this.anomalyScheduleCache = [];
+    this.currentAnomaly = null;
+    this.anomalyNoticeShown = '';
+    const state = this._state as GameState | null;
+    void state;
   }
 
   async save(auto = false): Promise<void> {
@@ -315,19 +384,23 @@ export class App implements Runtime {
     this.uiEl.style.pointerEvents = 'none';
     this.overlayEl.style.pointerEvents = 'auto';
     let finished = false;
-    const view = new InterludeView(def, {
-      onDone: () => {
-        if (finished) return;
-        finished = true;
-        view.destroy();
-        if (this.interlude === view) this.interlude = null;
-        this.overlayEl.innerHTML = '';
-        this.overlayEl.style.pointerEvents = 'none';
-        onDone();
-      },
+    // v5.3 — l'interlude est chargé à la demande (hors bundle du premier écran).
+    void import('./interlude').then(({ InterludeView }) => {
+      if (finished) return;
+      const view = new InterludeView(def, {
+        onDone: () => {
+          if (finished) return;
+          finished = true;
+          view.destroy();
+          if (this.interlude === view) this.interlude = null;
+          this.overlayEl.innerHTML = '';
+          this.overlayEl.style.pointerEvents = 'none';
+          onDone();
+        },
+      });
+      this.interlude = view;
+      view.mount(this.overlayEl);
     });
-    this.interlude = view;
-    view.mount(this.overlayEl);
   }
 
   /** v5.0 — ouvre un épilogue jouable (depuis une fin ou depuis la galerie). */
@@ -351,7 +424,7 @@ export class App implements Runtime {
     this.audioReady = this.audioReady || true;
     // L'écran de menu derrière l'épilogue est retiré : un seul défilement, pas de fond focusable.
     if (this.uiEl) {
-      this.menus.stopMenuAmbience();
+      this.menus?.stopMenuAmbience();
       this.uiEl.innerHTML = '';
       this.uiEl.style.pointerEvents = 'none';
     }
@@ -371,7 +444,7 @@ export class App implements Runtime {
     this.overlayEl.innerHTML = '';
     this.overlayEl.style.pointerEvents = 'none';
     this.leaveToMenu();
-    if (dest === 'gallery') this.menus.showEndings();
+    if (dest === 'gallery') void this.loadMenus().then((m) => m.showEndings());
   }
 
   /** v4.4 — peur progressive : la vitesse de frappe suit le palier courant. */
@@ -439,31 +512,45 @@ export class App implements Runtime {
     }
     // v4.5 — Nouvelle partie + : le personnage de l'écho agit autrement.
     const variant = replayVariantOf(this.state);
-    const convo = variant && rawConvo.who === variant.character ? withReplayEcho(rawConvo, variant) : rawConvo;
+    const baseConvo = variant && rawConvo.who === variant.character ? withReplayEcho(rawConvo, variant) : rawConvo;
+    // v5.3 — Inès voit les dialogues autrement : une note de carnet ouvre chaque conversation.
+    const convo = isInes(this.state)
+      ? {
+          ...baseConvo,
+          nodes: baseConvo.nodes.map((n, i) =>
+            i === 0
+              ? { ...n, lines: [...n.lines.slice(0, 1), { who: 'narrateur' as const, text: `[Carnet d’Inès] ${inesCallNote(baseConvo.id, this.state.night, getLocale() === 'en')}` }, ...n.lines.slice(1)] }
+              : n,
+          ),
+        }
+      : baseConvo;
     this.dialogue?.destroy();
-    this.dialogue = new DialogueView(this, convo, () => {
-      this.state.flags[`convo:${id}`] = true;
-      this.rtOnConvoDone(id);
-      this.dialogue = null;
-      this.restoreNightMusic();
-      this.overlayEl.style.pointerEvents = this.desk || this.cinematic ? 'auto' : 'none';
-      if (!this.desk) {
-        this.setHudVisible(true);
-        this.updateHud();
+    // v5.3 — la vue de dialogue est chargée à la demande (hors bundle du premier écran).
+    void import('./dialogue').then(({ DialogueView }) => {
+      this.dialogue = new DialogueView(this, convo, () => {
+        this.state.flags[`convo:${id}`] = true;
+        this.rtOnConvoDone(id);
+        this.dialogue = null;
+        this.restoreNightMusic();
+        this.overlayEl.style.pointerEvents = this.desk || this.cinematic ? 'auto' : 'none';
+        if (!this.desk) {
+          this.setHudVisible(true);
+          this.updateHud();
+        }
+        this.pendingGoalCheck = false;
+        onDone?.();
+      });
+      this.dialogue.mount(this.overlayEl);
+      if (convo.who === 'ines' || convo.who === 'sonia' || convo.who === 'kessler' || convo.who === 'ilya') {
+        Audio.music(convo.who);
       }
-      this.pendingGoalCheck = false;
-      onDone?.();
+      this.overlayEl.style.pointerEvents = 'auto';
+      if (!this.desk) {
+        this.setHudVisible(false);
+        this.world?.setVisible(true);
+      }
+      this.helpTip('convo');
     });
-    this.dialogue.mount(this.overlayEl);
-    if (convo.who === 'ines' || convo.who === 'sonia' || convo.who === 'kessler' || convo.who === 'ilya') {
-      Audio.music(convo.who);
-    }
-    this.overlayEl.style.pointerEvents = 'auto';
-    if (!this.desk) {
-      this.setHudVisible(false);
-      this.world?.setVisible(true);
-    }
-    this.helpTip('convo');
   }
 
   openCinematic(id: string, onDone: () => void): void {
@@ -475,17 +562,20 @@ export class App implements Runtime {
     this.closeAllOverlays();
     this.setHudVisible(false);
     this.world?.setVisible(false);
-    this.cinematic = new CinematicView(this, def, () => {
-      this.cinematic = null;
-      this.overlayEl.style.pointerEvents = 'none';
-      this.updateHud();
-      onDone();
-      this.flushGoalCheck();
+    // v5.3 — la cinématique est chargée à la demande (hors bundle du premier écran).
+    void import('./cinematic').then(({ CinematicView }) => {
+      this.cinematic = new CinematicView(this, def, () => {
+        this.cinematic = null;
+        this.overlayEl.style.pointerEvents = 'none';
+        this.updateHud();
+        onDone();
+        this.flushGoalCheck();
+      });
+      this.cinematic.mount(this.overlayEl);
+      this.overlayEl.style.pointerEvents = 'auto';
+      Audio.sfx('stinger');
+      void this.save(true);
     });
-    this.cinematic.mount(this.overlayEl);
-    this.overlayEl.style.pointerEvents = 'auto';
-    Audio.sfx('stinger');
-    void this.save(true);
   }
 
   openReport(callId: string, onDone: () => void): void {
@@ -509,13 +599,16 @@ export class App implements Runtime {
     // v4.5 — carrière : charger avant d'ajouter la fin pour enregistrer la partie exacte.
     const career = loadCareer(this.endings);
     const runInfo = completeRun(career, this.state, def.id, Date.now());
+    // v5.3 — la nuit terminée est retenue dans le profil (rejeu = mode Anomalies).
+    markNightCompleted(career, this.state.night);
+    if (this.state.character === 'ines' && this.state.night >= 1 && this.state.night <= 6) this.state.flags[`ines_night_done_${this.state.night}`] = true;
     this.career = career;
     saveCareer(career);
     if (!this.state.endings.includes(def.id)) this.state.endings.push(def.id);
     if (!this.endings.includes(def.id)) {
       this.endings.push(def.id);
       try {
-        localStorage.setItem('tlc.endings', JSON.stringify(this.endings));
+        profileSet('tlc.endings', JSON.stringify(this.endings));
       } catch {
         /* ignore */
       }
@@ -571,7 +664,7 @@ export class App implements Runtime {
     const inner = h('div', { class: 'ending__inner' }, [
       h('div', {
         class: 'ending__eyebrow',
-        text: `FIN ${endingNo} / ${ENDING_COUNT} — ${def.id === 'echo_zero' ? 'FIN ULTIME' : def.secret ? 'FIN SECRÈTE' : def.id === 'taken' ? 'FIN MAUVAISE' : 'FIN'}`,
+        text: `FIN ${endingNo} / ${ENDING_COUNT} — ${def.id === 'echo_zero' ? 'FIN ULTIME' : def.id === INES_RELAIS_ENDING || def.id === INES_ECHO_ENDING ? 'FIN ALTERNATIVE' : def.secret ? 'FIN SECRÈTE' : def.id === 'taken' ? 'FIN MAUVAISE' : 'FIN'}`,
       }),
       h('h1', { class: 'ending__title', tabindex: '-1', text: def.title }),
       h('div', { class: 'ending__sub', text: def.subtitle }),
@@ -600,13 +693,13 @@ export class App implements Runtime {
         button('Nouvelle partie +', 'ngplus', () => {
           root.remove();
           this.leaveToMenu();
-          this.menus.showReplay();
+          void this.loadMenus().then((m) => m.showReplay());
         }),
         button('Nouvelle partie', 'ghost', () => {
           root.remove();
           // The empty overlay must not swallow clicks meant for the menu.
           this.overlayEl.style.pointerEvents = 'none';
-          this.menus.showSlots('new');
+          void this.loadMenus().then((m) => m.showSlots('new'));
           this.uiEl.style.pointerEvents = 'auto';
           this.menuOpen = true;
         }),
@@ -850,6 +943,21 @@ export class App implements Runtime {
         'dernier appel',
       );
     }
+    // v5.3 — fins alternatives courtes réservées au carnet d'Inès.
+    if (available.includes(INES_RELAIS_ENDING)) {
+      add(
+        'Tenir la veilleuse : rester au poste avec le carnet d’Inès et écrire ce que les appelants ne disent pas.',
+        () => this.finishEnding(INES_RELAIS_ENDING),
+        'veiller',
+      );
+    }
+    if (available.includes(INES_ECHO_ENDING)) {
+      add(
+        'Répondre à deux voix : tendre le combiné à Léo et fermer la ligne 0 ensemble.',
+        () => this.finishEnding(INES_ECHO_ENDING),
+        'deux voix',
+      );
+    }
     const inner = h('div', { class: 'ending__inner' }, [
       h('div', { class: 'ending__eyebrow', text: 'NUIT 6 — THE LAST CALL' }),
       h('h1', { class: 'ending__title', text: 'La ligne 0' }),
@@ -864,6 +972,16 @@ export class App implements Runtime {
             : 'Ilya est assis contre le mur, les yeux ouverts. Il ne parle plus qu’avec des morceaux de phrases empruntées. Sur sa manche, un nom a été écrit au stylo : le vôtre. Vous n’avez plus beaucoup de temps.',
         }),
         ...this.finaleEchoes().map((text) => h('p', { text })),
+        ...(isInes(this.state)
+          ? [
+              h('p', {
+                text: `Carnet d’Inès — ${(this.state.inesNotes ?? [])
+                  .map((id) => INES_NOTE_BY_NIGHT[Number(id.slice(1, 2))]?.title ?? INES_NOTE_BY_NIGHT[Number(id.slice(0, 1))]?.title ?? id)
+                  .filter(Boolean)
+                  .join(' · ') || 'aucune annotation pour le moment'}.`,
+              }),
+            ]
+          : []),
         h('p', { text: 'Choisissez ce que vous faites. Ce choix ne sera pas corrigé.' }),
       ]),
       choices,
@@ -968,12 +1086,41 @@ export class App implements Runtime {
 
   // ── session ──────────────────────────────────────────────────────────────
 
+  private loadMenus(): Promise<Menus> {
+    if (this.menus) return Promise.resolve(this.menus);
+    if (!this.menusPromise) {
+      this.menusPromise = import('./menu').then(({ Menus }) => {
+        this.menus = new Menus(this.uiEl, this.menuActions(), this.settings);
+        return this.menus;
+      });
+    }
+    return this.menusPromise;
+  }
+
+  private async openProfilesGate(): Promise<void> {
+    this.uiEl.innerHTML = '';
+    Audio.music('menu');
+    const { renderProfilesScreen } = await import('./profiles-screen');
+    renderProfilesScreen(this.uiEl, {
+      initial: true,
+      onChosen: () => {
+        this.reloadProfileData();
+        void this.loadMenus().then((m) => m.showMain());
+      },
+    });
+  }
+
+  private backToMenu(): void {
+    void this.loadMenus().then((m) => m.showMain());
+  }
+
   private menuActions() {
     return {
       onPostlude: (endingId: string) => this.openPostlude(endingId),
-      onNewGame: (slot: number) => void this.startNew(slot),
+      onNewGame: (slot: number, character?: CharacterId) => void this.startNew(slot, undefined, character),
+      onProfileChosen: () => this.reloadProfileData(),
       onNight7: (slot: number) => void this.startNight7(slot),
-      onNewGamePlus: (slot: number, variantId: string) => void this.startNew(slot, variantId),
+      onNewGamePlus: (slot: number, variantId: string, character?: CharacterId) => void this.startNew(slot, variantId, character),
       onContinue: () => void this.continueGame(),
       onStory: () => this.showStory(),
       onLoad: (slot: number) => void this.loadSlot(slot),
@@ -990,7 +1137,7 @@ export class App implements Runtime {
     };
   }
 
-  private async startNew(slot: number, replayId?: string): Promise<void> {
+  private async startNew(slot: number, replayId?: string, character: CharacterId = 'leo'): Promise<void> {
     Audio.init(this.settings);
     this.audioReady = true;
     // v4.5 — Nouvelle partie + : uniquement avec une fin déjà obtenue.
@@ -1000,8 +1147,14 @@ export class App implements Runtime {
     const runId = beginRun(career, !!variant);
     this.career = career;
     saveCareer(career);
-    this._state = newGame(slot, this.settings);
+    const chosen: CharacterId = character === 'ines' ? 'ines' : 'leo';
+    this._state = newGame(slot, this.settings, chosen);
+    this.state.playerName = chosen === 'ines' ? 'Inès' : 'Léo';
     this.state.flags.run_id = runId;
+    if (chosen === 'ines') {
+      this.state.flags.character_ines = true;
+      this.toast('Inès au poste 04', 'Son carnet modificera les choix et révélera deux fins alternatives.', 'info');
+    }
     if (variant) {
       this.state.replay = { variant: variant.ending, run: runId };
       this.state.flags.replay_active = true;
@@ -1025,7 +1178,7 @@ export class App implements Runtime {
     const runId = beginRun(career, false);
     this.career = career;
     saveCareer(career);
-    this._state = newGame(slot, this.settings);
+    this._state = newGame(slot, this.settings, 'leo');
     this.state.night = 7;
     this.state.beat = 0;
     this.state.flags.run_id = runId;
@@ -1045,10 +1198,10 @@ export class App implements Runtime {
       const metas = await SaveSystem.list();
       if (metas.length) {
         this.toast('Sauvegarde illisible', 'Choisissez un emplacement ou commencez une nouvelle partie.', 'warning');
-        this.menus.showSlots('load');
+        void this.loadMenus().then((m) => m.showSlots('load'));
       } else {
         this.toast('Aucune partie enregistrée', 'Choisissez un emplacement pour commencer.', 'info');
-        this.menus.showSlots('new');
+        void this.loadMenus().then((m) => m.showSlots('new'));
       }
       return;
     }
@@ -1082,7 +1235,7 @@ export class App implements Runtime {
     this.sessionStarted = true;
     this.menuOpen = false;
     this.controlsHintShown = false;
-    this.menus.stopMenuAmbience();
+    this.menus?.stopMenuAmbience();
     this.uiEl.innerHTML = '';
     this.uiEl.style.pointerEvents = 'none';
     this.overlayEl.style.pointerEvents = 'none';
@@ -1159,20 +1312,23 @@ export class App implements Runtime {
     Audio.stopAll();
     Audio.music('void');
     this.menuOpen = false;
-    const view = new PrologueView(this, () => {
-      this.prologue = null;
-      this.overlayEl.style.pointerEvents = 'none';
-      this.checkAchievements();
-      this.world?.setVisible(true);
-      this.setHudVisible(true);
-      this.startHorror();
-      this.restoreNightMusic();
-      this.maybeNewPlayerHelp();
-      this.updateHud();
-      this.runner.run();
+    // v5.3 — le prologue est chargé à la demande (hors bundle du premier écran).
+    void import('./prologue').then(({ PrologueView }) => {
+      const view = new PrologueView(this, () => {
+        this.prologue = null;
+        this.overlayEl.style.pointerEvents = 'none';
+        this.checkAchievements();
+        this.world?.setVisible(true);
+        this.setHudVisible(true);
+        this.startHorror();
+        this.restoreNightMusic();
+        this.maybeNewPlayerHelp();
+        this.updateHud();
+        this.runner.run();
+      });
+      this.prologue = view;
+      view.mount(this.overlayEl);
     });
-    this.prologue = view;
-    view.mount(this.overlayEl);
   }
 
   private showStory(): void {
@@ -1184,7 +1340,7 @@ export class App implements Runtime {
           h('span', { class: 'topbar__title', text: 'THE LAST CALL' }),
           h('span', { class: 'topbar__sub', text: 'L’HISTOIRE JUSQU’ICI' }),
         ]),
-        button('Retour', 'ghost small', () => this.menus.showMain()),
+        button('Retour', 'ghost small', () => this.backToMenu()),
       ]),
     );
     const page = h('div', { class: 'page' });
@@ -1231,7 +1387,7 @@ export class App implements Runtime {
           this.menuOpen = false;
           this.openCinematic('prologue_2011', () => {
             this.menuOpen = true;
-            this.menus.showMain();
+            this.backToMenu();
           });
         }),
       ]),
@@ -1251,7 +1407,7 @@ export class App implements Runtime {
     this.uiEl.style.pointerEvents = 'auto';
     this.uiEl.appendChild(root);
     this.menuOpen = true;
-    bindScreenBack(root, () => this.menus.showMain());
+    bindScreenBack(root, () => this.backToMenu());
     root.querySelector<HTMLElement>('.topbar .btn')?.focus({ preventScroll: true });
   }
 
@@ -1832,6 +1988,13 @@ export class App implements Runtime {
     const s = this._state;
     if (!s || !this.sessionStarted || night < 1 || night > 6) return;
     this.tickTiming();
+    // v5.3 — nuit bouclée retenue dans le profil (mode Anomalies en rejeu) et succès Inès.
+    s.flags[`night_cleared_${night}`] = true;
+    if (s.character === 'ines') s.flags[`ines_night_done_${night}`] = true;
+    if (this.career) {
+      markNightCompleted(this.career, night);
+      saveCareer(this.career);
+    }
     const ms = this.timerNightMs;
     if (this.settings.timeTrial && ms > 0 && !s.flags[`timer_recorded_${night}`]) {
       const res = recordNightTiming(this.timing, night, ms);
@@ -1853,6 +2016,10 @@ export class App implements Runtime {
     const s = this._state;
     if (!s) return;
     this.tickTiming();
+    if (this.career) {
+      markNightCompleted(this.career, s.night);
+      saveCareer(this.career);
+    }
     const night = s.night;
     if (this.settings.timeTrial) {
       if (!s.flags[`timer_recorded_${night}`] && this.timerNightMs > 0) {
@@ -2139,7 +2306,11 @@ export class App implements Runtime {
     }
     announceLive(`Document ouvert : ${doc.title}.`);
     const body = h('div', { class: 'docview' });
-    body.innerHTML = `<h2>${doc.title}</h2><div class="dmeta">${doc.date ?? ''} • ${doc.folder.toUpperCase()}</div>` + richText(doc.body);
+    const art = docArtUrl(id);
+    body.innerHTML =
+      (art ? `<img class="doc-art" src="${art}" alt="Illustration — ${doc.title.replace(/"/g, '&quot;')}" loading="lazy">` : '') +
+      `<h2>${doc.title}</h2><div class="dmeta">${doc.date ?? ''} • ${doc.folder.toUpperCase()}</div>` +
+      richText(doc.body);
     const root = h('div', { class: 'modal-layer' });
     const modal = h('div', { class: 'modal', style: 'width:min(760px,100%)', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Document — ${doc.title}` }, [
       h('div', { class: 'modal__head' }, [h('div', {}, [h('h3', { text: 'Document' }), h('div', { class: 'sub', text: doc.title })])]),
@@ -2210,6 +2381,245 @@ export class App implements Runtime {
       }
     }
     return null;
+  }
+
+  // ───────────────────────── v5.3 — Anomalies ─────────────────────────
+
+  /** Prépare le planning d'anomalies (vide si la nuit est jouée pour la première fois). */
+  private anomalySchedule(): AnomalyDef[] {
+    const s = this._state;
+    if (!s || s.night < 1 || s.night > 7) return [];
+    const beats = Math.max(1, this.runner.beats().length);
+    const list = nightAnomalies(s, s.night, beats);
+    this.anomalyScheduleCache = list;
+    return list;
+  }
+
+  onAnomaliesPrepared(schedule: AnomalyDef[]): void {
+    this.anomalyScheduleCache = schedule;
+    const s = this._state;
+    if (!s || !schedule.length) return;
+    const key = `${s.night}:${String(s.flags[`anomaly_seed:${s.night}`] ?? '')}:${String(s.flags.run_id ?? '')}`;
+    if (this.anomalyNoticeShown === key) return;
+    this.anomalyNoticeShown = key;
+    window.setTimeout(() => {
+      if (this._state === s) this.toast('Mode Anomalies', `Trois anomalies se cachent dans cette nuit ${s.night} déjà terminée. Repérez-les et cliquez pour gagner un indice.`, 'info');
+    }, 1400);
+  }
+
+  /** Appelé par le Runner à chaque battement : synchronise le repère discret. */
+  onBeat(): void {
+    this.syncAnomaly();
+    this.updateAnomalyHud();
+  }
+
+  private updateAnomalyHud(): void {
+    if (!this.anomalyHudEl) return;
+    const s = this._state;
+    const mode = !!s && !!s.flags[anomalyModeKey(s.night)] && this.sessionStarted && !this.menuOpen;
+    this.anomalyHudEl.classList.toggle('hidden', !mode);
+    if (!s || !mode) return;
+    const nightFound = anomalyCountForNight(s, s.night);
+    const total = anomaliesFound(s).length;
+    this.anomalyHudEl.textContent = `ANOMALIES ${nightFound}/3`;
+    this.anomalyHudEl.setAttribute('title', `Mode Anomalies — ${nightFound} repérée(s) cette nuit, ${total} au total dans ce profil. Journal dans Dossier › Anomalies.`);
+    this.anomalyHudEl.setAttribute('aria-label', `Anomalies de la nuit : ${nightFound} sur 3, ${total} au total`);
+  }
+
+  private clearAnomalyMarker(): void {
+    this.currentAnomaly = null;
+    this.anomalyLayerEl.innerHTML = '';
+  }
+
+  private syncAnomaly(): void {
+    const s = this._state;
+    if (!s || !this.sessionStarted || this.menuOpen || this.paused) {
+      this.clearAnomalyMarker();
+      return;
+    }
+    const schedule = this.anomalySchedule();
+    if (!schedule.length) {
+      this.clearAnomalyMarker();
+      return;
+    }
+    const def = anomalyForBeat(schedule, s, s.beat);
+    if (!def) {
+      this.clearAnomalyMarker();
+      return;
+    }
+    if (this.currentAnomaly?.id === def.id && this.anomalyLayerEl.querySelector('.anomaly-spot')) return;
+    this.currentAnomaly = def;
+    const en = getLocale() === 'en';
+    const glyph: Record<AnomalyDef['kind'], string> = { objet: '◈', appel: '☎', piece: '⌂', texte: '✎' };
+    const spot = h('button', {
+      class: `anomaly-spot anomaly-spot--${def.kind}`,
+      type: 'button',
+      'data-anomaly-id': def.id,
+      'data-anomaly-kind': def.kind,
+      'data-anomaly-beat': String(def.beatIndex),
+      style: `left:${def.x}%;top:${def.y}%`,
+      'aria-label': `${en ? 'Anomaly detected' : 'Anomalie repérée'} : ${en ? def.titleEn : def.title}. ${en ? def.promptEn : def.prompt} ${en ? 'Click to note it.' : 'Cliquer pour la noter.'}`,
+      title: `${en ? def.promptEn : def.prompt} — ${en ? 'click to note it' : 'cliquer pour la noter'}`,
+    }, [
+      h('span', { class: 'anomaly-spot__ring', 'aria-hidden': 'true' }),
+      h('span', { class: 'anomaly-spot__glyph', 'aria-hidden': 'true', text: glyph[def.kind] }),
+      h('span', { class: 'anomaly-spot__pulse', 'aria-hidden': 'true' }),
+    ]);
+    spot.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.spotAnomaly(def.id);
+    });
+    this.anomalyLayerEl.innerHTML = '';
+    this.anomalyLayerEl.appendChild(spot);
+  }
+
+  /** Repère une anomalie : +1 indice, compteur et journal du profil. */
+  spotAnomaly(id: string): boolean {
+    const s = this._state;
+    if (!s) return false;
+    const schedule = this.anomalyScheduleCache.length ? this.anomalyScheduleCache : this.anomalySchedule();
+    const def = schedule.find((a) => a.id === id);
+    const found = spotAnomalyState(s, def);
+    if (!found) return false;
+    recordAnomalyJournal(found);
+    const en = getLocale() === 'en';
+    this.clearAnomalyMarker();
+    this.toast(
+      en ? 'Anomaly spotted' : 'Anomalie repérée',
+      `${en ? found.titleEn : found.title} — ${en ? 'extra clue added' : 'indice supplémentaire ajouté'} : ${en ? found.clueTitleEn : found.clueTitle}.`,
+      'info',
+    );
+    announceLive(`${en ? 'Anomaly spotted' : 'Anomalie repérée'}. ${en ? 'Extra clue added to the notebook.' : 'Indice supplémentaire ajouté au carnet.'}`);
+    Audio.sfx('paper');
+    this.save(true);
+    this.updateHud();
+    this.checkAchievements();
+    return true;
+  }
+
+  /** Déverrouille le carnet d'Inès ou note l'observation de la nuit. */
+  recordCurrentInesNote(): boolean {
+    const s = this._state;
+    if (!isInes(s) || !s) return false;
+    const def = pendingInesNote(s);
+    if (!def) return false;
+    const added = addInesNote(s, def.id);
+    if (!added) return false;
+    const en = getLocale() === 'en';
+    this.toast(
+      en ? 'Inès’s notebook' : 'Carnet d’Inès',
+      `${en ? def.titleEn : def.title} — ${en ? def.observationEn : def.observation}`,
+      'info',
+    );
+    announceLive(`${en ? 'Notebook note' : 'Note de carnet'} : ${en ? def.titleEn : def.title}`);
+    Audio.sfx('paper');
+    this.save(true);
+    this.updateHud();
+    this.checkAchievements();
+    return true;
+  }
+
+  /** Auto-annotation au premier choix de la nuit quand on joue Inès. */
+  noteInesFromChoice(): void {
+    this.recordCurrentInesNote();
+  }
+
+  openInesNotebook(): void {
+    const s = this._state;
+    if (!s) return;
+    this.overlayEl.querySelector('.ines-notebook-layer')?.remove();
+    const en = getLocale() === 'en';
+    const pending = pendingInesNote(s);
+    const renderBody = (): HTMLElement => {
+      const list = h('div', { class: 'ines-notebook__list' });
+      for (const note of INES_ORDER) {
+        const has = (s.inesNotes ?? []).includes(note.id);
+        list.appendChild(
+          h('div', { class: `ines-note${has ? ' has' : ''}`, 'data-ines-note': note.id, 'data-has': has ? '1' : '0' }, [
+            h('div', { class: 'ines-note__head' }, [
+              h('b', { text: en ? note.titleEn : note.title }),
+              h('span', { class: `tag${has ? ' amber' : ''}`, text: has ? (en ? 'NOTED' : 'NOTÉE') : `${en ? 'NIGHT' : 'NUIT'} ${note.night}` }),
+            ]),
+            h('p', { class: 'ines-note__prompt small dim', text: en ? note.promptEn : note.prompt }),
+            has ? h('p', { class: 'ines-note__obs', text: en ? note.observationEn : note.observation }) : null,
+          ]),
+        );
+      }
+      return list;
+    };
+    const layer = h('div', { class: 'modal-layer ines-notebook-layer' });
+    const body = h('div', { class: 'modal__body ines-notebook__body' }, [renderBody()]);
+    const noteBtn = pending
+      ? button(en ? 'Note this observation now' : 'Noter cette observation maintenant', 'primary small ines-note-btn', () => {
+          if (this.recordCurrentInesNote()) {
+            layer.remove();
+            this.refreshOverlayPointer();
+          }
+        })
+      : h('span', { class: 'small dim', text: en ? 'All six observations are noted.' : 'Les six observations sont notées.' });
+    const close = (): void => {
+      layer.remove();
+      this.refreshOverlayPointer();
+    };
+    const modal = h('div', { class: 'modal ines-notebook-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': en ? 'Inès’s notebook' : 'Carnet d’Inès' }, [
+      h('div', { class: 'modal__head' }, [
+        h('div', {}, [
+          h('h3', { text: en ? 'Inès’s notebook' : 'Carnet d’Inès' }),
+          h('div', { class: 'sub', text: en ? 'Her notes change the available choices and reveal two short alternative endings.' : 'Ses annotations modifient les choix disponibles et révèlent deux fins alternatives courtes.' }),
+        ]),
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': en ? 'Close notebook' : 'Fermer le carnet', text: '✕' }),
+      ]),
+      body,
+      h('div', { class: 'modal__foot' }, [noteBtn, button(en ? 'Close' : 'Fermer', 'ghost', close)]),
+    ]);
+    modal.querySelector('.icon-btn')?.addEventListener('click', close);
+    layer.appendChild(modal);
+    layer.addEventListener('click', (e) => {
+      if (e.target === layer) close();
+    });
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+        document.removeEventListener('keydown', onKey);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    this.overlayEl.appendChild(layer);
+    this.overlayEl.style.pointerEvents = 'auto';
+    window.setTimeout(() => (modal.querySelector('.ines-note-btn, button') as HTMLElement | null)?.focus({ preventScroll: true }), 40);
+    Audio.sfx('paper');
+  }
+
+  /** DEV / tests : saute au battement de la prochaine anomalie non trouvée. */
+  debugGoToAnomaly(index = 0): { id: string; beatIndex: number } | null {
+    const s = this._state;
+    if (!s) return null;
+    let schedule = this.anomalySchedule();
+    if (!schedule.length) return null;
+    const remaining = schedule.filter((a) => !anomaliesFound(s).includes(a.id));
+    const def = remaining[index] ?? remaining[0];
+    if (!def) return null;
+    s.beat = def.beatIndex;
+    s.flags[`card:${s.night}`] = true;
+    this.syncAnomaly();
+    this.updateHud();
+    return { id: def.id, beatIndex: def.beatIndex };
+  }
+
+  /** DEV / tests : état lisible du mode Anomalies pour la nuit en cours. */
+  debugAnomalies(): { night: number; mode: boolean; seed: string; schedule: AnomalyDef[]; found: string[]; journal: number } | null {
+    const s = this._state;
+    if (!s) return null;
+    return {
+      night: s.night,
+      mode: !!s.flags[anomalyModeKey(s.night)],
+      seed: String(s.flags[`anomaly_seed:${s.night}`] ?? ''),
+      schedule: this.anomalySchedule(),
+      found: anomaliesFound(s),
+      journal: loadAnomalyJournal().length,
+    };
   }
 
   private updateHud(): void {
@@ -2283,6 +2693,9 @@ export class App implements Runtime {
     Audio.setFear(fear.tensionFloor);
     Audio.setTension(this.state.stress / 100);
     this.renderPresencePlan();
+    if (this.inesBtnEl) this.inesBtnEl.classList.toggle('hidden', !(isInes(this.state) && this.sessionStarted));
+    this.updateAnomalyHud();
+    this.syncAnomaly();
     this.checkAchievements();
   }
 
@@ -2467,14 +2880,19 @@ export class App implements Runtime {
     this.timerEl = h('div', { class: 'hud__timer mono hidden', 'data-timer': '1', 'aria-label': 'Chronomètre de la nuit et de la partie' });
     this.hintEl = h('div', { class: 'hint-toast hide', role: 'status', 'aria-live': 'polite' });
     this.saveIndEl = h('div', { class: 'save-ind', role: 'status', 'aria-live': 'polite', text: 'SAUVEGARDÉ' });
-    const top = h('div', { class: 'hud__top' }, [this.locEl, this.timerEl, this.statsEl]);
+    this.anomalyHudEl = h('div', { class: 'anomaly-hud mono hidden', 'data-anomaly-hud': '1', 'aria-live': 'polite' });
+    const top = h('div', { class: 'hud__top' }, [this.locEl, this.timerEl, this.anomalyHudEl, this.statsEl]);
     const mkButton = (title: string, sub: string, onClick: () => void): HTMLElement => {
       const b = h('button', { class: 'hud-btn', type: 'button', 'aria-label': `${title} — ${sub}` }, [h('span', { text: title }), h('small', { text: sub })]);
       b.addEventListener('click', onClick);
       return b;
     };
+    this.inesBtnEl = mkButton('CARNET', 'INÈS', () => this.openInesNotebook());
+    this.inesBtnEl.classList.add('hidden', 'hud-btn--ines');
+    this.inesBtnEl.setAttribute('data-ines-notebook', '1');
     const buttons = h('div', { class: 'hud__buttons' }, [
       mkButton('POSTE', 'TRAVAILLER', () => this.openDesk(this.objectiveTab())),
+      this.inesBtnEl,
       mkButton('CARNET', 'INDICES', () => this.openDesk('carnet')),
       mkButton('PLAN', 'PRÉSENCE', () => this.openPresencePanel()),
       mkButton('PAUSE', 'ÉCHAP', () => this.togglePause()),
@@ -2640,7 +3058,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: t('v5.2 — PLUS RAPIDE, PLUS PROFOND', 'v5.2 — FASTER, DEEPER') }),
+          h('span', { text: t('v5.3 — LA MAISON ENTIÈRE', 'v5.3 — THE WHOLE HOUSE') }),
           h('span', { text: 'AUDIO WEB SYNTHÉTISÉ' }),
           h('span', { text: 'SAUVEGARDE LOCALE' }),
         ]),
@@ -2709,7 +3127,12 @@ export class App implements Runtime {
   private showRoomCard(name: string, subtitle: string): void {
     if (!this.hudEl) return;
     this.roomCardEl?.remove();
-    const el = h('div', { class: 'room-card', 'aria-hidden': 'true' }, [
+    const art = roomArtFile(this.roomId, moodFromStress(this._state?.stress ?? 20));
+    const el = h('div', {
+      class: `room-card${art ? ' room-card--art' : ''}`,
+      'aria-hidden': 'true',
+      style: art ? `background-image:url("${new URL(art, document.baseURI).href}")` : '',
+    }, [
       h('div', { class: 'room-card__k', text: 'LOCALISATION' }),
       h('div', { class: 'room-card__n', text: name }),
       h('div', { class: 'room-card__s', text: subtitle }),
@@ -2915,7 +3338,8 @@ export class App implements Runtime {
     this.menuOpen = true;
     this.paused = false;
     this.uiEl.style.pointerEvents = 'auto';
-    this.menus.showMain();
+    this.menus?.stopMenuAmbience();
+    this.backToMenu();
     Audio.music('menu');
     Audio.ambience_('lobby');
   }
@@ -3011,7 +3435,7 @@ export class App implements Runtime {
 
   private readEndings(): string[] {
     try {
-      const raw = localStorage.getItem('tlc.endings');
+      const raw = profileGet('tlc.endings');
       return raw ? (JSON.parse(raw) as string[]) : [];
     } catch {
       return [];
@@ -3020,7 +3444,7 @@ export class App implements Runtime {
 
   private readAchievements(): string[] {
     try {
-      const raw = localStorage.getItem('tlc.achievements');
+      const raw = profileGet('tlc.achievements');
       return raw ? (JSON.parse(raw) as string[]) : [];
     } catch {
       return [];
@@ -3034,7 +3458,7 @@ export class App implements Runtime {
       if (!achievement.check(this.state, this.endings)) continue;
       this.achievements.push(achievement.id);
       try {
-        localStorage.setItem('tlc.achievements', JSON.stringify(this.achievements));
+        profileSet('tlc.achievements', JSON.stringify(this.achievements));
       } catch {
         /* ignore */
       }
@@ -3061,6 +3485,8 @@ export class App implements Runtime {
       vigil: { flags: { ending_vigil: true, presence_observed: true } },
       echo_zero: { flags: { ending_echo_zero: true, ending_last_call: true, secret_ending2: true } },
       rekindle: { flags: { ending_rekindle: true, n7_done: true, standard_relit: true } },
+      ines_relais: { flags: { ending_ines_relais: true, secret_ending3: true, ending_vigil: true } },
+      ines_echo: { flags: { ending_ines_echo: true, secret_ending4: true } },
     };
     this.effect(effects[id]);
     this.openEnding(id);

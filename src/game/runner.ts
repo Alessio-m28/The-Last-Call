@@ -3,6 +3,8 @@ import { ambientLogKey, buildNightJournal, parseAmbientLog, serializeJournalSnap
 import { endPresenceNight, parsePresenceLog, preparePresenceNight, presenceLogKey } from '../core/presence';
 import { replayBeatsFor, replayVariantOf } from '../core/replay';
 import { hiddenDocUnlocked, HIDDEN_DOC_ID } from '../core/secrets';
+import { prepareNightAnomalies } from '../core/anomalies';
+import { completedNightsForProfile, getActiveProfileId } from '../core/profile';
 import { applyEffect, goalDone, unlockedRooms } from '../core/state';
 import type { Beat, GameState } from '../core/types';
 import { CINEMATICS, NIGHTS, DOCS, CLUES } from '../data/live';
@@ -47,6 +49,8 @@ export class Runner {
       this.finishNight();
       return;
     }
+    // v5.3 — repère discret d'anomalie au battement courant (mode Anomalies uniquement).
+    this.rt.onBeat?.();
     const beat = beats[s.beat];
     switch (beat.kind) {
       case 'cine': {
@@ -139,6 +143,9 @@ export class Runner {
       );
       this.rt.sfx('chime');
     }
+    // v5.3 — mode Anomalies : 3 anomalies déterministes, uniquement en rejeu d'une nuit terminée.
+    const anomalySchedule = prepareNightAnomalies(s, night.night, this.beats().length, completedNightsForProfile(), getActiveProfileId());
+    if (anomalySchedule.length) this.rt.onAnomaliesPrepared?.(anomalySchedule);
     Audio.setNight(s.night);
     Audio.music(s.night <= 2 ? 'night' : s.night <= 4 ? 'tension' : 'void');
     Audio.ambience_(s.night >= 4 ? 'deep' : 'night');

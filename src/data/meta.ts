@@ -1,10 +1,10 @@
 /**
- * v5.2 — PLUS RAPIDE, PLUS PROFOND : compteurs publics et version.
+ * v5.3 — LA MAISON ENTIÈRE : compteurs publics et version.
  * Ces constantes permettent au menu principal de s'afficher sans charger les
  * gros blocs de données (appels, Dossier, épilogues, etc.).
  */
-export const GAME_VERSION = '5.2.0';
-export const GAME_CODENAME = 'PLUS RAPIDE, PLUS PROFOND';
+export const GAME_VERSION = '5.3.0';
+export const GAME_CODENAME = 'LA MAISON ENTIÈRE';
 
 export const META = {
   version: GAME_VERSION,
@@ -12,10 +12,10 @@ export const META = {
   callsHistorical: 52,
   clues: 58,
   cluesHistorical: 54,
-  endings: 9,
+  endings: 11,
   endingsHistorical: 8,
   epilogues: 8,
-  achievements: 32,
+  achievements: 38,
   achievementsHistorical: 26,
   interludes: 8,
   interludesHistorical: 6,

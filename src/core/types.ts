@@ -1,6 +1,8 @@
 // THE LAST CALL — shared types.
 // Content (calls, documents, recordings, nights) is pure data that follows these shapes.
 
+export type CharacterId = 'leo' | 'ines';
+
 export type Speaker =
   | 'narrateur'
   | 'vous'
@@ -47,6 +49,8 @@ export interface Effect {
   goal?: string;
   /** v5.2 — jauge « standard » de la nuit 7 (chaque geste ajoute un rang). */
   standard?: number;
+  /** v5.3 — annotation du carnet d'Inès ajoutée par un choix. */
+  inesNote?: string;
 }
 
 export interface ChoiceRequirement {
@@ -313,6 +317,13 @@ export interface GameState {
   journal?: NightJournal;
   /** v4.5 — Nouvelle partie + echo. Optional for v4.4 save compatibility. */
   replay?: { variant: string; run: number };
+  /** v5.3 — personnage jouable (Léo par défaut, Inès après la fin 3). */
+  character?: CharacterId;
+  /** v5.3 — annotations prises dans le carnet d'Inès. */
+  inesNotes?: string[];
+  /** v5.3 — anomalies repérées (ids `an_nN_i`) et indices supplémentaires associés. */
+  anomaliesFound?: string[];
+  anomalyClues?: string[];
 }
 
 export type TextSize = 'm' | 'l' | 'xl';
@@ -364,6 +375,8 @@ export interface SaveMeta {
   playSeconds: number;
   nightTitle: string;
   ending?: string;
+  /** v5.3 — personnage de la partie sauvegardée. */
+  character?: CharacterId;
 }
 
 export interface SaveRecord {

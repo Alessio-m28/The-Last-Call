@@ -1,6 +1,4 @@
-import type { EndingDef, GameState } from '../core/types';
-import { hiddenEndingUnlocked, silhouetteWon } from '../core/presence';
-import { SECRET_REQUIRED } from './clues';
+import type { EndingDef } from '../core/types';
 
 /**
  * Les cinq fins canoniques. Les identifiants, les titres et les sous-titres
@@ -174,74 +172,36 @@ export const ENDINGS: Record<string, EndingDef> = {
     ],
     secret: true,
   },
+  // ── v5.3 — deux fins alternatives courtes, révélées par le carnet d'Inès ──
+  ines_relais: {
+    id: 'ines_relais',
+    title: 'LA VEILLEUSE',
+    subtitle: 'Fin alternative d’Inès — trois annotations, une place tenue.',
+    summary: 'Inès ne raccroche pas : elle s’assoit à la veilleuse, écrit ce que les appelants ne disent pas, et tient la ligne jusqu’au matin.',
+    condition: 'Jouer Inès et réunir les annotations des nuits 1, 3 et 5 (L’enfant qui compte, La bobine 6, La chaise de veille), puis choisir « Tenir la veilleuse » à la finale.',
+    hint: 'Avec Inès, notez ce que chaque nuit vous dit vraiment : l’enfant, la bande, la chaise de veille.',
+    lines: [
+      'Inès pose le combiné sur le bureau sans raccrocher. Elle ouvre son carnet à la dernière page et écrit : « Ce soir, personne ne répond seul. »',
+      'Les appels continuent de tomber. Elle les prend un par un, note le nom de l’enfant, la bobine 6, la chaise de veille. La ligne 0 cesse de gronder : elle a une veilleuse.',
+      'Au matin, Kessler trouve le poste 04 tenu par une écriture fine. Sur la première page : « La ligne reste ouverte. Inès veille. »',
+    ],
+    secret: true,
+  },
+  ines_echo: {
+    id: 'ines_echo',
+    title: 'LA DEUXIÈME VOIX',
+    subtitle: 'Fin alternative d’Inès — deux voix sur la même ligne.',
+    summary: 'Inès partage la ligne 0 avec Léo : l’un écoute, l’autre répond. La machine ne sait plus à qui parler, et se tait.',
+    condition: 'Jouer Inès et réunir les annotations des nuits 2, 4 et 6 (La place vide, Le couloir de 2011, La promesse du poste 04), puis choisir « Répondre à deux voix » à la finale.',
+    hint: 'Avec Inès, notez la place vide, le couloir de l’incendie et la promesse du poste 04.',
+    lines: [
+      'Inès décroche le téléphone noir et le tend à Léo. Elle garde le combiné contre son oreille, la main posée sur la sienne.',
+      'Quand l’enfant demande « Tu es là ? », deux voix répondent ensemble : « Oui. » La ligne 0 hésite, cherche une seule bouche, n’en trouve pas.',
+      'Le standard s’éteint doucement, ligne après ligne. Sur le carnet d’Inès, une phrase barrée puis réécrite : « On a répondu à deux. »',
+    ],
+    secret: true,
+  },
 };
 
-export type CanonicalEndingId = 'disconnect' | 'wrongline' | 'lastmessage' | 'relay' | 'firstword' | 'taken' | 'vigil' | 'echo_zero' | 'rekindle';
 
-/** The secret ending needs the five optional clues, the full tape and Ilya. */
-export function secretEndingUnlocked(state: GameState): boolean {
-  return (
-    SECRET_REQUIRED.every((c) => state.clues.includes(c)) &&
-    !!state.flags['heard_rec:rec_2011_appel'] &&
-    !!state.flags.ilya_found
-  );
-}
-
-/** Endings offered to the player at the finale for this state. */
-export function availableEndingIds(state: GameState): CanonicalEndingId[] {
-  const ids: CanonicalEndingId[] = ['disconnect', 'wrongline', 'lastmessage', 'relay'];
-  if (secretEndingUnlocked(state)) ids.push('firstword');
-  if (silhouetteWon(state)) ids.push('taken');
-  if (hiddenEndingUnlocked(state)) ids.push('vigil');
-  if (echoZeroUnlocked(state)) ids.push('echo_zero');
-  if (night7EndingUnlocked(state)) ids.push('rekindle');
-  return ids;
-}
-
-/** v5.1 — indices délivrés par les cinq appels optionnels (ligne 2, nuits 2 à 6). */
-export const OPTIONAL_CALL_CLUES = [
-  'opt_cafe_minuit',
-  'opt_neige_comptait',
-  'opt_orage_2011',
-  'opt_bande_zero',
-  'opt_derniere_sonnerie',
-] as const;
-
-/** v5.1 — drapeaux posés par le choix d'écoute de chaque appel optionnel. */
-export const ECHO_ZERO_FLAGS = ['opt_n2_ecoute', 'opt_n3_ecoute', 'opt_n4_ecoute', 'opt_n5_ecoute', 'opt_n6_ecoute'] as const;
-
-/**
- * v5.1 — 8e fin, très difficile : il faut avoir écouté les cinq appels
- * optionnels avec le bon choix, leurs cinq indices, la fin secrète de 2011
- * (secretEndingUnlocked) ET avoir compris la silhouette sans la fuir
- * (hiddenEndingUnlocked). Les sept fins existantes ne changent pas.
- */
-export function echoZeroUnlocked(state: GameState): boolean {
-  return (
-    OPTIONAL_CALL_CLUES.every((c) => state.clues.includes(c)) &&
-    ECHO_ZERO_FLAGS.every((f) => !!state.flags[f]) &&
-    secretEndingUnlocked(state) &&
-    hiddenEndingUnlocked(state)
-  );
-}
-
-export const ENDING_COUNT = Object.keys(ENDINGS).length;
-
-/**
- * v5.2 — 9e fin « Le standard rallume » : uniquement à l'issue de la nuit 7,
- * une fois les six appels traités et la fiche du toit examinée. La fin est
- * refusée hors nuit 7 : elle ne peut jamais se déclencher dans les nuits 1 à 6.
- */
-export function night7EndingUnlocked(state: GameState): boolean {
-  if (state.night !== 7) return false;
-  const callsDone = ['n7_c01', 'n7_c02', 'n7_c03', 'n7_c04', 'n7_c05', 'n7_c06'].every((id) => !!state.flags[`call_done:${id}`]);
-  return callsDone && !!state.flags.n7_ready && !!state.flags.n7_toit_antenne;
-}
-
-/** v5.2 — la nuit 7 se débloque après avoir vu la fin 8 (echo_zero). */
-export function night7Unlocked(seenEndings: string[]): boolean {
-  return seenEndings.includes('echo_zero');
-}
-
-/** v5.2 — le nom de la 9e fin, pour la galerie et les tests. */
-export const NINTH_ENDING_ID = 'rekindle';
+export * from '../core/ending-rules';

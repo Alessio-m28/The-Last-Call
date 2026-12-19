@@ -1,9 +1,10 @@
 import type { GameState } from '../core/types';
 import { knownTruths } from './truth';
 import { CALLS, CLUES, DOCS, RECORDINGS } from './live';
-import { ENDING_COUNT } from './endings';
+import { ENDING_COUNT } from '../core/ending-rules';
 import { hiddenEndingUnlocked } from '../core/presence';
 import { AFTERWORD_ID, BONUS_CALL_ID, HIDDEN_DOC_ID } from '../core/secrets';
+import { allProfilesUsed, profileGet } from '../core/profile';
 
 export interface AchievementDef {
   id: string;
@@ -115,7 +116,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'all_endings',
     title: 'Toutes les voix',
-    description: 'Découvrir les neuf fins.',
+    description: 'Découvrir les onze fins.',
     titleEn: 'All voices',
     descriptionEn: 'Discover all nine endings.',
     check: (_state, endings) => endings.length >= ENDING_COUNT,
@@ -238,7 +239,81 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     check: (state) => {
       if (state.flags.dossier_plan) return true;
       try {
-        return typeof localStorage !== 'undefined' && localStorage.getItem('tlc.codex.plan.v1') === '1';
+        return profileGet('tlc.codex.plan.v1') === '1';
+      } catch {
+        return false;
+      }
+    },
+  },
+
+  // ── v5.3 — LA MAISON ENTIÈRE : six nouveaux succès (38 au total) ──
+  {
+    id: 'anomaly_first',
+    title: 'Faille dans le décor',
+    titleEn: 'Crack in the set',
+    description: 'Repérer une anomalie pendant une nuit rejouée.',
+    descriptionEn: 'Spot one anomaly during a replayed night.',
+    check: (state) => (Array.isArray(state.anomaliesFound) ? state.anomaliesFound.length : 0) >= 1,
+  },
+  {
+    id: 'anomaly_all',
+    title: 'Les vingt et une failles',
+    titleEn: 'Twenty-one cracks',
+    description: 'Repérer les 21 anomalies : trois par nuit, des nuits 1 à 7.',
+    descriptionEn: 'Spot all 21 anomalies: three per night, nights 1 to 7.',
+    secret: true,
+    check: (state) => {
+      const local = Array.isArray(state.anomaliesFound) ? state.anomaliesFound.length : 0;
+      if (local >= 21) return true;
+      try {
+        const raw = profileGet('tlc.anomalies.v1');
+        const list = raw ? (JSON.parse(raw) as unknown) : [];
+        return Array.isArray(list) && list.length >= 21;
+      } catch {
+        return false;
+      }
+    },
+  },
+  {
+    id: 'ines_first_night',
+    title: 'La voix d’Inès',
+    titleEn: 'Inès’s voice',
+    description: 'Terminer une nuit des nuits 1 à 6 avec Inès.',
+    descriptionEn: 'Complete a night from nights 1 to 6 as Inès.',
+    check: (state) => Object.keys(state.flags).some((k) => k.startsWith('ines_night_done_') && !!state.flags[k]),
+  },
+  {
+    id: 'ines_notebook',
+    title: 'Carnet d’Inès',
+    titleEn: 'Inès’s notebook',
+    description: 'Noter les six observations du carnet d’Inès, une par nuit.',
+    descriptionEn: 'Write all six Inès notebook observations, one per night.',
+    check: (state) => (Array.isArray(state.inesNotes) ? state.inesNotes.length : 0) >= 6,
+  },
+  {
+    id: 'ines_ending',
+    title: 'Une autre version',
+    titleEn: 'Another version',
+    description: 'Atteindre l’une des deux fins alternatives d’Inès.',
+    descriptionEn: 'Reach one of Inès’s two alternate endings.',
+    secret: true,
+    check: (state) =>
+      !!state.flags.ending_ines_relais ||
+      !!state.flags.ending_ines_echo ||
+      state.endings.includes('ines_relais') ||
+      state.endings.includes('ines_echo') ||
+      state.flags.__ending === 'ines_relais' ||
+      state.flags.__ending === 'ines_echo',
+  },
+  {
+    id: 'profiles_three',
+    title: 'Trois maisons',
+    titleEn: 'Three houses',
+    description: 'Ouvrir une session sur chacun des trois profils de sauvegarde.',
+    descriptionEn: 'Open a session on each of the three save profiles.',
+    check: () => {
+      try {
+        return allProfilesUsed();
       } catch {
         return false;
       }

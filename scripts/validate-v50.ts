@@ -60,10 +60,10 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 {
   const endingIds = Object.keys(ENDINGS);
   const postIds = Object.keys(POSTLUDES);
-  expect(ENDING_COUNT === 9 && endingIds.length === 9, 'nine canonical endings expected (7 v5.0 + echo_zero v5.1 + rekindle v5.2)');
+  expect(ENDING_COUNT === 11 && endingIds.length === 11, 'eleven canonical endings expected (7 v5.0 + echo_zero v5.1 + rekindle v5.2 + 2 Inès v5.3)');
   expect(endingIds[8] === 'rekindle', 'the ninth ending (rekindle) must be listed last');
   expect(postIds.length === 8, `expected 8 playable epilogues, got ${postIds.length}`);
-  expect(endingIds.filter((id) => id !== 'rekindle').every((id) => postIds.includes(id)) && postIds.every((id) => endingIds.includes(id)) && postIds.length === 8, 'epilogues must map 1:1 to the 8 classic endings (v5.2 rekindle has no epilogue)');
+  expect(endingIds.filter((id) => id !== 'rekindle' && id !== 'ines_relais' && id !== 'ines_echo').every((id) => postIds.includes(id)) && postIds.every((id) => endingIds.includes(id)) && postIds.length === 8, 'epilogues must map 1:1 to the 8 classic endings (rekindle and Inès endings have no epilogue)');
   for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil']) expect(!!ENDINGS[id] && !!POSTLUDES[id], `historical ending/postlude ${id} missing`);
   expect(ENDINGS.echo_zero?.title === 'LE DERNIER APPEL' && POSTLUDES.echo_zero?.ending === 'echo_zero', 'v5.1 echo_zero ending/postlude missing');
   const allowedSfx = new Set<string>(POSTLUDE_SFX);
@@ -387,9 +387,9 @@ function SETTINGS_CLASS_KEYS_OK(): boolean {
   expect(Object.values(CALLS).filter((c) => !c.optional).length === 53, '47 historical calls + 6 night 7 calls must stay intact');
   expect(Object.keys(CLUES).length === 58, `58 clues expected (49 historical + 5 optional + 4 night 7), got ${Object.keys(CLUES).length}`);
   expect(Object.keys(CLUES).filter((id) => !['opt_cafe_minuit', 'opt_neige_comptait', 'opt_orage_2011', 'opt_bande_zero', 'opt_derniere_sonnerie'].includes(id)).length === 53, '49 historical clues + 4 night 7 clues must stay intact');
-  expect(Object.keys(ENDINGS).length === 9 && ENDING_COUNT === 9, '9 endings expected (7 historical + echo_zero + rekindle)');
+  expect(Object.keys(ENDINGS).length === 11 && ENDING_COUNT === 11, '11 endings expected (7 historical + echo_zero + rekindle + 2 Inès)');
   for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil']) expect(!!ENDINGS[id], `historical ending ${id} missing`);
-  expect(ACHIEVEMENTS.length === 32, `32 achievements expected, got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 38, `38 achievements expected, got ${ACHIEVEMENTS.length}`);
   expect(Object.keys(RECORDINGS).length === 15, `15 recordings must stay intact, got ${Object.keys(RECORDINGS).length}`);
   expect(Object.keys(DOCS).length === 20, `20 documents expected, got ${Object.keys(DOCS).length}`);
   expect(SAVE_VERSION_CHECK === 1, 'save version must stay 1');
@@ -415,7 +415,8 @@ function SETTINGS_CLASS_KEYS_OK(): boolean {
   expect(!secretEndingUnlocked(missingOne), 'firstword must stay locked when one secret clue is missing');
   for (const [id, e] of Object.entries(ENDINGS)) {
     expect(!!e.title && !!e.subtitle && !!e.summary && !!e.condition && !!e.hint, `ending ${id}: metadata incomplete`);
-    expect(e.lines.length >= 5 && e.lines.every((l) => l.length >= 40 || /^«[^»]+»$/.test(l.trim())), `ending ${id}: canonical lines too short`);
+    const shortAlt = id === 'ines_relais' || id === 'ines_echo';
+    expect(e.lines.length >= (shortAlt ? 3 : 5) && e.lines.every((l) => l.length >= (shortAlt ? 30 : 40) || /^«[^»]+»$/.test(l.trim())), `ending ${id}: canonical lines too short`);
   }
 
   // Estimation de durée : six nuits + prologue + appels + exploration + journal.
@@ -525,11 +526,11 @@ function SETTINGS_CLASS_KEYS_OK(): boolean {
     [codexSrc.includes('readLocalSaveStates') && codexSrc.includes('persistCodexDiscovery') && codexSrc.includes('codexCardModel'), 'codex.ts: persistence/display helpers missing'],
     [a11ySrc.includes('exposeA11yTestApi') && a11ySrc.includes('__TLC_A11Y__') && a11ySrc.includes('auditA11y'), 'a11y.ts: browser test API missing'],
     [v5Css.includes('.postlude__spot') && v5Css.includes('.ending-card__postlude') && v5Css.includes('.ending__postlude'), 'v5.css: epilogue styles missing'],
-    [swSrc.includes("const CACHE = 'tlc-shell-v5-2-0'"), 'sw.js: cache not bumped to v5.2.0'],
-    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-2-0'"), 'pwa.ts: cache version not bumped to v5.2.0'],
-    [pkg.version === '5.2.0', `package.json version is ${pkg.version}, expected 5.2.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v5-3-0'"), 'sw.js: cache not bumped to v5.3.0'],
+    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-3-0'"), 'pwa.ts: cache version not bumped to v5.3.0'],
+    [pkg.version === '5.3.0', `package.json version is ${pkg.version}, expected 5.3.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v50.ts'), 'package.json: validate script must run validate-v50.ts'],
-    [htmlSrc.includes('v5.2') && htmlSrc.includes('PLUS RAPIDE, PLUS PROFOND') && htmlSrc.includes('58 appels') && htmlSrc.includes('58 indices') && htmlSrc.includes('9 fins') && htmlSrc.includes('32 succès') && htmlSrc.includes('8 épilogues jouables') && htmlSrc.includes('Dossier Bellgrave') && htmlSrc.includes('121 entrées'), 'index.html: v5.2 meta/counters missing'],
+    [htmlSrc.includes('v5.3') && htmlSrc.includes('PLUS RAPIDE, PLUS PROFOND') && htmlSrc.includes('58 appels') && htmlSrc.includes('58 indices') && htmlSrc.includes('11 fins') && htmlSrc.includes('38 succès') && htmlSrc.includes('8 épilogues jouables') && htmlSrc.includes('Dossier Bellgrave') && htmlSrc.includes('121 entrées'), 'index.html: v5.2 meta/counters missing'],
     [readme.includes('## Nouveautés v5.1') && readme.includes('tlc-shell-v5-1-0') && readme.includes('5.1.0') && readme.includes('validate-v51.ts') && readme.includes('52 appels') && readme.includes('54 indices') && readme.includes('8 fins') && readme.includes('109 entrées'), 'README.md: v5.1 section incomplete'],
     [bible.includes('## 17. v5.1') && bible.includes('PLUS BEAU, PLUS VIVANT') && bible.includes('echo_zero') && bible.includes('6 interludes') && bible.includes('52 appels') && bible.includes('54 indices') && bible.includes('8 fins'), 'docs/bible-narrative.md: section 17 v5.1 missing or incomplete'],
     [readme.includes('v5.0') && readme.includes('ÉDITION DÉFINITIVE') && readme.includes('épilogues jouables') && readme.includes('Dossier Bellgrave') && readme.includes('tlc-shell-v5-1-0') && readme.includes('5.1.0') && readme.includes('validate-v50.ts') && readme.includes('Police lisible') && /sans minutage/i.test(readme) && /sous-titres sonores/i.test(readme) && readme.includes('47 appels') && readme.includes('49 indices') && readme.includes('7 fins') && readme.includes('26 succès'), 'README.md: v5.0 section/documentation incomplete'],

@@ -1,4 +1,4 @@
-import type { Choice, Effect, GameState, Goal, Relations, Settings } from './types';
+import type { CharacterId, Choice, Effect, GameState, Goal, Relations, Settings } from './types';
 import { clamp } from './util';
 
 export const SAVE_VERSION = 1;
@@ -145,11 +145,11 @@ export function defaultRelations(): Relations {
   return { ines: 0, sonia: 0, kessler: 0 };
 }
 
-export function newGame(slot: number, settings: Settings): GameState {
+export function newGame(slot: number, settings: Settings, character: CharacterId = 'leo'): GameState {
   return {
     version: SAVE_VERSION,
     slot,
-    playerName: 'Léo',
+    playerName: character === 'ines' ? 'Inès' : 'Léo',
     night: 1,
     beat: 0,
     clock: 0,
@@ -157,6 +157,7 @@ export function newGame(slot: number, settings: Settings): GameState {
     relations: defaultRelations(),
     flags: {
       quality: settings.quality,
+      ...(character === 'ines' ? { character_ines: true } : {}),
     },
     clues: [],
     recordings: [],
@@ -171,6 +172,10 @@ export function newGame(slot: number, settings: Settings): GameState {
     startedAt: Date.now(),
     playSeconds: 0,
     lastSavedAt: 0,
+    character: character === 'ines' ? 'ines' : 'leo',
+    inesNotes: [],
+    anomaliesFound: [],
+    anomalyClues: [],
   };
 }
 
@@ -258,6 +263,12 @@ export function applyEffect(s: GameState, effect: Effect | undefined): string[] 
     if ((s.flags.n7_standard as number) >= 3) s.flags.n7_standard_ready = true;
   }
   if (effect.note && !s.notes.includes(effect.note)) s.notes.push(effect.note);
+  // v5.3 — annotation du carnet d'Inès (si elle est le personnage joué).
+  if (effect.inesNote && s.character === 'ines') {
+    if (!Array.isArray(s.inesNotes)) s.inesNotes = [];
+    if (!s.inesNotes.includes(effect.inesNote)) s.inesNotes.push(effect.inesNote);
+    s.flags[`ines_note:${effect.inesNote}`] = true;
+  }
   if (effect.goal) s.flags[`goal:${effect.goal}`] = true;
   return unlocked;
 }

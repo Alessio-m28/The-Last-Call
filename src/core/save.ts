@@ -1,4 +1,5 @@
 import type { GameState, SaveMeta, SaveRecord } from './types';
+import { getActiveProfileId, profileKey, type ProfileId } from './profile';
 
 const DB_NAME = 'the-last-call';
 const DB_VERSION = 1;
@@ -42,7 +43,7 @@ export function validateState(state: unknown): state is GameState {
     typeof s.slot === 'number' &&
     typeof s.night === 'number' &&
     s.night >= 1 &&
-    s.night <= 6 &&
+    s.night <= 7 &&
     typeof s.beat === 'number' &&
     s.beat >= 0 &&
     !!s.flags &&
@@ -61,14 +62,20 @@ export function validateState(state: unknown): state is GameState {
 export function normalizeLoadedState(state: GameState): GameState {
   const s: GameState = JSON.parse(JSON.stringify(state));
   s.version = typeof s.version === 'number' ? s.version : 1;
-  s.playerName = s.playerName || 'Léo';
+  s.character = s.character === 'ines' ? 'ines' : 'leo';
+  s.playerName = s.character === 'ines' ? 'Inès' : s.playerName || 'Léo';
   s.clock = Number.isFinite(s.clock) ? s.clock : 0;
   s.stress = Number.isFinite(s.stress) ? Math.max(0, Math.min(100, s.stress)) : 10;
   s.relations = { ines: s.relations?.ines ?? 0, sonia: s.relations?.sonia ?? 0, kessler: s.relations?.kessler ?? 0 };
   s.flags = s.flags && typeof s.flags === 'object' ? s.flags : {};
-  for (const key of ['clues', 'recordings', 'docs', 'mails', 'lines', 'rooms', 'reports', 'notes', 'seen', 'endings'] as const) {
-    if (!Array.isArray(s[key])) (s[key] as unknown[]) = [];
+  for (const key of ['clues', 'recordings', 'docs', 'mails', 'lines', 'rooms', 'reports', 'notes', 'seen', 'endings', 'inesNotes', 'anomaliesFound', 'anomalyClues'] as const) {
+    if (!Array.isArray(s[key])) (s as unknown as Record<string, unknown[]>)[key] = [];
   }
+  // v5.3 — champs optionnels des sauvegardes v5.2 : personnage, carnet d'Inès, anomalies.
+  s.character = s.character === 'ines' ? 'ines' : 'leo';
+  if (!Array.isArray(s.inesNotes)) s.inesNotes = [];
+  if (!Array.isArray(s.anomaliesFound)) s.anomaliesFound = [];
+  if (!Array.isArray(s.anomalyClues)) s.anomalyClues = [];
   s.playSeconds = Number.isFinite(s.playSeconds) ? s.playSeconds : 0;
   s.lastSavedAt = Number.isFinite(s.lastSavedAt) ? s.lastSavedAt : 0;
   // v4.5 — replay echo is optional: v4.4 saves simply load without it.
@@ -111,6 +118,36 @@ export function makeRecord(state: GameState): SaveRecord {
     playSeconds: copy.playSeconds,
     nightTitle: NIGHT_TITLES[copy.night] ?? '',
     ending: typeof copy.flags.__ending === 'string' ? copy.flags.__ending : undefined,
+    character: copy.character === 'ines' ? 'ines' : 'leo',
+  };
+  return { schema: SCHEMA, meta, state: copy, checksum: checksum(copy) };
+}
+
+/** v5.3 — emplacement physique IndexedDB/localStorage selon le profil actif. */
+export function physicalSlot(logical: number, profile: ProfileId = getActiveProfileId()): number {
+  const safe = Math.max(0, Math.min(3, Math.floor(logical)));
+  return profile === 1 ? safe : profile * 10 + safe;
+}
+
+export function logicalSlot(physical: number, profile: ProfileId = getActiveProfileId()): number {
+  if (profile === 1) return Math.max(0, Math.min(3, Math.floor(physical)));
+  return Math.max(0, Math.min(3, Math.floor(physical) - profile * 10));
+}
+
+function makeStoredRecord(state: GameState, profile: ProfileId = getActiveProfileId()): SaveRecord {
+  const copy: GameState = JSON.parse(JSON.stringify(state));
+  copy.lastSavedAt = Date.now();
+  copy.slot = physicalSlot(copy.slot, profile);
+  copy.character = copy.character === 'ines' ? 'ines' : 'leo';
+  const meta: SaveMeta = {
+    slot: copy.slot,
+    night: copy.night,
+    clock: clockOf(copy.clock),
+    savedAt: copy.lastSavedAt,
+    playSeconds: copy.playSeconds,
+    nightTitle: NIGHT_TITLES[copy.night] ?? '',
+    ending: typeof copy.flags.__ending === 'string' ? copy.flags.__ending : undefined,
+    character: copy.character,
   };
   return { schema: SCHEMA, meta, state: copy, checksum: checksum(copy) };
 }
@@ -149,10 +186,15 @@ const NIGHT_TITLES: Record<number, string> = {
   4: 'THE INCIDENT',
   5: 'NOBODY IS HERE',
   6: 'THE LAST CALL',
+  7: 'LA NUIT BLANCHE',
 };
 
+function lsKeyForPhysical(physical: number, profile: ProfileId = getActiveProfileId()): string {
+  return profileKey(LS_PREFIX + physical, profile);
+}
+
 function lsKey(slot: number): string {
-  return LS_PREFIX + slot;
+  return lsKeyForPhysical(physicalSlot(slot));
 }
 
 async function idbPut(rec: SaveRecord): Promise<void> {
@@ -201,30 +243,49 @@ async function idbDelete(slot: number): Promise<void> {
   db.close();
 }
 
-function readLocal(slot: number): SaveRecord | undefined {
+function readLocalPhysical(physical: number, profile: ProfileId = getActiveProfileId()): SaveRecord | undefined {
   try {
-    const raw = localStorage.getItem(lsKey(slot));
+    const raw = localStorage.getItem(lsKeyForPhysical(physical, profile));
     return raw ? (JSON.parse(raw) as SaveRecord) : undefined;
   } catch {
     return undefined;
   }
 }
 
-function allLocal(): SaveRecord[] {
+function allLocal(profile: ProfileId = getActiveProfileId()): SaveRecord[] {
   const out: SaveRecord[] = [];
-  for (let i = 0; i <= 3; i++) {
-    const rec = readLocal(i);
+  for (let logical = 0; logical <= 3; logical++) {
+    const rec = readLocalPhysical(physicalSlot(logical, profile), profile);
     if (rec) out.push(rec);
   }
   return out;
+}
+
+function recordsForProfile(records: SaveRecord[], profile: ProfileId): SaveRecord[] {
+  return records.filter((r) => {
+    const phys = r?.meta?.slot;
+    if (typeof phys !== 'number') return false;
+    const base = profile === 1 ? 0 : profile * 10;
+    return phys >= base && phys <= base + 3;
+  });
+}
+
+function metaForUi(rec: SaveRecord, profile: ProfileId = getActiveProfileId()): SaveMeta {
+  return { ...rec.meta, slot: logicalSlot(rec.meta.slot, profile) };
+}
+
+export interface PortableSave {
+  slot: number;
+  state: GameState;
 }
 
 export const SaveSystem = {
   /** Synchronous localStorage mirror, used when the page is being closed. */
   saveLocal(state: GameState): boolean {
     try {
-      const rec = makeRecord(state);
-      localStorage.setItem(lsKey(rec.meta.slot), JSON.stringify(rec));
+      const profile = getActiveProfileId();
+      const rec = makeStoredRecord(state, profile);
+      localStorage.setItem(lsKeyForPhysical(rec.meta.slot, profile), JSON.stringify(rec));
       return true;
     } catch {
       return false;
@@ -246,19 +307,20 @@ export const SaveSystem = {
   },
 
   async save(state: GameState): Promise<boolean> {
-    const rec = makeRecord(state);
+    const profile = getActiveProfileId();
+    const rec = makeStoredRecord(state, profile);
     try {
       await idbPut(rec);
       // Mirror autosave/slot in localStorage as a second line of defence.
       try {
-        localStorage.setItem(lsKey(rec.meta.slot), JSON.stringify(rec));
+        localStorage.setItem(lsKeyForPhysical(rec.meta.slot, profile), JSON.stringify(rec));
       } catch {
         /* quota */
       }
       return true;
     } catch {
       try {
-        localStorage.setItem(lsKey(rec.meta.slot), JSON.stringify(rec));
+        localStorage.setItem(lsKeyForPhysical(rec.meta.slot, profile), JSON.stringify(rec));
         return true;
       } catch {
         return false;
@@ -267,22 +329,27 @@ export const SaveSystem = {
   },
 
   async load(slot: number): Promise<GameState | null> {
+    const profile = getActiveProfileId();
+    const phys = physicalSlot(slot, profile);
     let rec: SaveRecord | undefined;
     try {
-      rec = await idbGet(slot);
+      rec = await idbGet(phys);
     } catch {
       rec = undefined;
     }
     // The localStorage mirror can be newer when the page was closed before
     // the debounced IndexedDB write finished. Try the newest readable record
     // first; if it is corrupted, fall back to the other copy.
-    const local = readLocal(slot);
+    const local = readLocalPhysical(phys, profile);
     const best = pickValidRecord([rec, local]);
     if (!best) return null;
-    return restoreState(best);
+    const state = restoreState(best);
+    state.slot = Math.max(0, Math.min(3, Math.floor(slot)));
+    return state;
   },
 
   async list(): Promise<SaveMeta[]> {
+    const profile = getActiveProfileId();
     let records: SaveRecord[] = [];
     try {
       records = await idbAll();
@@ -290,24 +357,96 @@ export const SaveSystem = {
       records = [];
     }
     const byslot = new Map<number, SaveRecord>();
-    for (const r of [...records, ...allLocal()]) {
+    for (const r of recordsForProfile([...records, ...allLocal(profile)], profile)) {
       if (!r?.meta) continue;
-      const prev = byslot.get(r.meta.slot);
-      if (!prev || r.meta.savedAt > prev.meta.savedAt) byslot.set(r.meta.slot, r);
+      const meta = metaForUi(r, profile);
+      const prev = byslot.get(meta.slot);
+      if (!prev || r.meta.savedAt > prev.meta.savedAt) byslot.set(meta.slot, r);
     }
-    return [...byslot.values()].map((r) => r.meta).sort((a, b) => a.slot - b.slot);
+    return [...byslot.values()].map((r) => metaForUi(r, profile)).sort((a, b) => a.slot - b.slot);
   },
 
   async remove(slot: number): Promise<void> {
+    const profile = getActiveProfileId();
+    const phys = physicalSlot(slot, profile);
     try {
-      await idbDelete(slot);
+      await idbDelete(phys);
     } catch {
       /* ignore */
     }
     try {
-      localStorage.removeItem(lsKey(slot));
+      localStorage.removeItem(lsKeyForPhysical(phys, profile));
     } catch {
       /* ignore */
+    }
+  },
+
+  /** v5.3 — sauvegardes portables d'un profil (export). */
+  async exportSaves(profile: ProfileId = getActiveProfileId()): Promise<PortableSave[]> {
+    let records: SaveRecord[] = [];
+    try {
+      records = await idbAll();
+    } catch {
+      records = [];
+    }
+    const byslot = new Map<number, SaveRecord>();
+    for (const r of recordsForProfile([...records, ...allLocal(profile)], profile)) {
+      if (!r?.meta) continue;
+      const logical = logicalSlot(r.meta.slot, profile);
+      const prev = byslot.get(logical);
+      if (!prev || r.meta.savedAt > prev.meta.savedAt) byslot.set(logical, r);
+    }
+    const out: PortableSave[] = [];
+    for (const logical of [...byslot.keys()].sort((a, b) => a - b)) {
+      const rec = byslot.get(logical)!;
+      if (!verifyRecord(rec)) continue;
+      const state = restoreState(rec);
+      state.slot = logical;
+      out.push({ slot: logical, state });
+    }
+    return out;
+  },
+
+  /** v5.3 — remplace les sauvegardes d'un profil par des sauvegardes importées. */
+  async importSaves(profile: ProfileId, saves: PortableSave[]): Promise<number> {
+    await this.clearProfileSaves(profile);
+    let count = 0;
+    for (const item of Array.isArray(saves) ? saves : []) {
+      if (!item || typeof item !== 'object' || !item.state) continue;
+      const logical = typeof item.slot === 'number' && item.slot >= 0 && item.slot <= 3 ? Math.floor(item.slot) : 0;
+      const st = normalizeLoadedState(item.state);
+      if (!validateState(st)) continue;
+      st.slot = logical;
+      st.lastSavedAt = Date.now();
+      const rec = makeStoredRecord(st, profile);
+      try {
+        await idbPut(rec);
+      } catch {
+        /* le miroir local suffit */
+      }
+      try {
+        localStorage.setItem(lsKeyForPhysical(rec.meta.slot, profile), JSON.stringify(rec));
+        count += 1;
+      } catch {
+        /* quota */
+      }
+    }
+    return count;
+  },
+
+  async clearProfileSaves(profile: ProfileId): Promise<void> {
+    const base = profile === 1 ? 0 : profile * 10;
+    for (let phys = base; phys <= base + 3; phys++) {
+      try {
+        await idbDelete(phys);
+      } catch {
+        /* ignore */
+      }
+      try {
+        localStorage.removeItem(lsKeyForPhysical(phys, profile));
+      } catch {
+        /* ignore */
+      }
     }
   },
 

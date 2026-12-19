@@ -289,7 +289,7 @@ const tamperedClue: SaveRecord = JSON.parse(JSON.stringify(rec1));
 tamperedClue.state.clues.push('injected');
 expect(!verifyRecord(tamperedClue), 'tampered clues must fail checksum');
 expect(!verifyRecord(null) && !verifyRecord({} as SaveRecord), 'empty records must be rejected');
-expect(!validateState({ ...s1, night: 7 }), 'night 7 must be rejected');
+expect(!validateState({ ...s1, night: 8 }), 'night 8 must be rejected');
 expect(!validateState({ ...s1, night: 0 }), 'night 0 must be rejected');
 expect(!validateState({ ...s1, flags: null }), 'missing flags must be rejected');
 const noSlot: Record<string, unknown> = { ...s1 };
