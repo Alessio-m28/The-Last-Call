@@ -82,12 +82,12 @@ export function saveSettings(s: Settings): void {
 }
 
 const NIGHT_ROOMS: Record<number, string[]> = {
-  1: ['accueil', 'salle', 'couloir', 'repos', 'sanitaires', 'bureau'],
-  2: ['accueil', 'salle', 'couloir', 'repos', 'sanitaires', 'bureau', 'surveillance'],
-  3: ['accueil', 'salle', 'couloir', 'repos', 'sanitaires', 'bureau', 'surveillance', 'archives'],
-  4: ['accueil', 'salle', 'couloir', 'repos', 'sanitaires', 'bureau', 'surveillance', 'archives'],
-  5: ['salle', 'couloir', 'bureau', 'surveillance', 'archives', 'technique', 'sanitaires'],
-  6: ['salle', 'couloir', 'bureau', 'surveillance', 'archives', 'technique', 'repos', 'sanitaires', 'accueil'],
+  1: ['accueil', 'salle', 'couloir', 'repos', 'sanitaires', 'bureau', 'vestiaire', 'palier'],
+  2: ['accueil', 'salle', 'couloir', 'repos', 'sanitaires', 'bureau', 'surveillance', 'vestiaire', 'palier'],
+  3: ['accueil', 'salle', 'couloir', 'repos', 'sanitaires', 'bureau', 'surveillance', 'archives', 'vestiaire', 'palier', 'sous_sol'],
+  4: ['accueil', 'salle', 'couloir', 'repos', 'sanitaires', 'bureau', 'surveillance', 'archives', 'vestiaire', 'palier', 'sous_sol'],
+  5: ['salle', 'couloir', 'bureau', 'surveillance', 'archives', 'technique', 'sanitaires', 'vestiaire', 'palier', 'sous_sol'],
+  6: ['salle', 'couloir', 'bureau', 'surveillance', 'archives', 'technique', 'repos', 'sanitaires', 'accueil', 'vestiaire', 'palier', 'sous_sol'],
 };
 
 export function unlockedRooms(night: number): string[] {

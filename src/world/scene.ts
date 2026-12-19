@@ -185,6 +185,8 @@ export class WorldController {
   // Timers (ms, performance.now()).
   private nextBlackoutAt = Infinity;
   private blackoutUntil = 0;
+  /** v4.3 — short light flare when an ambient cue lights a room by itself. */
+  private ambientFlashUntil = 0;
   private nextLightningAt = Infinity;
   private lightningUntil = 0;
   private nextEntityAt = Infinity;
@@ -328,6 +330,24 @@ export class WorldController {
       return;
     }
     this.transitionTo(id, spawn ? { x: spawn.x, z: spawn.y } : null, false);
+  }
+
+  /** v4.3 — rebuild the current room at the same position (e.g. a post-it just appeared). */
+  refreshRoom(): void {
+    if (!this.renderer || !this.built) return;
+    this.rebuild(null, true);
+  }
+
+  /** v4.3 — visual side of a deterministic ambient event (light flare, door slam shake). */
+  ambientCue(kind: 'door' | 'postit' | 'light' | 'phone'): void {
+    if (!this.renderer || !this.visible) return;
+    if (kind === 'light') {
+      this.ambientFlashUntil = performance.now() + 1700;
+    } else if (kind === 'door') {
+      this.shakeUntil = performance.now() + 420;
+      this.shakeDur = 0.42;
+      this.shakeAmp = 0.04;
+    }
   }
 
   setVisible(visible: boolean): void {
@@ -1374,6 +1394,8 @@ export class WorldController {
         const isRed = l.r > l.g * 2.2 && l.r > l.b * 2.2;
         f = isRed ? 0.22 : 0;
       }
+      // v4.3 — a room light wakes up alone for a moment.
+      if (now < this.ambientFlashUntil) f = Math.max(f, i === 0 ? 1.55 : 1.08);
       lights.push({ x: l.x, y: l.y, z: l.z, r: l.r * f, g: l.g * f, b: l.b * f, range: l.range });
     }
 

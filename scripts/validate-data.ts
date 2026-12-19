@@ -705,12 +705,26 @@ function completionistPass(s: GameState, picker: ChoicePicker): void {
       if (convo.night !== undefined && convo.night > s.night) continue;
       playConvoSim(s, convo.id, picker);
     }
+    // v4.3 — completionist visit: every room unlocked on this night is entered,
+    // the ambient post-it has appeared, and every inspection face / take is used.
+    for (const room of Object.values(ROOMS)) {
+      if (unlockedRooms(s.night).includes(room.id)) s.flags[`visit:${room.id}`] = true;
+    }
+    s.flags.ambient_postit = true;
     for (const room of Object.values(ROOMS)) {
       for (const spot of room.hotspots) {
         if (!spot.action.startsWith('inspect:')) continue;
         if (spot.nights && !spot.nights.includes(s.night)) continue;
         if (spot.requiresFlag && !s.flags[spot.requiresFlag]) continue;
-        applyEffect(s, getInspect(spot.action.slice('inspect:'.length), s).effect);
+        if (spot.hiddenByFlag && s.flags[spot.hiddenByFlag]) continue;
+        const inspectId = spot.action.slice('inspect:'.length);
+        const def = getInspect(inspectId, s);
+        applyEffect(s, def.effect);
+        for (const view of def.rotation ?? []) applyEffect(s, view.effect);
+        if (def.take) {
+          applyEffect(s, def.take.effect);
+          s.flags[`taken:${inspectId}`] = true;
+        }
       }
     }
   }
@@ -795,8 +809,12 @@ for (const line of MONITOR_LINES) noteClue(line.clue, `line ${line.id}`);
 for (const mail of Object.values(MAILS)) noteClue(mail.clue, `mail ${mail.id}`);
 for (const pair of COMPARE_PAIRS) noteClue(pair.clue, `compare ${pair.a}/${pair.b}`);
 for (const inspectId of INSPECT_IDS) {
-  scanEffectClues(getInspect(inspectId, { ...state, night: 1 }).effect, `inspect ${inspectId} (night 1)`);
-  scanEffectClues(getInspect(inspectId, { ...state, night: 5 }).effect, `inspect ${inspectId} (night 5)`);
+  for (const [nightProbe, label] of [[1, 'night 1'], [5, 'night 5']] as [number, string][]) {
+    const def = getInspect(inspectId, { ...state, night: nightProbe });
+    scanEffectClues(def.effect, `inspect ${inspectId} (${label})`);
+    for (const view of def.rotation ?? []) scanEffectClues(view.effect, `inspect ${inspectId}/${view.label} (${label})`);
+    scanEffectClues(def.take?.effect, `inspect ${inspectId}/take (${label})`);
+  }
 }
 const unsourced = Object.keys(CLUES).filter((id) => !(clueSources.get(id) ?? []).length);
 if (unsourced.length) fail(`clues with no source in the content: ${unsourced.join(', ')}`);

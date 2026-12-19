@@ -108,6 +108,9 @@ const WALL_HEIGHTS: Record<string, number> = {
   surveillance: 2.9,
   archives: 2.7,
   technique: 2.6,
+  vestiaire: 2.8,
+  palier: 2.9,
+  sous_sol: 2.6,
 };
 const WALL_STYLE: Record<string, string> = {
   accueil: 'wall_institutional',
@@ -119,8 +122,11 @@ const WALL_STYLE: Record<string, string> = {
   surveillance: 'wall_concrete',
   archives: 'wall_concrete',
   technique: 'wall_concrete',
+  vestiaire: 'wall_tile',
+  palier: 'wall_institutional',
+  sous_sol: 'wall_concrete',
 };
-const CONCRETE_ROOMS = new Set(['couloir', 'surveillance', 'archives', 'technique']);
+const CONCRETE_ROOMS = new Set(['couloir', 'surveillance', 'archives', 'technique', 'sous_sol']);
 const FLOOR_MAT: Record<FloorKind, string> = {
   carpet: 'floor_carpet',
   tile: 'floor_tile',
@@ -128,7 +134,22 @@ const FLOOR_MAT: Record<FloorKind, string> = {
   wood: 'floor_wood',
 };
 
-const WALL_MOUNTED = new Set(['whiteboard', 'clock', 'exit', 'photo', 'window', 'mirror', 'pipes', 'breaker', 'sink', 'poster', 'centralscreen']);
+const WALL_MOUNTED = new Set([
+  'whiteboard',
+  'clock',
+  'exit',
+  'photo',
+  'window',
+  'mirror',
+  'pipes',
+  'breaker',
+  'sink',
+  'poster',
+  'centralscreen',
+  // v4.3 — LE MONDE VIVANT
+  'mailbox',
+  'elevator',
+]);
 
 /** v4.0 — each night gets its own light colour, intensity and decay. */
 function nightTint(night: number): { mul: [number, number, number]; intensity: number; flicker: number; window: [number, number, number] } {
@@ -160,6 +181,9 @@ function dressingProps(roomId: string): PropDef[] {
     surveillance: [[20.4, 4.6], [8.6, 4.6]],
     archives: [[8.8, 4.6], [17.2, 4.6]],
     technique: [[12.2, 4.4], [21.2, 4.2]],
+    vestiaire: [[7.2, 4.4], [22.8, 4.4]],
+    palier: [[17.6, 4.4]],
+    sous_sol: [[7.4, 4.6], [15.6, 4.4]],
   };
   const out: PropDef[] = [];
   for (const [x, y] of posters[roomId] ?? []) out.push({ kind: 'poster', x, y });
@@ -188,6 +212,8 @@ function hotspotMountKind(label: string): string | null {
   const l = label.toLowerCase();
   if (l.includes('électrique')) return 'breaker';
   if (l.includes('tableau') || l.includes('consignes')) return 'whiteboard';
+  if (l.includes('boîte')) return 'mailbox';
+  if (l.includes('ascenseur')) return 'elevator';
   if (l.includes('photo')) return 'photo';
   if (l.includes('miroir')) return 'mirror';
   if (l.includes('robinet')) return 'sink';
@@ -656,6 +682,55 @@ function drawCoffee(c: Ctx, cx: number, cz: number): void {
   addBoxCol(c, cx, cz, 0.62, 0.54);
 }
 
+function drawPostit(c: Ctx, cx: number, cz: number): void {
+  const b = c.sb;
+  b.box(cx, 0.795, cz, 0.17, 0.012, 0.17, 'paper', { ao: 1, bevel: 0.004 });
+  b.box(cx, 0.803, cz - 0.02, 0.11, 0.006, 0.028, 'metal_dark', { ao: 0.6 });
+  b.box(cx, 0.806, cz + 0.012, 0.09, 0.005, 0.018, 'metal_dark', { ao: 0.6 });
+}
+
+function drawMagnetoscope(c: Ctx, cx: number, cz: number): void {
+  const b = c.sb;
+  // Wheeled cart / cabinet.
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      b.cylinder(cx + sx * 0.66, 0.02, cz + sz * 0.28, 0.055, 0.09, 'metal_dark', { segments: 8, aoBottom: 0.4, aoTop: 0.7 });
+    }
+  }
+  b.box(cx, 0.42, cz, 1.6, 0.68, 0.7, 'metal_dark', { tile: 0.7, vary: true, aoBottom: 0.5, aoTop: 0.88, bevel: 0.03 });
+  b.box(cx, 0.78, cz, 1.66, 0.06, 0.76, 'metal_steel', { aoBottom: 0.82, aoTop: 0.96 });
+  // Deck facing +Z.
+  b.box(cx, 0.96, cz + 0.02, 1.44, 0.32, 0.62, 'panel_grey', { aoBottom: 0.68, aoTop: 0.95, bevel: 0.02 });
+  // Cassette slot with a tape half engaged.
+  b.box(cx - 0.18, 0.96, cz + 0.335, 0.74, 0.13, 0.03, 'metal_dark', { aoBottom: 0.45 });
+  b.box(cx - 0.18, 0.96, cz + 0.352, 0.5, 0.06, 0.014, 'plastic_white', { ao: 0.68 });
+  // Buttons and green counter.
+  for (let i = 0; i < 4; i++) {
+    b.box(cx + 0.24 + i * 0.07, 0.9, cz + 0.345, 0.045, 0.028, 0.018, 'metal_dark', { ao: 0.8 });
+  }
+  b.quad(
+    [
+      [cx + 0.22, 0.97, cz + 0.365],
+      [cx + 0.48, 0.97, cz + 0.365],
+      [cx + 0.48, 1.04, cz + 0.365],
+      [cx + 0.22, 1.04, cz + 0.365],
+    ],
+    'screen_green',
+    { emit: 1.35, ao: 1, normal: [0, 0, 1] },
+  );
+  // Red power LED (on, although the mains cable is unplugged).
+  b.box(cx + 0.62, 1.06, cz + 0.35, 0.035, 0.035, 0.02, 'exit_sign', { emit: 2.0, ao: 1 });
+  // Two tape reels on top.
+  for (const [ox, rad] of [
+    [-0.38, 0.17],
+    [0.38, 0.13],
+  ] as [number, number][]) {
+    b.cylinder(cx + ox, 1.11, cz - 0.02, rad, 0.07, 'metal_dark', { segments: 16, aoBottom: 0.62, aoTop: 0.92 });
+    b.cylinder(cx + ox, 1.18, cz - 0.02, rad * 0.34, 0.025, 'metal_steel', { segments: 12, aoBottom: 0.85, aoTop: 0.95 });
+  }
+  addBoxCol(c, cx, cz, 1.66, 0.78);
+}
+
 function drawLockers(c: Ctx, cx: number, cz: number): void {
   const b = c.sb;
   const w = 1.65;
@@ -1026,6 +1101,10 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
     extraProps.push({ kind: 'candle', x: 5.6, y: 8.4 });
     extraProps.push({ kind: 'papers2', x: 9, y: 10.4 });
   }
+  // v4.3 — the post-it that was not there before (ambient event or after load).
+  if (room.id === 'salle' && state.flags.ambient_postit && !state.flags['taken:postit_poste']) {
+    extraProps.push({ kind: 'postit', x: 5.7, y: 8.6 });
+  }
   const allProps = [...room.props, ...extraProps];
 
   // ── lights (must exist before geometry: lamp panels reference their index) ──
@@ -1330,6 +1409,8 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
       sink: [0.68, 0.52, 0.86],
       poster: [0.68, 0.92, 1.62],
       centralscreen: [2.3, 1.02, 1.78],
+      mailbox: [1.3, 0.78, 1.42],
+      elevator: [1.7, 2.1, 1.18],
     };
     const s = sizes[p.kind] ?? [0.6, 0.4, 1.5];
     return { a, y: s[2], size: [s[0], s[1]] };
@@ -1434,6 +1515,86 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
       case 'mirror': {
         wallQuad(sb, a.x, a.z, a.nx, a.nz, y, w + 0.07, h + 0.07, 'metal_dark', { offset: 0.025, ao: 0.86 });
         wallQuad(sb, a.x, a.z, a.nx, a.nz, y, w, h, 'mirror', { offset: 0.032 });
+        break;
+      }
+      case 'mailbox': {
+        // v4.3 — internal mailbox: wooden frame with a 4 × 3 grid of named cubbies.
+        wallQuad(sb, a.x, a.z, a.nx, a.nz, y, w + 0.08, h + 0.08, 'wood_dark', { offset: 0.024, ao: 0.86 });
+        wallQuad(sb, a.x, a.z, a.nx, a.nz, y, w, h, 'panel_grey', { offset: 0.034, ao: 0.92 });
+        const alongX = a.nz !== 0;
+        const tx = a.nz;
+        const tz = -a.nx;
+        const colW = w / 4;
+        const rowH = h / 3;
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 4; c++) {
+            const off = -w / 2 + (c + 0.5) * colW;
+            const cy = y + h / 2 - (r + 0.5) * rowH;
+            const px = a.x + tx * off + a.nx * 0.062;
+            const pz = a.z + tz * off + a.nz * 0.062;
+            const open = r === 0 && c === 0;
+            if (alongX) {
+              sb.box(px, cy, pz, colW - 0.045, rowH - 0.045, 0.03, open ? 'metal_dark' : 'metal_steel', { aoBottom: 0.58, aoTop: 0.9, bevel: 0.006 });
+              sb.box(px, cy + rowH * 0.26, pz + a.nz * 0.02, colW * 0.5, 0.04, 0.012, 'paper', { ao: 0.88 });
+            } else {
+              sb.box(px, cy, pz, 0.03, rowH - 0.045, colW - 0.045, open ? 'metal_dark' : 'metal_steel', { aoBottom: 0.58, aoTop: 0.9, bevel: 0.006 });
+              sb.box(px + a.nx * 0.02, cy + rowH * 0.26, pz, 0.012, 0.04, colW * 0.5, 'paper', { ao: 0.88 });
+            }
+          }
+        }
+        // One envelope peeks out of cubby 04 (top-left).
+        const envX = a.x - tx * (w / 2 - colW * 0.5) + a.nx * 0.085;
+        const envZ = a.z - tz * (w / 2 - colW * 0.5) + a.nz * 0.085;
+        if (alongX) sb.box(envX, y + h / 2 - rowH * 0.5, envZ, colW * 0.62, rowH * 0.32, 0.016, 'paper', { ao: 0.95, bevel: 0.004 });
+        else sb.box(envX, y + h / 2 - rowH * 0.5, envZ, 0.016, rowH * 0.32, colW * 0.62, 'paper', { ao: 0.95, bevel: 0.004 });
+        break;
+      }
+      case 'elevator': {
+        // v4.3 — sealed elevator on the landing: brushed steel doors, call panel, red display.
+        wallQuad(sb, a.x, a.z, a.nx, a.nz, y, w + 0.14, h + 0.1, 'metal_dark', { offset: 0.028, ao: 0.88 });
+        const alongX = a.nz !== 0;
+        const tx = a.nz;
+        const tz = -a.nx;
+        for (const side of [-1, 1]) {
+          const off = side * (w / 4);
+          const px = a.x + tx * off + a.nx * 0.05;
+          const pz = a.z + tz * off + a.nz * 0.05;
+          const m = side < 0 ? 'metal_steel' : 'metal_dark';
+          if (alongX) sb.box(px, y, pz, w / 2 - 0.03, h - 0.04, 0.03, m, { tile: 1.1, vary: true, aoBottom: 0.52, aoTop: 0.92, bevel: 0.01 });
+          else sb.box(px, y, pz, 0.03, h - 0.04, w / 2 - 0.03, m, { tile: 1.1, vary: true, aoBottom: 0.52, aoTop: 0.92, bevel: 0.01 });
+        }
+        // Central seam.
+        const sx = a.x + a.nx * 0.075;
+        const sz = a.z + a.nz * 0.075;
+        if (alongX) sb.box(sx, y, sz, 0.035, h, 0.012, 'metal_dark', { ao: 0.5 });
+        else sb.box(sx, y, sz, 0.012, h, 0.035, 'metal_dark', { ao: 0.5 });
+        // Call panel to the right of the doors (tangent -w/2 - 0.2).
+        const poff = -w / 2 - 0.22;
+        const px = a.x + tx * poff + a.nx * 0.07;
+        const pz = a.z + tz * poff + a.nz * 0.07;
+        if (alongX) {
+          sb.box(px, y, pz, 0.15, 0.34, 0.04, 'panel_grey', { aoBottom: 0.72, aoTop: 0.94, bevel: 0.008 });
+          sb.box(px, y + 0.05, pz + a.nz * 0.03, 0.06, 0.06, 0.014, 'exit_sign', { emit: 1.8, ao: 1 });
+        } else {
+          sb.box(px, y, pz, 0.04, 0.34, 0.15, 'panel_grey', { aoBottom: 0.72, aoTop: 0.94, bevel: 0.008 });
+          sb.box(px + a.nx * 0.03, y + 0.05, pz, 0.014, 0.06, 0.06, 'exit_sign', { emit: 1.8, ao: 1 });
+        }
+        // Floor indicator above the doors.
+        const dx = a.x + a.nx * 0.065;
+        const dz = a.z + a.nz * 0.065;
+        if (alongX) sb.box(dx, y + h / 2 + 0.17, dz, 0.44, 0.14, 0.035, 'exit_sign', { emit: 1.4, ao: 1 });
+        else sb.box(dx, y + h / 2 + 0.17, dz, 0.035, 0.14, 0.44, 'exit_sign', { emit: 1.4, ao: 1 });
+        addExtraLight({
+          x: a.x + a.nx * 0.7,
+          y: y + 0.25,
+          z: a.z + a.nz * 0.7,
+          r: 0.3,
+          g: 0.42,
+          b: 0.38,
+          range: 3.8,
+          flicker: 0.12,
+          phase: 2.6,
+        });
         break;
       }
       case 'breaker': {
@@ -1562,6 +1723,12 @@ export function buildRoom(room: RoomDef, state: GameState, night: number): Built
         break;
       case 'papers2':
         drawPapers(ctx, p.x, p.y);
+        break;
+      case 'postit':
+        drawPostit(ctx, cx, cz);
+        break;
+      case 'magnetoscope':
+        drawMagnetoscope(ctx, cx, cz);
         break;
       case 'corpse':
         drawCorpse(ctx, cx, cz);

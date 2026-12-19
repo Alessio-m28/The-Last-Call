@@ -191,6 +191,7 @@ export const ROOMS: Record<string, RoomDef> = {
       { id: 'poste_sonia', label: 'Poste de Sonia', x: 16, y: 6.6, w: 3, h: 1.8, action: 'inspect:poste_sonia' },
       { id: 'cafe_salle', label: 'Machine à café', x: 23.4, y: 9.4, w: 1.6, h: 2, action: 'inspect:cafe' },
       { id: 'main_poignee', label: 'Combiné du poste 04 — taches', x: 5.8, y: 8.5, w: 0.9, h: 1.2, action: 'inspect:main_poignee', nights: [4, 5, 6] },
+      { id: 'postit_poste', label: 'Post-it apparu sur le poste 04', x: 5.7, y: 8.6, w: 0.7, h: 0.7, action: 'inspect:postit_poste', requiresFlag: 'ambient_postit', hiddenByFlag: 'taken:postit_poste' },
     ],
     npcs: [
       { id: 'ines', name: 'Inès', x: 12.4, y: 9.6, dir: 'down', action: 'talk:ines', nights: [1, 2, 3, 4, 6] },
@@ -234,6 +235,8 @@ export const ROOMS: Record<string, RoomDef> = {
       { x: 18, y: 2, to: 'surveillance', label: 'SURVEILLANCE', spawnX: 3.2, spawnY: 12.6 },
       { x: 21, y: 2, to: 'archives', label: 'ARCHIVES', spawnX: 13, spawnY: 12.6 },
       { x: 24, y: 11, to: 'technique', label: 'LOCAL TECHNIQUE', spawnX: 13, spawnY: 12.6, bottom: true, night5Sealed: true },
+      { x: 5, y: 11, to: 'vestiaire', label: 'VESTIAIRE', spawnX: 13, spawnY: 12.6, bottom: true },
+      { x: 14, y: 2, to: 'palier', label: 'ASCENSEUR', spawnX: 13, spawnY: 12.6 },
     ],
     hotspots: [
       { id: 'couloir_panneau', label: 'Panneau des lignes', x: 8, y: 3.4, w: 1.6, h: 1.6, action: 'doc:schema_lignes' },
@@ -279,8 +282,9 @@ export const ROOMS: Record<string, RoomDef> = {
     ],
     hotspots: [
       { id: 'bureau_dossier', label: 'Dossier du personnel', x: 10.5, y: 6, w: 2, h: 1.6, action: 'doc:dossier_voss' },
-      { id: 'bureau_badge', label: 'Badge posé sur le bureau', x: 13.4, y: 6, w: 1.6, h: 1.4, action: 'inspect:badge' },
+      { id: 'bureau_badge', label: 'Badge posé sur le bureau', x: 13.4, y: 6, w: 1.6, h: 1.4, action: 'inspect:badge', hiddenByFlag: 'taken:badge' },
       { id: 'bureau_shelf', label: 'Étagère — classeurs', x: 3, y: 5.4, w: 2, h: 2, action: 'doc:rapport_incident_2011' },
+      { id: 'bureau_tiroir', label: 'Tiroir du bureau', x: 11.2, y: 6.4, w: 1.2, h: 1, action: 'inspect:tiroir_bureau' },
     ],
     npcs: [{ id: 'kessler', name: 'R. Kessler', x: 12.8, y: 5.6, dir: 'down', action: 'talk:kessler', nights: [1, 2, 3, 4] }],
     lights: [
@@ -417,7 +421,10 @@ export const ROOMS: Record<string, RoomDef> = {
       { kind: 'chair', x: 13, y: 9.6 },
       { kind: 'candle', x: 16, y: 8.2 },
     ],
-    doors: [{ x: 13, y: 14, to: 'couloir', label: 'COULOIR', spawnX: 21, spawnY: 4.4, bottom: true }],
+    doors: [
+      { x: 13, y: 14, to: 'couloir', label: 'COULOIR', spawnX: 21, spawnY: 4.4, bottom: true },
+      { x: 13, y: 2, to: 'sous_sol', label: 'RÉSERVE', spawnX: 13, spawnY: 12.6 },
+    ],
     hotspots: [
       { id: 'arch_terminal', label: 'Terminal d’archives', x: 13, y: 7.6, w: 2.4, h: 1.8, action: 'desk:archives' },
       { id: 'arch_shelf_a', label: 'Rayonnage 1974–2011', x: 5, y: 6.4, w: 2, h: 2, action: 'doc:registre_2011' },
@@ -477,12 +484,140 @@ export const ROOMS: Record<string, RoomDef> = {
     night5: true,
     objectiveSpots: { trunk: { x: 18, y: 7.4 }, ilya: { x: 16.4, y: 9 } },
   },
+
+  // ── v4.3 — LE MONDE VIVANT : trois nouvelles pièces ───────────────────────
+  vestiaire: {
+    id: 'vestiaire',
+    name: 'Vestiaire des opérateurs',
+    subtitle: 'Niveau 1 — aile est',
+    floor: 'tile',
+    grid: check(base(), 'vestiaire'),
+    spawn: { x: 13, y: 11 },
+    props: [
+      { kind: 'lockers', x: 4, y: 5.4 },
+      { kind: 'lockers', x: 9, y: 5.4 },
+      { kind: 'mailbox', x: 19, y: 5.4 },
+      { kind: 'mirror', x: 12.4, y: 4.4 },
+      { kind: 'bench', x: 14.4, y: 11.5 },
+      { kind: 'water', x: 21.4, y: 5.4 },
+      { kind: 'chair', x: 15.4, y: 8.6 },
+      { kind: 'boxes', x: 22.4, y: 10.8 },
+      { kind: 'papers2', x: 8.2, y: 9.8 },
+      { kind: 'plant', x: 2.2, y: 10.8 },
+      { kind: 'clock', x: 15.4, y: 3.8 },
+      { kind: 'cable', x: 11.4, y: 9.6 },
+    ],
+    doors: [{ x: 13, y: 14, to: 'couloir', label: 'COULOIR', spawnX: 5, spawnY: 10.2, bottom: true }],
+    hotspots: [
+      { id: 'vest_casier', label: 'Casier 04 — I. Voss', x: 4, y: 5.4, w: 1.8, h: 2, action: 'inspect:casier_voss' },
+      { id: 'vest_boite', label: 'Boîte aux lettres interne', x: 19, y: 5.2, w: 1.5, h: 1.4, action: 'inspect:boite_lettres', hiddenByFlag: 'taken:boite_lettres' },
+      { id: 'vest_banc', label: 'Banc du vestiaire', x: 14.4, y: 11.3, w: 2.6, h: 1.2, action: 'inspect:banc' },
+    ],
+    npcs: [],
+    lights: [
+      { x: 4, y: 6, r: 34, flicker: 0.45 },
+      { x: 13, y: 7, r: 38, warm: true, flicker: 0.12 },
+      { x: 21, y: 6, r: 24, warm: true, flicker: 0.2 },
+    ],
+    dark: 0.68,
+    ambience: 'deep',
+    objectiveSpots: { casier: { x: 4, y: 5.4 }, boite: { x: 19, y: 5.2 } },
+  },
+
+  palier: {
+    id: 'palier',
+    name: 'Palier de l’ascenseur',
+    subtitle: 'Niveau 1 — cage nord',
+    floor: 'tile',
+    grid: check(base(), 'palier'),
+    spawn: { x: 13, y: 11 },
+    props: [
+      { kind: 'elevator', x: 13, y: 4.2 },
+      { kind: 'window', x: 2.6, y: 5.4 },
+      { kind: 'cabinet', x: 19.6, y: 5.6, solid: { w: 1, h: 1 } },
+      { kind: 'shelf', x: 5, y: 5.2, solid: { w: 2, h: 1 } },
+      { kind: 'bench', x: 9, y: 10.6 },
+      { kind: 'plant', x: 22.4, y: 10.4 },
+      { kind: 'clock', x: 8, y: 3.8 },
+      { kind: 'exit', x: 21.4, y: 3.8 },
+      { kind: 'papers2', x: 16.4, y: 8.6 },
+      { kind: 'cable', x: 13, y: 10.2 },
+    ],
+    doors: [{ x: 13, y: 14, to: 'couloir', label: 'COULOIR', spawnX: 14, spawnY: 10.2, bottom: true }],
+    hotspots: [
+      { id: 'palier_ascenseur', label: 'Ascenseur — palier', x: 13, y: 4, w: 2.4, h: 2.4, action: 'inspect:ascenseur' },
+      { id: 'palier_baie', label: 'Baie vitrée du palier', x: 2.8, y: 5.4, w: 1.6, h: 1.8, action: 'inspect:baie_palier' },
+      { id: 'palier_doc', label: 'Classeur d’entretien', x: 19.6, y: 5.6, w: 1.8, h: 1.6, action: 'doc:maintenance_ascenseur' },
+    ],
+    npcs: [],
+    lights: [
+      { x: 13, y: 5, r: 42, flicker: 0.3 },
+      { x: 5, y: 7, r: 26, warm: true, flicker: 0.1 },
+      { x: 20, y: 8, r: 24, flicker: 0.5 },
+    ],
+    dark: 0.7,
+    ambience: 'deep',
+    objectiveSpots: { ascenseur: { x: 13, y: 4.4 }, baie: { x: 2.8, y: 5.4 } },
+  },
+
+  sous_sol: {
+    id: 'sous_sol',
+    name: 'Réserve du sous-sol',
+    subtitle: 'Niveau −2 — ancien central',
+    floor: 'concrete',
+    grid: check(base(), 'sous_sol'),
+    spawn: { x: 13, y: 11 },
+    props: [
+      { kind: 'magnetoscope', x: 17.5, y: 9.2, solid: { w: 2, h: 1 } },
+      { kind: 'shelf', x: 5, y: 6, solid: { w: 2, h: 1 } },
+      { kind: 'shelf', x: 9.4, y: 6, solid: { w: 2, h: 1 } },
+      { kind: 'shelf', x: 21, y: 6, solid: { w: 2, h: 1 } },
+      { kind: 'rack', x: 3, y: 9.4, solid: { w: 1, h: 1 } },
+      { kind: 'boxes', x: 22.4, y: 10.6 },
+      { kind: 'boxes', x: 12.6, y: 7.8 },
+      { kind: 'chair', x: 17.6, y: 10.8 },
+      { kind: 'papers2', x: 9.8, y: 9.6 },
+      { kind: 'cable', x: 14.6, y: 10.6 },
+      { kind: 'candle', x: 13.6, y: 8.8 },
+      { kind: 'pipes', x: 7, y: 4.4 },
+      { kind: 'pipes', x: 20, y: 4.4 },
+      { kind: 'breaker', x: 23.4, y: 6.2 },
+    ],
+    doors: [{ x: 13, y: 14, to: 'archives', label: 'ARCHIVES', spawnX: 13, spawnY: 12.6, bottom: true }],
+    hotspots: [
+      { id: 'ss_magneto', label: 'Magnétoscope', x: 17.5, y: 8.8, w: 2.4, h: 2, action: 'inspect:magneto' },
+      { id: 'ss_cassette', label: 'Cassette 11-44-08', x: 18.6, y: 8.8, w: 0.9, h: 1, action: 'inspect:cassette_2011', hiddenByFlag: 'taken:cassette_2011' },
+      { id: 'ss_classeurs', label: 'Classeurs de la réserve', x: 5, y: 6.4, w: 2, h: 2, action: 'inspect:classeurs_sous_sol' },
+    ],
+    npcs: [],
+    lights: [
+      { x: 5, y: 7, r: 30, flicker: 0.5 },
+      { x: 17.5, y: 8.5, r: 32, warm: true, flicker: 0.2 },
+      { x: 12, y: 5, r: 22, red: true, flicker: 0.4 },
+    ],
+    dark: 0.78,
+    ambience: 'deep',
+    objectiveSpots: { magneto: { x: 17.5, y: 8.8 }, classeurs: { x: 5, y: 6.4 } },
+  },
 };
 
 // The bench prop reuses the sofa drawing, narrower.
 export const PROP_ALIASES: Record<string, string> = { bench: 'sofa' };
 
-export const ROOM_ORDER = ['accueil', 'salle', 'couloir', 'bureau', 'repos', 'sanitaires', 'surveillance', 'archives', 'technique'];
+export const ROOM_ORDER = [
+  'accueil',
+  'salle',
+  'couloir',
+  'bureau',
+  'repos',
+  'sanitaires',
+  'surveillance',
+  'archives',
+  'technique',
+  'vestiaire',
+  'palier',
+  'sous_sol',
+];
 
 export function roomObjectiveSpot(room: RoomDef, hotspotId: string): { x: number; y: number } | undefined {
   return room.objectiveSpots?.[hotspotId];

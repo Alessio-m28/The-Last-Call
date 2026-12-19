@@ -356,3 +356,76 @@ Huit nouveaux indices, tous atteignables sur le parcours principal ou alternatif
 - 35 indices, dont au moins 31 atteignables entre les deux parcours (en pratique 35/35) ;
 - 15 recoupements, dont au moins 3 conditionnels déclenchables (en pratique 5/5) ;
 - 4 fins disponibles sur un état neuf, 5 sur l'état completionist (secrète incluse).
+
+## 12. v4.3 — LE MONDE VIVANT
+
+Cette version n'efface ni ne modifie rien des contenus v4.0 à v4.2 : les 46 appels, les 35 indices historiques, les 15 recoupements, les 5 fins et les sauvegardes v4.2 restent identiques. Elle ajoute trois lieux, des objets manipulables, une vie ambiante déterministe et un journal de nuit. Les cinq nouveaux indices sont **optionnels** et ne font pas partie de `SECRET_REQUIRED`.
+
+### 12.1 Trois nouveaux lieux du centre de Bellgrave
+
+| Pièce | Accès | Éclairage / ambiance | Objets et interactions | Indice / document |
+| --- | --- | --- | --- | --- |
+| **Vestiaire des opérateurs** (`vestiaire`, niveau 1 — aile est) | Couloir, porte VESTIAIRE, ouverte dès la nuit 1 | Néon froid qui grésille côté casiers, ampoule chaude au centre, applique chaude côté boîte aux lettres ; ambiance `deep` | Casiers, banc, miroir, boîte aux lettres interne ; casier 04 de Voss à ouvrir et retourner (deux faces), boîte aux lettres à ouvrir, tourner et fouiller | `casier_voss` → `vestiaire_voss` + document `lettre_demission_voss` (derrière la porte) ; `boite_lettres` → lettre interne emportable → document `lettre_interne` → indice `lettre_interne` |
+| **Palier de l'ascenseur** (`palier`, niveau 1 — cage nord) | Couloir, porte ASCENSEUR, ouvert dès la nuit 1 | Plafonnier froid au-dessus des portes, veilleuse chaude près du banc, lumière froide clignotante près du classeur ; ambiance `deep` | Ascenseur scellé (afficheur −2, bouton d'appel, grille du monte-charge), baie vitrée sur la cage, classeur d'entretien | `ascenseur` (rotation « Bouton d'appel ») → `ascenseur_boucle` ; classeur → document `maintenance_ascenseur` → `ascenseur_boucle` ; `baie_palier` (rotation « Reflet dans la vitre ») |
+| **Réserve du sous-sol** (`sous_sol`, niveau −2 — ancien central) | Archives, porte RÉSERVE, ouverte avec les archives en nuit 3 | Néon fatigué côté rayonnages, lampe chaude au-dessus du magnétoscope, veilleuse rouge près des cartons ; sol et plafond béton ; ambiance `deep` | Magnétoscope (compteur et arrière), cassette 11-44-08 (étiquette + emport), classeurs de la réserve (chemise 1974–1998) | `magneto` (rotation « Compteur ») → `magneto_2011` ; `cassette_2011` (rotation « Étiquette » + emport) → bande `rec_magneto_2011` → `magneto_2011` ; `classeurs_sous_sol` (rotation) |
+
+La **boîte aux lettres interne** est un panneau de bois à douze cases vitrées ; la case 04 contient l'enveloppe de Voss. L'**ascenseur** est condamné depuis 2011 mais son bouton s'allume seul et l'afficheur alterne entre −2 et 14 : la cabine descend « chercher quelqu'un ». Le **magnétoscope** de la réserve tourne sans alimentation, compteur bloqué sur 14:03, relié à la ligne 0 par un coaxial blindé. Aucun de ces lieux ne change les objectifs obligatoires des nuits : ils récompensent l'exploration entre deux appels.
+
+### 12.2 Objets : examiner, tourner, emporter
+
+- **Examiner** : 9 nouveaux objets (`tiroir_bureau`, `casier_voss`, `boite_lettres`, `baie_palier`, `ascenseur`, `magneto`, `cassette_2011`, `classeurs_sous_sol`, `postit_poste`) s'ajoutent aux 27 existants. Chaque objet important ajoute une note, un indice, un document ou une bande au carnet.
+- **Rotation** : 14 objets (dont badge, registre d'accueil, poste de Sonia, photographie de Nora, casiers de la salle de repos et les nouveaux objets) ont 19 faces secondaires consultables dans la fenêtre d'observation (« Tourner l'objet »). Les faces secondaires sont enregistrées (`view_seen:<objet>:<face>`) et ne rejouent leur effet qu'une fois.
+- **Emporter** : 4 objets peuvent être pris (`badge` de Voss, lettre interne dans `boite_lettres`, cassette dans `cassette_2011`, post-it dans `postit_poste`). Une fois pris, l'objet est rangé dans le carnet (`taken:<objet>`) et disparaît de la scène et des hotspots.
+- **Tiroir du bureau** : le tiroir du superviseur contient des notes de frais qui relient Kessler à l'hôtel des Tilleuls la nuit du 14 mars 2011 (reçus au nom de R. Kessler, note d'essence du 15/03 à 04:30). Ce n'est pas un nouvel indice compté, mais une note du carnet.
+
+### 12.3 Indices v4.3 (total 40)
+
+| Indice | Source | Texte / portée |
+| --- | --- | --- |
+| `vestiaire_voss` | Casier 04 (rotation « Derrière la porte ») ; document `lettre_demission_voss` | Voss n'a pas démissionné : lettre non signée, dossier maintenu ouvert, casier vidé avant son départ. |
+| `ascenseur_boucle` | Ascenseur (rotation « Bouton d'appel ») ; document `maintenance_ascenseur` | L'ascenseur du palier ne dessert plus le niveau −2 depuis 2011, mais la cabine s'y arrête seule quatorze minutes et affiche « session ouverte ». |
+| `magneto_2011` | Magnétoscope (rotation « Compteur ») ; cassette (rotation « Étiquette ») ; bande `rec_magneto_2011` | Le magnétoscope de la réserve tourne sans alimentation ; la cassette 11-44-08 contient les 14 min 03 manquantes de l'appel de 2011. |
+| `lettre_interne` | Lettre interne emportée dans la boîte aux lettres, puis lue | Voss écrit à l'occupant du poste 04 : il n'est pas parti, sa voix sert encore à répondre, il faut partir avant 03:00 la sixième nuit. |
+| `postit_manquant` | Post-it apparu sur le poste 04 (événement ambiant, une seule fois dans la semaine) | « Ne pas laisser la ligne 0 sans réponse. — I. » et au verso : « Elle était là avant vous. Elle attend qu'on lui réponde. » |
+
+`SECRET_REQUIRED` reste `['enfant_2011', 'nora_vasseur', 'photo_mere', 'lettre_ilya', 'derniere_parole']`.
+
+### 12.4 Vie ambiante déterministe
+
+Le module pur `src/core/ambient-events.ts` fixe pour chaque nuit une séquence ordonnée (4 à 5 événements) et des instants calculés par générateur congruentiel à partir du seul numéro de nuit : aucune graine aléatoire, aucun `Math.random`. Une même nuit rejoue donc les mêmes événements aux mêmes instants de jeu. Contraintes : premier événement entre 34 et 48 s, écart minimal de 48 s, 5 événements au maximum, fin du planning vers 5 min au plus tard.
+
+| Nuit | Séquence des événements |
+| --- | --- |
+| 1 | porte, post-it, lumière, téléphone |
+| 2 | lumière, porte, téléphone, post-it, porte |
+| 3 | post-it, téléphone, porte, lumière |
+| 4 | porte, lumière, téléphone, post-it |
+| 5 | téléphone, porte, lumière, porte, post-it |
+| 6 | lumière, post-it, porte, téléphone, lumière |
+
+- **Porte qui claque** : son `door` existant, brève secousse de caméra, +3 de tension.
+- **Post-it apparu** : son `paper`, +2 de tension, pose du flag `ambient_postit`, reconstruction de la salle à position conservée ; le post-it 3D et son hotspot n'apparaissent qu'après l'événement (ou au rechargement d'une sauvegarde où il a déjà eu lieu). Il ne réapparaît pas les nuits suivantes.
+- **Lumière qui s'allume seule** : son `switch`, montée brève du halo lumineux de la pièce, +3 de tension.
+- **Téléphone interne qui sonne pour rien** : trois sons `ringback` espacés, sans appel entrant ni sonnerie de la console 911, +4 de tension.
+
+Les événements ne se déclenchent qu'en exploration libre (jamais pendant un appel, une modale, une carte de nuit ou une cinématique). L'option « Audio réduit (mobile) » les désactive intégralement, conformément à la promesse de la v4.2.
+
+### 12.5 Journal de nuit
+
+`src/core/journal.ts` prend un instantané au début de chaque nuit (indices, documents, bandes, objets examinés, appels traités) et le compare à l'état de fin de nuit. L'écran « JOURNAL DE NUIT » (nuits 1 à 5, avant la carte de la nuit suivante) affiche :
+
+- **Appels** : appels planifiés traités sur le total, plus les appels d'ambiance traités ;
+- **Indices** : titres des nouveaux indices de la nuit ;
+- **Objets trouvés** : titres des objets examinés pour la première fois cette nuit ;
+- **Documents & bandes** : nouveaux documents et nouvelles bandes ;
+- **Vie du bâtiment** : libellés des événements ambiants survenus ;
+- **Ce qui a échappé** : appels non traités, documents non lus, puis un décompte discret des autres détails laissés de côté (6 lignes maximum).
+
+Le journal est enregistré dans `GameState.journal` (champ optionnel). Une sauvegarde v4.2 sans ce champ se charge sans erreur ; un instantané de nuit absent (sauvegarde reprise en cours de nuit) fait compter comme « trouvés » tous les éléments déjà possédés.
+
+### 12.6 Cohérence et validation v4.3
+
+- Les trois nouvelles pièces ne modifient ni les objectifs des nuits ni les conditions des fins ; elles sont toutes accessibles sur les nuits indiquées et reliées par des portes réciproques (couloir ↔ vestiaire, couloir ↔ palier, archives ↔ réserve).
+- Les panneaux de porte restent dans la planche de 16 lignes : 12 libellés de portes uniques + 4 libellés fixes (SORTIE, POSTE 04, NE PAS ENTRER, LIGNE 0).
+- `scripts/validate-v43.ts` vérifie les nouveaux contenus et textes, les rotations et emports, le déterminisme et la fréquence des événements, le journal, la compatibilité des sauvegardes v4.2 et 17 points de câblage. `scripts/validate-data.ts` simule désormais aussi les rotations, les emports et le post-it pour prouver que 40/40 indices restent atteignables.
+- Fichiers touchés : `src/world/rooms.ts`, `src/world/rooms3d.ts`, `src/data/inspect.ts`, `src/data/clues.ts`, `src/data/archives.ts`, `src/core/ambient-events.ts`, `src/core/journal.ts`, `src/core/types.ts`, `src/core/state.ts`, `src/core/save.ts`, `src/game/runner.ts`, `src/ui/app.ts`, `src/ui/runtime.ts`, `src/v4.css`, `public/sw.js` (`tlc-shell-v4-3-0`), `package.json` (`4.3.0`).

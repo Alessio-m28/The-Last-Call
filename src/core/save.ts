@@ -71,6 +71,25 @@ export function normalizeLoadedState(state: GameState): GameState {
   }
   s.playSeconds = Number.isFinite(s.playSeconds) ? s.playSeconds : 0;
   s.lastSavedAt = Number.isFinite(s.lastSavedAt) ? s.lastSavedAt : 0;
+  // v4.3 — journal is optional: v4.2 saves simply load without one.
+  const j = s.journal as Partial<GameState['journal']> | undefined;
+  if (j && typeof j === 'object' && typeof j.night === 'number') {
+    const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+    s.journal = {
+      night: j.night,
+      callsHandled: Number.isFinite(j.callsHandled) ? Number(j.callsHandled) : 0,
+      callsTotal: Number.isFinite(j.callsTotal) ? Number(j.callsTotal) : 0,
+      ambientCallsHandled: Number.isFinite(j.ambientCallsHandled) ? Number(j.ambientCallsHandled) : 0,
+      clues: list(j.clues),
+      objects: list(j.objects),
+      docs: list(j.docs),
+      recordings: list(j.recordings),
+      ambient: list(j.ambient),
+      missed: list(j.missed),
+    };
+  } else {
+    delete s.journal;
+  }
   return s;
 }
 

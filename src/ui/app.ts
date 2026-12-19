@@ -1,8 +1,10 @@
 import { Audio } from '../core/audio';
+import { ambientEnabled, ambientSchedule, type AmbientCue } from '../core/ambient-events';
+import { ambientLogKey, journalClueTitles, journalDocTitles, journalRecordingTitles, parseAmbientLog } from '../core/journal';
 import { CONTEXT_HELP, OPERATOR_GUIDE, helpKey, shouldShowHelp } from '../core/help';
 import { SaveSystem } from '../core/save';
 import { applyEffect, loadSettings, newGame, saveSettings, stressLabel, unlockedRooms } from '../core/state';
-import type { CallDef, CinematicDef, Effect, GameState, Goal, NightDef, Settings } from '../core/types';
+import type { CallDef, CinematicDef, Effect, GameState, Goal, NightDef, NightJournal, Settings } from '../core/types';
 import { clamp, clockString, enterFullscreen, exitFullscreen, fullscreenSupported, h, isFullscreen, isStandalone, isTouch, richText } from '../core/util';
 import { CALLS, CINEMATICS, CONVOS, DOCS, ENDINGS, NIGHTS, RECORDINGS } from '../data';
 import { ACHIEVEMENTS } from '../data/achievements';
@@ -11,7 +13,7 @@ import { secretEndingUnlocked } from '../data/endings';
 import { CLUES } from '../data/clues';
 import { NIGHT_DATES, NIGHT_TITLES, speakerName } from '../data/characters';
 import { getConvoFor } from '../data/convos';
-import { getInspect } from '../data/inspect';
+import { getInspect, type InspectDef, type InspectView } from '../data/inspect';
 import { ROOMS } from '../world/rooms';
 import { WorldView } from '../world/view';
 import { CinematicView } from './cinematic';
@@ -799,6 +801,71 @@ export class App implements Runtime {
     this.menuOpen = true;
   }
 
+  /** v4.3 — discreet end-of-night recap (calls, clues, objects, missed content). */
+  showNightJournal(journal: NightJournal, onDone: () => void): void {
+    this.overlayEl.querySelectorAll('.nightjournal-layer').forEach((el) => el.remove());
+    let closed = false;
+    const close = (): void => {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener('keydown', key);
+      layer.remove();
+      this.refreshOverlayPointer();
+      this.setHudVisible(!this.desk);
+      onDone();
+    };
+    const key = (e: KeyboardEvent): void => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+        e.preventDefault();
+        close();
+      }
+    };
+    const section = (label: string, lines: string[], empty: string): HTMLElement =>
+      h('div', { class: 'nj-sec' }, [
+        h('div', { class: 'nj-k', text: label }),
+        ...(lines.length ? lines : [empty]).map((line) => h('div', { class: 'nj-line', text: line })),
+      ]);
+    const callsLine =
+      `${journal.callsHandled} / ${journal.callsTotal} appels traités` +
+      (journal.ambientCallsHandled > 0 ? ` · ${journal.ambientCallsHandled} appel${journal.ambientCallsHandled > 1 ? 's' : ''} d’ambiance` : '');
+    const docsAndTapes = [...journalDocTitles(journal), ...journalRecordingTitles(journal)];
+    const layer = h('div', { class: 'nightjournal-layer', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Journal de nuit ${journal.night}` }, [
+      h('div', { class: 'nightjournal' }, [
+        h('div', { class: 'nj-head' }, [
+          h('div', { class: 'nj-kicker', text: `JOURNAL DE NUIT — ${String(journal.night).padStart(2, '0')}` }),
+          h('h2', { text: NIGHT_TITLES[journal.night] ?? '' }),
+          h('div', { class: 'nj-date', text: NIGHT_DATES[journal.night] ?? '' }),
+        ]),
+        h('div', { class: 'nj-grid' }, [
+          section('APPELS', [callsLine], 'Aucun appel traité.'),
+          section('INDICES', journalClueTitles(journal), 'Aucun nouvel indice.'),
+          section('OBJETS TROUVÉS', journal.objects, 'Aucun objet examiné.'),
+          section('DOCUMENTS & BANDES', docsAndTapes, 'Aucun document ni bande.'),
+          section('VIE DU BÂTIMENT', journal.ambient, 'Le bâtiment est resté tranquille.'),
+          section('CE QUI A ÉCHAPPÉ', journal.missed, 'Rien d’essentiel. Le bâtiment garde le reste.'),
+        ]),
+        h('div', { class: 'nj-foot' }, [
+          h('span', { class: 'nj-note', text: 'Les nuits ne se ressemblent jamais tout à fait.' }),
+          button('Continuer', 'primary', close),
+        ]),
+      ]),
+    ]);
+    document.addEventListener('keydown', key);
+    layer.addEventListener('click', (e) => {
+      if (e.target === layer) close();
+    });
+    this.overlayEl.appendChild(layer);
+    this.overlayEl.style.pointerEvents = 'auto';
+    this.setHudVisible(false);
+    window.setTimeout(() => {
+      // Keep the recap at the top: focusing the button must not scroll to the bottom.
+      (layer.querySelector('button') as HTMLButtonElement | null)?.focus({ preventScroll: true });
+      const card = layer.querySelector('.nightjournal') as HTMLElement | null;
+      if (card) card.scrollTop = 0;
+    }, 50);
+    Audio.sfx('paper');
+  }
+
   showNightCard(def: NightDef, onDone: () => void): void {
     const s = this._state;
     if (!s) {
@@ -987,10 +1054,73 @@ export class App implements Runtime {
     this.playTimer = window.setInterval(() => {
       if (!this._state || this.paused || this.desk || this.cinematic || this.dialogue || this.prologue) return;
       this.state.playSeconds += 10;
+      this.tickAmbient();
       void this.save(true);
     }, 10000);
     if (this.hudTimer) window.clearInterval(this.hudTimer);
     this.hudTimer = window.setInterval(() => this.updateHud(), 1000);
+  }
+
+  /** v4.3 — ambient play is allowed only in free roam, never over a modal or card. */
+  private ambientAllowed(): boolean {
+    if (!this._state || !this.sessionStarted || this.menuOpen || this.paused || this.desk || this.dialogue || this.cinematic || this.prologue) {
+      return false;
+    }
+    return !this.overlayEl.querySelector('.nightcard, .ending, #finale, .nightjournal-layer, .modal-layer');
+  }
+
+  /** v4.3 — deterministic per-night ambient events, driven by play time. */
+  private tickAmbient(): void {
+    const s = this._state;
+    if (!s) return;
+    const baseKey = `ambient_base:${s.night}`;
+    if (!ambientEnabled(this.settings)) {
+      // Reduced audio disables random ambient events (v4.2 promise): keep the clock rolling.
+      s.flags[baseKey] = s.playSeconds;
+      return;
+    }
+    if (!this.ambientAllowed()) return;
+    const night = s.night;
+    if (night < 1 || night > 6) return;
+    if (typeof s.flags[baseKey] !== 'number') {
+      s.flags[baseKey] = s.playSeconds;
+      return;
+    }
+    const elapsed = s.playSeconds - (s.flags[baseKey] as number);
+    const firedKey = `ambient_fired:${night}`;
+    const fired = typeof s.flags[firedKey] === 'number' ? (s.flags[firedKey] as number) : 0;
+    const schedule = ambientSchedule(night);
+    if (fired < 0 || fired >= schedule.length) return;
+    const cue = schedule[fired];
+    if (elapsed < cue.atSeconds) return;
+    s.flags[firedKey] = fired + 1;
+    // The post-it appears only once in the whole week.
+    if (cue.kind === 'postit' && s.flags.ambient_postit) return;
+    this.fireAmbientCue(cue, night);
+  }
+
+  private fireAmbientCue(cue: AmbientCue, night: number): void {
+    const s = this._state;
+    if (!s) return;
+    s.stress = clamp(s.stress + cue.stress, 0, 100);
+    if (cue.kind === 'postit') s.flags.ambient_postit = true;
+    const logKey = ambientLogKey(night);
+    const log = parseAmbientLog(s.flags[logKey]);
+    log.push(cue.label);
+    s.flags[logKey] = JSON.stringify(log);
+    Audio.sfx(cue.sfx);
+    if (cue.kind === 'phone') {
+      const ring = () => {
+        if (this._state && this._state.night === night && this.sessionStarted) Audio.sfx('ringback');
+      };
+      window.setTimeout(ring, 850);
+      window.setTimeout(ring, 1700);
+    }
+    this.world?.ambientCue(cue.kind);
+    if (cue.kind === 'postit') this.world?.refreshRoom();
+    this.showHint(cue.text, 4800);
+    this.updateHud();
+    void this.save(true);
   }
 
   private ensureWorld(): void {
@@ -1056,7 +1186,7 @@ export class App implements Runtime {
           return;
         }
         const ins = getInspect(arg, this.state);
-        this.inspectModal(ins.title, ins.text, ins.effect);
+        this.inspectModal(ins.title, ins.text, ins.effect, { id: arg, def: ins });
         return;
       }
       case 'tech': {
@@ -1064,7 +1194,7 @@ export class App implements Runtime {
           if (this.state.night >= 6 || this.state.flags.finale_ready) this.openFinale();
           else {
             const ins = getInspect('trunk', this.state);
-            this.inspectModal(ins.title, ins.text, ins.effect);
+            this.inspectModal(ins.title, ins.text, ins.effect, { id: 'trunk', def: ins });
           }
         }
         return;
@@ -1082,35 +1212,100 @@ export class App implements Runtime {
     return 'Personne ne vous répond.';
   }
 
-  private inspectModal(title: string, text: string, effect?: Effect): void {
+  private inspectModal(
+    title: string,
+    text: string,
+    effect?: Effect,
+    extras?: { id: string; def: InspectDef },
+  ): void {
+    const id = extras?.id;
+    const def = extras?.def;
+    const s = this._state;
+    const alreadySeen = !!(id && s && s.seen.includes(id));
+    // v4.3 — examined objects feed the night journal; v4.2 saves get the array normalized.
+    if (id && s && !s.seen.includes(id)) s.seen.push(id);
+    const views: InspectView[] = def
+      ? [{ label: 'Face visible', text, effect }, ...(def.rotation ?? [])]
+      : [{ label: '', text, effect }];
     const root = h('div', { class: 'modal-layer' });
     const body = h('div', {});
-    body.innerHTML = richText(text);
-    const modal = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
-      h('div', { class: 'modal__head' }, [h('div', {}, [h('h3', { text: title }), h('div', { class: 'sub', text: 'OBSERVATION — POSTE 04' })])]),
-      h('div', { class: 'modal__body' }, [body]),
-      h('div', { class: 'modal__foot' }, [
-        button('Fermer', 'ghost', () => {
-          root.remove();
-          this.refreshOverlayPointer();
-          this.flushGoalCheck();
-        }),
-      ]),
-    ]);
-    root.appendChild(modal);
-    root.addEventListener('click', (e) => {
-      if (e.target === root) {
+    const titleEl = h('h3', { text: title });
+    const subEl = h('div', {
+      class: 'sub',
+      text: alreadySeen && (def?.rotation?.length ?? 0) > 0 ? 'OBSERVATION — DÉJÀ EXAMINÉ, TOURNEZ L’OBJET' : 'OBSERVATION — POSTE 04',
+    });
+    let viewIndex = 0;
+    const rotBtn: HTMLButtonElement | null =
+      def && def.rotation && def.rotation.length > 0
+        ? button('Tourner l’objet', 'ghost small', () => applyView((viewIndex + 1) % views.length))
+        : null;
+    const takeBtn: HTMLButtonElement | null = def?.take && id ? button(def.take.label, 'ghost small', () => takeObject()) : null;
+    const foot: HTMLElement[] = [];
+    if (rotBtn) foot.push(rotBtn);
+    if (takeBtn) foot.push(takeBtn);
+    foot.push(
+      button('Fermer', 'ghost', () => {
         root.remove();
         this.refreshOverlayPointer();
         this.flushGoalCheck();
+      }),
+    );
+    const applyView = (idx: number): void => {
+      viewIndex = idx;
+      const v = views[idx] ?? views[0];
+      body.innerHTML = richText(v.text);
+      titleEl.textContent = idx === 0 ? title : `${title} — ${v.label}`;
+      if (rotBtn) rotBtn.textContent = '';
+      if (rotBtn) rotBtn.appendChild(h('span', { text: `${views.length > 1 ? 'Tourner' : ''} — ${views[(idx + 1) % views.length].label}` }));
+      if (idx > 0 && id && s) {
+        const key = `view_seen:${id}:${idx}`;
+        if (!s.flags[key]) {
+          s.flags[key] = true;
+          if (v.effect) this.effect(v.effect);
+        }
       }
+      if (takeBtn && s && id && def?.take) {
+        const taken = !!s.flags[`taken:${id}`];
+        takeBtn.disabled = taken;
+        takeBtn.textContent = '';
+        takeBtn.appendChild(h('span', { text: taken ? 'Emporté — dans le carnet' : def.take.label }));
+      }
+    };
+    const takeObject = (): void => {
+      if (!id || !def?.take || !this._state) return;
+      if (this._state.flags[`taken:${id}`]) return;
+      this._state.flags[`taken:${id}`] = true;
+      if (!this._state.seen.includes(id)) this._state.seen.push(id);
+      this.toast('Objet emporté', def.take.label, 'info');
+      if (def.take.effect) this.effect(def.take.effect);
+      Audio.sfx('pickup');
+      root.remove();
+      this.refreshOverlayPointer();
+      this.world?.refreshRoom();
+      this.flushGoalCheck();
+    };
+    const modal = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
+      h('div', { class: 'modal__head' }, [h('div', {}, [titleEl, subEl])]),
+      h('div', { class: 'modal__body' }, [body]),
+      h('div', { class: 'modal__foot' }, foot),
+    ]);
+    root.appendChild(modal);
+    const close = (): void => {
+      root.remove();
+      this.refreshOverlayPointer();
+      this.flushGoalCheck();
+    };
+    root.addEventListener('click', (e) => {
+      if (e.target === root) close();
     });
     this.overlayEl.appendChild(root);
     this.overlayEl.style.pointerEvents = 'auto';
     window.setTimeout(() => (root.querySelector('button') as HTMLButtonElement | null)?.focus(), 40);
     Audio.sfx('open');
     this.helpTip('inspect');
+    applyView(0);
     if (effect) this.effect(effect);
+    if (id) void this.save(true);
   }
 
   private openDocModal(id: string): void {
@@ -1407,7 +1602,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: 'v4.2 — NIGHTMARE CUT' }),
+          h('span', { text: 'v4.3 — NIGHTMARE CUT' }),
           h('span', { text: 'AUDIO WEB SYNTHÉTISÉ' }),
           h('span', { text: 'SAUVEGARDE LOCALE' }),
         ]),

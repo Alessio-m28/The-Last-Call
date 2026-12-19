@@ -3594,3 +3594,156 @@ body.reduce-motion .guide .modal__head,
 body.reduce-motion .guide__body {
   animation: none !important;
 }
+
+/* ── v4.3 : LE MONDE VIVANT — journal de nuit et inspection prolongée ── */
+.modal__foot {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nightjournal-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(18px + var(--safe-t, 0px)) 18px calc(18px + var(--safe-b, 0px));
+  background: radial-gradient(circle at 50% 35%, rgba(9, 16, 18, 0.72), rgba(2, 5, 6, 0.92));
+  backdrop-filter: blur(4px);
+  animation: njIn 0.35s ease both;
+}
+
+.nightjournal {
+  width: min(760px, 100%);
+  max-height: min(88vh, 780px);
+  overflow: auto;
+  background: linear-gradient(170deg, rgba(16, 25, 26, 0.96), rgba(7, 11, 12, 0.98));
+  border: 1px solid rgba(139, 168, 160, 0.22);
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  padding: clamp(18px, 3vw, 30px);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  color: #cfd6d3;
+}
+
+.nj-head {
+  border-bottom: 1px solid rgba(139, 168, 160, 0.16);
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+}
+
+.nj-kicker {
+  font-size: 0.62rem;
+  letter-spacing: 0.22em;
+  color: #7f9a92;
+  text-transform: uppercase;
+}
+
+.nightjournal h2 {
+  margin: 6px 0 2px;
+  font-size: clamp(1.35rem, 3vw, 1.9rem);
+  letter-spacing: 0.06em;
+  color: #e6e1d3;
+  font-family: 'Special Elite', 'Courier New', monospace;
+  font-weight: normal;
+}
+
+.nj-date {
+  font-size: 0.68rem;
+  color: #7f9a92;
+  letter-spacing: 0.14em;
+}
+
+.nj-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 22px;
+}
+
+.nj-sec {
+  min-width: 0;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.018);
+  border: 1px solid rgba(139, 168, 160, 0.1);
+}
+
+.nj-k {
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  color: #8fb0a5;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.nj-line {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #c8d0cd;
+  padding: 2px 0 2px 10px;
+  position: relative;
+}
+
+.nj-line::before {
+  content: '›';
+  position: absolute;
+  left: 0;
+  color: #6d8a82;
+}
+
+.nj-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+.nj-note {
+  font-size: 0.68rem;
+  color: #7f9a92;
+  font-style: italic;
+  letter-spacing: 0.04em;
+}
+
+@keyframes njIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+body.reduce-motion .nightjournal-layer {
+  animation: none;
+}
+
+@media (max-width: 640px) {
+  .nj-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .nightjournal {
+    padding: 16px;
+    max-height: 90vh;
+  }
+  .nj-line {
+    font-size: 0.74rem;
+  }
+}
+
+@media (max-height: 560px) {
+  .nightjournal {
+    max-height: 92vh;
+    padding: 14px 18px;
+  }
+  .nj-grid {
+    gap: 8px 14px;
+  }
+  .nj-foot {
+    margin-top: 10px;
+  }
+}

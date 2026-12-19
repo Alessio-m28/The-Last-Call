@@ -1,16 +1,39 @@
 import type { Effect, GameState } from '../core/types';
 
+export interface InspectView {
+  /** Short label of the rotated face. */
+  label: string;
+  text: string;
+  effect?: Effect;
+}
+
+export interface InspectTake {
+  label: string;
+  effect?: Effect;
+}
+
 export interface InspectDef {
   title: string;
   text: string;
   effect?: Effect;
+  /** v4.3 — faces revealed by rotating the object in the inspection modal. */
+  rotation?: InspectView[];
+  /** v4.3 — the object can be taken; the hotspot is hidden once taken. */
+  take?: InspectTake;
 }
 
 const BASE: Record<string, InspectDef> = {
   registre: {
     title: 'Registre d’accueil',
-    text: 'Un cahier à spirale, posé près du badgeuse. Les dernières lignes sont écrites de la même main : « 12/11 — L. Vasseur — 21:58 ». En dessous, une signature plus ancienne, presque effacée : « 02/09 — I. Voss — 21:44 ». Personne n’a écrit son départ.',
+    text: 'Un cahier à spirale, posé près de la badgeuse. Les dernières lignes sont écrites de la même main : « 12/11 — L. Vasseur — 21:58 ». En dessous, une signature plus ancienne, presque effacée : « 02/09 — I. Voss — 21:44 ». Personne n’a écrit son départ.',
     effect: { clue: 'voss_disparu' },
+    rotation: [
+      {
+        label: 'Pages précédentes',
+        text: 'Vous tournez les pages. Les arrivées se suivent, régulières, jusqu’au 2 septembre. Ce soir-là, la ligne de Voss est la dernière d’une page. La suivante commence directement au 4 septembre : personne n’a signé entre les deux.',
+        effect: { stress: 2, note: 'Registre d’accueil : aucune ligne de sortie pour Ilya Voss. Le 3 septembre a été sauté.' },
+      },
+    ],
   },
   distrib: {
     title: 'Distributeur',
@@ -29,6 +52,13 @@ const BASE: Record<string, InspectDef> = {
     title: 'Poste 03 — Sonia',
     text: 'Le poste est presque vide. Un badge retourné, un stylo, une feuille pliée en quatre. La feuille porte des mots recopiés au crayon : « le nouvel opérateur est l’appel ». Le reste a été arraché.',
     effect: { clue: 'sonia_carnet' },
+    rotation: [
+      {
+        label: 'Tiroir du poste 03',
+        text: 'Le tiroir ne contient qu’un rouleau de ruban adhésif et une photo d’identité au dos de laquelle Sonia a écrit : « Ne pas laisser la ligne 0 sans réponse. »',
+        effect: { stress: 2, note: 'Tiroir du poste 03 : une photo d’identité annotée par Sonia sur la ligne 0.' },
+      },
+    ],
   },
   cafe: {
     title: 'Machine à café',
@@ -43,11 +73,25 @@ const BASE: Record<string, InspectDef> = {
     title: 'Photographie au mur',
     text: 'Une femme d’une trentaine d’années, en uniforme d’opératrice, sourit devant l’ancien standard. Au dos : « Nora, 2009 ». Vous connaissez ce visage. Vous ne savez pas d’où. Vous avez la même photo dans un carton, chez vous, au-dessus de la notice du gaz.',
     effect: { clue: 'photo_mere', flags: { photo_seen: true } },
+    rotation: [
+      {
+        label: 'Retourner la photographie',
+        text: 'Au dos, sous la date, une autre main a ajouté au crayon : « Retirée du cadre le 15/03/2011. Remplacer par une photo de groupe. » Le rectangle blanc sur la photo de groupe a la taille exacte de ce cliché.',
+        effect: { stress: 2, clue: 'photo_mere', note: 'La photo de Nora a été retirée du cadre au lendemain de l’incendie.' },
+      },
+    ],
   },
   casiers: {
     title: 'Casiers',
     text: 'Le casier 04 est ouvert. À l’intérieur, un manteau gris, une boîte de médicaments vide, un ticket de cantine. Une étiquette porte un autre nom : « VOSS ». Le manteau est encore tiède.',
     effect: { stress: 4 },
+    rotation: [
+      {
+        label: 'Poche du manteau',
+        text: 'Dans la poche intérieure, un ticket de métro daté du 3 septembre, jamais validé, et un carré de papier plié en huit. Une phrase au stylo : « Maëlle — chambre 12 — appeler à 21 h. »',
+        effect: { stress: 3, note: 'Poche du manteau de Voss : un ticket de métro du 3 septembre jamais validé et le numéro d’une chambre d’hôpital.' },
+      },
+    ],
   },
   miroir: {
     title: 'Miroir des sanitaires',
@@ -66,6 +110,17 @@ const BASE: Record<string, InspectDef> = {
     title: 'Badge posé sur le bureau',
     text: 'Un badge SUTURE avec la photo d’un homme d’environ quarante ans. Le nom est effacé, mais le matricule est encore lisible : 04085. Vous le retournez. Au dos, au feutre : « SI TU LIS CA, NE PRENDS PAS LE POSTE. »',
     effect: { stress: 5, clue: 'voss_disparu' },
+    rotation: [
+      {
+        label: 'Puce magnétique',
+        text: 'La puce est fendue sur toute sa largeur. Une étiquette de service dit : « Accès local technique — suspendu le 03/09/2026 à 04:12 ». L’heure est la même que celle du dernier appel de Voss.',
+        effect: { stress: 3, clue: 'voss_disparu', note: 'Badge de Voss : accès local technique suspendu à 04:12 le 3 septembre.' },
+      },
+    ],
+    take: {
+      label: 'Emporter le badge',
+      effect: { clue: 'voss_disparu', note: 'J’ai emporté le badge de Voss, matricule 04085.' },
+    },
   },
   banc: {
     title: 'Banc',
@@ -133,6 +188,152 @@ const BASE: Record<string, InspectDef> = {
     title: 'La silhouette',
     text: 'Une forme pâle se tient au bout du couloir, sous le néon mort. Elle est trop grande. Son visage est large comme un écran, et ses yeux sont deux trous noirs. Elle ne bouge pas tant que vous la regardez. Elle est plus près quand vous clignez des yeux.',
     effect: { stress: 14, clue: 'visage_static', flags: { entity_seen: true } },
+  },
+  // ── v4.3 — LE MONDE VIVANT : objets des nouvelles pièces ──────────────────
+  tiroir_bureau: {
+    title: 'Tiroir du bureau',
+    text: 'Le tiroir principal du bureau s’ouvre avec un claquement sec. Des chemises cartonnées, une agrafeuse, un tube de colle vide. Sur la première chemise, une étiquette : « Continuité — à ne pas archiver ».',
+    effect: { stress: 1, note: 'Tiroir du bureau : des chemises « Continuité » que Kessler ne veut pas archiver.' },
+    rotation: [
+      {
+        label: 'Sous les chemises',
+        text: 'Trois reçus d’hôtel glissés sous les chemises. Même établissement, même nuit : hôtel des Tilleuls, 14 mars 2011. Le nom porté sur la note est celui de R. Kessler.',
+        effect: { stress: 3, note: 'Sous les chemises du bureau : trois reçus de l’hôtel des Tilleuls, nuit du 14 mars 2011, au nom de R. Kessler.' },
+      },
+      {
+        label: 'Fond du tiroir',
+        text: 'Au fond, un ticket de caisse agrafé à une note de frais. « Essence — trajet Bellgrave / Tilleuls — 15/03/2011 — 04:30 ». Le stylo a appuyé si fort que le papier s’est déchiré.',
+        effect: { stress: 2, flags: { tiroir_fond: true }, note: 'Fond du tiroir du bureau : une note d’essence du 15 mars 2011, 04:30, trajet Bellgrave–Tilleuls.' },
+      },
+    ],
+  },
+  casier_voss: {
+    title: 'Casier 04 — I. Voss',
+    text: 'Un casier en métal peint, porte entrebâillée. L’étiquette « VOSS » a été grattée au couteau. À l’intérieur, aucun manteau : un cintre vide, une odeur de cuir mouillé, et un carré plus clair sur la tôle, là où quelque chose était collé.',
+    effect: { stress: 2, flags: { casier_voss_seen: true }, note: 'Le casier de Voss a été vidé à la hâte : il reste un cintre vide et une étiquette grattée.' },
+    rotation: [
+      {
+        label: 'Derrière la porte',
+        text: 'Une enveloppe est collée à l’intérieur de la porte, avec du ruban de masquage. Elle porte le cachet RH et la mention « Démission — à signer ». La lettre n’est pas signée. Un post-it RH est agrafé : « Ne pas clôturer tant que le poste 04 n’est pas pourvu. »',
+        effect: { clue: 'vestiaire_voss', doc: 'lettre_demission_voss', stress: 4, note: 'Derrière la porte du casier 04 : une lettre de démission non signée et un ordre de ne pas clôturer le dossier.' },
+      },
+      {
+        label: 'Grille d’aération',
+        text: 'La grille du casier est tordue de l’intérieur. Derrière, le mur sonne creux. Quelque chose a été poussé dans la gaine : une boucle de ceinture, un bouton de manchette, trois pièces de monnaie. Pas de sang.',
+        effect: { stress: 3, note: 'Gaine derrière le casier 04 : une boucle de ceinture, un bouton de manchette et trois pièces.' },
+      },
+    ],
+  },
+  boite_lettres: {
+    title: 'Boîte aux lettres interne',
+    text: 'Un panneau de bois verni avec douze cases vitrées, chacune portant un numéro de poste. La plupart sont vides. La case 04 contient une enveloppe kraft, pliée en deux, avec une écriture que vous connaissez déjà pour l’avoir vue sur un badge.',
+    effect: { stress: 2, note: 'Boîte aux lettres interne : une enveloppe attend dans la case du poste 04.' },
+    rotation: [
+      {
+        label: 'Ouvrir la case 04',
+        text: 'La serrure de la case 04 n’est plus qu’un trou. L’enveloppe porte : « Poste 04 — occupant actuel — personnel ». Elle n’a pas de timbre. Elle a été déposée à la main, récemment : le papier n’a pas pris l’humidité de la pièce.',
+        effect: { stress: 2, flags: { lettre_case_ouverte: true }, note: 'La lettre interne du poste 04 a été déposée à la main, sans timbre.' },
+      },
+      {
+        label: 'Cases voisines',
+        text: 'La case du poste 02 contient un prospectus de mutuelle. Celle du poste 03, un rappel de rendez-vous chez le dentiste. Toutes les autres portent la même étiquette jaunie : « Occupant — ne pas distribuer ».',
+        effect: { stress: 1 },
+      },
+    ],
+    take: {
+      label: 'Prendre la lettre interne',
+      effect: { doc: 'lettre_interne', note: 'J’ai pris la lettre interne adressée à l’occupant du poste 04.' },
+    },
+  },
+  baie_palier: {
+    title: 'Baie vitrée du palier',
+    text: 'Une grande vitre intérieure donne sur la cage d’ascenseur. Derrière, les câbles montent et descendent dans le noir. Une ampoule nue éclaire le fond de la gaine, tout en bas, à un niveau qui ne figure sur aucun plan.',
+    effect: { stress: 1, flags: { baie_palier_seen: true }, note: 'La cage d’ascenseur descend plus bas que le niveau −2.' },
+    rotation: [
+      {
+        label: 'Reflet dans la vitre',
+        text: 'Vous vous penchez pour regarder en bas. Dans le reflet, la cabine de l’ascenseur est ouverte derrière vous. Elle est vide, éclairée, et la grille tremble doucement. Quand vous vous retournez, les portes sont closes.',
+        effect: { stress: 4, note: 'Dans le reflet de la baie du palier, la cabine d’ascenseur était ouverte derrière moi.' },
+      },
+    ],
+  },
+  ascenseur: {
+    title: 'Ascenseur — palier du 1er',
+    text: 'Deux portes en acier brossé, sans hublot. L’afficheur au-dessus indique « −2 » en chiffres rouges. Un ruban adhésif SUTURE barre le bouton du sous-sol : « NIVEAU CONDAMNÉ — 2011 ». La cabine vibre pourtant, comme si quelqu’un appelait depuis le bas.',
+    effect: { stress: 2, flags: { ascenseur_seen: true }, note: 'L’ascenseur du palier affiche le niveau −2, condamné depuis 2011.' },
+    rotation: [
+      {
+        label: 'Bouton d’appel',
+        text: 'Le bouton d’appel s’allume sous votre doigt, puis s’éteint. Vous n’avez pas appuyé. L’afficheur passe de « −2 » à « 14 » et revient à « −2 ». Un carillon étouffé résonne dans la gaine, très loin en dessous.',
+        effect: { clue: 'ascenseur_boucle', stress: 3, note: 'Le bouton d’appel de l’ascenseur s’allume seul ; l’afficheur indique −2 puis 14.' },
+      },
+      {
+        label: 'Grille du monte-charge',
+        text: 'Sur le côté, une grille de service donne sur le monte-charge. Un plateau est bloqué à mi-hauteur, chargé de cartons poussiéreux. Sur le plus proche, une étiquette : « RVA-6 — 14/03/2011 — NE PAS OUVRIR ».',
+        effect: { stress: 2, note: 'Monte-charge du palier : des cartons RVA-6 datés du 14 mars 2011 sont bloqués dans la gaine.' },
+      },
+    ],
+  },
+  magneto: {
+    title: 'Magnétoscope',
+    text: 'Un magnétoscope professionnel posé sur un chariot, dans un angle de la réserve. Sa diode rouge est allumée. Le câble d’alimentation pend, débranché, et pourtant les bobines tournent au ralenti. Une cassette est engagée dans la fente.',
+    effect: { stress: 3, flags: { magneto_open: true }, note: 'Le magnétoscope de la réserve tourne sans être branché.' },
+    rotation: [
+      {
+        label: 'Compteur',
+        text: 'Le compteur numérique est bloqué sur « 14:03 ». Il ne clignote pas. Vous approchez l’oreille : la bande tourne, et une voix d’enfant répète très loin « allô… allô… ». Le son ne sort pas des haut-parleurs.',
+        effect: { clue: 'magneto_2011', stress: 4, note: 'Compteur du magnétoscope bloqué sur 14:03 ; la bande contient l’appel de 2011.' },
+      },
+      {
+        label: 'Arrière de l’appareil',
+        text: 'À l’arrière, un câble coaxial blindé remonte le long du mur et disparaît dans une gaine marquée « LIGNE 0 ». Une étiquette d’entretien : « RVA-6 — lecture seule — ne pas rembobiner ».',
+        effect: { stress: 2, note: 'Le magnétoscope de la réserve est relié à la ligne 0 par un coaxial blindé.' },
+      },
+    ],
+  },
+  cassette_2011: {
+    title: 'Cassette 11-44-08',
+    text: 'Une cassette VHS sombre, coincée à moitié dans la fente du magnétoscope. L’étiquette manuscrite indique « 11-44-08 — 14/03/2011 — RVA-6 ». La bande est encore chaude. Elle sent le plastique brûlé.',
+    effect: { stress: 2, note: 'Cassette 11-44-08 dans le magnétoscope : la bande est encore chaude.' },
+    rotation: [
+      {
+        label: 'Étiquette',
+        text: 'Sous l’étiquette principale, une seconde étiquette plus ancienne : « Bobine 6 — face B — 14 min 03 ». Le compte correspond exactement aux quatorze minutes manquantes du registre de 2011.',
+        effect: { clue: 'magneto_2011', stress: 2, flags: { cassette_lue: true }, note: 'Cassette 11-44-08 : bobine 6 face B, 14 min 03, les quatorze minutes manquantes du registre.' },
+      },
+    ],
+    take: {
+      label: 'Emporter la cassette',
+      effect: { recording: 'rec_magneto_2011', clue: 'magneto_2011', note: 'J’ai emporté la cassette 11-44-08 : elle est dans mes bandes.' },
+    },
+  },
+  classeurs_sous_sol: {
+    title: 'Classeurs de la réserve',
+    text: 'Trois classeurs à levier, debout sur une étagère, la tranche couverte de poussière. Ils portent le même titre doré : « Central manuel de Bellgrave — registres de sessions ». Le classeur de 2011 est ouvert sur une page cornée.',
+    effect: { stress: 1, note: 'Classeurs de la réserve : les registres des sessions de l’ancien central.' },
+    rotation: [
+      {
+        label: 'Chemise 1974–1998',
+        text: 'Chaque page porte la même mention recopiée à la main : « session ouverte ». Certaines lignes sont barrées, d’autres prolongées jusqu’en 2026. En marge, une écriture que vous connaissez : « Ce n’est pas un central. C’est une mémoire. »',
+        effect: { stress: 3, note: 'Registres de la réserve : des sessions ouvertes de 1974 à 2026, annotées par Voss.' },
+      },
+    ],
+  },
+  postit_poste: {
+    title: 'Post-it apparu sur le poste 04',
+    text: 'Un post-it jaune est collé sur le bord du moniteur du poste 04. Vous ne l’avez pas mis là. L’écriture est penchée, rapide : « Ne pas laisser la ligne 0 sans réponse. — I. » Le papier est encore tiède.',
+    effect: { clue: 'postit_manquant', stress: 3, flags: { postit_read: true }, note: 'Un post-it est apparu sur le poste 04 : « Ne pas laisser la ligne 0 sans réponse. — I. »' },
+    rotation: [
+      {
+        label: 'Retourner le post-it',
+        text: 'Au verso, la même encre a écrit : « Elle était là avant vous. Elle attend qu’on lui réponde. » Sous la phrase, un numéro gratté : 0.',
+        effect: { stress: 2, note: 'Au verso du post-it : « Elle était là avant vous. Elle attend qu’on lui réponde. »' },
+      },
+    ],
+    take: {
+      label: 'Emporter le post-it',
+      effect: { flags: { postit_taken: true }, note: 'J’ai décollé le post-it du poste 04 et je l’ai collé dans mon carnet.' },
+    },
   },
 };
 

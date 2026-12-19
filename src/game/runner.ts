@@ -1,4 +1,5 @@
 import { Audio } from '../core/audio';
+import { ambientLogKey, buildNightJournal, parseAmbientLog, serializeJournalSnapshot } from '../core/journal';
 import { applyEffect, goalDone, unlockedRooms } from '../core/state';
 import type { Beat, GameState } from '../core/types';
 import { CINEMATICS, NIGHTS } from '../data';
@@ -91,6 +92,11 @@ export class Runner {
         /* data setup must never block the game */
       }
     }
+    // v4.3 — baseline for the end-of-night journal and deterministic ambient life.
+    s.flags.journal_base = serializeJournalSnapshot(s);
+    s.flags[ambientLogKey(night.night)] = '[]';
+    s.flags[`ambient_base:${night.night}`] = s.playSeconds;
+    s.flags[`ambient_fired:${night.night}`] = 0;
     Audio.setNight(s.night);
     Audio.music(s.night <= 2 ? 'night' : s.night <= 4 ? 'tension' : 'void');
     Audio.ambience_(s.night >= 4 ? 'deep' : 'night');
@@ -128,11 +134,17 @@ export class Runner {
 
   private finishNight(): void {
     const s = this.rt.state;
+    const prev = s.night;
+    const journal = buildNightJournal(s, prev, s.flags.journal_base, parseAmbientLog(s.flags[ambientLogKey(prev)]));
     if (s.night >= 6) {
+      s.journal = journal;
+      void this.rt.save(true);
       this.rt.openFinale();
       return;
     }
-    const prev = s.night;
+    s.journal = journal;
+    delete s.flags.journal_base;
+    delete s.flags[ambientLogKey(prev)];
     s.night += 1;
     s.beat = 0;
     s.clock = 0;
@@ -149,9 +161,12 @@ export class Runner {
     }
     this.rt.setGoal(undefined);
     void this.rt.save(true).then(() => {
-      this.rt.toast(`Nuit ${prev} terminée`, `Nuit ${s.night} — ${NIGHT_TITLES[s.night]}`, 'info');
-      Audio.sfx('chime');
-      this.run();
+      // v4.3 — discreet recap before the next night card.
+      this.rt.showNightJournal(journal, () => {
+        this.rt.toast(`Nuit ${prev} terminée`, `Nuit ${s.night} — ${NIGHT_TITLES[s.night]}`, 'info');
+        Audio.sfx('chime');
+        this.run();
+      });
     });
   }
 }

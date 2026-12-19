@@ -194,6 +194,37 @@ export const CLUES: Record<string, ClueDef> = {
     title: 'L’homme de la cage d’escalier',
     text: 'Léo se souvient d’un homme en veste SUTURE, dans l’escalier des Tilleuls, le soir de l’incendie. Un badge rond, un stylo tiède, un carton sous le bras. Il a pris le combiné des mains de l’enfant et dit : « L’appel est en file. On gère. »',
   },
+  // ── v4.3 — LE MONDE VIVANT : cinq nouveaux indices ────────────────────────
+  vestiaire_voss: {
+    id: 'vestiaire_voss',
+    title: 'Le casier de Voss',
+    text: 'Le casier 04 du vestiaire a été vidé avant que Voss ne parte. Derrière la porte, sa lettre de démission n’est pas signée et une note RH ordonne de ne pas clôturer son dossier tant que le poste 04 n’est pas pourvu. Voss n’a jamais démissionné : on l’a remplacé.',
+    optional: true,
+  },
+  ascenseur_boucle: {
+    id: 'ascenseur_boucle',
+    title: 'L’ascenseur bouclé',
+    text: 'L’ascenseur du palier affiche le niveau −2, condamné depuis 2011. Son bouton d’appel s’allume seul et l’afficheur alterne entre −2 et 14. La cabine descend sans jamais s’arrêter à un étage, comme si elle cherchait une session à fermer.',
+    optional: true,
+  },
+  magneto_2011: {
+    id: 'magneto_2011',
+    title: 'La bande du magnétoscope',
+    text: 'Dans la réserve du sous-sol, un magnétoscope tourne sans alimentation. Le compteur est bloqué sur 14:03 et la cassette 11-44-08 contient l’appel de l’enfant de 2011, relié à la ligne 0 par un câble blindé.',
+    optional: true,
+  },
+  lettre_interne: {
+    id: 'lettre_interne',
+    title: 'La lettre interne',
+    text: 'Dans la boîte aux lettres interne, une enveloppe sans timbre attend l’occupant du poste 04. Voss y écrit qu’il n’a pas démissionné, que sa voix sert encore à répondre aux appelants, et qu’il faut débrancher la ligne 0 avant la sixième nuit.',
+    optional: true,
+  },
+  postit_manquant: {
+    id: 'postit_manquant',
+    title: 'Le post-it qui n’était pas là',
+    text: 'Un post-it jaune est apparu sur le poste 04 sans que personne n’entre dans la salle. Il porte : « Ne pas laisser la ligne 0 sans réponse. — I. » et, au verso : « Elle était là avant vous. Elle attend qu’on lui réponde. »',
+    optional: true,
+  },
 };
 
 export const CLUE_ORDER = Object.keys(CLUES);

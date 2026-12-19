@@ -253,6 +253,20 @@ export interface ReportRecord {
   systemEdit?: string;
 }
 
+/** v4.3 — discreet end-of-night recap. Optional for v4.2 save compatibility. */
+export interface NightJournal {
+  night: number;
+  callsHandled: number;
+  callsTotal: number;
+  ambientCallsHandled: number;
+  clues: string[];
+  objects: string[];
+  docs: string[];
+  recordings: string[];
+  ambient: string[];
+  missed: string[];
+}
+
 export interface GameState {
   version: number;
   slot: number;
@@ -278,6 +292,8 @@ export interface GameState {
   startedAt: number;
   playSeconds: number;
   lastSavedAt: number;
+  /** Last computed night journal (v4.3). */
+  journal?: NightJournal;
 }
 
 export type TextSize = 's' | 'm' | 'l';

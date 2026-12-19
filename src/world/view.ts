@@ -43,6 +43,16 @@ export class WorldView {
     this.controller?.respawn(roomId, spawn);
   }
 
+  /** v4.3 — rebuild the room in place (conditional props/hotspots such as the post-it). */
+  refreshRoom(): void {
+    this.controller?.refreshRoom();
+  }
+
+  /** v4.3 — non-blocking visual cue for a deterministic ambient event. */
+  ambientCue(kind: 'door' | 'postit' | 'light' | 'phone'): void {
+    this.controller?.ambientCue(kind);
+  }
+
   setVisible(visible: boolean): void {
     this.container.style.pointerEvents = visible ? 'auto' : 'none';
     this.controller?.setVisible(visible);

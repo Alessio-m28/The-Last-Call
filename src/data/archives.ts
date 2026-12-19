@@ -334,6 +334,30 @@ export const RECORDINGS: Record<string, RecordingDef> = {
     note: 'Copie conservée par le médecin légiste. Le combiné n’a jamais été retrouvé dans les scellés.',
   },
 
+  rec_magneto_2011: {
+    id: 'rec_magneto_2011',
+    title: 'Cassette 11-44-08 — lecture seule',
+    date: '14/03/2011',
+    time: '23:41',
+    duration: '14 min 03',
+    source: 'Magnétoscope — réserve du sous-sol',
+    night: 2,
+    requires: 'visit:sous_sol',
+    lines: [
+      { t: '00:00', who: 'Système', text: '(bruit de bande, compteur bloqué sur 14:03)' },
+      { t: '00:04', who: 'I. Voss', text: 'Ceci n’est pas une consigne. C’est ce que j’ai entendu dans la réserve.' },
+      { t: '00:12', who: 'I. Voss', text: 'Le magnétoscope n’est pas branché. La bande tourne quand même. Elle a quatorze minutes et trois secondes.' },
+      { t: '00:24', who: 'Enfant', text: 'Allô ? Madame ?' },
+      { t: '00:31', who: 'Système', text: 'Veuillez patienter.' },
+      { t: '00:39', who: 'I. Voss', text: 'Ils ont coupé la ligne, mais la bande se réarme toute seule. Chaque nuit, à la même minute.' },
+      { t: '00:52', who: 'Enfant', text: 'J’ai du noir sur les mains. Ça ne part pas.' },
+      { t: '01:04', who: 'I. Voss', text: 'Quand vous lirez ça, ne rembobinez pas. Il ne faut pas qu’il recommence.' },
+      { t: '01:18', who: '(bruit)', text: 'Le compteur revient à 00:00. La bande se rembobine seule.' },
+    ],
+    clue: 'magneto_2011',
+    note: 'Cassette VHS 11-44-08, rangée dans la réserve du sous-sol. La bande est encore chaude.',
+  },
+
   rec_n6_fond: {
     id: 'rec_n6_fond',
     title: 'Bande 44-08 — piste de fond',
@@ -677,6 +701,69 @@ La ligne 0 est un équipement historique. Elle ne fait pas partie du réseau. Le
 
 **Après 03:00, le superviseur de site prend la responsabilité des écoutes.**`,
     requires: 'visit:bureau',
+  },
+  // ── v4.3 — LE MONDE VIVANT : documents des nouvelles pièces ───────────────
+  lettre_demission_voss: {
+    id: 'lettre_demission_voss',
+    folder: 'rh',
+    title: 'Lettre de démission non signée — I. Voss',
+    night: 1,
+    date: '03/09/2026',
+    requires: 'visit:vestiaire',
+    clue: 'vestiaire_voss',
+    body: `**Déclaration de démission**
+
+Je soussigné, Ilya Voss, opérateur de nuit au centre 911 de Bellgrave, déclare quitter mon poste à compter de ce jour.
+
+_Non. Je ne peux pas signer ça._
+
+On m’a demandé de partir avant la fin de la nuit. On a vidé mon casier pendant que j’étais à la bâtie. Ils ont gardé ma clé, mon badge et mon manteau. Ils ont dit que ce serait plus simple pour tout le monde.
+
+Je n’ai pas démissionné.
+
+**Note RH agrafée** : « Dossier suspendu. Ne pas clôturer avant que le poste 04 soit pourvu. La lettre sera signée par l’occupant suivant si nécessaire. »
+
+— R. Kessler, superviseur de site`,
+  },
+  maintenance_ascenseur: {
+    id: 'maintenance_ascenseur',
+    folder: 'technique',
+    title: 'Carnet d’entretien — ascenseur du palier',
+    night: 2,
+    date: '2011–2026',
+    requires: 'visit:palier',
+    clue: 'ascenseur_boucle',
+    body: `**Ascenseur n° 2 — palier niveau 1**
+
+14/03/2011 — Consigne reçue : condamner le niveau −2. Le câble de sécurité est sectionné à la demande de SUTURE. La cabine ne doit plus desservir la réserve.
+
+02/04/2011 — L’afficheur marque « −2 » sans que le bouton soit pressé. Remise à zéro. Défaut récurrent.
+
+03/09/2026 — I. Voss a demandé l’arrêt de l’ascenseur. Refusé. Il a dit : « Elle descend toute seule pour aller chercher quelqu’un. »
+
+17/09/2026 — La cabine s’est arrêtée seule au niveau −2 pendant quatorze minutes. Personne n’est monté ni descendu. Le journal de bord de la cabine indique : « session ouverte ».
+
+_Note du technicien : le carillon retentit parfois à 23:41. Je ne monte plus dans cette cabine._`,
+  },
+  lettre_interne: {
+    id: 'lettre_interne',
+    folder: 'dossiers',
+    title: 'Lettre interne — I. Voss à l’occupant du poste 04',
+    night: 1,
+    date: '01/09/2026',
+    requires: 'visit:vestiaire',
+    clue: 'lettre_interne',
+    body: `À l’occupant du poste 04,
+
+Si vous lisez cette lettre, c’est qu’on vous a donné mon casier, ou qu’on vous a dit de le vider. Dans les deux cas, je suis désolé.
+
+Je n’ai pas quitté le centre. Ils ont coupé mon badge et ils ont dit que j’étais parti. Je suis descendu jusqu’à la réserve. Le magnétoscope tourne encore. J’ai vu la bande de 2011 : l’enfant n’a jamais raccroché, et le système attend qu’il finisse sa phrase.
+
+Ne répondez pas à la ligne 0. Ne dites pas les mots qu’elle attend. Si vous trouvez ma veste, ne cherchez pas ma clé : elle ouvre une porte qui n’existe pas sur les plans.
+
+Et surtout : ne prenez pas la sixième nuit. Partez avant 03:00.
+
+Ilya Voss`,
   },
   procedure_ilya: {
     id: 'procedure_ilya',

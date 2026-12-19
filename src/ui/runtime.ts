@@ -1,4 +1,4 @@
-import type { CallDef, Effect, GameState, Goal, NightDef, Settings } from '../core/types';
+import type { CallDef, Effect, GameState, Goal, NightDef, NightJournal, Settings } from '../core/types';
 
 export type DeskTab = 'appels' | 'lignes' | 'archives' | 'ordinateur' | 'carnet';
 export type ToastKind = 'info' | 'clue' | 'secret' | 'warning';
@@ -24,6 +24,8 @@ export interface Runtime {
   openEnding(id: string): void;
   openFinale(): void;
   openEvent(id: string, onDone: () => void): void;
+  /** v4.3 — discreet recap shown at the end of each night. */
+  showNightJournal(journal: NightJournal, onDone: () => void): void;
   openComputer(app?: string): void;
   openSignal(): void;
   showNightCard(def: NightDef, onDone: () => void): void;
