@@ -329,7 +329,8 @@ export function profileSummary(id: ProfileId): ProfileSummary {
   const achievements = arr(profileJson<unknown>(id, 'tlc.achievements', [])).length;
   const career = profileJson<{ runsCompleted?: number; uniqueClues?: unknown }>(id, 'tlc.career.v1', {});
   const timing = profileJson<{ totalPlayMs?: number }>(id, 'tlc.timing.v1', {});
-  const anomalies = arr(profileJson<unknown>(id, 'tlc.anomalies.v1', [])).length;
+  const anomaliesRaw = profileJson<unknown>(id, 'tlc.anomalies.v1', []);
+  const anomalies = Array.isArray(anomaliesRaw) ? anomaliesRaw.length : 0;
   const codex = profileJson<{ clues?: unknown; docs?: unknown }>(id, 'tlc.codex.v1', {});
   const missed = profileJson<{ clues?: unknown }>(id, 'tlc.missed.v1', {});
   const clues = new Set([...arr(career.uniqueClues), ...arr(codex.clues), ...arr(missed.clues)]).size;

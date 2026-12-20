@@ -274,6 +274,7 @@ export class Menus {
     const guideBtn = decorate(button('Guide du poste 04', '', () => this.actions.onGuide()), 'Aide, commandes, conseils de nuit', '', '?');
     const storyBtn = decorate(button('L’histoire jusqu’ici', '', () => this.actions.onStory()), 'Résumé des nuits précédentes', '', '≡');
     const creditsBtn = decorate(button('Crédits', '', () => this.showCredits()), 'Générique et mentions', '', '·');
+    const listenBtn = decorate(button(t('Mode écoute', 'Listen mode'), '', () => void this.showListen()), t('Relire les bandes avec sous-titres, pause et vitesse', 'Replay tapes with subtitles, pause and speed'), `${Object.keys(RECORDINGS).length} ${t('bandes', 'tapes')}`, '♫');
     contBtn.dataset.primaryAction = 'continue';
     const activeProfile = getProfile(getActiveProfileId());
     const anomalyTotal = loadAnomalyJournal().length;
@@ -348,6 +349,7 @@ export class Menus {
             guideBtn,
             loadBtn,
             storyBtn,
+            listenBtn,
             creditsBtn,
           ]),
         ]),
@@ -765,6 +767,23 @@ export class Menus {
    * bandes découverts au fil des parties. v5.2 ajoute le plan interactif de
    * l'immeuble (onglet « Plan ») avec liens directs vers les fiches.
    */
+  /** v5.5 — mode écoute : relire les bandes avec sous-titres, pause et vitesse. */
+  async showListen(initialId?: string, fromCodex = false): Promise<void> {
+    this.host.innerHTML = '';
+    Audio.music('menu');
+    await ensureDossierData();
+    const { renderListen } = await import('./listen');
+    const view = renderListen({
+      initialId,
+      onBack: () => {
+        if (fromCodex) void this.showCodex('recordings');
+        else this.showMain();
+      },
+    });
+    this.host.appendChild(view.root);
+    this.present(view.root);
+  }
+
   async showCodex(tab?: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed', focusId?: string): Promise<void> {
     if (tab) this.codexTab = tab;
     const [codexMod, planMod, mapMod, anomaliesMod, boardMod, missedMod, boardUiMod, missedUiMod] = await Promise.all([
@@ -1033,6 +1052,13 @@ export class Menus {
       });
     }
     page.appendChild(grid);
+    if (section === 'recordings') {
+      page.appendChild(
+        h('div', { class: 'listen-cta-row' }, [
+          button(t('Mode écoute — relire les bandes', 'Listen mode — replay tapes'), 'primary small listen-open', () => void this.showListen(undefined, true)),
+        ]),
+      );
+    }
     page.appendChild(
       h('div', { class: 'notice codex-notice' }, section === 'board'
         ? [
