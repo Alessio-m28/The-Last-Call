@@ -1,4 +1,4 @@
-/* THE LAST CALL — service worker v5.7.
+/* THE LAST CALL — service worker v5.8.
    The complete game (HTML, JS, CSS, images, icons, manifest) is pre-cached at
    install time by the Vite build plugin. Navigation and assets are served
    cache-first, so a launched offline game never waits for the network.
@@ -6,7 +6,7 @@
    Updates are clean: a new worker installs, waits, and only activates when
    the page posts SKIP_WAITING (the menu's « Appliquer » button). The old cache
    keeps the current game alive until that explicit reload. */
-const CACHE = 'tlc-shell-v5-7-0';
+const CACHE = 'tlc-shell-v5-8-0';
 const PRECACHE = /* __TLC_PRECACHE__ */ ['./', './index.html', './manifest.json', './icons/icon.svg'];
 const UPDATE_MESSAGE = 'SKIP_WAITING';
 

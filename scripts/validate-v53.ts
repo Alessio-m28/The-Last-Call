@@ -420,7 +420,7 @@ const resetAll = (): void => {
   expect(índexEndings(), 'endings gallery count/positions mismatch');
   function índexEndings(): boolean {
     const ids = Object.keys(ENDINGS);
-    return ids.length === 16 && ENDING_COUNT === 16 && ids[13] === 'loop_echo' && ids[14] === 'premier_appel' && ids[15] === 'dernier_operateur' && ids[9] === 'ines_relais' && ids[10] === 'ines_echo' && ids[11] === 'ines_manques' && ids[12] === 'ines_temoins' && ENDINGS.ines_relais.title === 'LA VEILLEUSE' && ENDINGS.ines_echo.title === 'LA DEUXIÈME VOIX' && ENDINGS.ines_manques.title === 'LES APPELS MANQUÉS' && ENDINGS.ines_temoins.title === 'LES TÉMOINS' && ENDINGS.ines_relais.lines.length <= 3 && ENDINGS.ines_echo.lines.length <= 3 && ENDINGS.ines_manques.lines.length <= 3 && ENDINGS.ines_temoins.lines.length <= 3 && ENDINGS.ines_relais.secret === true && ENDINGS.ines_echo.secret === true && ENDINGS.ines_manques.secret === true && ENDINGS.ines_temoins.secret === true;
+    return ids.length === 17 && ENDING_COUNT === 17 && ids[13] === 'loop_echo' && ids[14] === 'premier_appel' && ids[15] === 'dernier_operateur' && ids[16] === 'le_fil' && ids[9] === 'ines_relais' && ids[10] === 'ines_echo' && ids[11] === 'ines_manques' && ids[12] === 'ines_temoins' && ENDINGS.ines_relais.title === 'LA VEILLEUSE' && ENDINGS.ines_echo.title === 'LA DEUXIÈME VOIX' && ENDINGS.ines_manques.title === 'LES APPELS MANQUÉS' && ENDINGS.ines_temoins.title === 'LES TÉMOINS' && ENDINGS.ines_relais.lines.length <= 3 && ENDINGS.ines_echo.lines.length <= 3 && ENDINGS.ines_manques.lines.length <= 3 && ENDINGS.ines_temoins.lines.length <= 3 && ENDINGS.ines_relais.secret === true && ENDINGS.ines_echo.secret === true && ENDINGS.ines_manques.secret === true && ENDINGS.ines_temoins.secret === true;
   }
   expect(INES_ENDING_NOTES.ines_relais?.join(',') === 'n1_enfant,n3_bande,n5_place' && INES_ENDING_NOTES.ines_echo?.join(',') === 'n2_absente,n4_incendie,n6_promesse', 'Inès ending note requirements mismatch');
 
@@ -520,7 +520,7 @@ const resetAll = (): void => {
 
 // ── 5. Succès (38), traductions, version, cache, documentation ──────────────
 {
-  expect(ACHIEVEMENTS.length === 64 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 64, `64 unique achievements expected (38 historical + 6 v5.4 + 6 v5.5 + 6 v5.6), got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 72 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 72, `72 unique achievements expected (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v5.8), got ${ACHIEVEMENTS.length}`);
   for (const id of ['anomaly_first', 'anomaly_all', 'ines_first_night', 'ines_notebook', 'ines_ending', 'profiles_three']) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
     expect(!!a, `v5.3 achievement ${id} missing`);
@@ -530,7 +530,7 @@ const resetAll = (): void => {
     expect(!!(a.titleEn || EN[a.title] || EN_CONTENT[a.title]) && !!(a.descriptionEn || EN[a.description] || EN_CONTENT[a.description]), `achievement EN missing: ${a.id}`);
   }
   expect(ACHIEVEMENTS.find((a) => a.id === 'all_endings')?.description.includes('treize'), 'all_endings must mention thirteen endings');
-  expect(Object.keys(ENDINGS).length === 16, '16 endings expected');
+  expect(Object.keys(ENDINGS).length === 17, '17 endings expected');
   for (const e of Object.values(ENDINGS)) {
     for (const field of ['title', 'subtitle', 'summary', 'condition', 'hint'] as const) {
       expect(!!(EN[e[field]] || EN_CONTENT[e[field]]), `ending ${e.id}: EN ${field} missing`);
@@ -538,18 +538,18 @@ const resetAll = (): void => {
   }
   expect((EN['LA VEILLEUSE'] ?? EN_CONTENT['LA VEILLEUSE']) === 'THE WATCH' && (EN['LA DEUXIÈME VOIX'] ?? EN_CONTENT['LA DEUXIÈME VOIX']) === 'THE SECOND VOICE', 'Inès ending titles EN missing');
   expect((EN['LES APPELS MANQUÉS'] ?? EN_CONTENT['LES APPELS MANQUÉS']) === 'THE MISSED CALLS' && (EN['LES TÉMOINS'] ?? EN_CONTENT['LES TÉMOINS']) === 'THE WITNESSES', 'v5.4 Inès ending titles EN missing');
-  expect(META.version === '5.7.0' && GAME_CODENAME === 'LE DERNIER OPÉRATEUR' && META.endings === 16 && META.achievements === 64 && META.calls === 64 && META.clues === 66 && META.codexTotal === 136 && META.codexCharacters === 16 && META.codexPlaces === 17, 'META v5.4 values mismatch');
+  expect(META.version === '5.8.0' && GAME_CODENAME === 'LA CHAÎNE DES APPELS' && META.endings === 17 && META.achievements === 72 && META.calls === 64 && META.clues === 66 && META.codexTotal === 143 && META.codexCharacters === 20 && META.codexPlaces === 20, 'META v5.8 values mismatch');
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: Record<string, string> };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
-  expect(pkg.version === '5.7.0' && lock.version === '5.7.0' && lock.packages?.['']?.version === '5.7.0', 'package/lock version must be 5.5.0');
+  expect(pkg.version === '5.8.0' && lock.version === '5.8.0' && lock.packages?.['']?.version === '5.8.0', 'package/lock version must be 5.8.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v53.ts'), 'package.json: validate must run validate-v53.ts');
   const sw = read('public/sw.js');
   const pwa = read('src/core/pwa.ts');
-  expect(sw.includes("const CACHE = 'tlc-shell-v5-7-0'") && sw.includes('service worker v5.7'), 'sw.js: cache v5.4 missing');
+  expect(sw.includes("const CACHE = 'tlc-shell-v5-8-0'") && sw.includes('service worker v5.8'), 'sw.js: cache v5.8 missing');
   expect(sw.includes("CACHE_PREFIX = 'tlc-shell-'") && sw.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && sw.includes('caches.delete') && sw.includes("addEventListener('activate'"), 'sw.js: old cache purge missing');
-  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v5-7-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v5-5-0');
+  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v5-8-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v5-8-0');
   const html = read('index.html');
-  for (const token of ['v5.7', 'LE DERNIER OPÉRATEUR', 'Trois profils', 'Anomalies', 'Inès', '14 pièces', '6 documents illustrés', '16 fins', '64 succès']) {
+  for (const token of ['v5.8', 'LA CHAÎNE DES APPELS', 'Trois profils', 'Anomalies', 'Inès', '14 pièces', '6 documents illustrés', '17 fins', '72 succès']) {
     expect(html.toLowerCase().includes(token.toLowerCase()), `index.html: missing ${token}`);
   }
   const readme = read('README.md');
@@ -599,7 +599,7 @@ const resetAll = (): void => {
       expect(assets.some((f) => f.startsWith(`${prefix}-`) && f.endsWith('.js')), `dist/assets: ${prefix} chunk missing`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v5-7-0'), 'dist/sw.js: cache v5.4 missing');
+    expect(swDist.includes('tlc-shell-v5-8-0'), 'dist/sw.js: cache v5.8 missing');
     expect(swDist.includes('art/rooms/salle-calme.svg') && swDist.includes('art/rooms/plateau') === false, 'dist/sw.js: illustrations must be precached');
     expect(/profiles-screen-[A-Za-z0-9_-]+\.js/.test(swDist) && /menu-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js: menu/profiles chunks not precached');
     const precacheCount = swDist.split('"./').length - 1;

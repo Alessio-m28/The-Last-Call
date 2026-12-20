@@ -831,3 +831,29 @@ Le Dossier Bellgrave passe à **136 entrées** : **4 nouveaux personnages** (Bri
 ### 23.6 Limites
 
 Traductions anglaises manuelles non relues par un natif ; durée de la nuit 8 estimée (20 à 30 min), non chronométrée sur joueurs réels ; rendu 3D observé en Chromium logiciel, pas sur GPU physique ni téléphone réel ; le son n’a pas été vérifié à l’oreille ; vérification hors ligne dépendante du service worker.
+
+## 24. v5.8 — LA CHAÎNE DES APPELS
+
+### 24.1 Nuit 9 « Le fil » : la ligne de contrôle
+
+La nuit 9 se déverrouille après la nuit 8 terminée et se lance depuis le **Menu des nuits**, qui compte désormais **10 cartes** (nuit 0, nuits 1 à 7, nuit 8, nuit 9). Le centre 911 de Bellgrave a fermé ses portes, mais le poste 04 sonne encore : une **ligne de contrôle SUTURE** a gardé la trace des six appels sortants de la v5.7 et annonce **huit appels entrants**, de 22 h 10 à 02 h 00, la nuit du 20 au 21 novembre 2026. Chaque appel remonte un nœud du fil : la ligne de contrôle (`n9_c01`), Claire Delcourt et le registre des sortants (`n9_c02`), le dépôt SUTURE et le carton de 2011 (`n9_c03`), la voix de Claire (`n9_c04`), le commissariat et le numéro manquant 08 17 00 (`n9_c05`), le standard de secours de la salle du fil (`n9_c06`), Inès qui voit le fil entrer (`n9_c07`), puis le poste 04 en boucle locale pour la dernière dérivation (`n9_c08`). La nuit dure **20 à 30 minutes** (estimation) et délivre **6 indices** (`n9_ligne_controle`, `n9_registre_sortants`, `n9_numero_manquant`, `n9_voix_claire`, `n9_carton_2011`, `n9_fil_complet`), **2 cinématiques** (`n9_intro`, `n9_outro`, total **38 cinématiques**) et un choix final : **relier** les huit lignes ou **couper** le fil. Sauvegarde séparée `tlc.night9.v1` par profil, reprise ligne à ligne, sans modifier les sauvegardes 1–7, la nuit 0 ni la nuit 8.
+
+### 24.2 La dix-septième fin : LE FIL
+
+En terminant la nuit 9 avec les **6 indices** et le choix **« relier »**, le profil débloque la 17e fin secrète, **LE FIL** (`le_fil`). Son souvenir clé : « Sur le bureau du poste 04, le fil rouge reste noué : huit voix ont retrouvé leur numéro, et la ligne 0 se tait pour de bon. » Elle n’est jamais proposée à la finale du parcours principal (`availableEndingIds`). Le choix « couper » termine la nuit sans débloquer la fin. La galerie compte **17 fins**.
+
+### 24.3 Le Fil rouge : dix hypothèses, trois pièges
+
+Le **Dossier Bellgrave** gagne un onglet **Fil rouge** (`tlc.redthread.v1`). Le joueur choisit deux indices parmi ceux qu’il a découverts (20 indices candidats, les non découverts restent masqués et inertes) puis les relie. **Dix hypothèses** sont possibles, dont **trois fausses** : Kessler a fait disparaître Voss, l’enfant de 2011 est Léo, Hélène Ferrand a fabriqué le badge de continuité. Une hypothèse juste ouvre une piste : le texte de la piste s’affiche dans une carte verte et rejoint la liste des hypothèses vérifiées. Une hypothèse fausse coûte **15 secondes réelles** : les indices et le bouton de liaison sont désactivés, un compte à rebours défile (il survit au rechargement via `cooldownUntil`), la carte passe en rouge et `falseAttempts` s’incrémente ; relier à nouveau la même fausse paire ne coûte plus rien. Une paire inconnue ne coûte rien. Le tout fonctionne au clavier, au tactile et au lecteur d’écran (`aria-pressed`, `aria-live`, cibles 44 px).
+
+### 24.4 Ligne d’écoute : rejouer avec un handicap
+
+Depuis le menu principal, **Ligne d’écoute** (chunk séparé précaché) propose de rejouer les **9 nuits** en QCM : pour les nuits 1 à 7, retrouver l’appel d’où vient un extrait ; pour les nuits 8 et 9, retrouver l’indice retenu d’un appel (6 écoutes sur les appels à indice). Quatre handicaps sont proposés : **sans journal** (le carnet de suivi des écoutes précédentes est masqué), **sans sous-titres** (le sous-titre d’aide sous l’extrait est masqué), **horloge réduite** (10 s au lieu de 20 s), **une seule chance par appel** (une mauvaise réponse ou le temps écoulé coupe la ligne, sans score). Barème : 100 points par bonne écoute, 2 points par seconde restante en fin de question, bonus une fois la nuit terminée (+20 sans journal, +30 sans sous-titres, +25 horloge réduite, +50 une seule chance). Le classement local **top 10** est conservé dans `tlc.listenline.v1` ; chaque handicap réussi débloque son succès.
+
+### 24.5 Succès, Dossier enrichi et technique
+
+Huit nouveaux succès FR/EN : `n9_operateur`, `n9_notebook`, `n9_reels`, `n9_secret`, `sans_journal`, `sans_sous_titres`, `horloge_reduite`, `une_seule_chance`, soit **72 succès**. La complétion est alignée sur **17 fins / 66 indices / 20 documents / 21 anomalies / 72 succès**. Le Dossier Bellgrave passe à **143 entrées** : **20 personnages** (Claire Delcourt, la ligne de contrôle, l’archiviste de nuit, la voix du standard de secours en plus) et **20 lieux** (Archives municipales de Bellgrave, Dépôt SUTURE — salle 3, Salle du fil — standard de secours en plus), débloqués par les appels, indices et la fin `le_fil` de la nuit 9 ; traductions EN ajoutées. Version **5.8.0**, cache **`tlc-shell-v5-8-0`**, **145 fichiers précachés**, premier écran **113,67 Ko gzip (116 401 octets, marge 335 octets sous 114 Ko gzip = 116 736)**. Validateur `scripts/validate-v58.ts` câblé dans `npm run validate` avec les validateurs historiques retokénisés.
+
+### 24.6 Limites
+
+Traductions anglaises manuelles non relues par un natif ; durée de la nuit 9 estimée (20 à 30 min), non chronométrée sur joueurs réels ; rendu 3D observé en Chromium headless logiciel, pas sur GPU physique ni téléphone réel ; le son n’a pas été vérifié à l’oreille ; vérification hors ligne dépendante du service worker.

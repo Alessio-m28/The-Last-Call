@@ -323,7 +323,7 @@ export class Menus {
         h('section', { class: 'menu__hero' }, [
           h('div', { class: 'menu__eyebrow', text: 'SURVIVAL HORROR 3D — CENTRE 911 DE BELLGRAVE' }),
           h('h1', { class: 'menu__title' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
-          h('div', { class: 'menu__tagline mono', text: t('LE DERNIER OPÉRATEUR — ÉDITION 5.7', 'THE LAST OPERATOR — EDITION 5.7') }),
+          h('div', { class: 'menu__tagline mono', text: t('LA CHAÎNE DES APPELS — ÉDITION 5.8', 'THE CHAIN OF CALLS — EDITION 5.8') }),
           h('p', {
             class: 'menu__line',
             text: 'Bellgrave, 23 h 00. Un enfant a appelé pendant l’incendie de 2011. Personne n’a décroché. Quinze ans plus tard, il prend le poste. La ligne est toujours ouverte.',
@@ -379,7 +379,7 @@ export class Menus {
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: t('THE LAST CALL — v5.7 LE DERNIER OPÉRATEUR · 16 FINS, APPELS SORTANTS, ARCHIVES, NUIT 8 · NIGHTMARE CUT 3D', 'THE LAST CALL — v5.7 THE LAST OPERATOR · 16 ENDINGS, OUTGOING CALLS, ARCHIVES, NIGHT 8 · NIGHTMARE CUT 3D') }),
+        h('span', { text: t('THE LAST CALL — v5.8 LA CHAÎNE DES APPELS · 17 FINS, NUIT 9, FIL ROUGE, LIGNE D’ÉCOUTE · NIGHTMARE CUT 3D', 'THE LAST CALL — v5.8 THE CHAIN OF CALLS · 17 ENDINGS, NIGHT 9, RED THREAD, LISTEN LINE · NIGHTMARE CUT 3D') }),
         h('span', { text: `${t('FINS', 'ENDINGS')} ${found.length} / ${ENDING_COUNT}` }),
         h('span', { text: `${t('SUCCÈS', 'ACHIEVEMENTS')} ${achievements.length} / ${META.achievements}` }),
         h('span', { text: `${t('ANOMALIES', 'ANOMALIES')} ${anomalyTotal} / ${ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT}` }),

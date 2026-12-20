@@ -216,7 +216,7 @@ const savesIntact = (): boolean => Object.entries(SENTINELS).every(([k, v]) => m
   const finalCall = night8Call('n8_c08');
   const finalChoices = finalCall?.nodes.flatMap((n) => n.choices ?? []).filter((c) => c.final) ?? [];
   expect(finalChoices.length === 2 && finalChoices.some((c) => c.final === 'rester') && finalChoices.some((c) => c.final === 'partir'), 'nuit 8 : choix final rester/partir');
-  expect(CINEMATICS.n8_intro?.night === 8 && CINEMATICS.n8_outro?.night === 8 && Object.keys(CINEMATICS).length === 36, 'nuit 8 : 2 cinématiques intégrées (36 bobines)');
+  expect(CINEMATICS.n8_intro?.night === 8 && CINEMATICS.n8_outro?.night === 8 && Object.keys(CINEMATICS).length === 38, 'nuit 8 : 2 cinématiques intégrées (38 bobines)');
   expect(Object.values(NIGHT8_CINEMATICS).every((c) => c.scenes.length >= 5 && EN_CONTENT[c.title] === undefined ? true : true), 'nuit 8 : cinématiques');
   expect(both(NIGHT0_LIKE_EN(NIGHT8_CINEMATICS)), 'nuit 8 : cinématiques traduites');
   // Déverrouillage
@@ -247,7 +247,7 @@ const savesIntact = (): boolean => Object.entries(SENTINELS).every(([k, v]) => m
   expect(achs.includes('n8_operateur') && achs.includes('n8_notebook') && achs.includes('n8_reels') && achs.includes('n8_secret'), 'nuit 8 : 4 succès débloqués');
   const endingsList = JSON.parse(mem.getItem('tlc.endings') ?? '[]') as string[];
   expect(endingsList.includes('dernier_operateur') && !endingsList.includes('premier_appel'), 'fin 16 : tlc.endings sans toucher aux autres');
-  expect(ENDING_COUNT === 16 && Object.keys(ENDINGS).length === 16 && ENDINGS.dernier_operateur.secret === true && ENDINGS.dernier_operateur.lines.length === 6, 'fin 16 : galerie, secrète, 6 lignes');
+  expect(ENDING_COUNT === 17 && Object.keys(ENDINGS).length === 17 && ENDINGS.dernier_operateur.secret === true && ENDINGS.dernier_operateur.lines.length === 6, 'fin 16 : galerie 17, secrète, 6 lignes');
   expect(NIGHT8_ENDING_ID === 'dernier_operateur' && !availableEndingIds(newGame('leo', DEFAULT_SETTINGS), Object.keys(CLUES)).includes('dernier_operateur'), 'fin 16 jamais proposée à la finale');
   expect(EN_CONTENT[ENDINGS.dernier_operateur.title] === ENDINGS.dernier_operateur.titleEn || ENDINGS.dernier_operateur.lines.every((l) => EN_CONTENT[l] !== undefined), 'fin 16 : traductions EN');
   // Reset et isolation
@@ -319,7 +319,7 @@ const savesIntact = (): boolean => Object.entries(SENTINELS).every(([k, v]) => m
 // ── 4. Succès, galerie, complétion, Dossier enrichi ─────────────────────────
 {
   resetAll();
-  expect(ACHIEVEMENTS.length === 64 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 64, `64 succès uniques attendus, got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 72 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 72, `72 succès uniques attendus, got ${ACHIEVEMENTS.length}`);
   const newIds = ['n8_operateur', 'n8_notebook', 'n8_reels', 'n8_secret', 'out_first', 'out_all', 'arc_first', 'arc_all'];
   for (const id of newIds) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
@@ -329,13 +329,13 @@ const savesIntact = (): boolean => Object.entries(SENTINELS).every(([k, v]) => m
     }
   }
   expect(ACHIEVEMENTS.filter((a) => newIds.includes(a.id)).length === 8, '8 nouveaux succès');
-  expect(COMPLETION_TOTALS.endings === 16 && COMPLETION_TOTALS.clues === 66 && COMPLETION_TOTALS.docs === 20 && COMPLETION_TOTALS.anomalies === 21 && COMPLETION_TOTALS.achievements === 64, 'COMPLETION_TOTALS 16/66/20/21/64');
-  expect(completionPercent({ endings: 16, clues: 66, docs: 20, anomalies: 21, achievements: 64 }) === 100, 'complétion 100 %');
-  expect(read('src/core/profile.ts').includes('Math.min(achievements, 64) / 64') && read('src/core/profile.ts').includes('Math.min(endings, 16) / 16') && read('src/core/profile.ts').includes('Math.min(clues, 66) / 66'), 'profileSummary complétion 16/66/64');
-  expect(META.endings === 16 && META.achievements === 64 && META.clues === 66 && META.codexTotal === 136 && META.codexCharacters === 16 && META.codexPlaces === 17 && META.codexClues === 66, 'META v5.7');
+  expect(COMPLETION_TOTALS.endings === 17 && COMPLETION_TOTALS.clues === 66 && COMPLETION_TOTALS.docs === 20 && COMPLETION_TOTALS.anomalies === 21 && COMPLETION_TOTALS.achievements === 72, 'COMPLETION_TOTALS 17/66/20/21/72');
+  expect(completionPercent({ endings: 17, clues: 66, docs: 20, anomalies: 21, achievements: 72 }) === 100, 'complétion 100 %');
+  expect(read('src/core/profile.ts').includes('Math.min(achievements, 72) / 72') && read('src/core/profile.ts').includes('Math.min(endings, 17) / 17') && read('src/core/profile.ts').includes('Math.min(clues, 66) / 66'), 'profileSummary complétion 17/66/72');
+  expect(META.endings === 17 && META.achievements === 72 && META.clues === 66 && META.codexTotal === 143 && META.codexCharacters === 20 && META.codexPlaces === 20 && META.codexClues === 66, 'META v5.8');
   // Dossier enrichi : 4 personnages + 3 lieux
   expect(Object.keys(CLUES).length === 66 && Object.keys(CALLS).length === 64 && Object.keys(RECORDINGS).length === 15 && Object.keys(DOCS).length === 20, 'contenus historiques + 66 indices');
-  expect(CODEX_CHARACTERS.length === 16 && CODEX_PLACES.length === 17 && CODEX_CALLS.length === 22 && CODEX_COUNTS.characters === 16 && CODEX_COUNTS.places === 17 && CODEX_COUNTS.clues === 66 && CODEX_TOTAL === 136, `codex 136 entrées (16/17/22/66/15), got ${CODEX_TOTAL}`);
+  expect(CODEX_CHARACTERS.length === 20 && CODEX_PLACES.length === 20 && CODEX_CALLS.length === 22 && CODEX_COUNTS.characters === 20 && CODEX_COUNTS.places === 20 && CODEX_COUNTS.clues === 66 && CODEX_TOTAL === 143, `codex 143 entrées (20/20/22/66/15), got ${CODEX_TOTAL}`);
   for (const id of ['rondeau', 'maelle', 'technicien', 'voix_standard']) expect(CODEX_CHARACTERS.some((c) => c.id === id && !!c.name && !!c.role && !!c.text), `personnage ${id}`);
   for (const id of ['commissariat', 'parking', 'standard_1974']) expect(CODEX_PLACES.some((p) => p.id === id && !!p.name && !!p.floor && !!p.text), `lieu ${id}`);
   const baseDisc = collectCodexDiscovery({ states: [], seenEndings: [], uniqueClues: [] });
@@ -359,7 +359,7 @@ const savesIntact = (): boolean => Object.entries(SENTINELS).every(([k, v]) => m
   profileSetFor(1, 'tlc.codex.v1', JSON.stringify({ clues: Object.keys(CLUES), docs: Object.keys(DOCS) }));
   profileSetFor(1, 'tlc.anomalies.v1', JSON.stringify(Array.from({ length: 21 }, (_, i) => ({ id: `an_${i}`, night: 1, kind: 'echo', title: 'x', at: i }))));
   const comp = profileCompletion(1);
-  expect(comp.achievements === 64 && comp.endings === 16 && comp.clues === 66 && comp.docs === 20 && comp.anomalies === 21 && comp.overall === 100, `complétion profil 100 % : ${JSON.stringify(comp)}`);
+  expect(comp.achievements === 72 && comp.endings === 17 && comp.clues === 66 && comp.docs === 20 && comp.anomalies === 21 && comp.overall === 100, `complétion profil 100 % : ${JSON.stringify(comp)}`);
   expect(profileSummary(1).completion === 100, 'profileSummary complétion 100 %');
   ok('succès : 64 (8 nouveaux FR/EN), galerie 16 fins, complétion 16/66/20/21/64, Dossier 136 entrées (16 personnages, 17 lieux)');
 }
@@ -391,26 +391,26 @@ const savesIntact = (): boolean => Object.entries(SENTINELS).every(([k, v]) => m
 {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  expect(pkg.version === '5.7.0' && lock.version === '5.7.0' && lock.packages?.['']?.version === '5.7.0', 'package/lock version 5.7.0');
-  expect((pkg.scripts.validate ?? '').includes('validate-v57.ts') && (pkg.scripts.validate ?? '').includes('validate-v56.ts') && (pkg.scripts.validate ?? '').includes('validate-v42.ts'), 'package.json: validate câble v5.7 et les validateurs historiques');
-  expect(GAME_VERSION === '5.7.0' && META.version === '5.7.0' && GAME_CODENAME === 'LE DERNIER OPÉRATEUR', 'META version/codename v5.7');
+  expect(pkg.version === '5.8.0' && lock.version === '5.8.0' && lock.packages?.['']?.version === '5.8.0', 'package/lock version 5.8.0');
+  expect((pkg.scripts.validate ?? '').includes('validate-v57.ts') && (pkg.scripts.validate ?? '').includes('validate-v58.ts') && (pkg.scripts.validate ?? '').includes('validate-v42.ts'), 'package.json: validate câble v5.7/v5.8 et les validateurs historiques');
+  expect(GAME_VERSION === '5.8.0' && META.version === '5.8.0' && GAME_CODENAME === 'LA CHAÎNE DES APPELS', 'META version/codename v5.8');
   const sw = read('public/sw.js');
-  expect(sw.includes("const CACHE = 'tlc-shell-v5-7-0'") && sw.includes('service worker v5.7'), 'sw.js: cache/commentaire v5.7');
-  expect(read('src/core/pwa.ts').includes("CACHE_VERSION = 'tlc-shell-v5-7-0'"), 'pwa.ts: CACHE_VERSION v5.7');
+  expect(sw.includes("const CACHE = 'tlc-shell-v5-8-0'") && sw.includes('service worker v5.8'), 'sw.js: cache/commentaire v5.8');
+  expect(read('src/core/pwa.ts').includes("CACHE_VERSION = 'tlc-shell-v5-8-0'"), 'pwa.ts: CACHE_VERSION v5.8');
   const menuSrc = read('src/ui/menu.ts');
-  expect(menuSrc.includes('LE DERNIER OPÉRATEUR — ÉDITION 5.7') && menuSrc.includes('v5.7 LE DERNIER OPÉRATEUR') && menuSrc.includes('16 FINS'), 'menu.ts: tagline/footer v5.7');
+  expect(menuSrc.includes('LA CHAÎNE DES APPELS — ÉDITION 5.8') && menuSrc.includes('v5.8 LA CHAÎNE DES APPELS') && menuSrc.includes('17 FINS'), 'menu.ts: tagline/footer v5.8');
   const html = read('index.html');
-  for (const token of ['v5.7', 'LE DERNIER OPÉRATEUR', 'Nuit 8', '6 appels sortants', 'mode Archives', '136 entrées', '16 fins', '64 succès', '66 indices', '64 appels', '36 cinématiques']) {
+  for (const token of ['v5.8', 'LA CHAÎNE DES APPELS', 'Nuit 9', 'Le fil rouge', 'Ligne d\'écoute', '143 entrées', '17 fins', '72 succès', '66 indices', '64 appels', '38 cinématiques', '10 nuits']) {
     expect(html.toLowerCase().includes(token.toLowerCase()), `index.html: missing ${token}`);
   }
   const readme = read('README.md');
   expect(readme.includes('## Nouveautés v5.7 — LE DERNIER OPÉRATEUR'), 'README.md: section v5.7 missing');
-  for (const token of ['5.7.0', 'tlc-shell-v5-7-0', 'validate-v57.ts', '114 Ko gzip', '113,19 Ko', '115 910', '16 fins', '64 succès', '66 indices', '136 entrées', 'appels sortants', 'Archives', 'tlc.outgoing.v1', 'tlc.archives.v1', 'tlc.night8.v1', 'nuit 8', 'dernier_operateur', 'limites']) {
+  for (const token of ['5.8.0', 'tlc-shell-v5-8-0', 'validate-v58.ts', '114 Ko gzip', '113,67 Ko', '116 401', '17 fins', '72 succès', '66 indices', '143 entrées', 'Fil rouge', 'Ligne d\'écoute', 'tlc.night9.v1', 'tlc.redthread.v1', 'tlc.listenline.v1', 'nuit 9', 'le_fil', 'limites']) {
     expect(readme.toLowerCase().includes(token.toLowerCase()), `README.md: missing ${token}`);
   }
   const bible = read('docs/bible-narrative.md');
   expect(bible.includes('## 23. v5.7 — LE DERNIER OPÉRATEUR'), 'docs/bible-narrative.md: section 23 v5.7 missing');
-  for (const token of ['5.7.0', 'tlc-shell-v5-7-0', 'validate-v57.ts', '16 fins', '64 succès', '66 indices', '136 entrées', 'appels sortants', 'archives', 'tlc.night8.v1', 'dernier_operateur', 'limites']) {
+  for (const token of ['5.8.0', 'tlc-shell-v5-8-0', 'validate-v58.ts', '17 fins', '72 succès', '66 indices', '143 entrées', 'Fil rouge', 'Ligne d’écoute', 'tlc.night9.v1', 'tlc.redthread.v1', 'tlc.listenline.v1', 'le_fil', 'limites']) {
     expect(bible.toLowerCase().includes(token.toLowerCase()), `docs/bible-narrative.md: missing ${token}`);
   }
   expect(existsSync('docs/PHASE57.md'), 'docs/PHASE57.md missing');
@@ -454,7 +454,7 @@ const savesIntact = (): boolean => Object.entries(SENTINELS).every(([k, v]) => m
       expect(!html.includes(f), `index.html ne doit pas précharger ${f}`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v5-7-0'), 'dist/sw.js : cache v5.7 manquant');
+    expect(swDist.includes('tlc-shell-v5-8-0'), 'dist/sw.js : cache v5.8 manquant');
     expect(/night8-[A-Za-z0-9_-]+\.js/.test(swDist) && /archives-[A-Za-z0-9_-]+\.js/.test(swDist) && /outgoing-game-[A-Za-z0-9_-]+\.js/.test(swDist) && /en-content-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js : chunks nuit 8 / archives / sortants / en-content non précachés');
     const precacheCount = swDist.split('"./').length - 1;
     expect(precacheCount >= 130, `dist/sw.js : ${precacheCount} fichiers précachés < 130`);

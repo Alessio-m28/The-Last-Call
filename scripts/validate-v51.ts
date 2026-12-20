@@ -216,7 +216,7 @@ const HISTORICAL_ENDINGS_SIG = [
 // ── 3. Huitième fin cachée echo_zero ─────────────────────────────────────────
 
 {
-  expect(Object.keys(ENDINGS).length === 16 && ENDING_COUNT === 16, `expected 16 endings, got ${Object.keys(ENDINGS).length}/${ENDING_COUNT}`);
+  expect(Object.keys(ENDINGS).length === 17 && ENDING_COUNT === 17, `expected 17 endings, got ${Object.keys(ENDINGS).length}/${ENDING_COUNT}`);
   expect(Object.keys(ENDINGS)[7] === 'echo_zero', 'echo_zero must be the 8th ending in gallery order');
   for (const [id, title, minLines] of HISTORICAL_ENDINGS_SIG) {
     const e = ENDINGS[id];
@@ -376,7 +376,7 @@ const HISTORICAL_ENDINGS_SIG = [
     'Sauvegardes',
     'L’histoire jusqu’ici',
     'Crédits',
-    'v5.7 LE DERNIER OPÉRATEUR',
+    'v5.8 LA CHAÎNE DES APPELS',
     'Continuer',
     'Nouvelle partie',
     'Nouvelle partie +',
@@ -454,11 +454,11 @@ const HISTORICAL_ENDINGS_SIG = [
 {
   expect(Object.keys(CALLS).length === 64 && Object.values(CALLS).filter((c) => !c.optional).length === 53 && Object.values(CALLS).filter((c) => c.missed === true).length === 6, 'calls: 64 total (58 historical + 6 missed) with 53 non-optional required');
   expect(Object.keys(CLUES).length === 66 && Object.keys(CLUES).filter((id) => !OPTIONAL_CALL_CLUES.includes(id as never) && !id.startsWith('mf_') && id !== 'out_ines_pause' && id !== 'out_helene_depot').length === 53, 'clues: 66 total (60 historical + 6 missed) with 53 non-optional required');
-  expect(Object.keys(ENDINGS).length === 16 && HISTORICAL_ENDINGS.every((id) => !!ENDINGS[id]) && !!ENDINGS.dernier_operateur && !!ENDINGS.echo_zero && !!ENDINGS.rekindle && !!ENDINGS.ines_relais && !!ENDINGS.ines_echo && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins && !!ENDINGS.loop_echo && !!ENDINGS.premier_appel, 'endings: 15 total with 7 historical + echo_zero + rekindle + 4 Inès + loop_echo + premier_appel required');
-  expect(ACHIEVEMENTS.length === 64 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 64, '64 achievements expected (38 historical + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7)');
+  expect(Object.keys(ENDINGS).length === 17 && HISTORICAL_ENDINGS.every((id) => !!ENDINGS[id]) && !!ENDINGS.dernier_operateur && !!ENDINGS.le_fil && !!ENDINGS.echo_zero && !!ENDINGS.rekindle && !!ENDINGS.ines_relais && !!ENDINGS.ines_echo && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins && !!ENDINGS.loop_echo && !!ENDINGS.premier_appel, 'endings: 17 total with 7 historical + echo_zero + rekindle + 4 Inès + loop_echo + premier_appel + dernier_operateur + le_fil required');
+  expect(ACHIEVEMENTS.length === 72 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 72, '72 achievements expected (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v5.8)');
   expect(Object.keys(POSTLUDES).length === 8, '8 epilogues expected');
   expect(Object.keys(RECORDINGS).length === 15 && Object.keys(DOCS).length === 20, '15 recordings and 20 documents expected');
-  expect(CODEX_COUNTS.clues === 66 && CODEX_COUNTS.characters === 16 && CODEX_COUNTS.places === 17 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.recordings === 15 && CODEX_TOTAL === 136, `codex must total 127 (121 v5.3 + 6 missed), got ${CODEX_TOTAL}`);
+  expect(CODEX_COUNTS.clues === 66 && CODEX_COUNTS.characters === 20 && CODEX_COUNTS.places === 20 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.recordings === 15 && CODEX_TOTAL === 143, `codex must total 143, got ${CODEX_TOTAL}`);
   expect(12 + 12 + 16 + 49 + 15 === 104, 'historical codex entries must stay 104');
 
   // v5.0 save (format 1) still validates, checksums and restores untouched, including new flags/clues.
@@ -509,20 +509,20 @@ const HISTORICAL_ENDINGS_SIG = [
   const readme = read('README.md');
   const bible = read('docs/bible-narrative.md');
   const wiring: Array<[boolean, string]> = [
-    [swSrc.includes("const CACHE = 'tlc-shell-v5-7-0'") && swSrc.includes('service worker v5.7') && swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))"), 'sw.js: cache v5.4 or old-cache purge missing'],
-    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-7-0'"), 'pwa.ts: cache v5.4 missing'],
-    [pkg.version === '5.7.0', `package.json version is ${pkg.version}, expected 5.5.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v5-8-0'") && swSrc.includes('service worker v5.8') && swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))"), 'sw.js: cache v5.8 or old-cache purge missing'],
+    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-8-0'"), 'pwa.ts: cache v5.8 missing'],
+    [pkg.version === '5.8.0', `package.json version is ${pkg.version}, expected 5.8.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v51.ts') && (pkg.scripts.validate ?? '').includes('validate-v50.ts'), 'package.json: validate script must run v5.0 and v5.1 validators'],
     [
-      htmlSrc.includes('v5.7') &&
-        htmlSrc.includes('LE DERNIER OPÉRATEUR') &&
+      htmlSrc.includes('v5.8') &&
+        htmlSrc.includes('LA CHAÎNE DES APPELS') &&
         htmlSrc.includes('64 appels') &&
         htmlSrc.includes('66 indices') &&
-        htmlSrc.includes('16 fins') &&
+        htmlSrc.includes('17 fins') &&
         htmlSrc.includes('8 épilogues jouables') &&
         htmlSrc.includes('8 interludes') &&
-        htmlSrc.includes('136 entrées') &&
-        htmlSrc.includes('64 succès'),
+        htmlSrc.includes('143 entrées') &&
+        htmlSrc.includes('72 succès'),
       'index.html: v5.2 meta/counters missing',
     ],
     [

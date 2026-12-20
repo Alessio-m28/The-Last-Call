@@ -73,4 +73,21 @@ export const EN_NIGHT9: Record<string, string> = {
   'Sous le centre 911 — nuit 9': 'Beneath the 911 centre — Night 9',
   'Standard de secours caché où aboutissent toutes les lignes du centre. Huit branches, un seul fil : au dernier appel, Léo peut relier les huit voix à leur numéro ou couper la ligne pour de bon.':
     'Hidden backup switchboard where all the centre’s lines end. Eight branches, one thread: on the last call, Léo can link the eight voices back to their numbers or cut the line for good.',
+  // Succès v5.8
+  'Le fil': 'The thread',
+  'Terminer la nuit 9 « Le fil ».': 'Complete Night 9 “The Thread”.',
+  'Carnet du fil': 'Thread notebook',
+  'Réunir les six indices de la nuit 9.': 'Gather all six clues in Night 9.',
+  'Les deux bobines du fil': 'The two thread reels',
+  'Voir les deux cinématiques de la nuit 9.': 'Watch both Night 9 cutscenes.',
+  'Dix-septième': 'The seventeenth',
+  'Débloquer la 17e fin secrète « Le fil ».': 'Unlock the 17th secret ending, “The Thread”.',
+  'Sans carnet': 'No notebook',
+  'Terminer une nuit de la Ligne d’écoute avec le handicap « sans journal ».': 'Complete a Listen Line night with the “no notebook” handicap.',
+  'Sans filet': 'No safety net',
+  'Terminer une nuit de la Ligne d’écoute avec le handicap « sans sous-titres ».': 'Complete a Listen Line night with the “no subtitles” handicap.',
+  'Dix secondes': 'Ten seconds',
+  'Terminer une nuit de la Ligne d’écoute avec l’horloge réduite.': 'Complete a Listen Line night with the reduced clock.',
+  'Sans rattrapage': 'No second chance',
+  'Terminer une nuit de la Ligne d’écoute avec une seule chance par appel.': 'Complete a Listen Line night with one chance per call.',
 };
