@@ -12,6 +12,7 @@ import { NIGHT7_CALLS } from './calls/night7';
 import { MISSED_CALLS } from './calls/missed';
 import { CINEMATICS as CINEMATICS_BASE } from './cinematics';
 import { NIGHT7_CINEMATICS } from './cinematics7';
+import { NIGHT0_CINEMATICS } from './night0';
 import { NIGHTS } from './nights';
 
 const allCalls: CallDef[] = [
@@ -32,7 +33,7 @@ export const CALLS: Record<string, CallDef> = Object.fromEntries(allCalls.map((c
 
 export { NIGHTS };
 export { RECORDINGS, DOCS, MAILS, MONITOR_LINES, COMPARE_PAIRS } from './archives';
-export const CINEMATICS = { ...CINEMATICS_BASE, ...NIGHT7_CINEMATICS };
+export const CINEMATICS = { ...CINEMATICS_BASE, ...NIGHT7_CINEMATICS, ...NIGHT0_CINEMATICS };
 export { CONVOS } from './convos';
 export { ENDINGS } from './endings';
 export { INTERLUDES, INTERLUDE_ORDER } from './interludes';

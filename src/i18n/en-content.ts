@@ -9,12 +9,14 @@ import { EN_CINEMATICS } from './parts/en-cinematics';
 import { EN_POSTLUDES } from './parts/en-postludes';
 import { EN_RUNTIME } from './parts/en-runtime';
 import { EN_WORLD } from './parts/en-world';
+import { EN_NIGHT0 } from './parts/en-night0';
 
 export const EN_CONTENT: Record<string, string> = {
   ...EN_WORLD,
   ...EN_RUNTIME,
   ...EN_POSTLUDES,
   ...EN_CINEMATICS,
+  ...EN_NIGHT0,
   ...EN_CONVOS,
   ...EN_ARCHIVES,
   ...EN_STORY,

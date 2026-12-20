@@ -1238,6 +1238,7 @@ export class App implements Runtime {
       onAchievement: (id: string) => this.unlockAchievement(id),
       onMissedPlayed: (_callId: string, clueId: string | undefined) => this.handleMissedPlayed(clueId),
       onNight7: (slot: number) => void this.startNight7(slot),
+      onNight0: () => void this.startNight0(),
       onNewGamePlus: (slot: number, variantId: string, character?: CharacterId) => void this.startNew(slot, variantId, character),
       onContinue: () => void this.continueGame(),
       onStory: () => this.showStory(),
@@ -1283,6 +1284,24 @@ export class App implements Runtime {
     this.roomId = 'accueil';
     await SaveSystem.save(this.state);
     await this.beginSession();
+  }
+
+  /** v5.6 — lance la nuit 0 « Le premier appel » (module et sauvegarde séparés). */
+  private async startNight0(): Promise<void> {
+    const { renderNight0 } = await import('./night0');
+    this.uiEl.innerHTML = '';
+    await renderNight0(this.uiEl, {
+      settings: this.settings,
+      onExit: () => {
+        void this.loadMenus().then((m) => m.showMain());
+      },
+      onComplete: () => this.onNight0Complete(),
+    });
+  }
+
+  /** v5.6 — fin de la nuit 0 ; la 15e fin et les succès sont branchés au lot 4. */
+  private onNight0Complete(): string | void {
+    return undefined;
   }
 
   /** v5.2 — lance la nuit 7 « La nuit blanche » dans un emplacement, après la fin 8. */

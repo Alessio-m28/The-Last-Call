@@ -529,3 +529,39 @@ body.reduced-motion .anomaly-spot__pulse {
   gap: 8px;
   margin-left: auto;
 }
+
+/* v5.6 — menu des nuits et nuit 0 */
+.nights-page { max-width: 1120px; }
+.night-card--zero {
+  margin-top: 22px;
+  padding: 20px 22px;
+  border: 1px solid rgba(224, 172, 105, 0.4);
+  border-radius: 6px;
+  background: linear-gradient(135deg, rgba(30, 23, 13, 0.75), rgba(7, 12, 14, 0.92));
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+}
+.night-card--zero.is-locked { opacity: 0.78; }
+.night-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.night-card__no { font-size: 0.58rem; letter-spacing: 0.2em; color: #e6b77b; margin-right: auto; }
+.night-card__title { font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.04; color: #f4f1e7; margin: 0 0 8px; }
+.night-card__desc { font-family: var(--font-read); font-size: 0.92rem; line-height: 1.55; color: #b8c4be; margin: 0 0 10px; max-width: 74ch; }
+.night-card__meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.56rem; letter-spacing: 0.14em; color: #8fa09a; margin-bottom: 8px; }
+.night-card__status { font-family: var(--font-read); font-size: 0.86rem; color: #e6b77b; margin: 0 0 12px; }
+.night-card__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.nights-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 18px; }
+.night-card:not(.night-card--zero) {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  border: 1px solid rgba(233, 226, 210, 0.14);
+  border-radius: 6px;
+  background: rgba(8, 13, 15, 0.8);
+}
+.night-card:not(.night-card--zero) .night-card__actions { margin-top: auto; }
+.night-card:not(.night-card--zero) .night-card__title { font-size: 1.32rem; }
+.night-card:not(.night-card--zero) .night-card__desc { font-size: 0.84rem; flex: 1; }
+.night-card.is-locked { opacity: 0.66; }
+@media (max-width: 640px) {
+  .night-card--zero { padding: 16px; }
+  .nights-grid { grid-template-columns: 1fr; }
+}

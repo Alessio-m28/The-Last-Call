@@ -32,6 +32,7 @@ import { inesUnlockedByEndings } from '../core/ines';
 import { completedNightsForProfile, getActiveProfileId, getProfile, getProfileLocale, profileGet, profileSummary, setProfileLocale } from '../core/profile';
 import { profileCompletion } from '../core/completion';
 import { ANOMALIES_PER_NIGHT, ANOMALY_NIGHTS, loadAnomalyJournal, type AnomalyKind } from '../core/anomalies';
+import { loadNight0State, night0InProgress, night0Unlocked } from '../core/night0';
 
 export interface MenuActions {
   onNewGame: (slot: number, character?: CharacterId) => void;
@@ -52,6 +53,8 @@ export interface MenuActions {
   onPostlude: (endingId: string) => void;
   /** v5.2 — lancer la nuit 7 secrète « La nuit blanche ». */
   onNight7: (slot: number) => void;
+  /** v5.6 — lancer la nuit 0 « Le premier appel » (sauvegarde séparée). */
+  onNight0?: () => void;
   onGuide: () => void;
   onCredits: () => void;
   onMainMenu: () => void;
@@ -278,6 +281,7 @@ export class Menus {
     const listenBtn = decorate(button(t('Mode écoute', 'Listen mode'), '', () => void this.showListen()), t('Relire les bandes avec sous-titres, pause et vitesse', 'Replay tapes with subtitles, pause and speed'), `${META.codexRecordings} ${t('bandes', 'tapes')}`, '♫');
     const loopBtn = decorate(button(t('La Boucle', 'The Loop'), '', () => void this.showLoop()), t('Nuit sans fin : mémoire qui se dégrade, score et classement local', 'Endless night: memory breaks down, score and local leaderboard'), t('HORS PARCOURS', 'SIDE MODE'), '∞');
     const projectionBtn = decorate(button(t('Salle de projection', 'Projection room'), '', () => void this.showProjection()), t('Revoyez les cinématiques : pause, chapitres, reprise', 'Replay cutscenes: pause, chapters, resume'), t('CINÉMATHÈQUE', 'CUTSCENES'), '▷');
+    const nightsBtn = decorate(button(t('Menu des nuits', 'Night menu'), '', () => this.showNights()), t('Nuit 0 — Le premier appel, nuits 1 à 7, sauvegardes', 'Night 0 — The First Call, nights 1–7, saves'), t('8 NUITS', '8 NIGHTS'), '☰');
     contBtn.dataset.primaryAction = 'continue';
     const activeProfile = getProfile(getActiveProfileId());
     const anomalyTotal = loadAnomalyJournal().length;
@@ -348,6 +352,7 @@ export class Menus {
             codexBtn,
             achBtn,
             endingsBtn,
+            nightsBtn,
             settingsBtn,
             guideBtn,
             loadBtn,
@@ -783,6 +788,141 @@ export class Menus {
     const view = renderLoop({ onBack: () => this.showMain(), seed });
     this.host.appendChild(view.root);
     this.present(view.root);
+  }
+
+  /** v5.6 — menu des nuits : nuit 0 « Le premier appel » (débloquée après la nuit 1), nuits 1 à 7 et sauvegardes. */
+  showNights(): void {
+    this.stopMenuAmbience();
+    this.host.innerHTML = '';
+    Audio.music('menu');
+    const completed = completedNightsForProfile();
+    const unlocked0 = night0Unlocked();
+    const st0 = loadNight0State();
+    const inProgress0 = night0InProgress();
+    const endings = this.readEndings();
+    const night7Open = endings.includes('echo_zero');
+    const root = h('div', {
+      class: 'screen nights-screen',
+      'data-nights-screen': '1',
+      'aria-label': t('Menu des nuits', 'Night menu'),
+    });
+    root.appendChild(
+      h('div', { class: 'topbar' }, [
+        h('div', { class: 'topbar__brand' }, [
+          h('span', { class: 'topbar__title', text: 'THE LAST CALL' }),
+          h('span', { class: 'topbar__sub', text: t('MENU DES NUITS', 'NIGHT MENU') }),
+        ]),
+        button(t('Retour', 'Back'), 'ghost small', () => this.showMain()),
+      ]),
+    );
+    const page = h('div', { class: 'page nights-page' });
+    page.appendChild(
+      h('div', { class: 'page__head' }, [
+        h('h2', { text: t('Huit nuits. Une seule ligne.', 'Eight nights. One line.') }),
+        h('p', {
+          text: t(
+            'La nuit 0 se joue avant la nuit 1 et se déverrouille après l’avoir terminée. Sa sauvegarde est séparée des six nuits classiques.',
+            'Night 0 is played before Night 1 and unlocks once you have finished it. Its save is separate from the six classic nights.',
+          ),
+        }),
+      ]),
+    );
+    // Nuit 0
+    const status0 = !unlocked0
+      ? t('Verrouillée — terminez la nuit 1 pour la déverrouiller.', 'Locked — finish Night 1 to unlock it.')
+      : inProgress0
+        ? t(`En cours — appel ${Math.min(st0.callIndex + 1, 6)} / 6, ${st0.clues.length} / 7 indices.`, `In progress — call ${Math.min(st0.callIndex + 1, 6)} / 6, ${st0.clues.length} / 7 clues.`)
+        : st0.finished
+          ? t(`Terminée — ${st0.callsDone.length} / 6 appels, ${st0.clues.length} / 7 indices.`, `Complete — ${st0.callsDone.length} / 6 calls, ${st0.clues.length} / 7 clues.`)
+          : t('Débloquée — 15 à 25 min, sauvegarde séparée.', 'Unlocked — 15 to 25 min, separate save.');
+    const launch0 = unlocked0
+      ? button(inProgress0 ? t('Reprendre la nuit 0', 'Resume Night 0') : st0.finished ? t('Rejouer la nuit 0', 'Replay Night 0') : t('Lancer la nuit 0', 'Start Night 0'), 'primary small night0-launch', () => {
+          Audio.sfx('click');
+          this.actions.onNight0?.();
+        })
+      : h('button', {
+          class: 'btn night0-launch',
+          type: 'button',
+          disabled: 'disabled',
+          'aria-disabled': 'true',
+          'data-night0-locked': '1',
+          'data-locked-reason': t('Terminez la nuit 1', 'Finish Night 1'),
+          text: t('Verrouillée — finir la nuit 1', 'Locked — finish Night 1'),
+        });
+    (launch0 as HTMLElement).dataset.night0Launch = '1';
+    page.appendChild(
+      h('article', {
+        class: `night-card night-card--zero${unlocked0 ? ' is-unlocked' : ' is-locked'}`,
+        'data-night-card': '0',
+        'data-night0-unlocked': unlocked0 ? '1' : '0',
+      }, [
+        h('div', { class: 'night-card__head' }, [
+          h('span', { class: 'night-card__no mono', text: 'NUIT 0' }),
+          h('span', { class: `tag mono${unlocked0 ? ' amber' : ''}`, text: !unlocked0 ? t('VERROUILLÉE', 'LOCKED') : inProgress0 ? t('EN COURS', 'IN PROGRESS') : st0.finished ? t('TERMINÉE', 'COMPLETE') : t('DÉBLOQUÉE', 'UNLOCKED') }),
+        ]),
+        h('h3', { class: 'night-card__title', text: t('Le premier appel', 'The First Call') }),
+        h('p', {
+          class: 'night-card__desc',
+          text: t(
+            'La veille de sa première garde, Léo arrive au centre 911. Seul dans la salle des opérateurs, il répond à six appels qui racontent l’origine de la présence. 6 appels dont 1 ambiance, 7 indices, 2 cinématiques.',
+            'On the eve of his first shift, Léo arrives at the 911 centre. Alone in the operators’ room, he answers six calls that tell the origin of the presence. 6 calls including 1 ambience, 7 clues, 2 cutscenes.',
+          ),
+        }),
+        h('div', { class: 'night-card__meta mono' }, [
+          h('span', { text: '11–12 novembre 2026' }),
+          h('span', { text: t('15–25 min', '15–25 min') }),
+          h('span', { text: t('Sauvegarde séparée', 'Separate save') }),
+        ]),
+        h('p', { class: 'night-card__status', 'data-night0-status': '1', text: status0 }),
+        h('div', { class: 'night-card__actions' }, [launch0]),
+      ]),
+    );
+    // Nuits 1 à 7
+    const nightsMeta: Array<{ n: number; title: string; titleEn: string; desc: string; descEn: string }> = [
+      { n: 1, title: 'La première garde', titleEn: 'The first shift', desc: 'Léo prend le poste 04 pour la première fois.', descEn: 'Léo takes desk 04 for the first time.' },
+      { n: 2, title: 'La voix dans le mur', titleEn: 'The voice in the wall', desc: 'Certains numéros ne devraient pas exister.', descEn: 'Some numbers should not exist.' },
+      { n: 3, title: 'Les bandes de 2011', titleEn: 'The 2011 tapes', desc: 'Les archives se souviennent mieux que les témoins.', descEn: 'Archives remember better than witnesses.' },
+      { n: 4, title: 'Toutes les lignes', titleEn: 'All lines', desc: 'Le centre ne répond plus comme avant.', descEn: 'The centre no longer answers as it used to.' },
+      { n: 5, title: 'Ne pas raccrocher', titleEn: 'Do not hang up', desc: 'La ligne 0 réclame son opérateur.', descEn: 'Line 0 demands its operator.' },
+      { n: 6, title: 'Le dernier appel', titleEn: 'The last call', desc: 'La vérité sur l’incendie de 2011.', descEn: 'The truth about the 2011 fire.' },
+      { n: 7, title: 'La nuit blanche', titleEn: 'The White Night', desc: 'Nuit bonus secrète, débloquée après la fin 8.', descEn: 'Secret bonus night, unlocked after ending 8.' },
+    ];
+    const grid = h('div', { class: 'nights-grid' });
+    for (const nm of nightsMeta) {
+      const isDone = completed.includes(nm.n);
+      const isSecret = nm.n === 7;
+      const locked = isSecret && !night7Open;
+      const action = isSecret
+        ? locked
+          ? h('button', { class: 'btn small sm', type: 'button', disabled: 'disabled', 'aria-disabled': 'true', text: t('Verrouillée — fin 8', 'Locked — ending 8') })
+          : button(t('Lancer la nuit blanche', 'Start the White Night'), 'small', () => this.showSlots('night7'))
+        : nm.n === 1
+          ? button(isDone ? t('Rejouer la nuit 1', 'Replay Night 1') : t('Nouvelle partie', 'New game'), 'small', () => this.showCharacterSelect('new'))
+          : button(t('Charger une sauvegarde', 'Load a save'), 'small', () => this.showSlots('load'));
+      grid.appendChild(
+        h('article', {
+          class: `night-card${locked ? ' is-locked' : ''}${isDone ? ' is-done' : ''}`,
+          'data-night-card': String(nm.n),
+        }, [
+          h('div', { class: 'night-card__head' }, [
+            h('span', { class: 'night-card__no mono', text: `NUIT ${nm.n}` }),
+            h('span', { class: `tag mono${isDone ? ' amber' : ''}`, text: locked ? t('VERROUILLÉE', 'LOCKED') : isDone ? t('TERMINÉE', 'COMPLETE') : t('OUVERTE', 'OPEN') }),
+          ]),
+          h('h3', { class: 'night-card__title', text: t(nm.title, nm.titleEn) }),
+          h('p', { class: 'night-card__desc', text: t(nm.desc, nm.descEn) }),
+          h('div', { class: 'night-card__actions' }, [action]),
+        ]),
+      );
+    }
+    page.appendChild(grid);
+    page.appendChild(
+      h('div', { class: 'btn-row', style: 'margin-top:22px' }, [
+        button(t('Sauvegardes', 'Saves'), 'ghost small', () => this.showSlots('load')),
+        button(t('Retour', 'Back'), 'ghost small', () => this.showMain()),
+      ]),
+    );
+    root.appendChild(page);
+    this.present(root);
   }
 
   /** v5.6 — salle de projection : cinémathèque du profil, lecteur avec pause, chapitres et reprise. */
