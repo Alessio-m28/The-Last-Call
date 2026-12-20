@@ -216,7 +216,7 @@ const HISTORICAL_ENDINGS_SIG = [
 // ── 3. Huitième fin cachée echo_zero ─────────────────────────────────────────
 
 {
-  expect(Object.keys(ENDINGS).length === 13 && ENDING_COUNT === 13, `expected 13 endings, got ${Object.keys(ENDINGS).length}/${ENDING_COUNT}`);
+  expect(Object.keys(ENDINGS).length === 14 && ENDING_COUNT === 14, `expected 14 endings, got ${Object.keys(ENDINGS).length}/${ENDING_COUNT}`);
   expect(Object.keys(ENDINGS)[7] === 'echo_zero', 'echo_zero must be the 8th ending in gallery order');
   for (const [id, title, minLines] of HISTORICAL_ENDINGS_SIG) {
     const e = ENDINGS[id];
@@ -454,8 +454,8 @@ const HISTORICAL_ENDINGS_SIG = [
 {
   expect(Object.keys(CALLS).length === 64 && Object.values(CALLS).filter((c) => !c.optional).length === 53 && Object.values(CALLS).filter((c) => c.missed === true).length === 6, 'calls: 64 total (58 historical + 6 missed) with 53 non-optional required');
   expect(Object.keys(CLUES).length === 64 && Object.keys(CLUES).filter((id) => !OPTIONAL_CALL_CLUES.includes(id as never) && !id.startsWith('mf_')).length === 53, 'clues: 64 total (58 historical + 6 missed) with 53 non-optional required');
-  expect(Object.keys(ENDINGS).length === 13 && HISTORICAL_ENDINGS.every((id) => !!ENDINGS[id]) && !!ENDINGS.echo_zero && !!ENDINGS.rekindle && !!ENDINGS.ines_relais && !!ENDINGS.ines_echo && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins, 'endings: 13 total with 7 historical + echo_zero + rekindle + 4 Inès required');
-  expect(ACHIEVEMENTS.length === 44 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 44, '44 achievements expected (38 historical + 6 v5.4)');
+  expect(Object.keys(ENDINGS).length === 14 && HISTORICAL_ENDINGS.every((id) => !!ENDINGS[id]) && !!ENDINGS.echo_zero && !!ENDINGS.rekindle && !!ENDINGS.ines_relais && !!ENDINGS.ines_echo && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins && !!ENDINGS.loop_echo, 'endings: 14 total with 7 historical + echo_zero + rekindle + 4 Inès + loop_echo required');
+  expect(ACHIEVEMENTS.length === 50 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 50, '50 achievements expected (38 historical + 6 v5.4 + 6 v5.5)');
   expect(Object.keys(POSTLUDES).length === 8, '8 epilogues expected');
   expect(Object.keys(RECORDINGS).length === 15 && Object.keys(DOCS).length === 20, '15 recordings and 20 documents expected');
   expect(CODEX_COUNTS.clues === 64 && CODEX_COUNTS.characters === 12 && CODEX_COUNTS.places === 14 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.recordings === 15 && CODEX_TOTAL === 127, `codex must total 127 (121 v5.3 + 6 missed), got ${CODEX_TOTAL}`);

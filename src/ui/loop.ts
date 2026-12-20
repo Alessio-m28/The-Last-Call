@@ -219,7 +219,7 @@ export function renderLoop(opts: LoopOptions = {}): LoopView {
           h('span', { text: `${t('Classement', 'Rank')} : ${r.rank > 0 ? `#${r.rank} / 20` : t('hors top 20', 'outside top 20')}` }),
         ]),
         r.newBest ? h('div', { class: 'loop-record mono', text: t('NOUVEAU RECORD', 'NEW BEST') }) : null,
-        r.store.secretUnlocked ? h('p', { class: 'loop-secret-note', text: t('Quelque chose s’est ouvert dans la galerie des fins.', 'Something opened in the endings gallery.') }) : null,
+        r.secretUnlocked ? h('p', { class: 'loop-secret-note', text: t('Fin secrète débloquée : LA BOUCLE est apparue dans la galerie des fins.', 'Secret ending unlocked: THE LOOP has appeared in the endings gallery.') }) : null,
       ]),
       h('section', { class: 'loop-board-wrap' }, [
         h('h3', { text: t('Classement local — 20 meilleures boucles', 'Local leaderboard — top 20 loops') }),

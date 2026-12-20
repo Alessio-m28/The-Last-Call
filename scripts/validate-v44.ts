@@ -215,7 +215,7 @@ function expect(cond: boolean, label: string): void {
 
   // Endings: 5 historical intact + 2 new.
   const keys = Object.keys(ENDINGS);
-  expect(keys.length === 13, `expected 13 endings (8 historiques + rekindle v5.2 + 4 fins Inès v5.3-v5.4), got ${keys.length}`);
+  expect(keys.length === 14, `expected 14 endings (8 historiques + rekindle v5.2 + 4 fins Inès v5.3-v5.4 + loop_echo v5.5), got ${keys.length}`);
   expect(keys.slice(0, 5).join(',') === 'disconnect,wrongline,lastmessage,relay,firstword', 'the 5 historical endings must keep their order');
   const historicalTitles: Record<string, string> = {
     disconnect: 'DÉCONNEXION',

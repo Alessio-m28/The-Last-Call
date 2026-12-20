@@ -60,11 +60,11 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 {
   const endingIds = Object.keys(ENDINGS);
   const postIds = Object.keys(POSTLUDES);
-  expect(ENDING_COUNT === 13 && endingIds.length === 13, 'thirteen canonical endings expected (7 v5.0 + echo_zero v5.1 + rekindle v5.2 + 4 Inès v5.3-v5.4)');
+  expect(ENDING_COUNT === 14 && endingIds.length === 14, 'fourteen endings expected (7 v5.0 + echo_zero v5.1 + rekindle v5.2 + 4 Inès v5.3-v5.4 + loop_echo v5.5)');
   expect(endingIds[8] === 'rekindle', 'the ninth ending (rekindle) must be listed last');
   expect(postIds.length === 8, `expected 8 playable epilogues, got ${postIds.length}`);
   const inesEndingIds = ['ines_relais', 'ines_echo', 'ines_manques', 'ines_temoins'];
-  expect(endingIds.filter((id) => id !== 'rekindle' && !inesEndingIds.includes(id)).every((id) => postIds.includes(id)) && postIds.every((id) => endingIds.includes(id)) && postIds.length === 8, 'epilogues must map 1:1 to the 8 classic endings (rekindle and Inès endings have no epilogue)');
+  expect(endingIds.filter((id) => id !== 'rekindle' && id !== 'loop_echo' && !inesEndingIds.includes(id)).every((id) => postIds.includes(id)) && postIds.every((id) => endingIds.includes(id)) && postIds.length === 8, 'epilogues must map 1:1 to the 8 classic endings (rekindle, Inès and La Boucle endings have no epilogue)');
   for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil']) expect(!!ENDINGS[id] && !!POSTLUDES[id], `historical ending/postlude ${id} missing`);
   expect(ENDINGS.echo_zero?.title === 'LE DERNIER APPEL' && POSTLUDES.echo_zero?.ending === 'echo_zero', 'v5.1 echo_zero ending/postlude missing');
   const allowedSfx = new Set<string>(POSTLUDE_SFX);
@@ -388,9 +388,9 @@ function SETTINGS_CLASS_KEYS_OK(): boolean {
   expect(Object.values(CALLS).filter((c) => !c.optional).length === 53, '47 historical calls + 6 night 7 calls must stay intact');
   expect(Object.keys(CLUES).length === 64, `64 clues expected (58 historical + 6 missed), got ${Object.keys(CLUES).length}`);
   expect(Object.keys(CLUES).filter((id) => !['opt_cafe_minuit', 'opt_neige_comptait', 'opt_orage_2011', 'opt_bande_zero', 'opt_derniere_sonnerie'].includes(id) && !id.startsWith('mf_')).length === 53, '49 historical clues + 4 night 7 clues must stay intact');
-  expect(Object.keys(ENDINGS).length === 13 && ENDING_COUNT === 13 && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins, '13 endings expected (7 historical + echo_zero + rekindle + 4 Inès)');
+  expect(Object.keys(ENDINGS).length === 14 && ENDING_COUNT === 14 && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins && !!ENDINGS.loop_echo, '14 endings expected (7 historical + echo_zero + rekindle + 4 Inès + loop_echo)');
   for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil']) expect(!!ENDINGS[id], `historical ending ${id} missing`);
-  expect(ACHIEVEMENTS.length === 44 && ACHIEVEMENTS.filter((a) => ['missed_first', 'missed_three', 'missed_all', 'board_link', 'board_hypothesis', 'board_stars'].includes(a.id)).length === 6, `44 achievements expected (38 historical + 6 v5.4), got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 50 && ACHIEVEMENTS.filter((a) => ['missed_first', 'missed_three', 'missed_all', 'board_link', 'board_hypothesis', 'board_stars'].includes(a.id)).length === 6, `50 achievements expected (38 historical + 6 v5.4 + 6 v5.5), got ${ACHIEVEMENTS.length}`);
   expect(Object.keys(RECORDINGS).length === 15, `15 recordings must stay intact, got ${Object.keys(RECORDINGS).length}`);
   expect(Object.keys(DOCS).length === 20, `20 documents expected, got ${Object.keys(DOCS).length}`);
   expect(SAVE_VERSION_CHECK === 1, 'save version must stay 1');

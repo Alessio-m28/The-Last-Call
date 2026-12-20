@@ -7,6 +7,7 @@ import { AFTERWORD_ID, BONUS_CALL_ID, HIDDEN_DOC_ID } from '../core/secrets';
 import { allProfilesUsed, profileGet } from '../core/profile';
 import { missedPlayedCount } from '../core/missed';
 import { loadBoard } from '../core/board';
+import { loadLoopStore } from '../core/loop';
 
 export interface AchievementDef {
   id: string;
@@ -376,6 +377,57 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     description: 'Obtenir cinq étoiles sur le tableau d’enquête.',
     descriptionEn: 'Earn five stars on the investigation board.',
     check: () => loadBoard().stars >= 5,
+  },
+  // ── v5.5 — LA BOUCLE : 6 succès FR/EN ────────────────────────────────────
+  {
+    id: 'loop_first',
+    title: 'Première boucle',
+    titleEn: 'First loop',
+    description: 'Terminer une première boucle dans La Boucle.',
+    descriptionEn: 'Finish your first loop in The Loop.',
+    check: () => loadLoopStore().runs >= 1,
+  },
+  {
+    id: 'loop_five',
+    title: 'Cinq appels tenus',
+    titleEn: 'Five calls held',
+    description: 'Tenir cinq appels dans La Boucle.',
+    descriptionEn: 'Hold five calls in The Loop.',
+    check: () => loadLoopStore().best >= 50,
+  },
+  {
+    id: 'loop_ten',
+    title: 'Dix appels tenus',
+    titleEn: 'Ten calls held',
+    description: 'Tenir dix appels dans La Boucle.',
+    descriptionEn: 'Hold ten calls in The Loop.',
+    check: () => loadLoopStore().best >= 100,
+  },
+  {
+    id: 'loop_memory',
+    title: 'Mémoire courte',
+    titleEn: 'Short memory',
+    description: 'Atteindre le palier 5 dans La Boucle.',
+    descriptionEn: 'Reach tier 5 in The Loop.',
+    secret: true,
+    check: () => loadLoopStore().best >= 180,
+  },
+  {
+    id: 'loop_score',
+    title: 'Deux cents points',
+    titleEn: 'Two hundred points',
+    description: 'Marquer 200 points dans une seule boucle.',
+    descriptionEn: 'Score 200 points in a single loop.',
+    check: () => loadLoopStore().best >= 200,
+  },
+  {
+    id: 'loop_echo',
+    title: 'La Boucle',
+    titleEn: 'The Loop',
+    description: 'Débloquer la 14e fin secrète en tenant douze appels et dix indices justes.',
+    descriptionEn: 'Unlock the 14th secret ending by holding twelve calls and ten correct clues.',
+    secret: true,
+    check: () => loadLoopStore().secretUnlocked,
   },
 ];
 

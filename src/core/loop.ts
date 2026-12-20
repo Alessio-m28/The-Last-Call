@@ -7,6 +7,8 @@
  */
 import type { CallDef } from './types';
 import { profileGet, profileSet } from './profile';
+import { grantProfileAchievement } from './missed';
+import { LOOP_ENDING_ID } from './ending-rules';
 
 export interface LoopClue {
   title?: string;
@@ -334,6 +336,54 @@ export interface LoopRunResult {
   rank: number;
   newBest: boolean;
   inTop20: boolean;
+  secretUnlocked: boolean;
+  endingUnlocked: boolean;
+  unlockedAchievements: string[];
+}
+
+/** Les six succès v5.5 liés à La Boucle. */
+export const LOOP_ACHIEVEMENT_IDS = [
+  'loop_first',
+  'loop_five',
+  'loop_ten',
+  'loop_memory',
+  'loop_score',
+  'loop_echo',
+] as const;
+
+/** Ajoute la 14e fin au profil actif sans écraser les autres. */
+export function unlockLoopEnding(): boolean {
+  try {
+    const raw = profileGet('tlc.endings');
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    const list = Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    if (list.includes(LOOP_ENDING_ID)) return false;
+    list.push(LOOP_ENDING_ID);
+    profileSet('tlc.endings', JSON.stringify(list));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Met à jour les succès v5.5 à partir d'une boucle terminée (sans écraser). */
+export function refreshLoopAchievements(
+  entry: Pick<LoopEntry, 'calls' | 'clues' | 'tier' | 'score'>,
+  secretUnlocked: boolean,
+): string[] {
+  const unlocked: string[] = [];
+  const checks: Array<[string, boolean]> = [
+    ['loop_first', true],
+    ['loop_five', entry.calls >= 5],
+    ['loop_ten', entry.calls >= 10],
+    ['loop_memory', entry.tier >= LOOP_SECRET_TIER],
+    ['loop_score', entry.score >= 200],
+    ['loop_echo', secretUnlocked],
+  ];
+  for (const [id, ok] of checks) {
+    if (ok && grantProfileAchievement(id)) unlocked.push(id);
+  }
+  return unlocked;
 }
 
 export function recordLoopRun(state: LoopState, now = Date.now()): LoopRunResult {
@@ -355,7 +405,10 @@ export function recordLoopRun(state: LoopState, now = Date.now()): LoopRunResult
   store.leaderboard = store.leaderboard.slice(0, LOOP_MAX_ENTRIES);
   const idx = store.leaderboard.findIndex((e) => e.id === entry.id);
   const rank = idx >= 0 ? idx + 1 : 0;
-  if (loopSecretEligible(state)) store.secretUnlocked = true;
+  const secretUnlocked = loopSecretEligible(state);
+  if (secretUnlocked) store.secretUnlocked = true;
   saveLoopStore(store);
-  return { store, entry, rank, newBest, inTop20: rank > 0 };
+  const endingUnlocked = secretUnlocked ? unlockLoopEnding() : false;
+  const unlockedAchievements = refreshLoopAchievements(entry, secretUnlocked);
+  return { store, entry, rank, newBest, inTop20: rank > 0, secretUnlocked, endingUnlocked, unlockedAchievements };
 }

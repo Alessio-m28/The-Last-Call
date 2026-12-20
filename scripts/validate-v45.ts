@@ -84,7 +84,7 @@ function replayState(variant: string, night = 6): GameState {
   expect(REPLAY_VARIANT_COUNT === 7, `expected 7 replay echoes, got ${REPLAY_VARIANT_COUNT}`);
   expect(REPLAY_ENDING_ORDER.length === 7 && Object.keys(REPLAY_VARIANTS).length === 7, 'replay variants map/order mismatch');
   // v5.1 — les 7 fins historiques gardent leur écho ; la 8e fin cachée (echo_zero) n'en a pas.
-  for (const ending of Object.keys(ENDINGS).filter((id) => id !== 'echo_zero' && id !== 'rekindle' && id !== 'ines_relais' && id !== 'ines_echo' && id !== 'ines_manques' && id !== 'ines_temoins')) {
+  for (const ending of Object.keys(ENDINGS).filter((id) => id !== 'echo_zero' && id !== 'rekindle' && id !== 'ines_relais' && id !== 'ines_echo' && id !== 'ines_manques' && id !== 'ines_temoins' && id !== 'loop_echo')) {
     expect(REPLAY_ENDING_ORDER.includes(ending as never), `ending ${ending}: no New Game + echo`);
   }
   expect(!REPLAY_ENDING_ORDER.includes('echo_zero' as never), 'v5.1 hidden ending must not alter the 7 historical echoes');
@@ -276,7 +276,7 @@ function replayState(variant: string, night = 6): GameState {
 
   // Achievements: at least 20, unique, precise actions; all 16 historical ids kept.
   expect(ACHIEVEMENTS.length >= 20, `expected at least 20 achievements, got ${ACHIEVEMENTS.length}`);
-  expect(ACHIEVEMENTS.length === 44, `expected 44 achievements (38 historiques v4.4-v5.3 + 6 v5.4), got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 50, `expected 50 achievements (38 historiques v4.4-v5.3 + 6 v5.4 + 6 v5.5), got ${ACHIEVEMENTS.length}`);
   for (const id of ['night_7_done', 'ending_rekindle', 'time_trial_first', 'time_streak_six', 'time_full_run', 'dossier_cartographer']) {
     expect(ACHIEVEMENTS.some((a) => a.id === id), `v5.2 achievement ${id} missing`);
   }

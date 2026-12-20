@@ -420,7 +420,7 @@ const resetAll = (): void => {
   expect(índexEndings(), 'endings gallery count/positions mismatch');
   function índexEndings(): boolean {
     const ids = Object.keys(ENDINGS);
-    return ids.length === 13 && ENDING_COUNT === 13 && ids[9] === 'ines_relais' && ids[10] === 'ines_echo' && ids[11] === 'ines_manques' && ids[12] === 'ines_temoins' && ENDINGS.ines_relais.title === 'LA VEILLEUSE' && ENDINGS.ines_echo.title === 'LA DEUXIÈME VOIX' && ENDINGS.ines_manques.title === 'LES APPELS MANQUÉS' && ENDINGS.ines_temoins.title === 'LES TÉMOINS' && ENDINGS.ines_relais.lines.length <= 3 && ENDINGS.ines_echo.lines.length <= 3 && ENDINGS.ines_manques.lines.length <= 3 && ENDINGS.ines_temoins.lines.length <= 3 && ENDINGS.ines_relais.secret === true && ENDINGS.ines_echo.secret === true && ENDINGS.ines_manques.secret === true && ENDINGS.ines_temoins.secret === true;
+    return ids.length === 14 && ENDING_COUNT === 14 && ids[13] === 'loop_echo' && ids[9] === 'ines_relais' && ids[10] === 'ines_echo' && ids[11] === 'ines_manques' && ids[12] === 'ines_temoins' && ENDINGS.ines_relais.title === 'LA VEILLEUSE' && ENDINGS.ines_echo.title === 'LA DEUXIÈME VOIX' && ENDINGS.ines_manques.title === 'LES APPELS MANQUÉS' && ENDINGS.ines_temoins.title === 'LES TÉMOINS' && ENDINGS.ines_relais.lines.length <= 3 && ENDINGS.ines_echo.lines.length <= 3 && ENDINGS.ines_manques.lines.length <= 3 && ENDINGS.ines_temoins.lines.length <= 3 && ENDINGS.ines_relais.secret === true && ENDINGS.ines_echo.secret === true && ENDINGS.ines_manques.secret === true && ENDINGS.ines_temoins.secret === true;
   }
   expect(INES_ENDING_NOTES.ines_relais?.join(',') === 'n1_enfant,n3_bande,n5_place' && INES_ENDING_NOTES.ines_echo?.join(',') === 'n2_absente,n4_incendie,n6_promesse', 'Inès ending note requirements mismatch');
 
@@ -520,7 +520,7 @@ const resetAll = (): void => {
 
 // ── 5. Succès (38), traductions, version, cache, documentation ──────────────
 {
-  expect(ACHIEVEMENTS.length === 44 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 44, `44 unique achievements expected (38 historical + 6 v5.4), got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 50 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 50, `50 unique achievements expected (38 historical + 6 v5.4 + 6 v5.5), got ${ACHIEVEMENTS.length}`);
   for (const id of ['anomaly_first', 'anomaly_all', 'ines_first_night', 'ines_notebook', 'ines_ending', 'profiles_three']) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
     expect(!!a, `v5.3 achievement ${id} missing`);
@@ -530,7 +530,7 @@ const resetAll = (): void => {
     expect(!!(a.titleEn || EN[a.title] || EN_CONTENT[a.title]) && !!(a.descriptionEn || EN[a.description] || EN_CONTENT[a.description]), `achievement EN missing: ${a.id}`);
   }
   expect(ACHIEVEMENTS.find((a) => a.id === 'all_endings')?.description.includes('treize'), 'all_endings must mention thirteen endings');
-  expect(Object.keys(ENDINGS).length === 13, '13 endings expected');
+  expect(Object.keys(ENDINGS).length === 14, '14 endings expected');
   for (const e of Object.values(ENDINGS)) {
     for (const field of ['title', 'subtitle', 'summary', 'condition', 'hint'] as const) {
       expect(!!(EN[e[field]] || EN_CONTENT[e[field]]), `ending ${e.id}: EN ${field} missing`);
@@ -538,7 +538,7 @@ const resetAll = (): void => {
   }
   expect((EN['LA VEILLEUSE'] ?? EN_CONTENT['LA VEILLEUSE']) === 'THE WATCH' && (EN['LA DEUXIÈME VOIX'] ?? EN_CONTENT['LA DEUXIÈME VOIX']) === 'THE SECOND VOICE', 'Inès ending titles EN missing');
   expect((EN['LES APPELS MANQUÉS'] ?? EN_CONTENT['LES APPELS MANQUÉS']) === 'THE MISSED CALLS' && (EN['LES TÉMOINS'] ?? EN_CONTENT['LES TÉMOINS']) === 'THE WITNESSES', 'v5.4 Inès ending titles EN missing');
-  expect(META.version === '5.4.0' && GAME_CODENAME === 'TOUT EN ANGLAIS ET LES APPELS MANQUÉS' && META.endings === 13 && META.achievements === 44 && META.calls === 64 && META.clues === 64 && META.codexTotal === 127, 'META v5.4 values mismatch');
+  expect(META.version === '5.4.0' && GAME_CODENAME === 'TOUT EN ANGLAIS ET LES APPELS MANQUÉS' && META.endings === 14 && META.achievements === 50 && META.calls === 64 && META.clues === 64 && META.codexTotal === 127, 'META v5.4 values mismatch');
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: Record<string, string> };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
   expect(pkg.version === '5.4.0' && lock.version === '5.4.0' && lock.packages?.['']?.version === '5.4.0', 'package/lock version must be 5.4.0');

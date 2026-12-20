@@ -243,7 +243,25 @@ export const ENDINGS: Record<string, EndingDef> = {
     ],
     secret: true,
   },
+  // ── v5.5 — 14e fin secrète, liée à La Boucle ───────────────────────────────
+  loop_echo: {
+    id: 'loop_echo',
+    title: 'LA BOUCLE',
+    subtitle: 'Fin secrète — la nuit sans fin se referme sur elle-même.',
+    summary: 'Vous tenez douze appels dans La Boucle sans perdre le fil. Au douzième, le standard reconnaît votre voix et raccroche avant vous.',
+    condition: 'Dans La Boucle (mode hors parcours), tenir au moins 12 appels avec au moins 10 indices justes et atteindre le palier 5.',
+    hint: 'La Boucle garde sa propre mémoire. Tenez douze appels et dix indices justes jusqu’au palier 5.',
+    memory: 'Au douzième appel, la voix au bout du fil n’est plus un souvenir : c’est la vôtre, qui vous demande de raccrocher.',
+    lines: [
+      'Le douzième appel ne vient d’aucun des huit numéros que la boucle ressasse. Le combiné est froid. Derrière la tonalité, quelqu’un feuillette un carnet.',
+      'Vous reconnaissez le papier gras, les coins cornés, les ratures au crayon. C’est votre carnet. Les indices que la mémoire avait effacés y sont réécrits, dans l’ordre exact où vous les avez perdus.',
+      'La voix au bout du fil compte vos appels à voix haute : dix, onze, douze. Elle s’arrête sur le treizième, qui n’a jamais sonné. « Tu as tenu », dit-elle. « Personne ne tient jusqu’ici. »',
+      'Ce n’est pas Nora. Ce n’est pas l’enfant de 2011. C’est la ligne 0 qui a appris à imiter les opérateurs à force de les entendre raccrocher. Elle ne réclame plus une voix : elle en a une.',
+      'La boucle se déroule derrière vos yeux, appel après appel : les mêmes huit numéros, les mêmes détails décalés, la même mémoire qui fuit. Le standard ne cherchait pas à vous piéger. Il s’entraînait à vous répondre.',
+      'Vous posez le combiné. Pour la première fois, la tonalité s’arrête avant que vous ayez raccroché. Dans le carnet, une dernière ligne apparaît, de votre écriture : « La boucle est fermée. Tu peux sortir. »',
+    ],
+    secret: true,
+  },
 };
-
 
 export * from '../core/ending-rules';
