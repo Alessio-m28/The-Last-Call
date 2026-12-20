@@ -84,7 +84,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   expect(!menuSrc.includes("from '../core/building-map'") && !menuSrc.includes("from '../data/archives'") && !menuSrc.includes("from '../data/calls/"), 'menu.ts must not statically import heavy data');
   expect(menuSrc.includes("import('../core/codex')") && menuSrc.includes("import('../ui/plan')") && menuSrc.includes("import('../core/building-map')"), 'menu.ts: dossier/plan must load dynamically');
   expect(viteSrc.includes('__TLC_PRECACHE__') && viteSrc.includes('offlinePrecache'), 'vite.config.ts: offline precache plugin missing');
-  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-5-0'") && swSrc.includes('skipWaiting') && swSrc.includes("CACHE_PREFIX = 'tlc-shell-'"), 'sw.js: v5.4 cache/purge missing');
+  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-6-0'") && swSrc.includes('skipWaiting') && swSrc.includes("CACHE_PREFIX = 'tlc-shell-'"), 'sw.js: v5.4 cache/purge missing');
 
   // Mesure sur le build de production : coquille + application = premier écran.
   expect(existsSync('dist/index.html'), 'dist/index.html missing (run npm run build before validate)');
@@ -106,7 +106,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
       expect(assets.some((f) => f.startsWith(`${prefix}-`) && f.endsWith('.js')), `dist/assets: ${prefix} chunk missing`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v5-5-0'), 'dist/sw.js: cache v5.4 missing');
+    expect(swDist.includes('tlc-shell-v5-6-0'), 'dist/sw.js: cache v5.4 missing');
     const precacheMatch = /__TLC_PRECACHE__|precache|urls/i.test(swDist);
     expect(precacheMatch, 'dist/sw.js: precache list missing');
     expect(/night7-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js: night7 chunk not precached');
@@ -348,15 +348,15 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   const pwaSrc = read('src/core/pwa.ts');
   const readme = read('README.md');
   const bible = read('docs/bible-narrative.md');
-  expect(pkg.version === '5.5.0', `package.json version is ${pkg.version}`);
-  expect(lock.version === '5.5.0' && lock.packages?.['']?.version === '5.5.0', 'package-lock.json version must be 5.5.0');
+  expect(pkg.version === '5.6.0', `package.json version is ${pkg.version}`);
+  expect(lock.version === '5.6.0' && lock.packages?.['']?.version === '5.6.0', 'package-lock.json version must be 5.5.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v52.ts'), 'package.json: validate must run validate-v52.ts');
-  expect(META.version === '5.5.0' && META.calls === 64 && META.clues === 64 && META.endings === 15 && META.epilogues === 8 && META.achievements === 56 && META.interludes === 8 && META.codexTotal === 127 && META.nights === 7, 'meta.ts counters mismatch');
+  expect(META.version === '5.6.0' && META.calls === 64 && META.clues === 64 && META.endings === 15 && META.epilogues === 8 && META.achievements === 56 && META.interludes === 8 && META.codexTotal === 127 && META.nights === 7, 'meta.ts counters mismatch');
   expect(CODEX_TOTAL === 127 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.places === 14 && CODEX_COUNTS.clues === 64 && CODEX_COUNTS.recordings === 15, 'codex totals mismatch');
-  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-5-0'") && swSrc.includes('service worker v5.5'), 'sw.js: v5.4 cache missing');
+  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-6-0'") && swSrc.includes('service worker v5.6'), 'sw.js: v5.4 cache missing');
   expect(swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && swSrc.includes('caches.delete'), 'sw.js: old cache purge missing');
-  expect(pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-5-0'"), 'pwa.ts: CACHE_VERSION not v5.4');
-  for (const token of ['v5.5', 'LA BOUCLE', '64 appels', '64 indices', '15 fins', '8 épilogues jouables', '8 interludes', '56 succès', '127 entrées', 'Nouvelle partie +']) {
+  expect(pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-6-0'"), 'pwa.ts: CACHE_VERSION not v5.4');
+  for (const token of ['v5.6', 'LE PREMIER APPEL', '64 appels', '64 indices', '15 fins', '8 épilogues jouables', '8 interludes', '56 succès', '127 entrées', 'Nouvelle partie +']) {
     expect(html.includes(token), `index.html: missing ${token}`);
   }
   expect(readme.includes('## Nouveautés v5.2 — PLUS RAPIDE, PLUS PROFOND'), 'README.md: v5.2 section missing');

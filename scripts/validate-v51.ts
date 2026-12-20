@@ -376,7 +376,7 @@ const HISTORICAL_ENDINGS_SIG = [
     'Sauvegardes',
     'L’histoire jusqu’ici',
     'Crédits',
-    'v5.5 LA BOUCLE',
+    'v5.6 LE PREMIER APPEL',
     'Continuer',
     'Nouvelle partie',
     'Nouvelle partie +',
@@ -384,7 +384,7 @@ const HISTORICAL_ENDINGS_SIG = [
     expect(menuSrc.includes(token), `menu.ts: missing ${token}`);
   }
   const appSrc = read('src/ui/app.ts');
-  expect((appSrc.includes("v5.3 — LA MAISON ENTIÈRE") || appSrc.includes("v5.4 — TOUT EN ANGLAIS") || appSrc.includes("v5.5 — LA BOUCLE")) && !appSrc.includes("v5.1 — PLUS BEAU, PLUS VIVANT"), 'app.ts: boot version text not updated');
+  expect((appSrc.includes("v5.3 — LA MAISON ENTIÈRE") || appSrc.includes("v5.4 — TOUT EN ANGLAIS") || appSrc.includes("v5.6 — LE PREMIER APPEL")) && !appSrc.includes("v5.1 — PLUS BEAU, PLUS VIVANT"), 'app.ts: boot version text not updated');
   expect(appSrc.includes("p + 9 + Math.random() * 10") && appSrc.includes('}, 60);'), 'app.ts: boot loading must be shortened');
   const deskSrc = read('src/ui/desk.ts');
   for (const token of [
@@ -509,13 +509,13 @@ const HISTORICAL_ENDINGS_SIG = [
   const readme = read('README.md');
   const bible = read('docs/bible-narrative.md');
   const wiring: Array<[boolean, string]> = [
-    [swSrc.includes("const CACHE = 'tlc-shell-v5-5-0'") && swSrc.includes('service worker v5.5') && swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))"), 'sw.js: cache v5.4 or old-cache purge missing'],
-    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-5-0'"), 'pwa.ts: cache v5.4 missing'],
-    [pkg.version === '5.5.0', `package.json version is ${pkg.version}, expected 5.5.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v5-6-0'") && swSrc.includes('service worker v5.6') && swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))"), 'sw.js: cache v5.4 or old-cache purge missing'],
+    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-6-0'"), 'pwa.ts: cache v5.4 missing'],
+    [pkg.version === '5.6.0', `package.json version is ${pkg.version}, expected 5.5.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v51.ts') && (pkg.scripts.validate ?? '').includes('validate-v50.ts'), 'package.json: validate script must run v5.0 and v5.1 validators'],
     [
-      htmlSrc.includes('v5.5') &&
-        htmlSrc.includes('LA BOUCLE') &&
+      htmlSrc.includes('v5.6') &&
+        htmlSrc.includes('LE PREMIER APPEL') &&
         htmlSrc.includes('64 appels') &&
         htmlSrc.includes('64 indices') &&
         htmlSrc.includes('15 fins') &&
