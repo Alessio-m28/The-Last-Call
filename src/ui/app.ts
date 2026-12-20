@@ -1239,6 +1239,7 @@ export class App implements Runtime {
       onMissedPlayed: (_callId: string, clueId: string | undefined) => this.handleMissedPlayed(clueId),
       onNight7: (slot: number) => void this.startNight7(slot),
       onNight0: () => void this.startNight0(),
+      onNight8: () => void this.startNight8(),
       onNewGamePlus: (slot: number, variantId: string, character?: CharacterId) => void this.startNew(slot, variantId, character),
       onContinue: () => void this.continueGame(),
       onStory: () => this.showStory(),
@@ -1324,6 +1325,43 @@ export class App implements Runtime {
       Audio.sfx('chime');
     }
     return isNew ? title : t('Fin secrète « Le premier appel » — déjà dans la galerie (15 / 15).', 'Secret ending “The First Call” — already in the gallery (15 / 15).');
+  }
+
+  /** v5.7 — lance la nuit 8 « Le dernier opérateur » (module et sauvegarde séparés). */
+  private async startNight8(): Promise<void> {
+    const { renderNight8 } = await import('./night8');
+    this.uiEl.innerHTML = '';
+    await renderNight8(this.uiEl, {
+      settings: this.settings,
+      onExit: () => {
+        void this.loadMenus().then((m) => m.showMain());
+      },
+      onComplete: () => this.onNight8Complete(),
+    });
+  }
+
+  /** v5.7 — fin de la nuit 8 : 16e fin secrète et succès associés, sans toucher aux sauvegardes. */
+  private async onNight8Complete(): Promise<string | void> {
+    const { night8SecretReady, unlockNight8Ending, refreshNight8Achievements } = await import('../core/night8');
+    const ready = night8SecretReady();
+    let isNew = false;
+    if (ready) isNew = unlockNight8Ending();
+    const unlocked = refreshNight8Achievements();
+    this.endings = this.readEndings();
+    this.achievements = this.readAchievements();
+    const en = getLocale() === 'en';
+    for (const id of unlocked) {
+      const a = ACHIEVEMENTS.find((item) => item.id === id);
+      if (a) this.toast(t('Succès débloqué', 'Achievement unlocked'), en ? (a.titleEn ?? a.title) : a.title, 'secret');
+    }
+    if (unlocked.length) Audio.sfx('chime');
+    if (!ready) return undefined;
+    const title = t('Fin secrète débloquée : Le dernier opérateur (16 / 16)', 'Secret ending unlocked: The Last Operator (16 / 16)');
+    if (isNew) {
+      this.toast(title, t('La galerie et la complétion sont à jour.', 'The gallery and completion are up to date.'), 'secret');
+      Audio.sfx('chime');
+    }
+    return isNew ? title : t('Fin secrète « Le dernier opérateur » — déjà dans la galerie (16 / 16).', 'Secret ending “The Last Operator” — already in the gallery (16 / 16).');
   }
 
   /** v5.2 — lance la nuit 7 « La nuit blanche » dans un emplacement, après la fin 8. */

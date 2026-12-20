@@ -33,6 +33,7 @@ import { completedNightsForProfile, getActiveProfileId, getProfile, getProfileLo
 import { profileCompletion } from '../core/completion';
 import { ANOMALIES_PER_NIGHT, ANOMALY_NIGHTS, loadAnomalyJournal, type AnomalyKind } from '../core/anomalies';
 import { loadNight0State, night0InProgress, night0Unlocked } from '../core/night0';
+import { loadNight8State, night8InProgress, night8Unlocked } from '../core/night8';
 
 export interface MenuActions {
   onNewGame: (slot: number, character?: CharacterId) => void;
@@ -55,6 +56,8 @@ export interface MenuActions {
   onNight7: (slot: number) => void;
   /** v5.6 — lancer la nuit 0 « Le premier appel » (sauvegarde séparée). */
   onNight0?: () => void;
+  /** v5.7 — lancer la nuit 8 « Le dernier opérateur » (sauvegarde séparée). */
+  onNight8?: () => void;
   onGuide: () => void;
   onCredits: () => void;
   onMainMenu: () => void;
@@ -281,7 +284,7 @@ export class Menus {
     const listenBtn = decorate(button(t('Mode écoute', 'Listen mode'), '', () => void this.showListen()), t('Relire les bandes avec sous-titres, pause et vitesse', 'Replay tapes with subtitles, pause and speed'), `${META.codexRecordings} ${t('bandes', 'tapes')}`, '♫');
     const loopBtn = decorate(button(t('La Boucle', 'The Loop'), '', () => void this.showLoop()), t('Nuit sans fin : mémoire qui se dégrade, score et classement local', 'Endless night: memory breaks down, score and local leaderboard'), t('HORS PARCOURS', 'SIDE MODE'), '∞');
     const projectionBtn = decorate(button(t('Salle de projection', 'Projection room'), '', () => void this.showProjection()), t('Revoyez les cinématiques : pause, chapitres, reprise', 'Replay cutscenes: pause, chapters, resume'), t('CINÉMATHÈQUE', 'CUTSCENES'), '▷');
-    const nightsBtn = decorate(button(t('Menu des nuits', 'Night menu'), '', () => this.showNights()), t('Nuit 0 — Le premier appel, nuits 1 à 7, sauvegardes', 'Night 0 — The First Call, nights 1–7, saves'), t('8 NUITS', '8 NIGHTS'), '☰');
+    const nightsBtn = decorate(button(t('Menu des nuits', 'Night menu'), '', () => this.showNights()), t('Nuit 0, nuits 1 à 7 et nuit 8 — Le dernier opérateur, sauvegardes', 'Night 0, nights 1–7 and Night 8 — The Last Operator, saves'), t('9 NUITS', '9 NIGHTS'), '☰');
     contBtn.dataset.primaryAction = 'continue';
     const activeProfile = getProfile(getActiveProfileId());
     const anomalyTotal = loadAnomalyJournal().length;
@@ -799,6 +802,9 @@ export class Menus {
     const unlocked0 = night0Unlocked();
     const st0 = loadNight0State();
     const inProgress0 = night0InProgress();
+    const unlocked8 = night8Unlocked();
+    const st8 = loadNight8State();
+    const inProgress8 = night8InProgress();
     const endings = this.readEndings();
     const night7Open = endings.includes('echo_zero');
     const root = h('div', {
@@ -818,7 +824,7 @@ export class Menus {
     const page = h('div', { class: 'page nights-page' });
     page.appendChild(
       h('div', { class: 'page__head' }, [
-        h('h2', { text: t('Huit nuits. Une seule ligne.', 'Eight nights. One line.') }),
+        h('h2', { text: t('Neuf nuits. Une seule ligne.', 'Nine nights. One line.') }),
         h('p', {
           text: t(
             'La nuit 0 se joue avant la nuit 1 et se déverrouille après l’avoir terminée. Sa sauvegarde est séparée des six nuits classiques.',
@@ -915,6 +921,56 @@ export class Menus {
       );
     }
     page.appendChild(grid);
+    // Nuit 8 — Le dernier opérateur (débloquée après la nuit 7)
+    const status8 = !unlocked8
+      ? t('Verrouillée — terminez la nuit 7 pour la déverrouiller.', 'Locked — finish Night 7 to unlock it.')
+      : inProgress8
+        ? t(`En cours — appel ${Math.min(st8.callIndex + 1, 8)} / 8, ${st8.clues.length} / 6 indices.`, `In progress — call ${Math.min(st8.callIndex + 1, 8)} / 8, ${st8.clues.length} / 6 clues.`)
+        : st8.finished
+          ? t(`Terminée — ${st8.callsDone.length} / 8 appels, ${st8.clues.length} / 6 indices.`, `Complete — ${st8.callsDone.length} / 8 calls, ${st8.clues.length} / 6 clues.`)
+          : t('Débloquée — 20 à 30 min, sauvegarde séparée.', 'Unlocked — 20 to 30 min, separate save.');
+    const launch8 = unlocked8
+      ? button(inProgress8 ? t('Reprendre la nuit 8', 'Resume Night 8') : st8.finished ? t('Rejouer la nuit 8', 'Replay Night 8') : t('Lancer la nuit 8', 'Start Night 8'), 'primary small night8-launch', () => {
+          Audio.sfx('click');
+          this.actions.onNight8?.();
+        })
+      : h('button', {
+          class: 'btn night8-launch',
+          type: 'button',
+          disabled: 'disabled',
+          'aria-disabled': 'true',
+          'data-night8-locked': '1',
+          'data-locked-reason': t('Terminez la nuit 7', 'Finish Night 7'),
+          text: t('Verrouillée — finir la nuit 7', 'Locked — finish Night 7'),
+        });
+    (launch8 as HTMLElement).dataset.night8Launch = '1';
+    page.appendChild(
+      h('article', {
+        class: 'night-card night-card--eight',
+        'data-night-card': '8',
+        'data-night8-unlocked': unlocked8 ? '1' : '0',
+      }, [
+        h('div', { class: 'night-card__head' }, [
+          h('span', { class: 'night-card__no mono', text: 'NUIT 8' }),
+          h('span', { class: `tag mono${unlocked8 ? ' amber' : ''}`, text: !unlocked8 ? t('VERROUILLÉE', 'LOCKED') : inProgress8 ? t('EN COURS', 'IN PROGRESS') : st8.finished ? t('TERMINÉE', 'COMPLETE') : t('DÉBLOQUÉE', 'UNLOCKED') }),
+        ]),
+        h('h3', { class: 'night-card__title', text: t('Le dernier opérateur', 'The Last Operator') }),
+        h('p', {
+          class: 'night-card__desc',
+          text: t(
+            'Le centre 911 de Bellgrave ferme à l’aube. Huit appels entrants, six indices, deux cinématiques et un choix final : accepter la relève de la ligne 0 ou raccrocher pour toute la ligne. 1 nouvelle fin secrète.',
+            'The Bellgrave 911 centre closes at dawn. Eight incoming calls, six clues, two cutscenes and one final choice: take over line 0 or hang up for the whole line. 1 new secret ending.',
+          ),
+        }),
+        h('div', { class: 'night-card__meta mono' }, [
+          h('span', { text: '19–20 novembre 2026' }),
+          h('span', { text: t('20–30 min', '20–30 min') }),
+          h('span', { text: t('Sauvegarde séparée', 'Separate save') }),
+        ]),
+        h('p', { class: 'night-card__status', 'data-night8-status': '1', text: status8 }),
+        h('div', { class: 'night-card__actions' }, [launch8]),
+      ]),
+    );
     page.appendChild(
       h('div', { class: 'btn-row', style: 'margin-top:22px' }, [
         button(t('Sauvegardes', 'Saves'), 'ghost small', () => this.showSlots('load')),

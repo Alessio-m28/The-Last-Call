@@ -281,6 +281,25 @@ export const ENDINGS: Record<string, EndingDef> = {
     ],
     secret: true,
   },
+  // ── v5.7 — 16e fin secrète, liée à la nuit 8 « Le dernier opérateur » ───────
+  dernier_operateur: {
+    id: 'dernier_operateur',
+    title: 'LE DERNIER OPÉRATEUR',
+    subtitle: 'Fin secrète — la nuit 8 referme la ligne 0.',
+    summary: 'Vous avez tenu la dernière garde du centre 911 de Bellgrave, réuni les six indices et prononcé la formule de relève. À six heures, le bâtiment ferme : la ligne 0 ne sonne plus nulle part.',
+    condition: 'Terminer la nuit 8 « Le dernier opérateur », réunir les 6 indices et choisir « Ici le poste 04, la relève est prise » à la dernière sonnerie.',
+    hint: 'La nuit 8 n’ouvre qu’après la nuit 7. Écoutez les huit appels, réunissez les six indices et acceptez la relève à la dernière sonnerie.',
+    memory: 'Dans la salle des opérateurs, à 06 h 00, la ligne 0 s’éteint pour la première fois depuis 1974. Sur la cire, une empreinte de paume répond à celle de Nora.',
+    lines: [
+      'La dernière sonnerie s’arrête au moment où vous posez le combiné. La salle des opérateurs est silencieuse pour la première fois depuis que vous avez poussé la porte du centre 911.',
+      'Sur le standard de 1974, la dix-septième fiche porte votre nom. La cire est tiède ; l’empreinte de votre paume s’emboîte exactement dans celle qui attendait depuis cinquante-deux ans.',
+      'Vous avez écouté les huit appels. Kessler, Inès, Ilya, le chœur des lignes, le standard, Sonia, puis votre propre voix à 05 h 59. Six indices, six morceaux de la même phrase : « la relève est prise ».',
+      'Dans le couloir, la silhouette de Nora s’arrête devant la baie vitrée. Elle ne compte plus les carreaux. Elle regarde l’aube se lever sur Bellgrave et, pour la première fois, elle ne vérifie pas si quelqu’un répond.',
+      'À 06 h 00, le technicien de SUTURE coupe les lignes une à une. Quand il arrive à la ligne 0, le fil est froid. Il hésite, regarde le standard en bois, puis débranche la fiche seize. Rien ne sonne. Nulle part.',
+      'Vous descendez l’escalier de service derrière Ilya. Sur le parking, Inès vous attend près de sa voiture. Le centre 911 de Bellgrave ferme ses portes ; sur la porte de verre, l’avis de fermeture a déjà jauni. La ligne 0 a trouvé son dernier opérateur, et elle n’a plus besoin de personne.',
+    ],
+    secret: true,
+  },
 };
 
 export * from '../core/ending-rules';
