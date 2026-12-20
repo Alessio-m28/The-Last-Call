@@ -10,6 +10,9 @@
 export type Locale = 'fr' | 'en';
 
 let current: Locale = 'fr';
+let contentEn: Record<string, string> = {};
+let contentPromise: Promise<void> | null = null;
+let contentReady = false;
 
 export function setLocale(locale: Locale): void {
   current = locale === 'en' ? 'en' : 'fr';
@@ -27,6 +30,79 @@ export function getLocale(): Locale {
 export function t(fr: string, en?: string): string {
   if (current === 'fr') return fr;
   return en ?? EN[fr] ?? fr;
+}
+
+/** v5.4 — enregistre le pack de traduction du contenu (chunk séparé). */
+export function registerContentDictionary(dict: Record<string, string>): void {
+  contentEn = dict;
+  contentReady = true;
+}
+
+/** v5.4 — charge le pack de contenu anglais à la demande (jamais au premier écran). */
+export async function ensureContentDictionary(): Promise<void> {
+  if (current !== 'en' || contentReady) return;
+  if (!contentPromise) {
+    contentPromise = import('../i18n/en-content')
+      .then((m) => registerContentDictionary(m.EN_CONTENT))
+      .catch(() => {
+        contentPromise = null;
+      });
+  }
+  await contentPromise;
+}
+
+export function contentDictionaryReady(): boolean {
+  return contentReady;
+}
+
+/** v5.4 — traduit un texte de contenu (dictionnaire EN complet + interface). */
+export function tr(fr: string): string {
+  if (current === 'fr') return fr;
+  if (!fr) return fr;
+  const key = fr.trim();
+  if (!key) return fr;
+  const hit = EN[key] ?? contentEn[key];
+  if (hit === undefined) return fr;
+  return fr.replace(key, hit);
+}
+
+const CHOICE_TAGS_EN: Record<string, string> = {
+  calme: 'calm',
+  ferme: 'firm',
+  mentir: 'lie',
+  doux: 'gentle',
+  question: 'question',
+  ignorer: 'ignore',
+  répondre: 'answer',
+  choisir: 'choose',
+  dire: 'say',
+  fuir: 'flee',
+  obéir: 'obey',
+  libérer: 'free',
+  rester: 'stay',
+  secret: 'secret',
+  subir: 'suffer',
+  veiller: 'watch',
+  'dernier appel': 'last call',
+  'deux voix': 'two voices',
+  'appels manqués': 'missed calls',
+  témoins: 'witnesses',
+  rallumer: 'relight',
+  éteindre: 'switch off',
+};
+
+/** v5.4 — libellé anglais des étiquettes de choix (calme, doux, ferme...). */
+export function choiceTag(tag?: string): string {
+  if (!tag) return '';
+  if (current === 'fr') return tag;
+  return CHOICE_TAGS_EN[tag] ?? EN[tag] ?? tag;
+}
+
+export function hasContentTranslation(fr: string): boolean {
+  if (!fr) return true;
+  const key = fr.trim();
+  if (!key) return true;
+  return EN[key] !== undefined || contentEn[key] !== undefined || key === 'FINS' || /^(FIN|SUCCÈS) \d+$/.test(key) || /^(NUIT|Nuit) \d+ — /.test(key);
 }
 
 /** Dictionnaire anglais (clés = texte français exact). */
@@ -205,6 +281,14 @@ export const EN: Record<string, string> = {
   'Activé': 'On',
   'Activée': 'On',
   'Activés': 'On',
+  'Activées': 'On',
+  'Indisponible sur cet appareil': 'Unavailable on this device',
+  'AUCUNE SAUVEGARDE': 'NO SAVE',
+  'Menu principal — écran.': 'Main menu — screen.',
+  'Profil 1': 'Profile 1',
+  'Profil 2': 'Profile 2',
+  'Profil 3': 'Profile 3',
+  'Navigation complète au clavier dans les menus, le poste 911, les appels, les documents et les épilogues : Tab pour passer d’un contrôle à l’autre, Entrée ou Espace pour valider, Échap pour revenir ou fermer, flèches pour parcourir les groupes de boutons et les onglets. En jeu : ZQSD ou WASD pour marcher (sur QWERTZ, Z avance et Q va à gauche), Maj pour courir, Ctrl ou C pour s’accroupir, souris pour regarder, clic ou E pour interagir, F pour la lampe torche, Échap pour la pause. Manette : stick gauche pour marcher, stick droit pour regarder, A pour interagir, X pour la lampe. Écran tactile : moitié gauche pour marcher, glisser à droite pour regarder, boutons à l’écran pour interagir et allumer la lampe.': 'Full keyboard navigation in menus, the 911 desk, calls, documents and epilogues: Tab moves between controls, Enter or Space confirms, Escape goes back or closes, arrow keys move through button groups and tabs. In game: WASD or ZQSD to walk (on QWERTZ, Z moves forward and Q goes left), Shift to run, Ctrl or C to crouch, mouse to look, click or E to interact, F for the flashlight, Escape to pause. Gamepad: left stick to walk, right stick to look, A to interact, X for the flashlight. Touch screen: left half to walk, drag on the right to look, on-screen buttons to interact and switch on the flashlight.',
   'Vibrations du téléphone': 'Phone vibrations',
   'Sur les téléphones compatibles : sonneries, décrochage et peurs.': 'On compatible phones: rings, pickup and scares.',
   'Mode nouveau joueur': 'New player mode',
@@ -500,6 +584,7 @@ export function translateText(fr: string): string {
   const key = fr.trim();
   if (!key) return fr;
   if (EN[key]) return fr.replace(key, EN[key]);
+  if (contentEn[key]) return fr.replace(key, contentEn[key]);
   // Titres dynamiques : « FIN 01 », « SUCCÈS 12 », « Nuit 3 — ... », « 7 / 9 FINS ».
   const mFin = /^FIN (\d+)$/.exec(key);
   if (mFin) return fr.replace(key, `ENDING ${mFin[1]}`);
@@ -528,6 +613,69 @@ export const NIGHT_TITLES_EN: Record<string, string> = {
   'LE DERNIER APPEL': 'THE LAST CALL',
   'LA NUIT BLANCHE': 'THE WHITE NIGHT',
 };
+
+// ── v5.4 — localisation des données en place ────────────────────────────────
+const ORIGINALS = new WeakMap<object, Map<string, string>>();
+const TECHNICAL_KEYS = new Set([
+  'id', 'folder', 'requires', 'clue', 'doc', 'recording', 'line', 'room', 'next', 'start', 'tone', 'who',
+  'type', 'value', 'spot', 'kind', 'flag', 'notFlag', 'ending', 'art', 'sfx', 'fx', 'tag', 'variant',
+  'flags', 'duration', 'night', 'stress', 'relation', 'endingId', 'to',
+]);
+
+function backupFor(obj: object): Map<string, string> {
+  let backup = ORIGINALS.get(obj);
+  if (!backup) {
+    backup = new Map<string, string>();
+    ORIGINALS.set(obj, backup);
+  }
+  return backup;
+}
+
+function localizeWalk(value: unknown, seen: WeakSet<object>): void {
+  if (!value || typeof value !== 'object') return;
+  if (seen.has(value)) return;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    const backup = backupFor(value);
+    for (let i = 0; i < value.length; i++) {
+      const item = value[i];
+      const key = String(i);
+      if (typeof item === 'string') {
+        if (!backup.has(key)) backup.set(key, item);
+        const fr = backup.get(key) as string;
+        value[i] = current === 'en' ? tr(fr) : fr;
+      } else if (item && typeof item === 'object') {
+        localizeWalk(item, seen);
+      }
+    }
+    return;
+  }
+  const obj = value as Record<string, unknown>;
+  const backup = backupFor(obj);
+  for (const key of Object.keys(obj)) {
+    if (TECHNICAL_KEYS.has(key) || key.endsWith('En')) continue;
+    const v = obj[key];
+    if (typeof v === 'string') {
+      if (!backup.has(key)) backup.set(key, v);
+      const fr = backup.get(key) as string;
+      obj[key] = current === 'en' ? tr(fr) : fr;
+    } else if (v && typeof v === 'object') {
+      localizeWalk(v, seen);
+    }
+  }
+}
+
+/** Localise récursivement un objet ou tableau de données en place (EN actif, FR restaure). */
+export function localizeObject<T>(value: T): T {
+  if (!value || typeof value !== 'object') return value;
+  localizeWalk(value, new WeakSet<object>());
+  return value;
+}
+
+/** Applique la langue à un objet déjà localisé (mêmes originaux sauvegardés). */
+export function refreshObjectLocale<T>(value: T): T {
+  return localizeObject(value);
+}
 
 /** Applique la langue au DOM (nœuds texte + attributs accessibles). */
 export function applyI18n(root: ParentNode): void {

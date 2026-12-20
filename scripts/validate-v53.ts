@@ -18,10 +18,11 @@ import { ensureAllData } from '../src/data/live';
 await ensureAllData();
 import { NIGHTS } from '../src/data';
 import { CALLS } from '../src/data';
-import { ENDINGS, ENDING_COUNT, availableEndingIds, INES_ENDING_IDS } from '../src/data/endings';
+import { ENDINGS, ENDING_COUNT, availableEndingIds, INES_ENDING_IDS, INES_ALL_ENDING_IDS } from '../src/data/endings';
 import { ACHIEVEMENTS } from '../src/data/achievements';
 import { GAME_CODENAME, META } from '../src/data/meta';
 import { EN } from '../src/core/i18n';
+import { EN_CONTENT } from '../src/i18n/en-content';
 import { DEFAULT_SETTINGS, newGame } from '../src/core/state';
 import {
   PROFILE_IDS,
@@ -365,7 +366,7 @@ const resetAll = (): void => {
     expect(!!INES_NOTES.find((x) => x.night === n && x.id === def?.id), `Inès note night ${n} missing`);
     expect(NIGHTS[n - 1]?.beats.length > 0, `night ${n} must exist for Inès`);
   }
-  expect(Object.keys(CALLS).length === 58, 'Inès must reuse the same 58 calls');
+  expect(Object.keys(CALLS).length === 64 && Object.values(CALLS).filter((c) => c.missed === true).length === 6, 'Inès must reuse the same 64 calls (58 historical + 6 missed)');
 
   // Note de la nuit : auto/manuel, idempotente, ajoute une ligne au carnet.
   expect(pendingInesNote(ines)?.id === 'n1_enfant', 'night 1 observation must be pending at start');
@@ -414,11 +415,12 @@ const resetAll = (): void => {
   for (const id of ['n1_enfant', 'n3_bande', 'n5_place', 'n2_absente', 'n4_incendie', 'n6_promesse']) leoDone.flags[`ines_note:${id}`] = true;
   expect(!availableEndingIds(leoDone).includes('ines_relais') && !availableEndingIds(leoDone).includes('ines_echo'), 'Inès endings must be reserved to Inès');
   expect(inesEndingsUnlocked(relaisState).includes('ines_relais') && inesEndingsUnlocked(echoState).includes('ines_echo'), 'inesEndingsUnlocked mismatch');
-  expect(INES_ENDING_IDS.join(',') === 'ines_relais,ines_echo', 'Inès ending ids/order mismatch');
+  expect(INES_ENDING_IDS.join(',') === 'ines_relais,ines_echo', 'historical Inès ending ids/order mismatch');
+  expect(INES_ALL_ENDING_IDS.join(',') === 'ines_relais,ines_echo,ines_manques,ines_temoins', 'all Inès ending ids/order mismatch');
   expect(índexEndings(), 'endings gallery count/positions mismatch');
   function índexEndings(): boolean {
     const ids = Object.keys(ENDINGS);
-    return ids.length === 11 && ENDING_COUNT === 11 && ids[9] === 'ines_relais' && ids[10] === 'ines_echo' && ENDINGS.ines_relais.title === 'LA VEILLEUSE' && ENDINGS.ines_echo.title === 'LA DEUXIÈME VOIX' && ENDINGS.ines_relais.lines.length <= 3 && ENDINGS.ines_echo.lines.length <= 3 && ENDINGS.ines_relais.secret === true && ENDINGS.ines_echo.secret === true;
+    return ids.length === 13 && ENDING_COUNT === 13 && ids[9] === 'ines_relais' && ids[10] === 'ines_echo' && ids[11] === 'ines_manques' && ids[12] === 'ines_temoins' && ENDINGS.ines_relais.title === 'LA VEILLEUSE' && ENDINGS.ines_echo.title === 'LA DEUXIÈME VOIX' && ENDINGS.ines_manques.title === 'LES APPELS MANQUÉS' && ENDINGS.ines_temoins.title === 'LES TÉMOINS' && ENDINGS.ines_relais.lines.length <= 3 && ENDINGS.ines_echo.lines.length <= 3 && ENDINGS.ines_manques.lines.length <= 3 && ENDINGS.ines_temoins.lines.length <= 3 && ENDINGS.ines_relais.secret === true && ENDINGS.ines_echo.secret === true && ENDINGS.ines_manques.secret === true && ENDINGS.ines_temoins.secret === true;
   }
   expect(INES_ENDING_NOTES.ines_relais?.join(',') === 'n1_enfant,n3_bande,n5_place' && INES_ENDING_NOTES.ines_echo?.join(',') === 'n2_absente,n4_incendie,n6_promesse', 'Inès ending note requirements mismatch');
 
@@ -518,35 +520,36 @@ const resetAll = (): void => {
 
 // ── 5. Succès (38), traductions, version, cache, documentation ──────────────
 {
-  expect(ACHIEVEMENTS.length === 38 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 38, `38 unique achievements expected, got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 44 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 44, `44 unique achievements expected (38 historical + 6 v5.4), got ${ACHIEVEMENTS.length}`);
   for (const id of ['anomaly_first', 'anomaly_all', 'ines_first_night', 'ines_notebook', 'ines_ending', 'profiles_three']) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
     expect(!!a, `v5.3 achievement ${id} missing`);
-    if (a) expect(!!a.titleEn && !!a.descriptionEn && !!EN[a.title] && !!EN[a.description], `v5.3 achievement ${id}: EN translation missing`);
+    if (a) expect(!!a.titleEn && !!a.descriptionEn && !!(EN[a.title] || EN_CONTENT[a.title]) && !!(EN[a.description] || EN_CONTENT[a.description] || a.descriptionEn), `v5.3 achievement ${id}: EN translation missing`);
   }
   for (const a of ACHIEVEMENTS) {
-    expect(!!EN[a.title] && !!EN[a.description], `achievement EN missing: ${a.id}`);
+    expect(!!(a.titleEn || EN[a.title] || EN_CONTENT[a.title]) && !!(a.descriptionEn || EN[a.description] || EN_CONTENT[a.description]), `achievement EN missing: ${a.id}`);
   }
-  expect(ACHIEVEMENTS.find((a) => a.id === 'all_endings')?.description.includes('onze'), 'all_endings must mention eleven endings');
-  expect(Object.keys(ENDINGS).length === 11, '11 endings expected');
+  expect(ACHIEVEMENTS.find((a) => a.id === 'all_endings')?.description.includes('treize'), 'all_endings must mention thirteen endings');
+  expect(Object.keys(ENDINGS).length === 13, '13 endings expected');
   for (const e of Object.values(ENDINGS)) {
     for (const field of ['title', 'subtitle', 'summary', 'condition', 'hint'] as const) {
-      expect(!!EN[e[field]], `ending ${e.id}: EN ${field} missing`);
+      expect(!!(EN[e[field]] || EN_CONTENT[e[field]]), `ending ${e.id}: EN ${field} missing`);
     }
   }
-  expect(EN['LA VEILLEUSE'] === 'THE WATCH' && EN['LA DEUXIÈME VOIX'] === 'THE SECOND VOICE', 'Inès ending titles EN missing');
-  expect(META.version === '5.3.0' && GAME_CODENAME === 'LA MAISON ENTIÈRE' && META.endings === 11 && META.achievements === 38, 'META v5.3 values mismatch');
+  expect((EN['LA VEILLEUSE'] ?? EN_CONTENT['LA VEILLEUSE']) === 'THE WATCH' && (EN['LA DEUXIÈME VOIX'] ?? EN_CONTENT['LA DEUXIÈME VOIX']) === 'THE SECOND VOICE', 'Inès ending titles EN missing');
+  expect((EN['LES APPELS MANQUÉS'] ?? EN_CONTENT['LES APPELS MANQUÉS']) === 'THE MISSED CALLS' && (EN['LES TÉMOINS'] ?? EN_CONTENT['LES TÉMOINS']) === 'THE WITNESSES', 'v5.4 Inès ending titles EN missing');
+  expect(META.version === '5.4.0' && GAME_CODENAME === 'TOUT EN ANGLAIS ET LES APPELS MANQUÉS' && META.endings === 13 && META.achievements === 44 && META.calls === 64 && META.clues === 64 && META.codexTotal === 127, 'META v5.4 values mismatch');
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: Record<string, string> };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
-  expect(pkg.version === '5.3.0' && lock.version === '5.3.0' && lock.packages?.['']?.version === '5.3.0', 'package/lock version must be 5.3.0');
+  expect(pkg.version === '5.4.0' && lock.version === '5.4.0' && lock.packages?.['']?.version === '5.4.0', 'package/lock version must be 5.4.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v53.ts'), 'package.json: validate must run validate-v53.ts');
   const sw = read('public/sw.js');
   const pwa = read('src/core/pwa.ts');
-  expect(sw.includes("const CACHE = 'tlc-shell-v5-3-0'") && sw.includes('service worker v5.3'), 'sw.js: cache v5.3 missing');
+  expect(sw.includes("const CACHE = 'tlc-shell-v5-4-0'") && sw.includes('service worker v5.4'), 'sw.js: cache v5.4 missing');
   expect(sw.includes("CACHE_PREFIX = 'tlc-shell-'") && sw.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && sw.includes('caches.delete') && sw.includes("addEventListener('activate'"), 'sw.js: old cache purge missing');
-  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v5-3-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v5-3-0');
+  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v5-4-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v5-4-0');
   const html = read('index.html');
-  for (const token of ['v5.3', 'LA MAISON ENTIÈRE', 'Trois profils', 'Anomalies', 'Inès', '14 pièces', '6 documents illustrés', '11 fins', '38 succès']) {
+  for (const token of ['v5.4', 'TOUT EN ANGLAIS', 'Trois profils', 'Anomalies', 'Inès', '14 pièces', '6 documents illustrés', '13 fins', '44 succès']) {
     expect(html.toLowerCase().includes(token.toLowerCase()), `index.html: missing ${token}`);
   }
   const readme = read('README.md');
@@ -596,7 +599,7 @@ const resetAll = (): void => {
       expect(assets.some((f) => f.startsWith(`${prefix}-`) && f.endsWith('.js')), `dist/assets: ${prefix} chunk missing`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v5-3-0'), 'dist/sw.js: cache v5.3 missing');
+    expect(swDist.includes('tlc-shell-v5-4-0'), 'dist/sw.js: cache v5.4 missing');
     expect(swDist.includes('art/rooms/salle-calme.svg') && swDist.includes('art/rooms/plateau') === false, 'dist/sw.js: illustrations must be precached');
     expect(/profiles-screen-[A-Za-z0-9_-]+\.js/.test(swDist) && /menu-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js: menu/profiles chunks not precached');
     const precacheCount = swDist.split('"./').length - 1;

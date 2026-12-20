@@ -7,6 +7,7 @@
  * deux à moins de 48 s d'intervalle) pour ne pas saturer le joueur.
  */
 import type { Settings } from './types';
+import { getLocale } from './i18n';
 
 export type AmbientKind = 'door' | 'postit' | 'light' | 'phone';
 
@@ -44,28 +45,36 @@ export const AMBIENT_SEQUENCES: Record<number, AmbientKind[]> = {
   6: ['light', 'postit', 'door', 'phone', 'light'],
 };
 
-const COPY: Record<AmbientKind, { label: string; text: string; sfx: string; stress: number }> = {
+const COPY: Record<AmbientKind, { label: string; labelEn: string; text: string; textEn: string; sfx: string; stress: number }> = {
   door: {
     label: 'Une porte claque',
+    labelEn: 'A door slams',
     text: 'Une porte claque quelque part dans le bâtiment. Le bruit met une seconde de trop à arriver jusqu’à vous.',
+    textEn: 'A door slams somewhere in the building. The sound takes one second too long to reach you.',
     sfx: 'door',
     stress: 3,
   },
   postit: {
     label: 'Un post-it apparaît',
+    labelEn: 'A sticky note appears',
     text: 'Un post-it est apparu sur le poste 04. Vous ne l’avez pas collé. Le papier est encore tiède.',
+    textEn: 'A sticky note has appeared on desk 04. You did not put it there. The paper is still warm.',
     sfx: 'paper',
     stress: 2,
   },
   light: {
     label: 'Une pièce s’allume seule',
+    labelEn: 'A room lights up by itself',
     text: 'Le néon d’une pièce voisine s’allume seul. Personne n’entre. Il grésille, puis s’éteint.',
+    textEn: 'The neon light in a nearby room switches on by itself. Nobody enters. It buzzes, then goes out.',
     sfx: 'switch',
     stress: 3,
   },
   phone: {
     label: 'Le téléphone interne sonne pour rien',
+    labelEn: 'The internal phone rings for nothing',
     text: 'Le téléphone interne sonne dans le bureau. Trois coups. Personne ne décroche. La ligne retombe.',
+    textEn: 'The internal phone rings in the office. Three rings. Nobody answers. The line drops.',
     sfx: 'ringback',
     stress: 4,
   },
@@ -108,7 +117,8 @@ export function ambientSchedule(night: number, opts: AmbientOptions = {}): Ambie
       continue;
     }
     const copy = COPY[kind];
-    out.push({ index: i, kind, atSeconds: at, label: copy.label, text: copy.text, sfx: copy.sfx, stress: copy.stress });
+    const en = getLocale() === 'en';
+    out.push({ index: i, kind, atSeconds: at, label: en ? copy.labelEn : copy.label, text: en ? copy.textEn : copy.text, sfx: copy.sfx, stress: copy.stress });
     at += AMBIENT_MIN_GAP + jitter;
   }
   return out;

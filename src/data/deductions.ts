@@ -145,6 +145,55 @@ export const DEDUCTIONS: DeductionDef[] = [
     stress: 4,
     requires: { flag: 'ferrand_temoin_lu' },
   },
+  // ── v5.4 — recoupements ouverts par les appels manqués ───────────────────
+  {
+    id: 'mf_ferrand_kessler',
+    a: 'mf_ferrand_appel',
+    b: 'kessler_sait',
+    title: 'Kessler écoutait depuis le début',
+    text: 'Hélène Ferrand avait prévenu le centre dès la première nuit, et Kessler connaissait déjà la ligne 0. Il n’a pas découvert la session de 2011 : il attendait que quelqu’un prenne le poste 04 pour la rouvrir.',
+    stress: 3,
+  },
+  {
+    id: 'mf_milo_quatorze',
+    a: 'mf_milo_coupe',
+    b: 'milo_comptage',
+    title: 'Ce que Milo n’a pas eu le temps de dire',
+    text: 'Milo a bien appelé le 911, et son appel a été coupé avant le décroché. Derrière le radiateur, la voix qui compte est celle d’un homme qui essaie de se souvenir : la bobine 6 n’a jamais cessé de répéter quatorze dans les murs des Tilleuls.',
+    stress: 3,
+  },
+  {
+    id: 'mf_delcourt_bobine',
+    a: 'mf_delcourt_14',
+    b: 'delcourt_2341',
+    title: 'Deux témoins pour une minute',
+    text: 'Suzanne Delcourt a entendu la même respiration à la quatorzième minute en 2011 et aujourd’hui. La bobine 6 a gardé la voix de l’enfant mais aussi celle de quelqu’un qui écoutait avec lui. Ce n’est pas un enregistrement : c’est une écoute.',
+    stress: 3,
+  },
+  {
+    id: 'mf_technicien_bobine',
+    a: 'mf_technicien_04',
+    b: 'voiture_suture',
+    title: 'La camionnette transportait la bobine',
+    text: 'La camionnette sans plaque qui a forcé Yanis Kaddour dans le fossé ne cherchait pas à faire taire un témoin. Elle transportait la bobine 6 d’un centre à l’autre, et son passage a rouvert la session 04.',
+    stress: 3,
+  },
+  {
+    id: 'mf_ilya_boucle',
+    a: 'mf_ilya_attente',
+    b: 'corps_ilya',
+    title: 'Ilya appelait encore',
+    text: 'Ilya Voss est vivant au niveau −1 et il a réussi à appeler le poste 04. S’il n’a pas fermé la boucle, ce n’est pas par lâcheté : chaque fois qu’il essaie de dire les mots de l’enfant, c’est sa propre voix qui sort.',
+    stress: 3,
+  },
+  {
+    id: 'mf_nora_poste',
+    a: 'mf_nora_0214',
+    b: 'mains_nora',
+    title: 'Nora n’a jamais raccroché',
+    text: 'Nora Vasseur a appelé à 02 h 14 et sa main droite est restée soudée au combiné. Elle n’a pas raccroché pendant l’incendie : elle a tenu la ligne jusqu’au bout, et elle demande aujourd’hui qu’on ne laisse pas Léo seul devant le combiné.',
+    stress: 3,
+  },
 ];
 
 function requirementMet(req: ChoiceRequirement | undefined, state?: GameState): boolean {

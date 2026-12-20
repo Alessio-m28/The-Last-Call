@@ -31,8 +31,10 @@ export const DEFAULT_SETTINGS: Settings = {
   soundSubtitles: false,
   /** v5.2 — mode contre-la-montre : chronomètre par nuit et par partie. */
   timeTrial: true,
-  /** v5.2 — langue de l'interface et des textes v5.2 (FR / EN). */
+  /** v5.2 — langue active (mémorisée par profil depuis la v5.4). */
   locale: 'fr',
+  /** v5.4 — taille des sous-titres sonores. */
+  captionSize: 'm',
 };
 
 /** Classes et attributs appliqués au document pour chaque réglage (v5.0, testé). */
@@ -44,6 +46,7 @@ export function settingsDomState(s: Settings): { html: string[]; body: string[] 
       s.reduceMotion ? 'reduce-motion' : '',
       s.reduceEffects ? 'reduce-effects' : '',
       s.highContrast ? 'high-contrast' : '',
+      s.captionSize === 'l' ? 'captions-l' : s.captionSize === 'xl' ? 'captions-xl' : '',
       s.dyslexiaFont ? 'dyslexia-font' : '',
       s.untimedMode ? 'untimed-mode' : '',
       s.soundSubtitles ? 'sound-subtitles' : '',
@@ -104,6 +107,7 @@ export function normalizeSettings(raw: Partial<Settings> | null | undefined, opt
     // v5.2 — réglages absents des sauvegardes v5.1 : chrono actif, interface en français.
     timeTrial: merged.timeTrial !== false,
     locale: merged.locale === 'en' ? 'en' : 'fr',
+    captionSize: merged.captionSize === 'l' || merged.captionSize === 'xl' ? merged.captionSize : 'm',
   };
 }
 

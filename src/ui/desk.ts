@@ -7,7 +7,7 @@ import { ringModeForTone } from '../core/audio-model';
 import { knownTruths, nextTruth, truthProgress } from '../data/truth';
 import { choiceAvailable } from '../core/state';
 import { inesCallNote, inesClueView, inesExtraChoices, isInes } from '../core/ines';
-import { getLocale } from '../core/i18n';
+import { choiceTag, getLocale, t, tr } from '../core/i18n';
 import { clockString, h, isTouch, richText } from '../core/util';
 import { button } from './common';
 import type { DeskTab, Runtime } from './runtime';
@@ -85,6 +85,72 @@ const TRANSFER_LABEL: Record<string, string> = {
   suture: 'Cellule technique SUTURE',
 };
 
+const TRANSFER_LABEL_EN: Record<string, string> = {
+  pompiers: 'Fire brigade — fire dispatch',
+  police: 'Police — north sector dispatch',
+  ambulance: 'Ambulance — medical dispatch',
+  kessler: 'Site supervisor — R. Kessler',
+  suture: 'SUTURE technical unit',
+};
+
+function transferLabel(key: string | null | undefined): string {
+  if (!key) return t('service', 'department');
+  return t(TRANSFER_LABEL[key] ?? key, TRANSFER_LABEL_EN[key] ?? key);
+}
+
+function transferLabelOr(key: string | null | undefined, fr: string, en: string): string {
+  return key && TRANSFER_LABEL[key] ? transferLabel(key) : t(fr, en);
+}
+
+const APP_LABELS_EN: Record<AppKey, string> = {
+  dossiers: 'Files', archives: 'Archives', rh: 'Personnel', technique: 'Maintenance',
+  appelants: 'Callers', appels: 'Calls', messages: 'Messages', rapports: 'Reports',
+};
+
+const REPORT_CAT_EN: Record<string, string> = {
+  'Urgence médicale': 'Medical emergency',
+  'Incendie / secours': 'Fire / rescue',
+  'Sécurité / police': 'Security / police',
+  'Détresse psychologique': 'Psychological distress',
+  'Non-urgence / renseignement': 'Non-emergency / information',
+  'Anomalie technique': 'Technical anomaly',
+  Autre: 'Other',
+};
+function reportCat(cat: string): string { const en = REPORT_CAT_EN[cat]; return en ? t(cat, en) : tr(cat); }
+
+const INES_NOTE_TITLES_EN: Record<string, string> = {
+  'L’enfant qui compte': 'The counting child',
+  'La place vide': 'The empty seat',
+  'La bobine 6': 'Reel 6',
+  'Le couloir de 2011': 'The 2011 corridor',
+  'La chaise de veille': 'The watch chair',
+  'La promesse du poste 04': 'The desk 04 promise',
+  'L’enfant ne demande pas de l’aide. Il vérifie que quelqu’un répond encore.': 'The child is not asking for help. He checks that someone still answers.',
+  'Quand une voix se tait, l’autre remplit le silence. Ce n’est pas une erreur de ligne.': 'When one voice falls silent, the other fills the gap. It is not a line error.',
+  'Ce n’est pas seulement un enregistrement du passé. Quelqu’un écoute avec nous.': 'It is not only a recording of the past. Someone is listening with us.',
+  'Les murs se souviennent mieux que les rapports. La fumée a suivi un couloir précis.': 'Walls remember better than reports. The smoke followed one exact corridor.',
+  'Elle ouvre les portes comme on vérifie une ronde. Elle compte les pièces, pas les morts.': 'She opens doors like a night round. She counts rooms, not the dead.',
+  'Si quelqu’un doit répondre, il n’a pas à répondre seul. Je reste à côté du combiné.': 'If someone has to answer, they should not answer alone. I stay beside the handset.',
+  'l’enfant compte les marches, pas les secondes': 'the child counts the steps, not the seconds',
+  'la ligne 2 garde la place de quelqu’un': 'line 2 keeps someone’s seat',
+  'la bande parle de celui qui écoute': 'the tape speaks about the one who listens',
+  'l’incendie a commencé derrière la porte, pas dans la cuisine': 'the fire started behind the door, not in the kitchen',
+  'la silhouette ne cherche pas un corps, elle cherche une relève': 'the figure is not looking for a body, she is looking for a relief',
+  'une promesse tenue se dit à deux voix': 'a kept promise is spoken in two voices',
+};
+function localizeNoteText(text: string): string {
+  if (getLocale() !== 'en') return text;
+  const ines = /^Carnet d’Inès — (.+?) : (.+)$/.exec(text);
+  if (ines) return `Inès’s notebook — ${INES_NOTE_TITLES_EN[ines[1]] ?? ines[1]}: ${INES_NOTE_TITLES_EN[ines[2]] ?? ines[2]}`;
+  const guided = /^Choix éclairé par le carnet d’Inès : (.+?)\.$/.exec(text);
+  if (guided) return `Choice guided by Inès’s notebook: ${INES_NOTE_TITLES_EN[guided[1]] ?? guided[1]}.`;
+  return tr(text);
+}
+function goalHintText(hint: string): string {
+  const known: Record<string, string> = { 'Traiter l’appel en cours': 'Handle the current call' };
+  return t(hint, known[hint] ?? tr(hint));
+}
+
 export class DeskScreen {
   el: HTMLElement;
   private tab: DeskTab;
@@ -136,19 +202,19 @@ export class DeskScreen {
       this.rotateHintDismissed = false;
     }
     this.scriptCallPending = forcedCall ?? this.rt.activeScriptedCall();
-    this.el = h('div', { class: 'desk', role: 'region', 'aria-label': 'Poste 911 — centre de Bellgrave' });
+    this.el = h('div', { class: 'desk', role: 'region', 'aria-label': t('Poste 911 — centre de Bellgrave', '911 desk — Bellgrave centre') });
     this.clockEl = h('span', { class: 'chip' }, [h('span', { class: 'dot amber' }), h('b', { text: clockString(this.rt.state.clock) })]);
-    this.stressEl = h('span', { class: 'chip opt' }, [h('span', { text: 'ÉTAT' }), h('b', { text: '—' })]);
+    this.stressEl = h('span', { class: 'chip opt' }, [h('span', { text: t('ÉTAT', 'STATUS') }), h('b', { text: '—' })]);
     const header = h('header', { class: 'desk__header' }, [
       h('div', { class: 'desk__id' }, [
-        h('span', { class: 'no', text: 'POSTE 04 · CENTRE 911' }),
-        h('span', { class: 'who', text: `${this.rt.state.playerName.toUpperCase()} — OPÉRATEUR 911 DE NUIT` }),
+        h('span', { class: 'no', text: t('POSTE 04 · CENTRE 911', 'DESK 04 · BELLGRAVE 911') }),
+        h('span', { class: 'who', text: getLocale() === 'en' ? `${this.rt.state.playerName.toUpperCase()} — NIGHT 911 OPERATOR` : `${this.rt.state.playerName.toUpperCase()} — OPÉRATEUR 911 DE NUIT` }),
       ]),
       h('div', { class: 'desk__stats' }, [
-        h('span', { class: 'chip' }, [h('span', { text: 'NUIT' }), h('b', { text: String(this.rt.state.night).padStart(2, '0') })]),
+        h('span', { class: 'chip' }, [h('span', { text: t('NUIT', 'NIGHT') }), h('b', { text: String(this.rt.state.night).padStart(2, '0') })]),
         this.clockEl,
         this.stressEl,
-        button('Quitter', 'ghost small', () => this.rt.closeDesk()),
+        button(t('Quitter', 'Quit'), 'ghost small', () => this.rt.closeDesk()),
       ]),
     ]);
     this.tabsEl = h('nav', { class: 'desk__tabs' });
@@ -198,9 +264,9 @@ export class DeskScreen {
       this.clockEl.innerHTML = '';
       this.clockEl.append(h('span', { class: 'dot amber' }), h('b', { text: clockString(this.rt.state.clock) }));
       const stress = this.rt.state.stress;
-      const label = stress >= 75 ? 'DÉCROCHÉ' : stress >= 50 ? 'FRAGILE' : stress >= 25 ? 'TENDU' : 'STABLE';
+      const label = stress >= 75 ? t('DÉCROCHÉ', 'BREAKING') : stress >= 50 ? t('FRAGILE', 'FRAGILE') : stress >= 25 ? t('TENDU', 'TENSE') : t('STABLE', 'STABLE');
       this.stressEl.innerHTML = '';
-      this.stressEl.append(h('span', { text: 'ÉTAT' }), h('b', { class: stress > 60 ? 'red' : '', text: label }));
+      this.stressEl.append(h('span', { text: t('ÉTAT', 'STATUS') }), h('b', { class: stress > 60 ? 'red' : '', text: label }));
     }, 1000);
   }
 
@@ -246,11 +312,11 @@ export class DeskScreen {
 
   private renderTabs(): void {
     const tabs: { key: DeskTab; label: string; n: string }[] = [
-      { key: 'appels', label: 'Appels 911', n: '01' },
-      { key: 'lignes', label: 'Lignes', n: '02' },
-      { key: 'archives', label: 'Archives', n: '03' },
-      { key: 'ordinateur', label: 'Système', n: '04' },
-      { key: 'carnet', label: 'Carnet', n: '05' },
+      { key: 'appels', label: t('Appels 911', '911 Calls'), n: '01' },
+      { key: 'lignes', label: t('Lignes', 'Lines'), n: '02' },
+      { key: 'archives', label: t('Archives', 'Archives'), n: '03' },
+      { key: 'ordinateur', label: t('Système', 'System'), n: '04' },
+      { key: 'carnet', label: t('Carnet', 'Notebook'), n: '05' },
     ];
     this.tabsEl.innerHTML = '';
     for (const t of tabs) {
@@ -371,7 +437,7 @@ export class DeskScreen {
           ...rawDef,
           nodes: rawDef.nodes.map((n, i) =>
             i === 0
-              ? { ...n, lines: [{ who: 'narrateur' as const, text: `[Carnet d’Inès] ${inesCallNote(id, this.rt.state.night, getLocale() === 'en')}` }, ...n.lines] }
+              ? { ...n, lines: [{ who: 'narrateur' as const, text: `${getLocale() === 'en' ? '[Inès’s notebook]' : '[Carnet d’Inès]'} ${inesCallNote(id, this.rt.state.night, getLocale() === 'en')}` }, ...n.lines] }
               : n,
           ),
         }
@@ -434,7 +500,7 @@ export class DeskScreen {
     this.session = this.newSession(def, 'ringing', isScripted);
     Audio.startRing(ringModeForTone(def.tone));
     // v5.0 — annonce lecteur d'écran de l'appel entrant (zone assertive).
-    announce(`Appel entrant : ${def.from}. ${def.label ?? ''}`.trim(), true);
+    announce(getLocale() === 'en' ? `Incoming call: ${def.from}. ${def.label ?? ''}`.trim() : `Appel entrant : ${def.from}. ${def.label ?? ''}`.trim(), true);
     if (this.rt.state.flags[`call_degraded:${id}`]) Audio.sfx('static');
     Audio.consoleBeep('line');
     this.rt.help('ring');
@@ -488,8 +554,8 @@ export class DeskScreen {
     if (this.rotateHintDismissed) return;
     if (!isTouch() || window.innerHeight <= window.innerWidth) return;
     const strip = h('div', { class: 'desk-rotate', role: 'note', 'data-rotate-hint': '1' }, [
-      h('span', { text: 'Tournez le téléphone : le paysage agrandit l’appel.' }),
-      button('Compris', 'ghost small', () => {
+      h('span', { text: t('Tournez le téléphone : le paysage agrandit l’appel.', 'Turn the phone sideways: landscape gives the call more room.') }),
+      button(t('Compris', 'Got it'), 'ghost small', () => {
         this.rotateHintDismissed = true;
         try {
           localStorage.setItem('tlc.rotateCallHint', '1');
@@ -510,23 +576,23 @@ export class DeskScreen {
       this.callHead(s),
       this.callSteps(s),
       h('div', { class: 'callwait' }, [
-        h('div', { class: 'ringpulse' }, [h('i'), h('i'), h('span', { class: 'ringpulse__core', text: 'LIGNE 1 · 911' })]),
-        h('div', { class: 'mono red', text: 'APPEL 911 ENTRANT' }),
+        h('div', { class: 'ringpulse' }, [h('i'), h('i'), h('span', { class: 'ringpulse__core', text: t('LIGNE 1 · 911', 'LINE 1 · 911') })]),
+        h('div', { class: 'mono red', text: t('APPEL 911 ENTRANT', 'INCOMING 911 CALL') }),
         h('div', { class: 'big', text: def.from }),
         h('div', { class: 'call__num', text: `${def.number}${def.label ? ` — ${def.label}` : ''}` }),
         def.briefing
           ? h('div', { class: 'call__brief' }, [
-              h('span', { class: 'mono small', text: 'CONSIGNE DU POSTE' }),
+              h('span', { class: 'mono small', text: t('CONSIGNE DU POSTE', 'DESK INSTRUCTIONS') }),
               h('span', { text: def.briefing }),
             ])
           : null,
         h('div', { class: 'ring-actions' }, [
-          h('button', { class: 'ringbtn', type: 'button', text: 'DÉCROCHER', 'aria-label': `Décrocher l’appel de ${def.from}` }),
-          button('Refuser', 'ghost small', () => this.refuseCall()),
+          h('button', { class: 'ringbtn', type: 'button', text: t('DÉCROCHER', 'PICK UP'), 'aria-label': t(`Décrocher l’appel de ${def.from}`, `Answer the call from ${def.from}`) }),
+          button(t('Refuser', 'Decline'), 'ghost small', () => this.refuseCall()),
         ]),
-        h('div', { class: 'call__hint', text: 'Entrée : décrocher' }),
+        h('div', { class: 'call__hint', text: t('Entrée : décrocher', 'Enter: pick up') }),
         this.scriptCallPending === def.id
-          ? h('div', { class: 'mono small', style: 'color:#5c6a66', text: 'APPEL 911 ATTENDU — DÉCROCHEZ POUR CONTINUER' })
+          ? h('div', { class: 'mono small', style: 'color:#5c6a66', text: t('APPEL 911 ATTENDU — DÉCROCHEZ POUR CONTINUER', '911 CALL WAITING — PICK UP TO CONTINUE') })
           : null,
       ]),
     ]);
@@ -544,7 +610,7 @@ export class DeskScreen {
     const list = h('div', { class: 'queue__list' });
     const s = this.session;
     if (s) {
-      const status = s.phase === 'ringing' ? 'SONNE' : s.phase === 'hold' ? 'EN ATTENTE' : s.phase === 'ended' ? 'À CLÔTURER' : 'EN LIGNE';
+      const status = s.phase === 'ringing' ? t('SONNE', 'RINGING') : s.phase === 'hold' ? t('EN ATTENTE', 'ON HOLD') : s.phase === 'ended' ? t('À CLÔTURER', 'TO CLOSE') : t('EN LIGNE', 'ON THE LINE');
       list.appendChild(
         h('div', { class: `qitem ${s.phase === 'ringing' ? 'ringing' : 'on'}` }, [
           h('div', { class: 'qn' }, [h('span', { class: 'ring', text: '●' }), h('span', { text: s.def.from })]),
@@ -557,7 +623,7 @@ export class DeskScreen {
       if (def) {
         const item = h('button', { class: 'qitem', type: 'button' }, [
           h('div', { class: 'qn' }, [h('span', { class: 'ring', text: '●' }), h('span', { text: def.from })]),
-          h('div', { class: 'qm' }, [h('span', { text: def.number }), h('span', { text: 'EN ATTENTE' })]),
+          h('div', { class: 'qm' }, [h('span', { text: def.number }), h('span', { text: t('EN ATTENTE', 'ON HOLD') })]),
         ]);
         item.addEventListener('click', () => {
           Audio.sfx('pickup');
@@ -572,7 +638,7 @@ export class DeskScreen {
       if (def) {
         const item = h('button', { class: 'qitem', type: 'button' }, [
           h('div', { class: 'qn' }, [h('span', { class: 'ring', text: '●' }), h('span', { text: def.from })]),
-          h('div', { class: 'qm' }, [h('span', { text: def.number }), h('span', { text: 'LIGNE 2' })]),
+          h('div', { class: 'qm' }, [h('span', { text: def.number }), h('span', { text: t('LIGNE 2', 'LINE 2') })]),
         ]);
         item.addEventListener('click', () => {
           Audio.sfx('pickup');
@@ -583,14 +649,14 @@ export class DeskScreen {
     }
     if (!list.childElementCount) {
       list.appendChild(
-        h('div', { class: 'queue__empty', text: 'Aucun appel 911 en attente. La console est calme. Profitez-en pour consulter les lignes ou vos dossiers.' }),
+        h('div', { class: 'queue__empty', text: t('Aucun appel 911 en attente. La console est calme. Profitez-en pour consulter les lignes ou vos dossiers.', 'No 911 call waiting. The console is quiet. Use the time to check the lines or your files.') }),
       );
     }
     const count = list.querySelectorAll('.qitem').length;
     q.appendChild(
       h('div', { class: 'queue__head' }, [
-        h('span', { text: 'File des appels 911' }),
-        h('span', { class: 'mono small', text: count ? `${count} actif${count > 1 ? 's' : ''}` : '0' }),
+        h('span', { text: t('File des appels 911', '911 call queue') }),
+        h('span', { class: 'mono small', text: count ? t(`${count} actif${count > 1 ? 's' : ''}`, `${count} active`) : '0' }),
       ]),
     );
     q.appendChild(list);
@@ -602,31 +668,31 @@ export class DeskScreen {
     left.appendChild(
       h('div', { class: 'call__head' }, [
         h('div', { class: 'call__who' }, [
-          h('div', { class: 'call__tags' }, [h('span', { class: 'call__linepill', text: 'LIGNE 1 · 911 · LIBRE' })]),
-          h('div', { class: 'call__name', text: 'Poste 04 — opérateur 911 disponible' }),
-          h('div', { class: 'call__num', text: 'AUCUN APPEL 911 EN COURS' }),
+          h('div', { class: 'call__tags' }, [h('span', { class: 'call__linepill', text: t('LIGNE 1 · 911 · LIBRE', 'LINE 1 · 911 · FREE') })]),
+          h('div', { class: 'call__name', text: t('Poste 04 — opérateur 911 disponible', 'Desk 04 — 911 operator available') }),
+          h('div', { class: 'call__num', text: t('AUCUN APPEL 911 EN COURS', 'NO 911 CALL IN PROGRESS') }),
         ]),
         h('div', { class: 'call__status' }, [
           h('div', { class: 'call__timer', text: '--:--' }),
-          h('div', { class: 'call__sub' }, [h('i', { class: 'sdot' }), 'PRÊT']),
+          h('div', { class: 'call__sub' }, [h('i', { class: 'sdot' }), t('PRÊT', 'READY')]),
         ]),
       ]),
     );
     const wait = h('div', { class: 'callwait' }, [
-      h('div', { class: 'call__dial', 'aria-hidden': 'true' }, [h('strong', { text: '911' }), h('span', { text: 'URGENCES' })]),
-      h('div', { class: 'mono', text: 'CENTRE 911 DE BELLGRAVE' }),
-      h('div', { class: 'big', text: 'Le téléphone 911 ne sonne pas.' }),
-      h('div', { class: 'small dim', text: 'Un appel 911 de l’histoire sonne tout seul. La ligne 2 peut sonner après un silence. Entre deux appels, consultez les lignes, les archives ou le système.' }),
+      h('div', { class: 'call__dial', 'aria-hidden': 'true' }, [h('strong', { text: '911' }), h('span', { text: t('URGENCES', 'EMERGENCY') })]),
+      h('div', { class: 'mono', text: t('CENTRE 911 DE BELLGRAVE', 'BELLGRAVE 911 CENTER') }),
+      h('div', { class: 'big', text: t('Le téléphone 911 ne sonne pas.', 'The 911 phone is not ringing.') }),
+      h('div', { class: 'small dim', text: t('Un appel 911 de l’histoire sonne tout seul. La ligne 2 peut sonner après un silence. Entre deux appels, consultez les lignes, les archives ou le système.', 'A story 911 call rings on its own. Line 2 may ring after a silence. Between calls, check the lines, the archives or the system.') }),
     ]);
     if (ambient) {
       const def = CALLS[ambient];
-      wait.appendChild(button('Prendre l’appel 911 suivant', 'primary', () => this.startRinging(ambient)));
-      wait.appendChild(h('div', { class: 'call__hint', text: `Ligne 2 — ${def?.from ?? ''}${def?.number ? ` · ${def.number}` : ''}` }));
+      wait.appendChild(button(t('Prendre l’appel 911 suivant', 'Take the next 911 call'), 'primary', () => this.startRinging(ambient)));
+      wait.appendChild(h('div', { class: 'call__hint', text: `${t('Ligne 2', 'Line 2')} — ${def?.from ?? ''}${def?.number ? ` · ${def.number}` : ''}` }));
     }
     if (this.scriptCallPending) {
       const def = CALLS[this.scriptCallPending];
-      wait.appendChild(button('Répondre à l’appel 911 en attente', 'primary', () => this.startRinging(this.scriptCallPending!, true)));
-      wait.appendChild(h('div', { class: 'call__hint', text: `Ligne 1 — ${def?.from ?? ''}` }));
+      wait.appendChild(button(t('Répondre à l’appel 911 en attente', 'Answer the waiting 911 call'), 'primary', () => this.startRinging(this.scriptCallPending!, true)));
+      wait.appendChild(h('div', { class: 'call__hint', text: `${t('Ligne 1', 'Line 1')} — ${def?.from ?? ''}` }));
     }
     left.appendChild(wait);
   }
@@ -635,23 +701,23 @@ export class DeskScreen {
     const def = s.def;
     const state =
       s.phase === 'ringing'
-        ? 'SONNERIE'
+        ? t('SONNERIE', 'RINGING')
         : s.phase === 'hold'
-          ? 'EN ATTENTE'
+          ? t('EN ATTENTE', 'ON HOLD')
           : s.phase === 'ended'
-            ? 'TERMINÉ'
+            ? t('TERMINÉ', 'ENDED')
             : s.connecting
-              ? 'TRANSFERT'
+              ? t('TRANSFERT', 'TRANSFERRING')
               : s.revealing
-                ? 'ÉCOUTE'
+                ? t('ÉCOUTE', 'LISTENING')
                 : s.choices
-                  ? 'À VOUS'
-                  : 'EN LIGNE';
+                  ? t('À VOUS', 'YOUR TURN')
+                  : t('EN LIGNE', 'ON THE LINE');
     const flat = s.phase === 'ringing' || s.phase === 'hold' || s.phase === 'ended';
     const head = h('div', { class: `call__head ${s.phase}` }, [
       h('div', { class: 'call__who' }, [
         h('div', { class: 'call__tags' }, [
-          h('span', { class: 'call__linepill', text: s.phase === 'ringing' ? 'LIGNE 1 · APPEL 911 ENTRANT' : 'LIGNE 1 · 911' }),
+          h('span', { class: 'call__linepill', text: s.phase === 'ringing' ? t('LIGNE 1 · APPEL 911 ENTRANT', 'LINE 1 · INCOMING 911 CALL') : t('LIGNE 1 · 911', 'LINE 1 · 911') }),
         ]),
         h('div', { class: 'call__name', text: def.from }),
         h('div', { class: 'call__num', text: `${def.number}${def.label ? ` — ${def.label}` : ''}` }),
@@ -667,8 +733,8 @@ export class DeskScreen {
       head.classList.add('degraded');
       head.appendChild(
         h('div', { class: 'call-degraded', role: 'status' }, [
-          h('b', { text: 'LIGNE DÉGRADÉE' }),
-          h('span', { text: 'La silhouette est passée près de cette ligne : la voix est hachée, le son grésille.' }),
+          h('b', { text: t('LIGNE DÉGRADÉE', 'DEGRADED LINE') }),
+          h('span', { text: t('La silhouette est passée près de cette ligne : la voix est hachée, le son grésille.', 'The figure passed close to this line: the voice breaks up and the sound crackles.') }),
         ]),
       );
     }
@@ -677,17 +743,17 @@ export class DeskScreen {
 
   /** 911 procedure bar: shows where the operator is in the call. */
   private callSteps(s: CallSession): HTMLElement {
-    const steps = ['Décrocher', 'Écouter', 'Répondre', 'Transférer', 'Clôturer'];
+    const steps = [t('Décrocher', 'Pick up'), t('Écouter', 'Listen'), t('Répondre', 'Reply'), t('Transférer', 'Transfer'), t('Clôturer', 'Close')];
     let current = 1;
     if (s.phase === 'ringing') current = 0;
     else if (s.phase === 'ended' || s.transferred) current = 4;
     else if (s.connecting) current = 3;
     else if (s.phase === 'active' && s.choices) current = 2;
-    const bar = h('ol', { class: 'call__steps', 'aria-label': 'Procédure 911' });
+    const bar = h('ol', { class: 'call__steps', 'aria-label': t('Procédure 911', '911 procedure') });
     steps.forEach((label, i) => {
       bar.appendChild(h('li', { class: i < current ? 'done' : i === current ? 'on' : '' }, [h('b', { text: String(i + 1) }), h('span', { text: label })]));
     });
-    return h('div', { class: 'call__stepbar' }, [h('span', { class: 'call__stepbar-tag', text: 'PROCÉDURE 911' }), bar]);
+    return h('div', { class: 'call__stepbar' }, [h('span', { class: 'call__stepbar-tag', text: t('PROCÉDURE 911', '911 PROCEDURE') }), bar]);
   }
 
   private renderHold(s: CallSession): HTMLElement {
@@ -695,7 +761,7 @@ export class DeskScreen {
     const low = !untimed && s.holdLeft <= HOLD_WARN;
     const pct = untimed ? 100 : Math.max(0, Math.min(100, (s.holdLeft / HOLD_LIMIT) * 100));
     return h('div', { class: `callwait holdwait ${low ? 'low' : ''}` }, [
-      h('div', { class: 'mono amber', text: 'LIGNE 1 · 911 — EN ATTENTE' }),
+      h('div', { class: 'mono amber', text: t('LIGNE 1 · 911 — EN ATTENTE', 'LINE 1 · 911 — ON HOLD') }),
       h('div', { class: 'big', text: s.def.from }),
       h('div', { class: 'holdwait__time', 'data-hold-time': '1', text: untimed ? '∞' : this.formatTime(s.holdLeft) }),
       h('div', { class: `patience ${low ? 'low' : ''}`, 'data-hold-patience': '1' }, [h('i', { 'data-hold-bar': '1', style: `width:${pct}%` })]),
@@ -703,13 +769,13 @@ export class DeskScreen {
         class: 'small dim holdwait__msg',
         'data-hold-msg': '1',
         text: untimed
-          ? 'Mode sans minutage : le correspondant attend sans limite. Vous pouvez consulter les dossiers, les archives ou le système.'
+          ? t('Mode sans minutage : le correspondant attend sans limite. Vous pouvez consulter les dossiers, les archives ou le système.', 'Untimed mode: the caller waits with no limit. You can check files, archives or the system.')
           : s.holdWarned
-            ? 'Le correspondant s’impatiente. Reprenez la ligne.'
-            : 'Le correspondant patiente. Vous pouvez consulter les dossiers, les archives ou le système : la ligne 911 reste en attente.',
+            ? t('Le correspondant s’impatiente. Reprenez la ligne.', 'The caller is getting impatient. Take the line back.')
+            : t('Le correspondant patiente. Vous pouvez consulter les dossiers, les archives ou le système : la ligne 911 reste en attente.', 'The caller is waiting. You can check files, archives or the system: the 911 line stays on hold.'),
       }),
-      button('Reprendre l’appel', 'primary', () => this.resumeHold()),
-      h('div', { class: 'call__hint', text: untimed ? 'Aucune limite d’attente (mode sans minutage).' : `Passé ${HOLD_LIMIT} s d’attente, le correspondant raccroche.` }),
+      button(t('Reprendre l’appel', 'Resume call'), 'primary', () => this.resumeHold()),
+      h('div', { class: 'call__hint', text: untimed ? t('Aucune limite d’attente (mode sans minutage).', 'No hold limit (untimed mode).') : t(`Passé ${HOLD_LIMIT} s d’attente, le correspondant raccroche.`, `After ${HOLD_LIMIT} s on hold, the caller hangs up.`) }),
     ]);
   }
 
@@ -724,7 +790,7 @@ export class DeskScreen {
     } else {
       if (def.briefing && s.nodeId === def.start && !s.history.length) {
         left.appendChild(
-          h('div', { class: 'call__brief-bar' }, [h('span', { class: 'mono small', text: 'CONSIGNE' }), h('span', { text: def.briefing })]),
+          h('div', { class: 'call__brief-bar' }, [h('span', { class: 'mono small', text: t('CONSIGNE', 'INSTRUCTIONS') }), h('span', { text: def.briefing })]),
         );
       }
       const body = h('div', { class: 'call__body' });
@@ -735,25 +801,25 @@ export class DeskScreen {
         body.appendChild(
           h('div', { class: `tline ${cls} ${fx} ${gore}` }, [
             h('div', { class: 'who' }, [
-              h('span', { text: l.name || (l.who === 'narrateur' ? 'RÉCIT' : '') }),
+              h('span', { text: l.name === 'SYSTÈME' ? t('SYSTÈME', 'SYSTEM') : l.name || (l.who === 'narrateur' ? t('RÉCIT', 'NARRATION') : '') }),
               h('span', { class: 'at', text: this.formatTime(l.at) }),
             ]),
             h('div', { class: 'txt', text: l.text }),
           ]),
         );
       }
-      if (!s.history.length) body.appendChild(h('div', { class: 'call__empty', text: 'Ligne ouverte. Personne ne parle encore.' }));
+      if (!s.history.length) body.appendChild(h('div', { class: 'call__empty', text: t('Ligne ouverte. Personne ne parle encore.', 'Line open. Nobody is speaking yet.') }));
       left.appendChild(body);
       if (s.revealing) {
         const nextLine = s.node?.lines[s.lineCursor];
-        const speakingName = nextLine ? this.namesFor(def.from)[nextLine.who] || 'RÉCIT' : def.from;
-        const whoLabel = nextLine?.who === 'vous' ? 'VOUS' : nextLine?.who === 'systeme' ? 'SYSTÈME' : nextLine?.who === 'narrateur' ? 'RÉCIT' : speakingName;
+        const speakingName = nextLine ? this.namesFor(def.from)[nextLine.who] || t('RÉCIT', 'NARRATION') : def.from;
+        const whoLabel = nextLine?.who === 'vous' ? t('VOUS', 'YOU') : nextLine?.who === 'systeme' ? t('SYSTÈME', 'SYSTEM') : nextLine?.who === 'narrateur' ? t('RÉCIT', 'NARRATION') : speakingName;
         const speakingText =
           nextLine?.who === 'vous'
-            ? 'Vous parlez. Le correspondant écoute.'
+            ? t('Vous parlez. Le correspondant écoute.', 'You speak. The caller listens.')
             : nextLine?.who === 'systeme'
-              ? 'Le système intervient.'
-              : 'La voix est en cours…';
+              ? t('Le système intervient.', 'The system cuts in.')
+              : t('La voix est en cours…', 'The voice is speaking…');
         left.appendChild(
           h('div', { class: 'call__speaking' }, [
             h('div', { class: 'speak__main' }, [
@@ -762,18 +828,18 @@ export class DeskScreen {
               h('div', { class: 'txt', text: speakingText }),
             ]),
             h('div', { class: 'speak__acts' }, [
-              button('Ligne suivante', 'small', () => this.advanceLine(), { title: 'Espace' }),
-              button('Tout afficher', 'ghost small', () => this.flushLines()),
+              button(t('Ligne suivante', 'Next line'), 'small', () => this.advanceLine(), { title: t('Espace', 'Space') }),
+              button(t('Tout afficher', 'Show all'), 'ghost small', () => this.flushLines()),
             ]),
           ]),
         );
       }
-      const choicesEl = h('div', { class: 'call__choices', role: 'group', 'aria-label': 'Choix de réponse' });
+      const choicesEl = h('div', { class: 'call__choices', role: 'group', 'aria-label': t('Choix de réponse', 'Response choices') });
       if (s.connecting) {
         choicesEl.appendChild(
           h('div', { class: 'anomaly-note' }, [
-            h('strong', { text: 'Transfert en cours. ' }),
-            h('span', { text: `Connexion avec ${TRANSFER_LABEL[s.transferTo ?? ''] ?? 'le destinataire'}…` }),
+            h('strong', { text: t('Transfert en cours. ', 'Transfer in progress. ') }),
+            h('span', { text: t(`Connexion avec ${transferLabelOr(s.transferTo, 'le destinataire', 'the recipient')}…`, `Connecting to ${transferLabelOr(s.transferTo, 'le destinataire', 'the recipient')}…`) }),
           ]),
         );
       } else if (s.choices && s.phase === 'active') {
@@ -781,30 +847,30 @@ export class DeskScreen {
       } else if (s.phase === 'ended') {
         choicesEl.appendChild(
           h('div', { class: 'call__endnote' }, [
-            h('div', { class: 'mono amber', text: 'COMMUNICATION TERMINÉE' }),
+            h('div', { class: 'mono amber', text: t('COMMUNICATION TERMINÉE', 'CALL ENDED') }),
             h('div', {
               class: 'small dim',
               text:
                 s.outcome === 'operator'
-                  ? 'Vous avez raccroché.'
+                  ? t('Vous avez raccroché.', 'You hung up.')
                   : s.outcome === 'transferred'
-                    ? `Appel transféré — ${TRANSFER_LABEL[s.transferTo ?? ''] ?? 'service'}.`
-                    : 'Le correspondant a raccroché. Clôturez l’appel pour enregistrer la fiche 911.',
+                    ? t(`Appel transféré — ${transferLabelOr(s.transferTo, 'service', 'department')}.`, `Call transferred — ${transferLabelOr(s.transferTo, 'service', 'department')}.`)
+                    : t('Le correspondant a raccroché. Clôturez l’appel pour enregistrer la fiche 911.', 'The caller hung up. Close the call to file the 911 report.'),
             }),
           ]),
         );
-        choicesEl.appendChild(button('Clôturer l’appel', 'primary wide', () => this.finishCall()));
+        choicesEl.appendChild(button(t('Clôturer l’appel', 'Close call'), 'primary wide', () => this.finishCall()));
       }
       if (choicesEl.childElementCount) left.appendChild(choicesEl);
     }
 
     const actions = h('div', { class: 'call__actions' });
     if (s.phase === 'hold') {
-      actions.appendChild(button('Raccrocher', 'small danger', () => this.confirmHangup()));
+      actions.appendChild(button(t('Raccrocher', 'Hang up'), 'small danger', () => this.confirmHangup()));
     } else if (s.phase === 'active' && !s.connecting) {
-      actions.appendChild(button('Attente', 'small', () => this.holdCall(), { title: 'Mettre l’appel 911 en attente' }));
-      actions.appendChild(button('Transférer', 'small', () => this.transferCall(), { title: 'Transférer aux secours' }));
-      actions.appendChild(button('Raccrocher', 'small danger', () => this.confirmHangup()));
+      actions.appendChild(button(t('Attente', 'Hold'), 'small', () => this.holdCall(), { title: t('Mettre l’appel 911 en attente', 'Put the 911 call on hold') }));
+      actions.appendChild(button(t('Transférer', 'Transfer'), 'small', () => this.transferCall(), { title: t('Transférer aux secours', 'Transfer to emergency services') }));
+      actions.appendChild(button(t('Raccrocher', 'Hang up'), 'small danger', () => this.confirmHangup()));
     }
     if (actions.childElementCount) left.appendChild(actions);
 
@@ -821,9 +887,9 @@ export class DeskScreen {
     const untimed = !!this.rt.settings.untimedMode;
     container.appendChild(
       h('div', { class: 'call__prompt' }, [
-        h('span', { class: 'mono amber', text: 'À VOUS DE RÉPONDRE' }),
+        h('span', { class: 'mono amber', text: t('À VOUS DE RÉPONDRE', 'YOUR TURN TO ANSWER') }),
         untimed
-          ? h('span', { class: 'mono small untimed-badge', 'data-untimed': '1', text: 'SANS MINUTAGE — PRENEZ VOTRE TEMPS' })
+          ? h('span', { class: 'mono small untimed-badge', 'data-untimed': '1', text: t('SANS MINUTAGE — PRENEZ VOTRE TEMPS', 'UNTIMED — TAKE YOUR TIME') })
           : s.timeoutLeft > 0
             ? h('span', { class: 'mono small', 'data-timeout-left': '1', text: `${s.timeoutLeft} s` })
             : null,
@@ -832,7 +898,7 @@ export class DeskScreen {
     s.choices?.forEach((c, i) => {
       const b = h('button', { class: 'choice', type: 'button' }, [
         h('span', { class: 'key', text: String(i + 1) }),
-        h('span', { class: `tag tag--${c.tag ?? 'dire'}`, text: c.tag ?? 'dire' }),
+        h('span', { class: `tag tag--${c.tag ?? 'dire'}`, text: choiceTag(c.tag) || t('dire', 'say') }),
         h('span', { class: 'txt', text: c.label }),
         h('span', { class: 'go', text: '→' }),
       ]);
@@ -843,7 +909,7 @@ export class DeskScreen {
       const pct = s.timeoutTotal > 0 ? Math.min(100, Math.max(0, (s.timeoutLeft / s.timeoutTotal) * 100)) : 0;
       container.appendChild(
         h('div', { class: `call__timeout ${s.timeoutLeft <= 5 ? 'low' : ''}` }, [
-          h('span', { class: 'mono small', text: 'RÉPONSE ATTENDUE' }),
+          h('span', { class: 'mono small', text: t('RÉPONSE ATTENDUE', 'ANSWER REQUIRED') }),
           h('div', { class: 'bar' }, [h('i', { style: `width:${pct}%` })]),
         ]),
       );
@@ -890,17 +956,17 @@ export class DeskScreen {
     return {
       vous: isInes(this.rt.state) ? 'Inès' : 'Léo',
       appelant: callerName,
-      inconnu: 'NUMÉRO INCONNU',
-      systeme: 'SYSTÈME',
+      inconnu: t('NUMÉRO INCONNU', 'UNKNOWN NUMBER'),
+      systeme: t('SYSTÈME', 'SYSTEM'),
       superviseur: 'Kessler',
       kessler: 'Kessler',
       ilya: 'I. VOSS',
       ines: 'Inès',
       sonia: 'Sonia',
-      voix: 'VOIX',
-      operateur: 'OPÉRATEUR',
+      voix: t('VOIX', 'VOICE'),
+      operateur: t('OPÉRATEUR', 'OPERATOR'),
       narrateur: '',
-      radio: 'RADIO',
+      radio: t('RADIO', 'RADIO'),
     };
   }
 
@@ -1076,8 +1142,8 @@ export class DeskScreen {
         if (this.timeoutTimer) window.clearInterval(this.timeoutTimer);
         this.timeoutTimer = null;
         Audio.sfx('error');
-        s.history.push({ who: 'systeme', name: 'SYSTÈME', text: 'Le correspondant attendait une réponse.', at: this.elapsed });
-        this.log.push('SYSTÈME: Le correspondant attendait une réponse.');
+        s.history.push({ who: 'systeme', name: t('SYSTÈME', 'SYSTEM'), text: t('Le correspondant attendait une réponse.', 'The caller was waiting for an answer.'), at: this.elapsed });
+        this.log.push(`${t('SYSTÈME', 'SYSTEM')}: ${t('Le correspondant attendait une réponse.', 'The caller was waiting for an answer.')}`);
         this.rt.effect({ stress: 3 });
         const next = node.timeoutNext;
         if (next) this.loadNode(next);
@@ -1197,8 +1263,8 @@ export class DeskScreen {
     this.el.querySelectorAll<HTMLElement>('.patience').forEach((el) => el.classList.toggle('low', low));
     this.el.querySelectorAll<HTMLElement>('.holdwait, .holdbar__dot').forEach((el) => el.classList.toggle('low', low));
     const msg = s.holdWarned
-      ? 'Le correspondant s’impatiente. Reprenez la ligne.'
-      : 'Le correspondant patiente. Vous pouvez consulter les dossiers, les archives ou le système : la ligne 911 reste en attente.';
+      ? t('Le correspondant s’impatiente. Reprenez la ligne.', 'The caller is getting impatient. Take the line back.')
+      : t('Le correspondant patiente. Vous pouvez consulter les dossiers, les archives ou le système : la ligne 911 reste en attente.', 'The caller is waiting. You can check files, archives or the system: the 911 line stays on hold.');
     this.el.querySelectorAll<HTMLElement>('[data-hold-msg]').forEach((el) => (el.textContent = msg));
   }
 
@@ -1217,7 +1283,7 @@ export class DeskScreen {
     this.callTimer = null;
     this.session = null;
     this.elapsed = 0;
-    this.rt.toast('Ligne coupée', `${def.from} a raccroché après ${HOLD_LIMIT} s d’attente.`, 'warning');
+    this.rt.toast(t('Ligne coupée', 'Line dropped'), t(`${def.from} a raccroché après ${HOLD_LIMIT} s d’attente.`, `${def.from} hung up after ${HOLD_LIMIT} s on hold.`), 'warning');
     this.renderTabs();
     this.render();
     this.updateHoldBar();
@@ -1265,12 +1331,12 @@ export class DeskScreen {
     this.holdbar.append(
       h('div', { class: `holdbar__dot ${low ? 'low' : ''}` }),
       h('div', { class: 'holdbar__txt' }, [
-        h('div', { class: 'mono small amber', text: 'LIGNE 1 · 911 — EN ATTENTE' }),
+        h('div', { class: 'mono small amber', text: t('LIGNE 1 · 911 — EN ATTENTE', 'LINE 1 · 911 — ON HOLD') }),
         h('div', { class: 'holdbar__who', text: s.def.from }),
         h('div', { class: `patience ${low ? 'low' : ''}` }, [h('i', { 'data-hold-bar': '1', style: `width:${pct}%` })]),
       ]),
       h('div', { class: 'holdbar__time mono', 'data-hold-time': '1', text: untimed ? '∞' : this.formatTime(s.holdLeft) }),
-      button('Reprendre', 'small primary', () => {
+      button(t('Reprendre', 'Resume'), 'small primary', () => {
         this.tab = 'appels';
         this.resumeHold();
       }),
@@ -1290,19 +1356,19 @@ export class DeskScreen {
       this.resumeTimers();
     };
     this.modal(
-      'Transférer l’appel 911',
+      t('Transférer l’appel 911', 'Transfer 911 call'),
       `${s.def.from} — ${s.def.number}`,
       h('div', {}, [
-        h('p', { class: 'small dim', text: 'Choisissez le service. Le transfert retire l’appel 911 de votre ligne et clôt la communication sur le poste 04.' }),
+        h('p', { class: 'small dim', text: t('Choisissez le service. Le transfert retire l’appel 911 de votre ligne et clôt la communication sur le poste 04.', 'Choose the department. Transferring removes the 911 call from your line and closes the call at desk 04.') }),
         h('div', { class: 'xfer' }, [
-          this.modalChoice('Pompiers — répartition incendie', 'Incendie, fumée, odeur de gaz, accident', () => this.doTransfer('pompiers')),
-          this.modalChoice('Police — répartition secteur nord', 'Danger, agression, personne disparue', () => this.doTransfer('police')),
-          this.modalChoice('Ambulance — répartition médicale', 'Blessé, malaise, détresse vitale', () => this.doTransfer('ambulance')),
-          this.modalChoice('Superviseur de site — R. Kessler', 'Incidents internes, consignes, hiérarchie', () => this.doTransfer('kessler')),
-          this.modalChoice('Cellule technique SUTURE', 'Anomalies, ligne 0, défauts de la console 911', () => this.doTransfer('suture')),
+          this.modalChoice(t('Pompiers — répartition incendie', 'Fire brigade — fire dispatch'), t('Incendie, fumée, odeur de gaz, accident', 'Fire, smoke, smell of gas, accident'), () => this.doTransfer('pompiers')),
+          this.modalChoice(t('Police — répartition secteur nord', 'Police — north sector dispatch'), t('Danger, agression, personne disparue', 'Danger, assault, missing person'), () => this.doTransfer('police')),
+          this.modalChoice(t('Ambulance — répartition médicale', 'Ambulance — medical dispatch'), t('Blessé, malaise, détresse vitale', 'Injury, fainting, life-threatening distress'), () => this.doTransfer('ambulance')),
+          this.modalChoice(t('Superviseur de site — R. Kessler', 'Site supervisor — R. Kessler'), t('Incidents internes, consignes, hiérarchie', 'Internal incidents, instructions, chain of command'), () => this.doTransfer('kessler')),
+          this.modalChoice(t('Cellule technique SUTURE', 'SUTURE technical unit'), t('Anomalies, ligne 0, défauts de la console 911', 'Anomalies, line 0, faults in the 911 console'), () => this.doTransfer('suture')),
         ]),
       ]),
-      button('Annuler', 'ghost', cancel),
+      button(t('Annuler', 'Cancel'), 'ghost', cancel),
       cancel,
     );
   }
@@ -1324,7 +1390,7 @@ export class DeskScreen {
   private doTransfer(target: TransferTarget): void {
     const s = this.session;
     if (!s || s.phase !== 'active') return;
-    const label = TRANSFER_LABEL[target];
+    const label = transferLabel(target);
     s.connecting = true;
     s.choices = null;
     s.revealing = false;
@@ -1332,8 +1398,8 @@ export class DeskScreen {
     s.timeoutLeft = 0;
     s.timeoutTotal = 0;
     s.transferTo = target;
-    s.history.push({ who: 'systeme', name: 'SYSTÈME', text: `Transfert en cours — ${label}…`, at: this.elapsed });
-    this.log.push(`SYSTÈME: Transfert en cours — ${label}.`);
+    s.history.push({ who: 'systeme', name: t('SYSTÈME', 'SYSTEM'), text: t(`Transfert en cours — ${label}…`, `Transfer in progress — ${label}…`), at: this.elapsed });
+    this.log.push(`${t('SYSTÈME', 'SYSTEM')}: ${t(`Transfert en cours — ${label}.`, `Transfer in progress — ${label}.`)}`);
     Audio.sfx('ringback');
     this.render();
     this.scrollCallBody();
@@ -1347,8 +1413,8 @@ export class DeskScreen {
       s.outcome = 'transferred';
       s.phase = 'ended';
       s.ending = true;
-      s.history.push({ who: 'systeme', name: 'SYSTÈME', text: `Appel transféré — ${label}.`, at: this.elapsed });
-      this.log.push(`SYSTÈME: Appel transféré — ${label}.`);
+      s.history.push({ who: 'systeme', name: t('SYSTÈME', 'SYSTEM'), text: t(`Appel transféré — ${label}.`, `Call transferred — ${label}.`), at: this.elapsed });
+      this.log.push(`${t('SYSTÈME', 'SYSTEM')}: ${t(`Appel transféré — ${label}.`, `Call transferred — ${label}.`)}`);
       this.rt.effect({ flags: { [`transfer_${s.def.id}`]: true, [`transfer_${target}`]: true }, stress: -1 });
       this.renderTabs();
       this.render();
@@ -1376,26 +1442,26 @@ export class DeskScreen {
       }
     };
     this.modal(
-      'Raccrocher ?',
+      t('Raccrocher ?', 'Hang up?'),
       `${s.def.from} — ${s.def.number}`,
       h('div', {}, [
         h('p', {
           class: 'small dim',
           text: s.ending
-            ? 'La communication est terminée. Clôturez l’appel pour enregistrer la fiche 911.'
-            : 'La communication sera interrompue. L’appel sera enregistré comme raccroché par l’opérateur 911 et la suite de l’échange sera perdue.',
+            ? t('La communication est terminée. Clôturez l’appel pour enregistrer la fiche 911.', 'The call has ended. Close the call to file the 911 report.')
+            : t('La communication sera interrompue. L’appel sera enregistré comme raccroché par l’opérateur 911 et la suite de l’échange sera perdue.', 'The call will be cut off. It will be recorded as hung up by the 911 operator and the rest of the exchange will be lost.'),
         }),
         h('div', { class: 'rep-summary' }, [
-          h('div', {}, [h('span', { class: 'mono small', text: 'DURÉE' }), h('strong', { text: this.formatTime(this.elapsed) })]),
-          h('div', {}, [h('span', { class: 'mono small', text: 'LIGNE' }), h('strong', { text: s.phase === 'hold' ? 'En attente' : 'En ligne' })]),
+          h('div', {}, [h('span', { class: 'mono small', text: t('DURÉE', 'DURATION') }), h('strong', { text: this.formatTime(this.elapsed) })]),
+          h('div', {}, [h('span', { class: 'mono small', text: t('LIGNE', 'LINE') }), h('strong', { text: s.phase === 'hold' ? t('En attente', 'On hold') : t('En ligne', 'On the line') })]),
         ]),
       ]),
       h('div', { class: 'btn-row', style: 'margin-top:10px' }, [
-        button('Raccrocher', 'danger', () => {
+        button(t('Raccrocher', 'Hang up'), 'danger', () => {
           this.closeModal();
           this.hangup();
         }),
-        button('Annuler', 'ghost', cancel),
+        button(t('Annuler', 'Cancel'), 'ghost', cancel),
       ]),
       cancel,
     );
@@ -1417,8 +1483,8 @@ export class DeskScreen {
     this.rt.effect({ flags: { [`hungup_${s.def.id}`]: true }, stress: 2 });
     s.outcome = 'operator';
     if (!s.ending) {
-      s.history.push({ who: 'systeme', name: 'SYSTÈME', text: 'Vous raccrochez. La communication est coupée.', at: this.elapsed });
-      this.log.push('SYSTÈME: Vous raccrochez.');
+      s.history.push({ who: 'systeme', name: t('SYSTÈME', 'SYSTEM'), text: t('Vous raccrochez. La communication est coupée.', 'You hang up. The call is cut off.'), at: this.elapsed });
+      this.log.push(`${t('SYSTÈME', 'SYSTEM')}: ${t('Vous raccrochez.', 'You hang up.')}`);
       this.finishCall();
     } else {
       s.phase = 'ended';
@@ -1463,7 +1529,7 @@ export class DeskScreen {
     if (def.requiresReport && !this.rt.state.reports.some((r) => r.callId === def.id)) {
       this.openReport(after);
     } else {
-      this.rt.toast('Appel 911 clôturé', `${def.from} — ${clockString(this.rt.state.clock)}`);
+      this.rt.toast(t('Appel 911 clôturé', '911 call closed'), `${def.from} — ${clockString(this.rt.state.clock)}`);
       after();
     }
   }
@@ -1496,14 +1562,14 @@ export class DeskScreen {
           : def.tone === 'urgent' || police
             ? 'Sécurité / police'
             : 'Non-urgence / renseignement';
-    const catRow = h('div', { class: 'rep-cats', role: 'group', 'aria-label': 'Catégorie du rapport' });
+    const catRow = h('div', { class: 'rep-cats', role: 'group', 'aria-label': t('Catégorie du rapport', 'Report category') });
     const catButtons: HTMLButtonElement[] = [];
     const selectCat = (c: string) => {
       category = c;
       catButtons.forEach((b) => b.classList.toggle('on', b.dataset.cat === c));
     };
     for (const c of cats) {
-      const b = h('button', { class: `rep-cat ${c === category ? 'on' : ''}`, type: 'button', 'data-cat': c, text: c });
+      const b = h('button', { class: `rep-cat ${c === category ? 'on' : ''}`, type: 'button', 'data-cat': c, text: reportCat(c) });
       b.addEventListener('click', () => {
         Audio.sfx('click');
         selectCat(c);
@@ -1512,25 +1578,25 @@ export class DeskScreen {
       catRow.appendChild(b);
     }
     const anomaly = h('input', { type: 'checkbox' }) as HTMLInputElement;
-    const note = h('textarea', { placeholder: 'Note factuelle : heure, nature de l’urgence, adresse, action prise.' }) as HTMLTextAreaElement;
+    const note = h('textarea', { placeholder: t('Note factuelle : heure, nature de l’urgence, adresse, action prise.', 'Factual note: time, nature of the emergency, address, action taken.') }) as HTMLTextAreaElement;
     const transferred = h('input', { type: 'checkbox' }) as HTMLInputElement;
     transferred.checked = !!this.session?.transferred;
     const outcomeTxt =
       s?.outcome === 'transferred'
-        ? `Transféré — ${TRANSFER_LABEL[s.transferTo ?? ''] ?? 'service'}`
+        ? t(`Transféré — ${transferLabelOr(s.transferTo, 'service', 'department')}`, `Transferred — ${transferLabelOr(s.transferTo, 'service', 'department')}`)
         : s?.outcome === 'operator'
-          ? 'Raccroché par l’opérateur 911'
+          ? t('Raccroché par l’opérateur 911', 'Hung up by the 911 operator')
           : s?.outcome === 'dropped'
-            ? 'Correspondant raccroché'
-            : 'Terminé';
+            ? t('Correspondant raccroché', 'Caller hung up')
+            : t('Terminé', 'Ended');
     const summary = h('div', { class: 'rep-summary' }, [
       h('div', {}, [
-        h('span', { class: 'mono small', text: 'APPEL 911' }),
+        h('span', { class: 'mono small', text: t('APPEL 911', '911 CALL') }),
         h('strong', { text: def.from }),
-        h('div', { class: 'small faint', text: `${def.number} — ${def.label ?? 'APPEL 911'}` }),
+        h('div', { class: 'small faint', text: `${def.number} — ${def.label ?? t('APPEL 911', '911 CALL')}` }),
       ]),
       h('div', {}, [
-        h('span', { class: 'mono small', text: 'DURÉE' }),
+        h('span', { class: 'mono small', text: t('DURÉE', 'DURATION') }),
         h('strong', { text: this.formatTime(this.elapsed) }),
         h('div', { class: 'small faint', text: outcomeTxt }),
       ]),
@@ -1538,25 +1604,25 @@ export class DeskScreen {
     const body = h('div', {}, [
       summary,
       hint
-        ? h('div', { class: 'anomaly-note' }, [h('strong', { text: 'Fiche de prise d’appel 911. ' }), h('span', { text: hint })])
+        ? h('div', { class: 'anomaly-note' }, [h('strong', { text: t('Fiche de prise d’appel 911. ', '911 call intake form. ') }), h('span', { text: hint })])
         : null,
-      h('div', { class: 'field' }, [h('label', { text: 'Catégorie' }), catRow]),
-      h('label', { class: 'check' }, [anomaly, h('span', { text: 'Signaler une anomalie (incohérence, voix, numéro impossible)' })]),
-      h('label', { class: 'check' }, [transferred, h('span', { text: 'Appel transféré à un service (secours, superviseur, technique)' })]),
-      h('div', { class: 'field', style: 'margin-top:8px' }, [h('label', { text: 'Note d’appel' }), note]),
+      h('div', { class: 'field' }, [h('label', { text: t('Catégorie', 'Category') }), catRow]),
+      h('label', { class: 'check' }, [anomaly, h('span', { text: t('Signaler une anomalie (incohérence, voix, numéro impossible)', 'Report an anomaly (inconsistency, voice, impossible number)') })]),
+      h('label', { class: 'check' }, [transferred, h('span', { text: t('Appel transféré à un service (secours, superviseur, technique)', 'Call transferred to a department (emergency services, supervisor, technical)') })]),
+      h('div', { class: 'field', style: 'margin-top:8px' }, [h('label', { text: t('Note d’appel', 'Call note') }), note]),
       h('p', {
         class: 'small faint',
         style: 'margin:-6px 0 8px;line-height:1.45',
-        text: 'Un rapport incomplet peut être « corrigé » automatiquement par le système. Rédigez ce que vous avez réellement entendu.',
+        text: t('Un rapport incomplet peut être « corrigé » automatiquement par le système. Rédigez ce que vous avez réellement entendu.', 'An incomplete report may be “corrected” automatically by the system. Write down what you actually heard.'),
       }),
-      h('p', { class: 'mono small', style: 'margin-top:8px;color:#5c6a66', text: 'Fiche 911 — AT-44-08 / SUTURE' }),
+      h('p', { class: 'mono small', style: 'margin-top:8px;color:#5c6a66', text: t('Fiche 911 — AT-44-08 / SUTURE', '911 report — AT-44-08 / SUTURE') }),
     ]);
     this.modal(
-      'Fiche 911 — rapport d’appel',
+      t('Fiche 911 — rapport d’appel', '911 report — call report'),
       `${def.from} — ${def.number}`,
       body,
       h('div', { class: 'btn-row', style: 'margin-top:12px' }, [
-        button('Transmettre', 'primary', () => {
+        button(t('Transmettre', 'Submit'), 'primary', () => {
           const rec: ReportRecord = {
             id: `R${Date.now().toString(36)}`,
             callId: def.id,
@@ -1565,7 +1631,7 @@ export class DeskScreen {
             category,
             anomaly: anomaly.checked,
             transferred: transferred.checked,
-            note: note.value.trim() || (anomaly.checked ? 'Anomalie signalée sans commentaire.' : 'Rapport standard, sans observation.'),
+            note: note.value.trim() || (anomaly.checked ? t('Anomalie signalée sans commentaire.', 'Anomaly reported without comment.') : t('Rapport standard, sans observation.', 'Standard report, no observation.')),
           };
           this.rt.state.reports.push(rec);
           if (anomaly.checked && odd) this.rt.state.flags.report_true = Number(this.rt.state.flags.report_true ?? 0) + 1;
@@ -1577,10 +1643,10 @@ export class DeskScreen {
           this.rt.save(true);
           this.closeModal();
           Audio.consoleBeep('ok');
-          this.rt.toast('Fiche 911 transmise', `AT-44-08 / ${rec.clock} — archivée.`);
+          this.rt.toast(t('Fiche 911 transmise', '911 report submitted'), t(`AT-44-08 / ${rec.clock} — archivée.`, `AT-44-08 / ${rec.clock} — archived.`));
           after?.();
         }),
-        button('Plus tard', 'ghost', () => {
+        button(t('Plus tard', 'Later'), 'ghost', () => {
           this.closeModal();
           after?.();
         }),
@@ -1622,18 +1688,18 @@ export class DeskScreen {
     panel.appendChild(
       h('div', { style: 'max-width:1100px;margin:0 auto 14px;display:flex;justify-content:space-between;gap:12px;align-items:flex-end;flex-wrap:wrap' }, [
         h('div', {}, [
-          h('div', { class: 'mono', text: 'BANC DE SURVEILLANCE' }),
-          h('div', { class: 'small dim', text: 'Écoute discrète des lignes actives. Certaines conversations ne sont pas destinées à être entendues.' }),
+          h('div', { class: 'mono', text: t('BANC DE SURVEILLANCE', 'MONITORING DESK') }),
+          h('div', { class: 'small dim', text: t('Écoute discrète des lignes actives. Certaines conversations ne sont pas destinées à être entendues.', 'Quiet listening on active lines. Some conversations are not meant to be heard.') }),
         ]),
         h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, [
-          h('div', { class: 'stamp', text: `${lines.length} LIGNES ACTIVES` }),
-          button(state.night >= 2 ? 'BALAYER LES FRÉQUENCES' : 'BALAYAGE VERROUILLÉ', state.night >= 2 ? 'ghost small' : 'ghost small', () => {
+          h('div', { class: 'stamp', text: t(`${lines.length} LIGNES ACTIVES`, `${lines.length} ACTIVE LINES`) }),
+          button(state.night >= 2 ? t('BALAYER LES FRÉQUENCES', 'SCAN FREQUENCIES') : t('BALAYAGE VERROUILLÉ', 'SCAN LOCKED'), state.night >= 2 ? 'ghost small' : 'ghost small', () => {
             if (state.night < 2) {
-              this.rt.toast('Balayage verrouillé', 'Le banc d’écoute sera accessible à la deuxième nuit.', 'warning');
+              this.rt.toast(t('Balayage verrouillé', 'Scan locked'), t('Le banc d’écoute sera accessible à la deuxième nuit.', 'The listening desk becomes available on the second night.'), 'warning');
               return;
             }
             if (state.flags.signal_found) {
-              this.rt.toast('Signal déjà capté', 'La ligne qui respire est notée dans le carnet.', 'info');
+              this.rt.toast(t('Signal déjà capté', 'Signal already captured'), t('La ligne qui respire est notée dans le carnet.', 'The breathing line is written in your notebook.'), 'info');
               return;
             }
             this.rt.openSignal();
@@ -1651,7 +1717,7 @@ export class DeskScreen {
           h('span', { class: 'wave' }, Array.from({ length: 6 }, (_, i) => h('i', { style: `animation-delay:${i * 0.13}s` }))),
         ]),
         h('div', { class: 'ld', text: l.note }),
-        h('div', { class: 'mono small', style: 'color:#5c6a66', text: heard ? 'ÉCOUTÉE' : 'EN DIRECT' }),
+        h('div', { class: 'mono small', style: 'color:#5c6a66', text: heard ? t('ÉCOUTÉE', 'LISTENED') : t('EN DIRECT', 'LIVE') }),
       ]);
       card.addEventListener('click', () => {
         Audio.sfx('click');
@@ -1684,7 +1750,7 @@ export class DeskScreen {
         const cls = line.who === 'systeme' ? 'systeme' : line.who === 'voix' ? 'voix' : '';
         body.appendChild(
           h('div', { class: `tline ${cls}` }, [
-            h('div', { class: 'who', text: line.who === 'systeme' ? 'SYSTÈME' : line.who === 'vous' ? 'VOUS' : 'INTERLOCUTEUR' }),
+            h('div', { class: 'who', text: line.who === 'systeme' ? t('SYSTÈME', 'SYSTEM') : line.who === 'vous' ? t('VOUS', 'YOU') : t('INTERLOCUTEUR', 'SPEAKER') }),
             h('div', { class: 'txt', text: line.text }),
           ]),
         );
@@ -1695,16 +1761,16 @@ export class DeskScreen {
       if (!heard) {
         state3.flags[`heard_line:${def.id}`] = true;
         this.rt.effect({ clue: def.clue, stress: def.clue ? 3 : 0 });
-        this.rt.toast('Écoute terminée', def.clue ? 'Une information a été ajoutée à votre carnet.' : 'Rien de notable.', def.clue ? 'clue' : 'info');
+        this.rt.toast(t('Écoute terminée', 'Listening finished'), def.clue ? t('Une information a été ajoutée à votre carnet.', 'A piece of information was added to your notebook.') : t('Rien de notable.', 'Nothing notable.'), def.clue ? 'clue' : 'info');
         this.rt.save(true);
       }
       this.rt.onGoalMaybeDone();
     };
     if (heard) {
       revealAll();
-      foot.appendChild(h('span', { class: 'mono small', text: 'ÉCOUTE ARCHIVÉE' }));
+      foot.appendChild(h('span', { class: 'mono small', text: t('ÉCOUTE ARCHIVÉE', 'LISTENING ARCHIVED') }));
     } else {
-      const start = button('Écouter la ligne', 'primary', () => {
+      const start = button(t('Écouter la ligne', 'Listen to the line'), 'primary', () => {
         if (this.lineTimer) window.clearInterval(this.lineTimer);
         body.innerHTML = '';
         this.lineReveal = 0;
@@ -1718,7 +1784,7 @@ export class DeskScreen {
           const line = def.transcript[this.lineReveal++];
           body.appendChild(
             h('div', { class: `tline ${line.who === 'systeme' ? 'systeme' : ''}` }, [
-              h('div', { class: 'who', text: line.who === 'systeme' ? 'SYSTÈME' : 'INTERLOCUTEUR' }),
+              h('div', { class: 'who', text: line.who === 'systeme' ? t('SYSTÈME', 'SYSTEM') : t('INTERLOCUTEUR', 'SPEAKER') }),
               h('div', { class: 'txt', text: line.text }),
             ]),
           );
@@ -1727,9 +1793,9 @@ export class DeskScreen {
         }, 1500);
       });
       foot.appendChild(start);
-      foot.appendChild(h('span', { class: 'mono small', style: 'align-self:center;color:#5c6a66', text: 'SIGNAL EN DIRECT' }));
+      foot.appendChild(h('span', { class: 'mono small', style: 'align-self:center;color:#5c6a66', text: t('SIGNAL EN DIRECT', 'LIVE SIGNAL') }));
     }
-    foot.appendChild(button('Voir les archives', 'ghost small', () => this.switchTab('archives')));
+    foot.appendChild(button(t('Voir les archives', 'Open archives'), 'ghost small', () => this.switchTab('archives')));
   }
 
   // ── archives ─────────────────────────────────────────────────────────────
@@ -1742,7 +1808,7 @@ export class DeskScreen {
     const wrap = h('div', { class: 'archwrap' });
     const list = h('div', { class: 'reclist' });
     list.appendChild(
-      h('div', { class: 'queue__head' }, [h('span', { text: 'Bandes disponibles' }), h('span', { class: 'mono small', text: String(recs.length) })]),
+      h('div', { class: 'queue__head' }, [h('span', { text: t('Bandes disponibles', 'Available tapes') }), h('span', { class: 'mono small', text: String(recs.length) })]),
     );
     for (const r of recs) {
       const heard = !!state.flags[`heard_rec:${r.id}`];
@@ -1750,7 +1816,7 @@ export class DeskScreen {
       const row = h('button', { class: `rec ${sel ? 'on' : ''}`, type: 'button' }, [
         h('div', { class: 'rt', text: r.title }),
         h('div', { class: 'rm', text: `${r.date} • ${r.duration} • ${r.source}` }),
-        h('div', { class: 'lock', text: heard ? 'ÉCOUTÉE' : 'NON ÉCOUTÉE' }),
+        h('div', { class: 'lock', text: heard ? t('ÉCOUTÉE', 'LISTENED') : t('NON ÉCOUTÉE', 'UNPLAYED') }),
       ]);
       row.addEventListener('click', () => {
         Audio.sfx('click');
@@ -1760,22 +1826,22 @@ export class DeskScreen {
       });
       list.appendChild(row);
     }
-    if (!recs.length) list.appendChild(h('div', { class: 'queue__empty', text: 'Aucune bande indexée pour cette nuit.' }));
+    if (!recs.length) list.appendChild(h('div', { class: 'queue__empty', text: t('Aucune bande indexée pour cette nuit.', 'No tape indexed for this night.') }));
     wrap.appendChild(list);
 
     const play = h('div', { class: 'playwrap' });
     if (!this.selectedRec) {
       play.appendChild(
         h('div', { class: 'callwait' }, [
-          h('div', { class: 'mono', text: 'ARCHIVES VOCALES' }),
-          h('div', { class: 'big', text: 'Sélectionnez une bande.' }),
-          h('div', { class: 'small dim', text: 'Les enregistrements peuvent être comparés. Les voix ne sont pas toujours celles du locuteur.' }),
+          h('div', { class: 'mono', text: t('ARCHIVES VOCALES', 'VOICE ARCHIVES') }),
+          h('div', { class: 'big', text: t('Sélectionnez une bande.', 'Select a tape.') }),
+          h('div', { class: 'small dim', text: t('Les enregistrements peuvent être comparés. Les voix ne sont pas toujours celles du locuteur.', 'Recordings can be compared. Voices are not always the speaker’s own.') }),
         ]),
       );
     } else {
       const def = RECORDINGS[this.selectedRec];
       if (!def) {
-        play.appendChild(h('div', { class: 'callwait' }, [h('div', { class: 'big', text: 'Bande corrompue.' })]));
+        play.appendChild(h('div', { class: 'callwait' }, [h('div', { class: 'big', text: t('Bande corrompue.', 'Corrupted tape.') })]));
       } else {
         this.renderPlayer(play, def);
       }
@@ -1795,7 +1861,7 @@ export class DeskScreen {
     );
     const barFill = h('i', {});
     const timeEl = h('span', { class: 'time', text: '00:00' });
-    const player = h('div', { class: 'player' }, [button('Lire', 'small', () => startPlayback()), h('div', { class: 'bar' }, [barFill]), timeEl]);
+    const player = h('div', { class: 'player' }, [button(t('Lire', 'Play'), 'small', () => startPlayback()), h('div', { class: 'bar' }, [barFill]), timeEl]);
     parent.appendChild(player);
     const list = h('div', { class: 'reclines' });
     parent.appendChild(list);
@@ -1831,10 +1897,10 @@ export class DeskScreen {
         i++;
       }, 1300);
     };
-    if (!heardBefore) foot.appendChild(button('Lire la bande', 'primary', () => startPlayback()));
-    else foot.appendChild(h('span', { class: 'mono small', style: 'align-self:center', text: 'BANDE DÉJÀ ÉCOUTÉE' }));
-    foot.appendChild(button('Comparer', 'ghost small', () => this.openCompare(def.id)));
-    if (heardBefore && def.clue) foot.appendChild(h('span', { class: 'tag teal', text: 'INDICE' }));
+    if (!heardBefore) foot.appendChild(button(t('Lire la bande', 'Play tape'), 'primary', () => startPlayback()));
+    else foot.appendChild(h('span', { class: 'mono small', style: 'align-self:center', text: t('BANDE DÉJÀ ÉCOUTÉE', 'TAPE ALREADY PLAYED') }));
+    foot.appendChild(button(t('Comparer', 'Compare'), 'ghost small', () => this.openCompare(def.id)));
+    if (heardBefore && def.clue) foot.appendChild(h('span', { class: 'tag teal', text: t('INDICE', 'CLUE') }));
   }
 
   private recLine(t: string, who: string, text: string, heard: boolean): HTMLElement {
@@ -1850,7 +1916,7 @@ export class DeskScreen {
     state.flags[`heard_rec:${def.id}`] = true;
     if (!state.recordings.includes(def.id)) state.recordings.push(def.id);
     this.rt.effect({ clue: def.clue, stress: def.clue ? 3 : 1 });
-    if (def.clue) this.rt.toast('Indice découvert', def.title, 'clue');
+    if (def.clue) this.rt.toast(t('Indice découvert', 'Clue discovered'), def.title, 'clue');
     this.rt.save(true);
   }
 
@@ -1858,55 +1924,55 @@ export class DeskScreen {
     const state = this.rt.state;
     const owned = state.clues.map((id) => CLUES[id]).filter(Boolean);
     if (owned.length < 2) {
-      this.rt.toast('Recoupement impossible', 'Il faut au moins deux indices dans le carnet.', 'warning');
+      this.rt.toast(t('Recoupement impossible', 'Cannot cross-check'), t('Il faut au moins deux indices dans le carnet.', 'You need at least two clues in the notebook.'), 'warning');
       return;
     }
-    const selectA = h('select', { class: 'field', 'aria-label': 'Premier indice' }) as HTMLSelectElement;
-    const selectB = h('select', { class: 'field', 'aria-label': 'Second indice' }) as HTMLSelectElement;
+    const selectA = h('select', { class: 'field', 'aria-label': t('Premier indice', 'First clue') }) as HTMLSelectElement;
+    const selectB = h('select', { class: 'field', 'aria-label': t('Second indice', 'Second clue') }) as HTMLSelectElement;
     for (const clue of owned) {
       selectA.appendChild(h('option', { value: clue.id, text: clue.title }) as HTMLOptionElement);
       selectB.appendChild(h('option', { value: clue.id, text: clue.title }) as HTMLOptionElement);
     }
     selectB.selectedIndex = 1;
     this.modal(
-      'Recouper deux indices',
-      'Croisez deux informations du carnet',
+      t('Recouper deux indices', 'Cross-check two clues'),
+      t('Croisez deux informations du carnet', 'Cross two pieces of information from the notebook'),
       h('div', {}, [
         h('p', {
           class: 'small dim',
-          text: 'Un recoupement ne crée pas un nouvel indice. Il montre ce que deux informations disent ensemble. Certaines combinaisons ne donnent rien.',
+          text: t('Un recoupement ne crée pas un nouvel indice. Il montre ce que deux informations disent ensemble. Certaines combinaisons ne donnent rien.', 'A cross-check does not create a new clue. It shows what two pieces of information say together. Some combinations yield nothing.'),
         }),
-        h('label', { class: 'field' }, [h('span', { text: 'Premier indice' }), selectA]),
-        h('label', { class: 'field' }, [h('span', { text: 'Second indice' }), selectB]),
+        h('label', { class: 'field' }, [h('span', { text: t('Premier indice', 'First clue') }), selectA]),
+        h('label', { class: 'field' }, [h('span', { text: t('Second indice', 'Second clue') }), selectB]),
       ]),
       h('div', { class: 'btn-row', style: 'margin-top:10px' }, [
-        button('Recouper', 'primary', () => {
+        button(t('Recouper', 'Cross-check'), 'primary', () => {
           const deduction = findDeduction(selectA.value, selectB.value, state);
           this.closeModal();
           if (!deduction) {
-            this.rt.toast('Aucun lien net', 'Ces deux informations ne se répondent pas encore.', 'info');
+            this.rt.toast(t('Aucun lien net', 'No clear link'), t('Ces deux informations ne se répondent pas encore.', 'These two pieces of information do not answer each other yet.'), 'info');
             return;
           }
           const key = `deduction:${deduction.id}`;
           if (state.flags[key]) {
             this.modal(
               deduction.title,
-              'Recoupement déjà établi',
+              t('Recoupement déjà établi', 'Cross-check already made'),
               h('p', { class: 'small', text: deduction.text }),
-              h('div', { class: 'btn-row' }, [button('Fermer', 'ghost', () => this.closeModal())]),
+              h('div', { class: 'btn-row' }, [button(t('Fermer', 'Close'), 'ghost', () => this.closeModal())]),
             );
             return;
           }
           this.rt.effect({
             flags: { [key]: true },
-            note: `Déduction — ${deduction.title} : ${deduction.text}`,
+            note: getLocale() === 'en' ? `Deduction — ${deduction.title}: ${deduction.text}` : `Déduction — ${deduction.title} : ${deduction.text}`,
             stress: deduction.stress ?? 2,
           });
-          this.rt.toast('Recoupement établi', deduction.title, 'clue');
+          this.rt.toast(t('Recoupement établi', 'Cross-check made'), deduction.title, 'clue');
           this.rt.save(true);
           this.render();
         }),
-        button('Annuler', 'ghost', () => this.closeModal()),
+        button(t('Annuler', 'Cancel'), 'ghost', () => this.closeModal()),
       ]),
     );
   }
@@ -1917,24 +1983,24 @@ export class DeskScreen {
       (r) => r.id !== baseId && r.night <= state.night && (!r.requires || state.flags[r.requires]) && !!state.flags[`heard_rec:${r.id}`],
     );
     if (!others.length) {
-      this.rt.toast('Comparaison impossible', 'Il faut avoir écouté au moins une autre bande.', 'warning');
+      this.rt.toast(t('Comparaison impossible', 'Cannot compare'), t('Il faut avoir écouté au moins une autre bande.', 'You must have played at least one other tape.'), 'warning');
       return;
     }
-    const select = h('select', { class: 'field', 'aria-label': 'Seconde bande' }) as HTMLSelectElement;
+    const select = h('select', { class: 'field', 'aria-label': t('Seconde bande', 'Second tape') }) as HTMLSelectElement;
     for (const r of others) select.appendChild(h('option', { value: r.id, text: `${r.date} — ${r.title}` }) as HTMLOptionElement);
     this.modal(
-      'Comparer deux enregistrements',
-      'Écart temporel et différences de transcription',
+      t('Comparer deux enregistrements', 'Compare two recordings'),
+      t('Écart temporel et différences de transcription', 'Time gap and transcription differences'),
       h('div', {}, [
-        h('p', { class: 'small dim', text: 'Choisissez la seconde bande. La comparaison se fait sur les transcriptions automatiques, pas sur l’audio.' }),
-        h('label', { class: 'field' }, [h('span', { text: 'Seconde bande' }), select]),
+        h('p', { class: 'small dim', text: t('Choisissez la seconde bande. La comparaison se fait sur les transcriptions automatiques, pas sur l’audio.', 'Choose the second tape. The comparison uses automatic transcripts, not audio.') }),
+        h('label', { class: 'field' }, [h('span', { text: t('Seconde bande', 'Second tape') }), select]),
       ]),
       h('div', { class: 'btn-row', style: 'margin-top:10px' }, [
-        button('Comparer', 'primary', () => {
+        button(t('Comparer', 'Compare'), 'primary', () => {
           this.closeModal();
           this.showDiff(baseId, select.value);
         }),
-        button('Annuler', 'ghost', () => this.closeModal()),
+        button(t('Annuler', 'Cancel'), 'ghost', () => this.closeModal()),
       ]),
     );
   }
@@ -1963,7 +2029,7 @@ export class DeskScreen {
     }
     diff.append(left, right);
     this.modal(
-      'Comparaison de bandes',
+      t('Comparaison de bandes', 'Tape comparison'),
       `${a.date} — ${a.title} / ${b.date} — ${b.title}`,
       h('div', {}, [
         h('div', { class: 'mono small', style: 'margin-bottom:8px', text: `${a.duration} vs ${b.duration}` }),
@@ -1974,7 +2040,7 @@ export class DeskScreen {
     );
     if (pairs?.clue) {
       this.rt.effect({ clue: pairs.clue, stress: 4 });
-      this.rt.toast('Indice découvert', pairs.note, 'clue');
+      this.rt.toast(t('Indice découvert', 'Clue discovered'), pairs.note, 'clue');
       this.rt.save(true);
     }
     this.rt.onGoalMaybeDone();
@@ -1987,16 +2053,16 @@ export class DeskScreen {
     os.appendChild(
       h('div', { class: 'os__bar' }, [
         h('span', { class: 'dotr' }),
-        h('span', { text: 'SUTURE — TERMINAL DE POSTE' }),
+        h('span', { text: t('SUTURE — TERMINAL DE POSTE', 'SUTURE — DESK TERMINAL') }),
         h('span', { class: 'spacer' }),
-        h('span', { text: `POSTE 04 / ${clockString(this.rt.state.clock)}` }),
+        h('span', { text: `${t('POSTE 04', 'DESK 04')} / ${clockString(this.rt.state.clock)}` }),
       ]),
     );
     const apps = h('div', { class: 'apps' });
     APPS.forEach((a, i) => {
       const b = h('button', { class: `app ${this.computerApp === a.key ? 'on' : ''}`, type: 'button' }, [
         h('span', { class: 'n', text: String(i + 1).padStart(2, '0') }),
-        h('span', { text: a.label }),
+        h('span', { text: t(a.label, APP_LABELS_EN[a.key]) }),
       ]);
       b.addEventListener('click', () => {
         Audio.sfx('click');
@@ -2037,9 +2103,9 @@ export class DeskScreen {
       const doc = DOCS[this.selectedDoc];
       if (doc && state.flags[`doc_lost:${doc.id}`]) {
         main.appendChild(
-          h('div', { class: 'queue__empty', text: 'Ce document a disparu des archives. La silhouette est passée par là.' }),
+          h('div', { class: 'queue__empty', text: t('Ce document a disparu des archives. La silhouette est passée par là.', 'This document has vanished from the archives. The figure came through here.') }),
         );
-        const back = h('button', { class: 'mono small doc-back', type: 'button', text: '← RETOUR AU DOSSIER' });
+        const back = h('button', { class: 'mono small doc-back', type: 'button', text: t('← RETOUR AU DOSSIER', '← BACK TO FILE') });
         back.addEventListener('click', () => {
           this.selectedDoc = null;
           this.render();
@@ -2048,7 +2114,7 @@ export class DeskScreen {
         return;
       }
       if (doc) {
-        const back = h('button', { class: 'mono small doc-back', type: 'button', text: '← RETOUR AU DOSSIER' });
+        const back = h('button', { class: 'mono small doc-back', type: 'button', text: t('← RETOUR AU DOSSIER', '← BACK TO FILE') });
         back.addEventListener('click', () => {
           this.selectedDoc = null;
           this.render();
@@ -2062,13 +2128,13 @@ export class DeskScreen {
         this.rt.readDoc(doc.id);
         return;
       }
-      main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: 'Retour' }), h('span', { class: 'mono small', text: folder })]));
+      main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: t('Retour', 'Back') }), h('span', { class: 'mono small', text: folder })]));
       return;
     }
     main.appendChild(
       h('div', { class: 'oshead' }, [
-        h('h3', { text: folder === 'dossiers' ? 'Dossiers d’exploitation' : folder === 'archives' ? 'Archives numérisées' : folder === 'rh' ? 'Ressources humaines' : 'Maintenance / technique' }),
-        h('span', { class: 'mono small', text: `NIVEAU D’ACCÈS ${folder === 'rh' ? '2' : folder === 'technique' ? '3' : '1'}` }),
+        h('h3', { text: folder === 'dossiers' ? t('Dossiers d’exploitation', 'Operating files') : folder === 'archives' ? t('Archives numérisées', 'Digitised archives') : folder === 'rh' ? t('Ressources humaines', 'Human resources') : t('Maintenance / technique', 'Maintenance / technical') }),
+        h('span', { class: 'mono small', text: t(`NIVEAU D’ACCÈS ${folder === 'rh' ? '2' : folder === 'technique' ? '3' : '1'}`, `ACCESS LEVEL ${folder === 'rh' ? '2' : folder === 'technique' ? '3' : '1'}`) }),
       ]),
     );
     const files = h('div', { class: 'files' });
@@ -2079,12 +2145,12 @@ export class DeskScreen {
       if (state.flags[`doc_lost:${d.id}`]) return false;
       return true;
     });
-    if (!docs.length) files.appendChild(h('div', { class: 'queue__empty', text: 'Aucun document disponible à ce niveau d’accès.' }));
+    if (!docs.length) files.appendChild(h('div', { class: 'queue__empty', text: t('Aucun document disponible à ce niveau d’accès.', 'No document available at this access level.') }));
     for (const d of docs) {
       const read = !!state.flags[`doc_read:${d.id}`];
       const f = h('button', { class: 'file', type: 'button' }, [
         h('span', { class: 'ico', text: d.secret ? '†' : 'DOC' }),
-        h('span', {}, [h('span', { text: d.title }), h('small', { text: `${read ? 'LU' : 'NON LU'}${d.secret ? ' • RESTREINT' : ''}` })]),
+        h('span', {}, [h('span', { text: d.title }), h('small', { text: `${read ? t('LU', 'READ') : t('NON LU', 'UNREAD')}${d.secret ? ` • ${t('RESTREINT', 'RESTRICTED')}` : ''}` })]),
       ]);
       f.addEventListener('click', () => {
         Audio.sfx('paper');
@@ -2097,8 +2163,8 @@ export class DeskScreen {
   }
 
   private renderCallers(main: HTMLElement): void {
-    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: 'Base appelants 911' }), h('span', { class: 'mono small', text: 'EXTRAIT LOCAL' })]));
-    const input = h('input', { placeholder: 'Rechercher un nom, un numéro, une adresse…', value: this.search }) as HTMLInputElement;
+    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: t('Base appelants 911', '911 caller database') }), h('span', { class: 'mono small', text: t('EXTRAIT LOCAL', 'LOCAL EXTRACT') })]));
+    const input = h('input', { placeholder: t('Rechercher un nom, un numéro, une adresse…', 'Search a name, number or address…'), value: this.search }) as HTMLInputElement;
     const search = h('div', { class: 'search' }, [input]);
     input.addEventListener('input', () => {
       this.search = input.value;
@@ -2126,29 +2192,29 @@ export class DeskScreen {
       const row = h('div', { class: 'person' }, [
         h('div', {}, [
           h('div', { class: 'pn', text: c.from }),
-          h('div', { class: 'pr', text: `${c.number} — ${c.label ?? 'APPEL 911'}` }),
+          h('div', { class: 'pr', text: `${c.number} — ${c.label ?? t('APPEL 911', '911 CALL')}` }),
           h('div', { class: 'small faint', style: 'margin-top:4px', text: this.callerNote(c.id) }),
         ]),
-        h('span', { class: 'st active', text: 'FICHE' }),
+        h('span', { class: 'st active', text: t('FICHE', 'REPORT') }),
       ]);
       list.appendChild(row);
     }
-    if (!list.childElementCount) list.appendChild(h('div', { class: 'queue__empty', text: 'Aucun appelant enregistré. Les fiches se créent à la clôture des appels.' }));
+    if (!list.childElementCount) list.appendChild(h('div', { class: 'queue__empty', text: t('Aucun appelant enregistré. Les fiches se créent à la clôture des appels.', 'No caller recorded. Reports are created when calls close.') }));
   }
 
   private callerNote(callId: string): string {
     const reports = this.rt.state.reports.filter((r) => r.callId === callId);
-    if (!reports.length) return 'Pas de rapport associé.';
-    return reports.map((r) => `${r.clock} — ${r.category}${r.anomaly ? ' • ANOMALIE' : ''}`).join(' / ');
+    if (!reports.length) return t('Pas de rapport associé.', 'No linked report.');
+    return reports.map((r) => `${r.clock} — ${reportCat(r.category)}${r.anomaly ? ` • ${t('ANOMALIE', 'ANOMALY')}` : ''}`).join(' / ');
   }
 
   private renderCallHistory(main: HTMLElement): void {
-    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: 'Historique des appels 911' }), h('span', { class: 'mono small', text: `NUIT ${this.rt.state.night}` })]));
+    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: t('Historique des appels 911', '911 call history') }), h('span', { class: 'mono small', text: `${t('NUIT', 'NIGHT')} ${this.rt.state.night}` })]));
     const done = Object.keys(this.rt.state.flags)
       .filter((k) => k.startsWith('call_done:'))
       .map((k) => k.replace('call_done:', ''));
     const table = h('table', { class: 'reports-table' }, [
-      h('thead', {}, [h('tr', {}, [h('th', { text: 'Heure' }), h('th', { text: 'Appelant' }), h('th', { text: 'Durée' }), h('th', { text: 'Fiche 911' })])]),
+      h('thead', {}, [h('tr', {}, [h('th', { text: t('Heure', 'Time') }), h('th', { text: t('Appelant', 'Caller') }), h('th', { text: t('Durée', 'Duration') }), h('th', { text: t('Fiche 911', '911 report') })])]),
     ]);
     const tbody = h('tbody', {});
     for (const id of done) {
@@ -2161,17 +2227,17 @@ export class DeskScreen {
           h('td', { text: rep?.clock ?? '—' }),
           h('td', { text: c.from }),
           h('td', { text: dur ? this.formatTime(dur) : '—' }),
-          h('td', { text: rep ? (rep.anomaly ? 'ANOMALIE' : 'STANDARD') : 'NON REQUIS' }),
+          h('td', { text: rep ? (rep.anomaly ? t('ANOMALIE', 'ANOMALY') : t('STANDARD', 'STANDARD')) : t('NON REQUIS', 'NOT REQUIRED') }),
         ]),
       );
     }
-    if (!tbody.childElementCount) tbody.appendChild(h('tr', {}, [h('td', { colspan: '4', class: 'faint small', text: 'Aucun appel traité.' })]));
+    if (!tbody.childElementCount) tbody.appendChild(h('tr', {}, [h('td', { colspan: '4', class: 'faint small', text: t('Aucun appel traité.', 'No call handled.') })]));
     table.appendChild(tbody);
     main.appendChild(table);
   }
 
   private renderMails(main: HTMLElement): void {
-    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: 'Messagerie interne' }), h('span', { class: 'mono small', text: 'SUTURE / BELLGRAVE' })]));
+    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: t('Messagerie interne', 'Internal messages') }), h('span', { class: 'mono small', text: 'SUTURE / BELLGRAVE' })]));
     const mails = Object.values(MAILS).filter((m) => m.night <= this.rt.state.night && (!m.requires || this.rt.state.flags[m.requires]));
     const list = h('div', { class: 'mails' });
     for (const m of mails) {
@@ -2187,7 +2253,7 @@ export class DeskScreen {
       });
       list.appendChild(row);
     }
-    if (!mails.length) list.appendChild(h('div', { class: 'queue__empty', text: 'Aucun message.' }));
+    if (!mails.length) list.appendChild(h('div', { class: 'queue__empty', text: t('Aucun message.', 'No messages.') }));
     main.appendChild(list);
   }
 
@@ -2195,21 +2261,21 @@ export class DeskScreen {
     this.rt.state.flags[`mail_read:${mail.id}`] = true;
     const body = h('div', { class: 'docview' }, [
       h('h2', { text: mail.subject }),
-      h('div', { class: 'dmeta', text: `DE ${mail.from.toUpperCase()} • À ${mail.to.toUpperCase()} • ${mail.date}` }),
+      h('div', { class: 'dmeta', text: `${t('DE', 'FROM')} ${mail.from.toUpperCase()} • ${t('À', 'TO')} ${mail.to.toUpperCase()} • ${mail.date}` }),
     ]);
     const content = h('div', {});
     content.innerHTML = richText(mail.body);
     body.appendChild(content);
-    this.modal(mail.subject, `${mail.from} — ${mail.date}`, body, button('Fermer', 'ghost', () => this.closeModal()));
+    this.modal(mail.subject, `${mail.from} — ${mail.date}`, body, button(t('Fermer', 'Close'), 'ghost', () => this.closeModal()));
     this.rt.effect({ clue: mail.clue });
     this.rt.onGoalMaybeDone();
   }
 
   private renderReports(main: HTMLElement): void {
-    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: 'Fiches 911 transmises' }), h('span', { class: 'mono small', text: `${this.rt.state.reports.length} ENTRÉES` })]));
+    main.appendChild(h('div', { class: 'oshead' }, [h('h3', { text: t('Fiches 911 transmises', 'Submitted 911 reports') }), h('span', { class: 'mono small', text: t(`${this.rt.state.reports.length} ENTRÉES`, `${this.rt.state.reports.length} ENTRIES`) })]));
     const table = h('table', { class: 'reports-table' }, [
       h('thead', {}, [
-        h('tr', {}, [h('th', { text: 'Réf.' }), h('th', { text: 'Heure' }), h('th', { text: 'Catégorie' }), h('th', { text: 'Note' }), h('th', { text: 'État' })]),
+        h('tr', {}, [h('th', { text: t('Réf.', 'Ref.') }), h('th', { text: t('Heure', 'Time') }), h('th', { text: t('Catégorie', 'Category') }), h('th', { text: t('Note', 'Note') }), h('th', { text: t('État', 'Status') })]),
       ]),
     ]);
     const tbody = h('tbody', {});
@@ -2219,17 +2285,17 @@ export class DeskScreen {
         h('tr', {}, [
           h('td', { class: 'mono small', text: r.id }),
           h('td', { text: r.clock }),
-          h('td', { text: r.category }),
-          h('td', {}, [h('span', { text: r.note }), edited ? h('span', { class: 'sysedit', text: `CORRIGÉ PAR LE SYSTÈME : ${r.systemEdit}` }) : null]),
-          h('td', {}, [h('span', { class: `tag ${r.anomaly ? 'amber' : ''}`, text: r.anomaly ? 'ANOMALIE' : 'STANDARD' })]),
+          h('td', { text: reportCat(r.category) }),
+          h('td', {}, [h('span', { text: localizeNoteText(r.note) }), edited ? h('span', { class: 'sysedit', text: `${t('CORRIGÉ PAR LE SYSTÈME', 'CORRECTED BY THE SYSTEM')} : ${r.systemEdit === 'Classé — conformité de continuité. Aucune suite.' ? t('Classé — conformité de continuité. Aucune suite.', 'Closed — continuity compliance. No further action.') : r.systemEdit}` }) : null]),
+          h('td', {}, [h('span', { class: `tag ${r.anomaly ? 'amber' : ''}`, text: r.anomaly ? t('ANOMALIE', 'ANOMALY') : t('STANDARD', 'STANDARD') })]),
         ]),
       );
     }
-    if (!tbody.childElementCount) tbody.appendChild(h('tr', {}, [h('td', { colspan: '5', class: 'small faint', text: 'Aucun rapport.' })]));
+    if (!tbody.childElementCount) tbody.appendChild(h('tr', {}, [h('td', { colspan: '5', class: 'small faint', text: t('Aucun rapport.', 'No reports.') })]));
     table.appendChild(tbody);
     main.appendChild(table);
     main.appendChild(
-      h('p', { class: 'small faint', style: 'margin-top:12px', text: 'Les rapports sont conservés localement sur le poste. Une copie est transmise chaque matin à la cellule de continuité.' }),
+      h('p', { class: 'small faint', style: 'margin-top:12px', text: t('Les rapports sont conservés localement sur le poste. Une copie est transmise chaque matin à la cellule de continuité.', 'Reports are stored locally at the desk. A copy is sent every morning to the continuity unit.') }),
     );
   }
 
@@ -2241,17 +2307,17 @@ export class DeskScreen {
     const left = h('div', {});
     left.appendChild(
       h('div', { class: 'panel-title' }, [
-        h('span', { text: 'Carnet de nuit' }),
+        h('span', { text: t('Carnet de nuit', 'Night notebook') }),
         ...(isInes(state)
-          ? [button('Carnet d’Inès', 'small ghost ines-open-btn', () => this.rt.openInesNotebook?.())]
+          ? [button(t('Carnet d’Inès', 'Inès’s notebook'), 'small ghost ines-open-btn', () => this.rt.openInesNotebook?.())]
           : []),
-        h('span', { class: 'stamp', text: `NUIT ${state.night}` }),
+        h('span', { class: 'stamp', text: `${t('NUIT', 'NIGHT')} ${state.night}` }),
       ]),
     );
     if (state.goal) {
       left.appendChild(
         h('div', { class: 'objlist' }, [
-          h('div', { class: 'obj' }, [h('span', { class: 'b' }), h('span', { text: state.goal.hint })]),
+          h('div', { class: 'obj' }, [h('span', { class: 'b' }), h('span', { text: goalHintText(state.goal.hint) })]),
         ]),
       );
     }
@@ -2280,21 +2346,21 @@ export class DeskScreen {
     const pending = nextTruth(state);
     const dossier = h('div', { class: 'dossier' }, [
       h('div', { class: 'panel-title', style: 'margin-top:10px' }, [
-        h('span', { text: 'Dossier — la vérité' }),
+        h('span', { text: t('Dossier — la vérité', 'Case file — the truth') }),
         h('span', { class: 'mono small', text: `${progress.found} / ${progress.total}` }),
       ]),
       h('div', { class: 'dossier__bar' }, [h('i', { style: `width:${Math.round((progress.found / progress.total) * 100)}%` })]),
       pending
         ? h('div', { class: 'dossier__next' }, [
-            h('span', { class: 'mono small', text: 'QUESTION OUVERTE' }),
+            h('span', { class: 'mono small', text: t('QUESTION OUVERTE', 'OPEN QUESTION') }),
             h('strong', { text: pending.question }),
-            h('p', { class: 'small dim', text: 'Cherchez dans le monde, les archives et les appels. La réponse s’écrira ici.' }),
+            h('p', { class: 'small dim', text: t('Cherchez dans le monde, les archives et les appels. La réponse s’écrira ici.', 'Search the world, the archives and the calls. The answer will be written here.') }),
           ])
-        : h('p', { class: 'small dim', text: 'Toutes les questions connues ont une réponse. Il reste à décider quoi en faire.' }),
+        : h('p', { class: 'small dim', text: t('Toutes les questions connues ont une réponse. Il reste à décider quoi en faire.', 'Every known question has an answer. What to do with it is still up to you.') }),
     ]);
     for (const truth of truths) {
       const details = h('details', { class: `dossier__item ${truth.optional ? 'secret' : ''}` }, [
-        h('summary', {}, [h('span', { text: truth.question }), truth.optional ? h('em', { text: 'FACULTATIF' }) : null]),
+        h('summary', {}, [h('span', { text: truth.question }), truth.optional ? h('em', { text: t('FACULTATIF', 'OPTIONAL') }) : null]),
         h('p', { text: truth.answer }),
       ]);
       dossier.appendChild(details);
@@ -2311,23 +2377,23 @@ export class DeskScreen {
     if (dirtySeen) void this.rt.save(true);
 
     const filters: { key: 'all' | 'clues' | 'deductions' | 'notes' | 'docs'; label: string }[] = [
-      { key: 'all', label: 'Tout' },
-      { key: 'clues', label: 'Indices' },
-      { key: 'deductions', label: 'Recoupements' },
-      { key: 'notes', label: 'Notes' },
-      { key: 'docs', label: 'Documents' },
+      { key: 'all', label: t('Tout', 'All') },
+      { key: 'clues', label: t('Indices', 'Clues') },
+      { key: 'deductions', label: t('Recoupements', 'Cross-checks') },
+      { key: 'notes', label: t('Notes', 'Notes') },
+      { key: 'docs', label: t('Documents', 'Documents') },
     ];
     const countEl = h('span', { class: 'carnet__count mono small', 'aria-live': 'polite' });
     const searchInput = h('input', {
       type: 'search',
       class: 'carnet__input',
-      placeholder: 'Rechercher un indice, un document, une note…',
-      'aria-label': 'Rechercher dans le carnet',
+      placeholder: t('Rechercher un indice, un document, une note…', 'Search a clue, document or note…'),
+      'aria-label': t('Rechercher dans le carnet', 'Search the notebook'),
       autocomplete: 'off',
       spellcheck: 'false',
       value: this.carnetQuery,
     }) as HTMLInputElement;
-    const chips = h('div', { class: 'carnet__filters', role: 'group', 'aria-label': 'Filtrer le carnet par type' });
+    const chips = h('div', { class: 'carnet__filters', role: 'group', 'aria-label': t('Filtrer le carnet par type', 'Filter the notebook by type') });
     const filterBtns: HTMLButtonElement[] = [];
     const updateChips = (): void => {
       filterBtns.forEach((b) => {
@@ -2369,7 +2435,7 @@ export class DeskScreen {
       ]);
       body.appendChild(section);
     };
-    const newBadge = (isNew: boolean): HTMLElement | null => (isNew ? h('span', { class: 'carnet__new', text: 'NOUVEAU' }) : null);
+    const newBadge = (isNew: boolean): HTMLElement | null => (isNew ? h('span', { class: 'carnet__new', text: t('NOUVEAU', 'NEW') }) : null);
 
     const renderBody = (): void => {
       body.innerHTML = '';
@@ -2393,20 +2459,20 @@ export class DeskScreen {
               h('div', {}, [
                 h('strong', {}, [h('span', { text: view.title }), newBadge(isNew) || '']),
                 h('div', { style: 'margin-top:2px;white-space:pre-line', text: view.text }),
-                c.optional ? h('small', { text: 'INDICE FACULTATIF — UTILE POUR UNE AUTRE FIN' }) : null,
+                c.optional ? h('small', { text: t('INDICE FACULTATIF — UTILE POUR UNE AUTRE FIN', 'OPTIONAL CLUE — USEFUL FOR ANOTHER ENDING') }) : null,
               ]),
             ]),
           );
           void i;
         });
-        if (!visible.length) list.appendChild(h('div', { class: 'queue__empty', text: clues.length ? 'Aucun indice ne correspond à votre recherche.' : 'Aucun indice pour l’instant. Écoutez, comparez, lisez.' }));
-        addSection('Indices', `${visible.length} / ${clues.length}`, list);
+        if (!visible.length) list.appendChild(h('div', { class: 'queue__empty', text: clues.length ? t('Aucun indice ne correspond à votre recherche.', 'No clue matches your search.') : t('Aucun indice pour l’instant. Écoutez, comparez, lisez.', 'No clues yet. Listen, compare, read.') }));
+        addSection(t('Indices', 'Clues'), `${visible.length} / ${clues.length}`, list);
       }
       if (f === 'all' || f === 'deductions') {
         const visible = foundDeductions.filter((d) => matches(`${d.title} ${d.text}`));
         hits += visible.length;
         const deductions = h('div', { class: 'deductions' });
-        deductions.appendChild(button('Recouper deux indices', 'ghost small', () => this.openDeduction()));
+        deductions.appendChild(button(t('Recouper deux indices', 'Cross-check two clues'), 'ghost small', () => this.openDeduction()));
         for (const d of visible) {
           const isNew = this.carnetNew.has(`ded:${d.id}`);
           deductions.appendChild(
@@ -2418,23 +2484,23 @@ export class DeskScreen {
         }
         if (!visible.length) {
           deductions.appendChild(
-            h('div', { class: 'queue__empty', text: foundDeductions.length ? 'Aucun recoupement ne correspond à votre recherche.' : 'Croisez deux indices pour faire apparaître ce qu’ils cachent.' }),
+            h('div', { class: 'queue__empty', text: foundDeductions.length ? t('Aucun recoupement ne correspond à votre recherche.', 'No cross-check matches your search.') : t('Croisez deux indices pour faire apparaître ce qu’ils cachent.', 'Cross two clues to reveal what they hide.') }),
           );
         }
-        addSection('Recoupements', `${visible.length} / ${foundDeductions.length}`, deductions);
+        addSection(t('Recoupements', 'Cross-checks'), `${visible.length} / ${foundDeductions.length}`, deductions);
       }
       if (f === 'all' || f === 'notes') {
-        const indexed = state.notes.map((text, idx) => ({ text, idx })).filter((n) => matches(n.text));
+        const indexed = state.notes.map((text, idx) => ({ text, shown: localizeNoteText(text), idx })).filter((n) => matches(n.shown));
         hits += indexed.length;
         const notes = h('div', { class: 'notes-list' });
         for (const n of indexed) {
           const isNew = this.carnetNew.has(`note:${n.idx}:${n.text.length}`);
           notes.appendChild(
-            h('div', { class: `note${isNew ? ' is-new' : ''}` }, [newBadge(isNew) || '', h('span', { text: n.text })]),
+            h('div', { class: `note${isNew ? ' is-new' : ''}` }, [newBadge(isNew) || '', h('span', { text: n.shown })]),
           );
         }
-        if (!indexed.length) notes.appendChild(h('div', { class: 'queue__empty', text: state.notes.length ? 'Aucune note ne correspond à votre recherche.' : 'Aucune note personnelle.' }));
-        addSection('Notes', `${indexed.length} / ${state.notes.length}`, notes);
+        if (!indexed.length) notes.appendChild(h('div', { class: 'queue__empty', text: state.notes.length ? t('Aucune note ne correspond à votre recherche.', 'No note matches your search.') : t('Aucune note personnelle.', 'No personal notes.') }));
+        addSection(t('Notes', 'Notes'), `${indexed.length} / ${state.notes.length}`, notes);
       }
       if (f === 'all' || f === 'docs') {
         const visible = docsRead.filter((doc) => matches(`${doc.title} ${doc.body}`));
@@ -2451,10 +2517,10 @@ export class DeskScreen {
             ]),
           );
         }
-        if (!visible.length) docs.appendChild(h('div', { class: 'queue__empty', text: docsRead.length ? 'Aucun document ne correspond à votre recherche.' : 'Aucun document lu pour l’instant.' }));
-        addSection('Documents lus', `${visible.length} / ${docsRead.length}`, docs);
+        if (!visible.length) docs.appendChild(h('div', { class: 'queue__empty', text: docsRead.length ? t('Aucun document ne correspond à votre recherche.', 'No document matches your search.') : t('Aucun document lu pour l’instant.', 'No document read yet.') }));
+        addSection(t('Documents lus', 'Read documents'), `${visible.length} / ${docsRead.length}`, docs);
       }
-      countEl.textContent = `${hits} résultat${hits > 1 ? 's' : ''}`;
+      countEl.textContent = t(`${hits} résultat${hits > 1 ? 's' : ''}`, `${hits} result${hits > 1 ? 's' : ''}`);
     };
     searchInput.addEventListener('input', () => {
       this.carnetQuery = searchInput.value;
@@ -2464,27 +2530,27 @@ export class DeskScreen {
     updateChips();
 
     const right = h('div', {});
-    right.appendChild(h('div', { class: 'panel-title' }, [h('span', { text: 'État du poste' })]));
+    right.appendChild(h('div', { class: 'panel-title' }, [h('span', { text: t('État du poste', 'Desk status') })]));
     right.appendChild(
       h('div', { class: 'panel' }, [
-        h('div', { class: 'mono small', style: 'display:flex;justify-content:space-between' }, [h('span', { text: 'TENSION' }), h('span', { text: `${Math.round(state.stress)} / 100` })]),
+        h('div', { class: 'mono small', style: 'display:flex;justify-content:space-between' }, [h('span', { text: t('TENSION', 'STRESS') }), h('span', { text: `${Math.round(state.stress)} / 100` })]),
         h('div', { class: 'meter', style: 'margin:8px 0 16px' }, Array.from({ length: 10 }, (_, i) => h('i', { class: state.stress > i * 10 ? 'on' : '' }))),
         h('div', { class: 'mono small', style: 'display:flex;justify-content:space-between' }, [h('span', { text: 'INÈS' }), h('span', { text: this.relLabel(state.relations.ines) })]),
         h('div', { class: 'mono small', style: 'display:flex;justify-content:space-between;margin-top:4px' }, [h('span', { text: 'SONIA' }), h('span', { text: this.relLabel(state.relations.sonia) })]),
         h('div', { class: 'mono small', style: 'display:flex;justify-content:space-between;margin-top:4px' }, [h('span', { text: 'KESSLER' }), h('span', { text: this.relLabel(state.relations.kessler) })]),
       ]),
     );
-    right.appendChild(h('div', { class: 'panel-title', style: 'margin-top:18px' }, [h('span', { text: 'Notes' })]));
+    right.appendChild(h('div', { class: 'panel-title', style: 'margin-top:18px' }, [h('span', { text: t('Notes', 'Notes') })]));
     const notes = h('div', { class: 'notes-list' });
-    for (const n of state.notes) notes.appendChild(h('div', { class: 'note', text: n }));
-    if (!state.notes.length) notes.appendChild(h('div', { class: 'queue__empty', text: 'Aucune note personnelle.' }));
+    for (const n of state.notes) notes.appendChild(h('div', { class: 'note', text: localizeNoteText(n) }));
+    if (!state.notes.length) notes.appendChild(h('div', { class: 'queue__empty', text: t('Aucune note personnelle.', 'No personal notes.') }));
     right.appendChild(notes);
-    right.appendChild(h('div', { class: 'panel-title', style: 'margin-top:18px' }, [h('span', { text: 'Fiches 911' })]));
+    right.appendChild(h('div', { class: 'panel-title', style: 'margin-top:18px' }, [h('span', { text: t('Fiches 911', '911 reports') })]));
     right.appendChild(
       h('div', { class: 'small dim' }, [
-        h('div', { text: `Anomalies signalées : ${Number(state.flags.report_true ?? 0)}` }),
-        h('div', { text: `Anomalies omises : ${Number(state.flags.hidden_anomaly ?? 0)}` }),
-        h('div', { text: `Fausses alertes : ${Number(state.flags.false_alarm ?? 0)}` }),
+        h('div', { text: `${t('Anomalies signalées', 'Anomalies reported')} : ${Number(state.flags.report_true ?? 0)}` }),
+        h('div', { text: `${t('Anomalies omises', 'Anomalies missed')} : ${Number(state.flags.hidden_anomaly ?? 0)}` }),
+        h('div', { text: `${t('Fausses alertes', 'False alarms')} : ${Number(state.flags.false_alarm ?? 0)}` }),
       ]),
     );
     journal.appendChild(left);
@@ -2493,9 +2559,9 @@ export class DeskScreen {
   }
 
   private relLabel(v: number): string {
-    if (v >= 2) return 'CONFIANCE';
-    if (v <= -2) return 'HOSTILE';
-    return 'NEUTRE';
+    if (v >= 2) return t('CONFIANCE', 'TRUST');
+    if (v <= -2) return t('HOSTILE', 'HOSTILE');
+    return t('NEUTRE', 'NEUTRAL');
   }
 
   switchTo(tab: DeskTab, app?: string): void {

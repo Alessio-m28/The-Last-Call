@@ -7,6 +7,8 @@
  * choix disponibles et révèle deux fins alternatives courtes.
  */
 import type { Choice, GameState } from './types';
+import { MISSED_CLUE_IDS } from './missed';
+import { getLocale } from './i18n';
 
 export type CharacterId = 'leo' | 'ines';
 /** Fin 3 de la galerie : « Le dernier message ». */
@@ -14,6 +16,8 @@ export const INES_UNLOCK_ENDING = 'lastmessage';
 export const INES_NIGHT_COUNT = 6;
 export const INES_RELAIS_ENDING = 'ines_relais';
 export const INES_ECHO_ENDING = 'ines_echo';
+export const INES_MANQUES_ENDING = 'ines_manques';
+export const INES_TEMOINS_ENDING = 'ines_temoins';
 
 export interface InesNoteDef {
   id: string;
@@ -108,6 +112,8 @@ export const INES_NOTE_BY_NIGHT: Record<number, InesNoteDef> = Object.fromEntrie
 export const INES_ENDING_NOTES: Record<string, string[]> = {
   [INES_RELAIS_ENDING]: ['n1_enfant', 'n3_bande', 'n5_place'],
   [INES_ECHO_ENDING]: ['n2_absente', 'n4_incendie', 'n6_promesse'],
+  [INES_MANQUES_ENDING]: ['n1_enfant', 'n3_bande', 'n5_place'],
+  [INES_TEMOINS_ENDING]: ['n2_absente', 'n4_incendie', 'n6_promesse'],
 };
 
 export function isInes(state: GameState | null | undefined): boolean {
@@ -131,7 +137,7 @@ export function addInesNote(state: GameState, noteId: string): boolean {
   if (state.inesNotes.includes(noteId)) return false;
   state.inesNotes.push(noteId);
   state.flags[`ines_note:${noteId}`] = true;
-  const line = `Carnet d’Inès — ${def.title} : ${def.observation}`;
+  const line = getLocale() === 'en' ? `Inès’s notebook — ${def.titleEn}: ${def.observationEn}` : `Carnet d’Inès — ${def.title} : ${def.observation}`;
   if (!Array.isArray(state.notes)) state.notes = [];
   if (!state.notes.includes(line)) state.notes.push(line);
   return true;
@@ -155,13 +161,14 @@ export function inesExtraChoices(state: GameState, sourceId: string, nodeId: str
   if (!note || !hasInesNote(state, note.id)) return [];
   const key = `${sourceId}:${nodeId}`;
   if (state.flags[`ines_choice_used:${key}`]) return [];
+  const en = getLocale() === 'en';
   return [
     {
-      label: `S’appuyer sur le carnet d’Inès — ${note.insight}.`,
+      label: en ? `Rely on Inès’s notebook — ${note.insightEn}.` : `S’appuyer sur le carnet d’Inès — ${note.insight}.`,
       tag: 'question',
       effect: {
         flags: { [`ines_choice_used:${key}`]: true, ines_choice_followed: true },
-        note: `Choix éclairé par le carnet d’Inès : ${note.insight}.`,
+        note: en ? `Choice guided by Inès’s notebook: ${note.insightEn}.` : `Choix éclairé par le carnet d’Inès : ${note.insight}.`,
       },
     },
   ];
@@ -177,10 +184,30 @@ export function inesEchoUnlocked(state: GameState | null | undefined): boolean {
   return INES_ENDING_NOTES[INES_ECHO_ENDING].every((id) => hasInesNote(state, id));
 }
 
-export function inesEndingsUnlocked(state: GameState | null | undefined): Array<typeof INES_RELAIS_ENDING | typeof INES_ECHO_ENDING> {
-  const out: Array<typeof INES_RELAIS_ENDING | typeof INES_ECHO_ENDING> = [];
+function missedInClues(state: GameState | null | undefined, extraClues: string[] = []): number {
+  if (!state) return 0;
+  const all = new Set<string>([...(state.clues ?? []), ...extraClues]);
+  return MISSED_CLUE_IDS.filter((id) => all.has(id)).length;
+}
+
+/** v5.4 — fin 12 : Inès + les six appels manqués + annotations 1/3/5. */
+export function inesManquesUnlocked(state: GameState | null | undefined, extraClues: string[] = []): boolean {
+  if (!isInes(state) || !state) return false;
+  return missedInClues(state, extraClues) >= 6 && INES_ENDING_NOTES[INES_MANQUES_ENDING].every((id) => hasInesNote(state, id));
+}
+
+/** v5.4 — fin 13 : Inès + au moins trois appels manqués + annotations 2/4/6. */
+export function inesTemoinsUnlocked(state: GameState | null | undefined, extraClues: string[] = []): boolean {
+  if (!isInes(state) || !state) return false;
+  return missedInClues(state, extraClues) >= 3 && INES_ENDING_NOTES[INES_TEMOINS_ENDING].every((id) => hasInesNote(state, id));
+}
+
+export function inesEndingsUnlocked(state: GameState | null | undefined, extraClues: string[] = []): Array<typeof INES_RELAIS_ENDING | typeof INES_ECHO_ENDING | typeof INES_MANQUES_ENDING | typeof INES_TEMOINS_ENDING> {
+  const out: Array<typeof INES_RELAIS_ENDING | typeof INES_ECHO_ENDING | typeof INES_MANQUES_ENDING | typeof INES_TEMOINS_ENDING> = [];
   if (inesRelaisUnlocked(state)) out.push(INES_RELAIS_ENDING);
   if (inesEchoUnlocked(state)) out.push(INES_ECHO_ENDING);
+  if (inesManquesUnlocked(state, extraClues)) out.push(INES_MANQUES_ENDING);
+  if (inesTemoinsUnlocked(state, extraClues)) out.push(INES_TEMOINS_ENDING);
   return out;
 }
 
@@ -224,4 +251,6 @@ export function inesClueView(clue: { id: string; title: string; text: string }, 
 export const INES_SHORT_ENDINGS: Record<string, { id: string; title: string; titleEn: string; fire: string }> = {
   [INES_RELAIS_ENDING]: { id: INES_RELAIS_ENDING, title: 'LA VEILLEUSE', titleEn: 'THE WATCH', fire: 'ending_ines_relais' },
   [INES_ECHO_ENDING]: { id: INES_ECHO_ENDING, title: 'LA DEUXIÈME VOIX', titleEn: 'THE SECOND VOICE', fire: 'ending_ines_echo' },
+  [INES_MANQUES_ENDING]: { id: INES_MANQUES_ENDING, title: 'LES APPELS MANQUÉS', titleEn: 'THE MISSED CALLS', fire: 'ending_ines_manques' },
+  [INES_TEMOINS_ENDING]: { id: INES_TEMOINS_ENDING, title: 'LES TÉMOINS', titleEn: 'THE WITNESSES', fire: 'ending_ines_temoins' },
 };

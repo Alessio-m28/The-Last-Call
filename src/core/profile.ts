@@ -20,6 +20,8 @@ export interface ProfileMeta {
   updatedAt: number;
   /** Le profil a été choisi au moins une fois (succès Trois maisons). */
   used: boolean;
+  /** v5.4 — langue mémorisée pour ce profil. */
+  locale: 'fr' | 'en';
 }
 
 export interface ProfilesStore {
@@ -53,6 +55,19 @@ function defaultName(id: ProfileId): string {
   return `Profil ${id}`;
 }
 
+function deviceLocale(): 'fr' | 'en' {
+  try {
+    const raw = ls()?.getItem('tlc.settings.v1');
+    if (raw) {
+      const parsed = JSON.parse(raw) as { locale?: unknown };
+      if (parsed?.locale === 'en') return 'en';
+    }
+  } catch {
+    /* ignore */
+  }
+  return 'fr';
+}
+
 export function sanitizeProfileName(name: unknown, fallback: string): string {
   const clean = typeof name === 'string' ? name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24) : '';
   return clean || fallback;
@@ -63,7 +78,7 @@ function defaultStore(now = Date.now()): ProfilesStore {
     version: 1,
     active: 1,
     migratedAt: now,
-    profiles: PROFILE_IDS.map((id) => ({ id, name: defaultName(id), createdAt: now, updatedAt: now, used: id === 1 })),
+    profiles: PROFILE_IDS.map((id) => ({ id, name: defaultName(id), createdAt: now, updatedAt: now, used: id === 1, locale: id === 1 ? deviceLocale() : 'fr' })),
   };
 }
 
@@ -85,10 +100,11 @@ export function normalizeProfiles(raw: unknown): ProfilesStore {
         createdAt: typeof p.createdAt === 'number' && Number.isFinite(p.createdAt) ? p.createdAt : now,
         updatedAt: typeof p.updatedAt === 'number' && Number.isFinite(p.updatedAt) ? p.updatedAt : now,
         used: p.used === true || p.id === 1,
+        locale: p.locale === 'en' || p.locale === 'fr' ? p.locale : p.id === 1 ? deviceLocale() : 'fr',
       });
     }
   }
-  const profiles = PROFILE_IDS.map((id) => byId.get(id) ?? { id, name: defaultName(id), createdAt: now, updatedAt: now, used: id === 1 });
+  const profiles = PROFILE_IDS.map((id) => byId.get(id) ?? { id, name: defaultName(id), createdAt: now, updatedAt: now, used: id === 1, locale: id === 1 ? deviceLocale() : 'fr' });
   const active: ProfileId = r.active === 2 || r.active === 3 ? r.active : 1;
   return { version: 1, active, profiles, migratedAt: typeof r.migratedAt === 'number' ? r.migratedAt : now };
 }
@@ -146,6 +162,17 @@ export function markProfileUsed(id: ProfileId): void {
   saveProfilesStore(store);
 }
 
+/** v5.4 — langue mémorisée par profil. */
+export function getProfileLocale(id: ProfileId = getActiveProfileId()): 'fr' | 'en' {
+  return getProfile(id).locale === 'en' ? 'en' : 'fr';
+}
+
+export function setProfileLocale(id: ProfileId, locale: 'fr' | 'en'): void {
+  const store = loadProfilesStore();
+  store.profiles = store.profiles.map((p) => (p.id === id ? { ...p, locale: locale === 'en' ? 'en' : 'fr', updatedAt: Date.now() } : p));
+  saveProfilesStore(store);
+}
+
 export function renameProfile(id: ProfileId, name: string): boolean {
   const clean = sanitizeProfileName(name, '');
   if (!clean) return false;
@@ -159,7 +186,7 @@ export function renameProfile(id: ProfileId, name: string): boolean {
 export function resetProfileMeta(id: ProfileId): void {
   const store = loadProfilesStore();
   const now = Date.now();
-  store.profiles = store.profiles.map((p) => (p.id === id ? { ...p, name: defaultName(id), createdAt: now, updatedAt: now, used: false } : p));
+  store.profiles = store.profiles.map((p) => (p.id === id ? { ...p, name: defaultName(id), createdAt: now, updatedAt: now, used: false, locale: 'fr' } : p));
   saveProfilesStore(store);
 }
 

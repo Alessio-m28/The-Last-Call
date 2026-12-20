@@ -24,6 +24,7 @@ import { SaveSystem, type PortableSave } from '../core/save';
 import { formatChrono } from '../core/timer';
 import { META } from '../data/meta';
 import { getLocale, setLocale, t } from '../core/i18n';
+import { getActiveProfileId as activeProfileId, getProfileLocale } from '../core/profile';
 
 export interface ProfilesScreenOptions {
   initial?: boolean;
@@ -61,7 +62,8 @@ function profileStatsText(id: ProfileId): string[] {
 }
 
 export function renderProfilesScreen(host: HTMLElement, opts: ProfilesScreenOptions): void {
-  setLocale(getLocale());
+  setLocale(getProfileLocale(activeProfileId()));
+  const displayName = (name: string): string => (getLocale() === 'en' && /^Profil [123]$/.test(name) ? name.replace('Profil', 'Profile') : name);
   host.innerHTML = '';
   Audio.music('menu');
 
@@ -109,13 +111,13 @@ export function renderProfilesScreen(host: HTMLElement, opts: ProfilesScreenOpti
         class: `profile-card${isActive ? ' is-active' : ''}`,
         role: 'listitem',
         'data-profile': String(p.id),
-        'aria-label': `${p.name} — ${t('profil', 'profile')} ${p.id}${isActive ? ` — ${t('actif', 'active')}` : ''}`,
+        'aria-label': `${displayName(p.name)} — ${t('profil', 'profile')} ${p.id}${isActive ? ` — ${t('actif', 'active')}` : ''}`,
       }, [
         h('div', { class: 'profile-card__head' }, [
-          h('span', { class: 'profile-card__no mono', text: `PROFIL ${String(p.id).padStart(2, '0')}` }),
+          h('span', { class: 'profile-card__no mono', text: `${t('PROFIL', 'PROFILE')} ${String(p.id).padStart(2, '0')}` }),
           isActive ? h('span', { class: 'tag amber', 'data-active-profile': '1', text: t('ACTIF', 'ACTIVE') }) : null,
         ]),
-        h('h3', { class: 'profile-card__name', text: p.name }),
+        h('h3', { class: 'profile-card__name', text: displayName(p.name) }),
         h('div', { class: 'profile-card__meta mono small dim', text: `${t('Créé le', 'Created')} ${isoDate(p.createdAt)}${summary.hasSave ? ` · ${t('sauvegarde présente', 'save present')}` : ` · ${t('vide', 'empty')}`}` }),
         h('ul', { class: 'profile-card__stats' }, stats.map((s) => h('li', { text: s }))),
         h('div', { class: 'profile-card__actions' }, [

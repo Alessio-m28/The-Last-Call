@@ -4,6 +4,7 @@ import { completePostlude, isPostludeUnlocked, loadPostludeProgress, readSeenEnd
 import type { PostludeDef } from '../data/postludes';
 import { POSTLUDES } from '../data/postludes';
 import { h } from '../core/util';
+import { t, tr } from '../core/i18n';
 
 export interface PostludeCallbacks {
   /** 'gallery' ramène à la galerie des fins, 'menu' au menu principal. */
@@ -38,8 +39,8 @@ export class PostludeView {
     });
     this.onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
       e.preventDefault();
       e.stopPropagation();
       this.callbacks.onExit('gallery');
@@ -53,22 +54,22 @@ export class PostludeView {
     const done = progress.completed.includes(this.endingId);
     const inner = h('div', { class: 'postlude__inner' }, [
       h('div', { class: 'postlude__top' }, [
-        h('div', { class: 'postlude__eyebrow', text: `ÉPILOGUE JOUABLE — FIN « ${this.endingTitle()} »` }),
+        h('div', { class: 'postlude__eyebrow', text: t(`ÉPILOGUE JOUABLE — FIN « ${this.endingTitle()} »`, `PLAYABLE EPILOGUE — ENDING “${this.endingTitle()}”`) }),
         h('button', {
           class: 'btn ghost small postlude__close',
           type: 'button',
-          text: 'Quitter',
-          'aria-label': 'Quitter l’épilogue et revenir à la galerie des fins',
+          text: t('Quitter', 'Quit'),
+          'aria-label': t('Quitter l’épilogue et revenir à la galerie des fins', 'Quit the epilogue and return to the ending gallery'),
         }),
       ]),
-      h('h1', { class: 'postlude__title', id: 'postlude-title', tabindex: '-1', text: def.title }),
+      h('h1', { class: 'postlude__title', id: 'postlude-title', tabindex: '-1', text: tr(def.title) }),
       h('div', { class: 'postlude__meta' }, [
-        h('span', { class: 'tag', text: `LIEU — ${def.place}` }),
-        h('span', { class: 'tag amber', text: def.time }),
-        done ? h('span', { class: 'tag amber', text: 'ÉPILOGUE TERMINÉ' }) : h('span', { class: 'tag', text: 'À DÉCOUVRIR' }),
+        h('span', { class: 'tag', text: `${t('LIEU', 'PLACE')} — ${tr(def.place)}` }),
+        h('span', { class: 'tag amber', text: tr(def.time) }),
+        done ? h('span', { class: 'tag amber', text: t('ÉPILOGUE TERMINÉ', 'EPILOGUE COMPLETED') }) : h('span', { class: 'tag', text: t('À DÉCOUVRIR', 'TO DISCOVER') }),
       ]),
-      h('div', { class: 'postlude__intro' }, def.intro.map((p) => h('p', { text: p }))),
-      h('div', { class: 'postlude__progress mono small', 'data-postlude-progress': '1', text: 'POINTS EXPLORÉS 0 / 3' }),
+      h('div', { class: 'postlude__intro' }, def.intro.map((p) => h('p', { text: tr(p) }))),
+      h('div', { class: 'postlude__progress mono small', 'data-postlude-progress': '1', text: `${t('POINTS EXPLORÉS', 'POINTS EXPLORED')} 0 / 3` }),
     ]);
     this.body = h('div', { class: 'postlude__body' });
     inner.appendChild(this.body);
@@ -90,7 +91,7 @@ export class PostludeView {
       vigil: 'LA RONDE',
       echo_zero: 'LE DERNIER APPEL',
     };
-    return labels[this.endingId] ?? this.endingId.toUpperCase();
+    return tr(labels[this.endingId] ?? this.endingId.toUpperCase());
   }
 
   private renderBody(): void {
@@ -98,11 +99,12 @@ export class PostludeView {
     if (!this.body) return;
     this.body.innerHTML = '';
     const visitedCount = this.visited.size;
-    if (this.progressEl) this.progressEl.textContent = `POINTS EXPLORÉS ${visitedCount} / ${def.interactions.length}`;
+    const progressText = `${t('POINTS EXPLORÉS', 'POINTS EXPLORED')} ${visitedCount} / ${def.interactions.length}`;
+    if (this.progressEl) this.progressEl.textContent = progressText;
     const prog = this.el.querySelector('[data-postlude-progress]');
-    if (prog) prog.textContent = `POINTS EXPLORÉS ${visitedCount} / ${def.interactions.length}`;
+    if (prog) prog.textContent = progressText;
 
-    const spotWrap = h('div', { class: 'postlude__spots', 'data-arrow-nav': '1', role: 'group', 'aria-label': 'Points à explorer dans le lieu' });
+    const spotWrap = h('div', { class: 'postlude__spots', 'data-arrow-nav': '1', role: 'group', 'aria-label': t('Points à explorer dans le lieu', 'Points to explore in the place') });
     def.interactions.forEach((it) => {
       const active = this.visited.has(it.id);
       const b = h('button', {
@@ -110,10 +112,10 @@ export class PostludeView {
         type: 'button',
         'data-spot': it.id,
         'aria-expanded': active ? 'true' : 'false',
-        'aria-label': `${it.label}${active ? ' — exploré' : ' — explorer'}`,
+        'aria-label': `${tr(it.label)}${active ? ` — ${t('exploré', 'explored')}` : ` — ${t('explorer', 'explore')}`}`,
       }, [
         h('span', { class: 'postlude__spot-dot', 'aria-hidden': 'true', text: active ? '✓' : String(def.interactions.indexOf(it) + 1) }),
-        h('span', { class: 'postlude__spot-label', text: it.label }),
+        h('span', { class: 'postlude__spot-label', text: tr(it.label) }),
         h('span', { class: 'postlude__spot-go', 'aria-hidden': 'true', text: '→' }),
       ]);
       b.addEventListener('click', () => this.explore(it.id));
@@ -126,8 +128,8 @@ export class PostludeView {
       if (!this.visited.has(it.id)) continue;
       this.details.appendChild(
         h('article', { class: 'postlude__detail', 'data-detail': it.id }, [
-          h('h3', { text: it.label }),
-          ...it.text.map((p) => h('p', { text: p })),
+          h('h3', { text: tr(it.label) }),
+          ...it.text.map((p) => h('p', { text: tr(p) })),
         ]),
       );
     }
@@ -137,7 +139,7 @@ export class PostludeView {
     if (visitedCount < def.interactions.length) {
       this.finalEl.classList.add('locked');
       this.finalEl.appendChild(
-        h('p', { class: 'postlude__locked', text: `Explorez les ${def.interactions.length} points du lieu pour débloquer le dernier choix.` }),
+        h('p', { class: 'postlude__locked', text: t(`Explorez les ${def.interactions.length} points du lieu pour débloquer le dernier choix.`, `Explore all ${def.interactions.length} points of the place to unlock the final choice.`) }),
       );
     } else {
       this.buildFinal();
@@ -155,15 +157,15 @@ export class PostludeView {
     this.finalEl.classList.remove('locked');
     this.finalEl.innerHTML = '';
     this.finalEl.append(
-      h('div', { class: 'postlude__final-tag mono amber', text: 'DERNIER CHOIX' }),
-      h('h2', { class: 'postlude__prompt', text: def.prompt }),
+      h('div', { class: 'postlude__final-tag mono amber', text: t('DERNIER CHOIX', 'FINAL CHOICE') }),
+      h('h2', { class: 'postlude__prompt', text: tr(def.prompt) }),
       h(
         'div',
-        { class: 'postlude__choices', 'data-arrow-nav': '1', role: 'group', 'aria-label': 'Dernier choix de l’épilogue' },
+        { class: 'postlude__choices', 'data-arrow-nav': '1', role: 'group', 'aria-label': t('Dernier choix de l’épilogue', 'Final choice of the epilogue') },
         def.choices.map((c, i) => {
           const b = h('button', { class: 'choice postlude__choice', type: 'button', 'data-choice': c.id }, [
             h('span', { class: 'key', text: String(i + 1) }),
-            h('span', { class: 'txt', text: c.label }),
+            h('span', { class: 'txt', text: tr(c.label) }),
             h('span', { class: 'go', 'aria-hidden': 'true', text: '→' }),
           ]);
           b.addEventListener('click', () => this.choose(c.id));
@@ -182,9 +184,14 @@ export class PostludeView {
     if (first) {
       const remaining = this.def.interactions.length - this.visited.size;
       announce(
-        remaining > 0
-          ? `Point exploré : ${it.label}. Encore ${remaining} point${remaining > 1 ? 's' : ''} à explorer.`
-          : `Point exploré : ${it.label}. Tous les points sont explorés, le dernier choix est disponible.`,
+        t(
+          remaining > 0
+            ? `Point exploré : ${tr(it.label)}. Encore ${remaining} point${remaining > 1 ? 's' : ''} à explorer.`
+            : `Point exploré : ${tr(it.label)}. Tous les points sont explorés, le dernier choix est disponible.`,
+          remaining > 0
+            ? `Point explored: ${tr(it.label)}. ${remaining} more point${remaining > 1 ? 's' : ''} to explore.`
+            : `Point explored: ${tr(it.label)}. All points explored, the final choice is available.`,
+        ),
       );
     }
     this.renderBody();
@@ -206,10 +213,10 @@ export class PostludeView {
     const firstTime = !this.el.dataset.replayed;
     void firstTime;
     const tag = this.el.querySelector('.postlude__meta .tag:last-child');
-    if (tag) tag.textContent = 'ÉPILOGUE TERMINÉ';
+    if (tag) tag.textContent = t('ÉPILOGUE TERMINÉ', 'EPILOGUE COMPLETED');
     void progress;
     this.renderConclusion(id, true);
-    announce(`Épilogue terminé. ${choice.text.slice(0, 180)}`);
+    announce(t(`Épilogue terminé. ${tr(choice.text).slice(0, 180)}`, `Epilogue complete. ${tr(choice.text).slice(0, 180)}`));
   }
 
   private renderConclusion(choiceId: string, focus: boolean): void {
@@ -218,19 +225,19 @@ export class PostludeView {
     const choice = def.choices.find((c) => c.id === choiceId);
     if (!choice) return;
     this.conclusionEl.innerHTML = '';
-    const card = h('section', { class: 'postlude__conclusion', 'data-conclusion': choiceId, 'aria-label': 'Conclusion de l’épilogue' }, [
-      h('div', { class: 'postlude__final-tag mono amber', text: `CONCLUSION — ${choice.label.toUpperCase()}` }),
-      h('h2', { class: 'postlude__conclusion-title', id: 'postlude-conclusion-title', tabindex: '-1', text: 'Fin de l’épilogue' }),
-      h('p', { class: 'postlude__conclusion-text', text: choice.text }),
-      h('p', { class: 'postlude__closing', text: def.closing }),
+    const card = h('section', { class: 'postlude__conclusion', 'data-conclusion': choiceId, 'aria-label': t('Conclusion de l’épilogue', 'Epilogue conclusion') }, [
+      h('div', { class: 'postlude__final-tag mono amber', text: `${t('CONCLUSION', 'CONCLUSION')} — ${tr(choice.label).toUpperCase()}` }),
+      h('h2', { class: 'postlude__conclusion-title', id: 'postlude-conclusion-title', tabindex: '-1', text: t('Fin de l’épilogue', 'End of the epilogue') }),
+      h('p', { class: 'postlude__conclusion-text', text: tr(choice.text) }),
+      h('p', { class: 'postlude__closing', text: tr(def.closing) }),
       h('div', { class: 'postlude__tags' }, [
-        h('span', { class: 'tag amber', text: 'ÉPILOGUE TERMINÉ' }),
-        h('span', { class: 'tag', text: `${def.place} — ${def.time}` }),
+        h('span', { class: 'tag amber', text: t('ÉPILOGUE TERMINÉ', 'EPILOGUE COMPLETED') }),
+        h('span', { class: 'tag', text: `${tr(def.place)} — ${tr(def.time)}` }),
       ]),
       h('div', { class: 'postlude__actions', 'data-arrow-nav': '1' }, [
-        h('button', { class: 'btn', type: 'button', text: 'Rejouer l’épilogue', 'data-postlude-action': 'replay' }),
-        h('button', { class: 'btn primary', type: 'button', text: 'Galerie des fins', 'data-postlude-action': 'gallery' }),
-        h('button', { class: 'btn ghost', type: 'button', text: 'Menu principal', 'data-postlude-action': 'menu' }),
+        h('button', { class: 'btn', type: 'button', text: t('Rejouer l’épilogue', 'Replay the epilogue'), 'data-postlude-action': 'replay' }),
+        h('button', { class: 'btn primary', type: 'button', text: t('Galerie des fins', 'Ending gallery'), 'data-postlude-action': 'gallery' }),
+        h('button', { class: 'btn ghost', type: 'button', text: t('Menu principal', 'Main menu'), 'data-postlude-action': 'menu' }),
       ]),
     ]);
     card.querySelector('[data-postlude-action="replay"]')?.addEventListener('click', () => this.replay());
@@ -254,9 +261,9 @@ export class PostludeView {
     this.el.dataset.completed = '0';
     this.el.dataset.replayed = '1';
     const tag = this.el.querySelector('.postlude__meta .tag:last-child');
-    if (tag) tag.textContent = 'ÉPILOGUE TERMINÉ';
+    if (tag) tag.textContent = t('ÉPILOGUE TERMINÉ', 'EPILOGUE COMPLETED');
     this.renderBody();
-    announce('Épilogue réinitialisé. Explorez les points du lieu.');
+    announce(t('Épilogue réinitialisé. Explorez les points du lieu.', 'Epilogue reset. Explore the points of the place.'));
     (this.body?.querySelector('.postlude__spot') as HTMLElement | null)?.focus({ preventScroll: true });
     this.body?.scrollIntoView({ block: 'start', behavior: 'auto' });
   }
@@ -264,7 +271,7 @@ export class PostludeView {
   mount(host: HTMLElement): void {
     host.appendChild(this.el);
     document.addEventListener('keydown', this.onKey);
-    announce(`Épilogue jouable : ${this.def.title}. Lieu : ${this.def.place}. Explorez les ${this.def.interactions.length} points.`);
+    announce(t(`Épilogue jouable : ${tr(this.def.title)}. Lieu : ${tr(this.def.place)}. Explorez les ${this.def.interactions.length} points.`, `Playable epilogue: ${tr(this.def.title)}. Place: ${tr(this.def.place)}. Explore the ${this.def.interactions.length} points.`));
     (this.el.querySelector('.postlude__spot') as HTMLElement | null)?.focus({ preventScroll: true });
     // Expose le dernier audit pour le test navigateur (DEV).
     if (import.meta.env.DEV) {

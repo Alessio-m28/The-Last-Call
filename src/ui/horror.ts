@@ -1,4 +1,5 @@
 import { Audio } from '../core/audio';
+import { t } from '../core/i18n';
 import { h } from '../core/util';
 
 export type ScareKind = 'face' | 'whisper' | 'flicker' | 'blood' | 'ring' | 'shadow';
@@ -19,15 +20,15 @@ interface HorrorOptions {
   gore: () => boolean;
 }
 
-const WHISPERS = [
-  'Ne raccroche pas.',
-  'Vous êtes là ?',
-  'Elle attend.',
-  'Poste quatre.',
-  'Tu peux raccrocher maintenant.',
-  'Je suis derrière toi.',
-  'Il fait noir.',
-  'Ne quittez pas.',
+const WHISPERS: Array<[string, string]> = [
+  ['Ne raccroche pas.', 'Do not hang up.'],
+  ['Vous êtes là ?', 'Are you there?'],
+  ['Elle attend.', 'She is waiting.'],
+  ['Poste quatre.', 'Desk four.'],
+  ['Tu peux raccrocher maintenant.', 'You can hang up now.'],
+  ['Je suis derrière toi.', 'I am behind you.'],
+  ['Il fait noir.', 'It is dark.'],
+  ['Ne quittez pas.', 'Please hold.'],
 ];
 
 /**
@@ -75,7 +76,7 @@ export class HorrorDirector {
   /** Called by the world when the pale figure appears or blood is stepped in. */
   worldScare(kind: 'entity' | 'blackout' | 'blood'): void {
     if (kind === 'entity') {
-      this.whisper('La silhouette vous a vu.');
+      this.whisper(t('La silhouette vous a vu.', 'The figure saw you.'));
       Audio.sfx('breath');
     } else if (kind === 'blackout') {
       this.flicker();
@@ -150,7 +151,7 @@ export class HorrorDirector {
   }
 
   private whisper(text?: string): void {
-    const line = text ?? WHISPERS[Math.floor(Math.random() * WHISPERS.length)];
+    const line = text ?? t(...WHISPERS[Math.floor(Math.random() * WHISPERS.length)]);
     Audio.sfx('whisper');
     let el = this.opts.overlay.querySelector('.whisper-line') as HTMLElement | null;
     if (el) el.remove();
@@ -180,7 +181,7 @@ export class HorrorDirector {
   private ring(): void {
     Audio.startRing('urgent');
     window.setTimeout(() => Audio.stopRing(), 2400);
-    this.opts.message('Une ligne sonne dans le couloir. Il n’y a personne.');
+    this.opts.message(t('Une ligne sonne dans le couloir. Il n’y a personne.', 'A line rings in the corridor. There is nobody there.'));
   }
 
   private shadow(): void {

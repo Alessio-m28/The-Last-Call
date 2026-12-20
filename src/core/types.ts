@@ -115,6 +115,8 @@ export interface CallDef {
   bonus?: boolean;
   /** v5.1 — appel optionnel court (ligne 2), sans effet sur le parcours. */
   optional?: boolean;
+  /** v5.4 — appel manqué, retrouvé a posteriori dans le Dossier. */
+  missed?: boolean;
 }
 
 export interface RecLine {
@@ -363,8 +365,10 @@ export interface Settings {
   soundSubtitles: boolean;
   /** v5.2 — mode contre-la-montre : chronomètre par nuit et par partie complète. */
   timeTrial: boolean;
-  /** v5.2 — langue de l'interface et des textes v5.2. */
+  /** v5.2 — langue active (mémorisée par profil depuis la v5.4). */
   locale: 'fr' | 'en';
+  /** v5.4 — taille des sous-titres sonores. */
+  captionSize: 'm' | 'l' | 'xl';
 }
 
 export interface SaveMeta {

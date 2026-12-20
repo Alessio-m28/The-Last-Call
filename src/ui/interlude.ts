@@ -1,4 +1,5 @@
 import { Audio } from '../core/audio';
+import { t, tr } from '../core/i18n';
 import { h } from '../core/util';
 import type { InterludeDef } from '../data/interludes';
 
@@ -44,8 +45,8 @@ export class InterludeView {
         return;
       }
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
-        const t = e.target as HTMLElement | null;
-        if (t && t.tagName === 'BUTTON' && e.key === ' ') return;
+        const target = e.target as HTMLElement | null;
+        if (target && target.tagName === 'BUTTON' && e.key === ' ') return;
         e.preventDefault();
         e.stopPropagation();
         this.advance();
@@ -76,28 +77,28 @@ export class InterludeView {
     this.nextBtn = h('button', {
       class: 'btn small interlude__next',
       type: 'button',
-      text: 'Ligne suivante',
-      'aria-label': 'Afficher la ligne suivante de l’interlude',
+      text: t('Ligne suivante', 'Next line'),
+      'aria-label': t('Afficher la ligne suivante de l’interlude', 'Show the next line of the interlude'),
     }) as HTMLButtonElement;
     this.nextBtn.addEventListener('click', () => this.advance());
     const skipBtn = h('button', {
       class: 'btn ghost small interlude__skip',
       type: 'button',
-      text: 'Passer',
-      'aria-label': 'Passer l’interlude et reprendre la nuit',
+      text: t('Passer', 'Skip'),
+      'aria-label': t('Passer l’interlude et reprendre la nuit', 'Skip the interlude and resume the night'),
     });
     skipBtn.addEventListener('click', () => this.finish());
     const inner = h('div', { class: 'interlude__inner' }, [
       h('div', { class: 'interlude__top' }, [
-        h('div', { class: 'interlude__eyebrow mono', text: `INTERLUDE — NUIT ${def.night}` }),
-        h('span', { class: 'tag amber', text: `${def.lines.length} LIGNES · ~30 S` }),
+        h('div', { class: 'interlude__eyebrow mono', text: `${t('INTERLUDE', 'INTERLUDE')} — ${t('NUIT', 'NIGHT')} ${def.night}` }),
+        h('span', { class: 'tag amber', text: `${def.lines.length} ${t('LIGNES', 'LINES')} · ~30 S` }),
       ]),
-      h('h2', { class: 'interlude__title', id: 'interlude-title', text: def.title }),
-      h('div', { class: 'interlude__place mono', text: def.place }),
-      h('p', { class: 'interlude__tagline', id: 'interlude-tagline', text: def.tagline }),
+      h('h2', { class: 'interlude__title', id: 'interlude-title', text: tr(def.title) }),
+      h('div', { class: 'interlude__place mono', text: tr(def.place) }),
+      h('p', { class: 'interlude__tagline', id: 'interlude-tagline', text: tr(def.tagline) }),
       this.stageEl,
       h('div', { class: 'interlude__foot' }, [this.dotsEl, h('div', { class: 'interlude__actions' }, [skipBtn, this.nextBtn])]),
-      h('div', { class: 'interlude__hint mono small', text: 'ENTRÉE / ESPACE : LIGNE SUIVANTE · ÉCHAP : PASSER' }),
+      h('div', { class: 'interlude__hint mono small', text: t('ENTRÉE / ESPACE : LIGNE SUIVANTE · ÉCHAP : PASSER', 'ENTER / SPACE: NEXT LINE · ESC: SKIP') }),
     ]);
     this.el.appendChild(inner);
     this.startedAt = performance.now();
@@ -109,7 +110,7 @@ export class InterludeView {
     if (!this.lineEl || !this.stageEl || !this.dotsEl) return;
     this.lineIndex = Math.max(0, Math.min(def.lines.length - 1, i));
     const line = def.lines[this.lineIndex];
-    this.lineEl.textContent = line.text;
+    this.lineEl.textContent = tr(line.text);
     this.lineEl.classList.remove('show');
     void this.lineEl.offsetWidth;
     this.lineEl.classList.add('show');
@@ -121,8 +122,8 @@ export class InterludeView {
     });
     if (this.nextBtn) {
       const last = this.lineIndex >= def.lines.length - 1;
-      this.nextBtn.textContent = last ? 'Continuer' : 'Ligne suivante';
-      this.nextBtn.setAttribute('aria-label', last ? 'Terminer l’interlude et reprendre la nuit' : 'Afficher la ligne suivante de l’interlude');
+      this.nextBtn.textContent = last ? t('Continuer', 'Continue') : t('Ligne suivante', 'Next line');
+      this.nextBtn.setAttribute('aria-label', last ? t('Terminer l’interlude et reprendre la nuit', 'Finish the interlude and resume the night') : t('Afficher la ligne suivante de l’interlude', 'Show the next line of the interlude'));
       this.nextBtn.classList.toggle('primary', last);
     }
     if (this.barEl) {

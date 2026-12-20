@@ -11,6 +11,7 @@ import { PERFORMANCE_TARGETS, stepSoundFor } from '../core/audio-model';
 import { PerformanceGovernor } from '../core/performance';
 import type { GameState } from '../core/types';
 import { h, isTouch } from '../core/util';
+import { getLocale, t } from '../core/i18n';
 import { ROOMS, type RoomDef } from './rooms';
 import { buildMarkerMesh, buildRoom, type BuiltRoom, type DoorRuntime, type HotspotRuntime, type RoomLightDef } from './rooms3d';
 import { Renderer3D, type FrameParams, type RenderLight, type SkinnedDraw } from './renderer3d';
@@ -229,10 +230,10 @@ export class WorldController {
       this.renderer = new Renderer3D(this.canvas);
       this.canvas.addEventListener('webglcontextlost', (e) => {
         e.preventDefault();
-        this.callbacks.onMessage('Le rendu 3D a été interrompu par le navigateur.');
+        this.callbacks.onMessage(t('Le rendu 3D a été interrompu par le navigateur.', 'The browser interrupted 3D rendering.'));
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'WebGL 2 indisponible';
+      const message = err instanceof Error ? err.message : t('WebGL 2 indisponible', 'WebGL 2 unavailable');
       this.showFatal(message);
     }
     this.bindEvents();
@@ -251,10 +252,10 @@ export class WorldController {
     this.container.innerHTML = '';
     this.canvas = h('canvas', { class: 'w3d-canvas', tabindex: '0' }) as HTMLCanvasElement;
     this.canvas.setAttribute('role', 'application');
-    this.canvas.setAttribute('aria-label', 'Monde du jeu en 3D. Utilisez ZQSD ou WASD pour marcher, la souris pour regarder et E pour interagir.');
+    this.canvas.setAttribute('aria-label', t('Monde du jeu en 3D. Utilisez ZQSD ou WASD pour marcher, la souris pour regarder et E pour interagir.', '3D game world. Use WASD or ZQSD to walk, the mouse to look and E to interact.'));
     this.lookEl = h('div', { class: 'w3d-look hidden', 'aria-hidden': 'true' });
     this.crosshairEl = h('div', { class: 'w3d-crosshair', 'aria-hidden': 'true' });
-    this.promptKey = h('kbd', { text: this.touchMode ? 'UTILISER' : 'E' });
+    this.promptKey = h('kbd', { text: this.touchMode ? t('UTILISER', 'USE') : 'E' });
     this.promptLabel = h('span', { class: 'w3d-prompt__label' });
     this.promptEl = h('div', { class: 'w3d-prompt hidden' }, [this.promptKey, this.promptLabel]);
     this.compassPip = h('b', { class: 'w3d-compass__pip' });
@@ -264,14 +265,14 @@ export class WorldController {
       this.compassPip,
       this.compassDist,
     ]);
-    this.lockHintEl = h('div', { class: 'w3d-lockhint hidden', text: 'Cliquez pour regarder autour de vous' });
+    this.lockHintEl = h('div', { class: 'w3d-lockhint hidden', text: t('Cliquez pour regarder autour de vous', 'Click to look around') });
     const ui = h('div', { class: 'w3d-ui' }, [this.compassEl, this.crosshairEl, this.promptEl, this.lockHintEl]);
 
     this.stickKnob = h('i', { class: 'w3d-stick__knob' });
-    this.stickEl = h('div', { class: 'w3d-stick', 'aria-label': 'Se déplacer' }, [this.stickKnob]);
-    this.lightBtn = h('button', { class: 'w3d-round w3d-round--light', type: 'button', 'aria-label': 'Lampe torche', text: 'LAMPE' });
-    this.runBtn = h('button', { class: 'w3d-round w3d-round--run', type: 'button', 'aria-label': 'Courir', text: 'COURIR' });
-    this.useBtn = h('button', { class: 'w3d-use', type: 'button', 'aria-label': 'Interagir', text: 'UTILISER' });
+    this.stickEl = h('div', { class: 'w3d-stick', 'aria-label': t('Se déplacer', 'Move') }, [this.stickKnob]);
+    this.lightBtn = h('button', { class: 'w3d-round w3d-round--light', type: 'button', 'aria-label': t('Lampe torche', 'Flashlight'), text: t('LAMPE', 'LIGHT') });
+    this.runBtn = h('button', { class: 'w3d-round w3d-round--run', type: 'button', 'aria-label': t('Courir', 'Run'), text: t('COURIR', 'RUN') });
+    this.useBtn = h('button', { class: 'w3d-use', type: 'button', 'aria-label': t('Interagir', 'Interact'), text: t('UTILISER', 'USE') });
     this.touchEl = h('div', { class: 'w3d-touch hidden' }, [
       this.stickEl,
       h('div', { class: 'w3d-touchbtns' }, [this.lightBtn, this.runBtn, this.useBtn]),
@@ -292,8 +293,8 @@ export class WorldController {
 
   private showFatal(message: string): void {
     const el = h('div', { class: 'w3d-error', role: 'alert' }, [
-      h('strong', { text: 'Rendu 3D indisponible' }),
-      h('span', { text: `Ce navigateur n'a pas pu démarrer WebGL 2 (${message}). Mettez à jour le navigateur ou activez l'accélération matérielle.` }),
+      h('strong', { text: t('Rendu 3D indisponible', '3D rendering unavailable') }),
+      h('span', { text: t(`Ce navigateur n'a pas pu démarrer WebGL 2 (${message}). Mettez à jour le navigateur ou activez l'accélération matérielle.`, `This browser could not start WebGL 2 (${message}). Update the browser or enable hardware acceleration.`) }),
     ]);
     this.container.appendChild(el);
   }
@@ -382,7 +383,7 @@ export class WorldController {
   /** v4.4 — apparition brève et non bloquante de la silhouette (DOM + lueur). */
   presenceAppear(label: string, here: boolean): void {
     if (!this.renderer || !this.visible) return;
-    this.presenceTextEl.textContent = here ? `Elle est dans la pièce — ${label}` : `Elle vient d’entrer — ${label}`;
+    this.presenceTextEl.textContent = getLocale() === 'en' ? (here ? `She is in the room — ${label}` : `She has just come in — ${label}`) : (here ? `Elle est dans la pièce — ${label}` : `Elle vient d’entrer — ${label}`);
     this.presenceEl.classList.toggle('here', here);
     this.presenceEl.classList.remove('hidden', 'show');
     void this.presenceEl.offsetWidth;
@@ -1064,7 +1065,7 @@ export class WorldController {
     for (const d of this.built.doors) {
       consider(d.x, d.z, 3.05, () => ({
         kind: 'door' as const,
-        label: d.sealed ? `${d.label} — scellée` : `Ouvrir — ${d.label}`,
+        label: getLocale() === 'en' ? (d.sealed ? `${d.label} — sealed` : `Open — ${d.label}`) : (d.sealed ? `${d.label} — scellée` : `Ouvrir — ${d.label}`),
         door: d,
         x: d.x,
         z: d.z,
@@ -1096,7 +1097,7 @@ export class WorldController {
       return;
     }
     this.promptLabel.textContent = label;
-    this.promptKey.textContent = this.touchMode ? 'UTILISER' : 'E';
+    this.promptKey.textContent = this.touchMode ? t('UTILISER', 'USE') : 'E';
     this.promptEl.classList.remove('hidden');
   }
 
@@ -1111,7 +1112,7 @@ export class WorldController {
       const d = f.door;
       if (d.sealed) {
         Audio.sfx('error');
-        this.callbacks.onMessage(`Porte scellée — ${d.label.toLowerCase()}.`);
+        this.callbacks.onMessage(getLocale() === 'en' ? `Sealed door — ${d.label.toLowerCase()}.` : `Porte scellée — ${d.label.toLowerCase()}.`);
         this.shake(0.0018, 150);
         return;
       }
@@ -1373,7 +1374,7 @@ export class WorldController {
           this.shake(0.0045, 260);
           st.stress = Math.min(100, st.stress + 6);
           this.callbacks.onScare?.('entity');
-          this.callbacks.onMessage('La silhouette était à quelques mètres. Il n’y a plus personne.');
+          this.callbacks.onMessage(t('La silhouette était à quelques mètres. Il n’y a plus personne.', 'The figure was a few metres away. There is nobody left.'));
           window.setTimeout(() => {
             if (!this.entityActive) Audio.setEntityProximity(0);
           }, 700);
@@ -1394,7 +1395,7 @@ export class WorldController {
           st.stress = Math.min(100, st.stress + 2);
           Audio.sfx('step_concrete');
           this.callbacks.onScare?.('blood');
-          this.callbacks.onMessage('Le sol est poisseux. Ce n’est pas du café.');
+          this.callbacks.onMessage(t('Le sol est poisseux. Ce n’est pas du café.', 'The floor is sticky. It is not coffee.'));
         }
       }
     }

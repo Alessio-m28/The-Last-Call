@@ -17,7 +17,7 @@ export interface PwaState {
   message: string;
 }
 
-const CACHE_VERSION = 'tlc-shell-v5-3-0';
+const CACHE_VERSION = 'tlc-shell-v5-4-0';
 let registration: ServiceWorkerRegistration | null = null;
 let waitingWorker: ServiceWorker | null = null;
 let updateReady = false;

@@ -201,6 +201,35 @@ export const ENDINGS: Record<string, EndingDef> = {
     ],
     secret: true,
   },
+  // ── v5.4 — deux fins alternatives courtes supplémentaires pour Inès ───────
+  ines_manques: {
+    id: 'ines_manques',
+    title: 'LES APPELS MANQUÉS',
+    subtitle: 'Fin alternative d’Inès — six voix jamais écoutées, enfin rappelées.',
+    summary: 'Inès décroche les six appels que personne n’avait pris. Chaque voix repart avec sa phrase ; la ligne 0 cesse de rappeler.',
+    condition: 'Jouer Inès, écouter les six appels manqués du Dossier et réunir les annotations des nuits 1, 3 et 5, puis choisir « Rappeler les appels manqués » à la finale.',
+    hint: 'Dans le Dossier, retrouvez les appels que vous n’avez pas décrochés. Avec Inès, gardez le carnet des nuits 1, 3 et 5.',
+    lines: [
+      'Inès ouvre le carnet à la page des appels manqués. Six numéros y sont écrits, six voix que personne n’a écoutées jusqu’au bout.',
+      'Elle les rappelle un par un. À Hélène elle rend le nom du garçon dans l’escalier ; à Milo, le compte s’arrête à quatorze ; à Suzanne, la pendule sonne enfin juste.',
+      'Quand le dernier appel se referme, la ligne 0 ne rappelle plus. Sur la première page du carnet : « Personne n’est un appel manqué. »',
+    ],
+    secret: true,
+  },
+  ines_temoins: {
+    id: 'ines_temoins',
+    title: 'LES TÉMOINS',
+    subtitle: 'Fin alternative d’Inès — trois noms rendus à la nuit.',
+    summary: 'Inès nomme les témoins que le centre avait perdus. Le standard les reconnaît, et la ligne 0 apprend à se taire.',
+    condition: 'Jouer Inès, écouter au moins trois appels manqués du Dossier et réunir les annotations des nuits 2, 4 et 6, puis choisir « Nommer les témoins » à la finale.',
+    hint: 'Avec Inès, notez la place vide, le couloir de 2011 et la promesse du poste 04 ; retrouvez ensuite les appels manqués.',
+    lines: [
+      'Inès pose le combiné entre elle et le téléphone noir. Elle ne répond pas à la machine : elle lit des noms.',
+      'Hélène Ferrand. Milo Dufresne. Suzanne Delcourt. Ilya Voss. Nora Vasseur. Chaque nom prononcé éteint une sonnerie dans le bâtiment.',
+      'Au matin, le standard est silencieux. Sur le tableau du Dossier, six fiches ont cessé d’être des appels manqués : ce sont des témoins.',
+    ],
+    secret: true,
+  },
 };
 
 

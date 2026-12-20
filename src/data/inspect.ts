@@ -22,7 +22,7 @@ export interface InspectDef {
   take?: InspectTake;
 }
 
-const BASE: Record<string, InspectDef> = {
+export const BASE: Record<string, InspectDef> = {
   registre: {
     title: 'Registre d’accueil',
     text: 'Un cahier à spirale, posé près de la badgeuse. Les dernières lignes sont écrites de la même main : « 12/11 — L. Vasseur — 21:58 ». En dessous, une signature plus ancienne, presque effacée : « 02/09 — I. Voss — 21:44 ». Personne n’a écrit son départ.',

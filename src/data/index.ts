@@ -9,6 +9,7 @@ import { EXTRA_CALLS } from './calls/extra';
 import { SECRET_CALLS } from './calls/secrets';
 import { OPTIONAL_CALLS } from './calls/optional';
 import { NIGHT7_CALLS } from './calls/night7';
+import { MISSED_CALLS } from './calls/missed';
 import { CINEMATICS as CINEMATICS_BASE } from './cinematics';
 import { NIGHT7_CINEMATICS } from './cinematics7';
 import { NIGHTS } from './nights';
@@ -24,6 +25,7 @@ const allCalls: CallDef[] = [
   ...SECRET_CALLS,
   ...OPTIONAL_CALLS,
   ...NIGHT7_CALLS,
+  ...MISSED_CALLS,
 ];
 
 export const CALLS: Record<string, CallDef> = Object.fromEntries(allCalls.map((c) => [c.id, c]));

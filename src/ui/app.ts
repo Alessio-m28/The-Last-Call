@@ -48,6 +48,8 @@ import { auditLayout as runLayoutAudit, type LayoutAuditReport } from '../core/l
 import { applyEffect, loadSettings, newGame, saveSettings, settingsDomState, stressLabel, unlockedRooms } from '../core/state';
 import {
   INES_ECHO_ENDING,
+  INES_MANQUES_ENDING,
+  INES_TEMOINS_ENDING,
   INES_NOTE_BY_NIGHT,
   INES_NOTES,
   INES_RELAIS_ENDING,
@@ -80,6 +82,8 @@ import {
   exportProfileData,
   getActiveProfileId,
   getProfile,
+  getProfileLocale,
+  setProfileLocale,
   importProfileData,
   markProfileUsed,
   profileGet,
@@ -94,7 +98,8 @@ import { CALLS, CINEMATICS, CONVOS, DOCS, ENDINGS, INTERLUDES, NIGHTS, RECORDING
 import { ensureCoreData, ensureAllCalls, ensureGameData, preloadNightCalls } from '../data/live';
 import type { InterludeView } from './interlude';
 import { epilogueFor } from '../data/epilogues';
-import { ENDING_COUNT, availableEndingIds, night7EndingUnlocked, night7Unlocked, secretEndingUnlocked } from '../core/ending-rules';
+import { ENDING_COUNT, INES_ALL_ENDING_IDS, availableEndingIds, night7EndingUnlocked, night7Unlocked, secretEndingUnlocked } from '../core/ending-rules';
+import { missedCluesForProfile } from '../core/missed';
 import { NIGHT_DATES, NIGHT_TITLES, speakerName } from '../data/characters';
 import type { InspectDef, InspectView } from '../data/inspect';
 import { ROOMS } from '../world/rooms';
@@ -110,9 +115,68 @@ import type { Menus } from './menu';
 import type { DeskTab, Runtime, ToastKind } from './runtime';
 import { Runner } from '../game/runner';
 import { addPlayTime, formatChrono, loadTiming, recordFullRunTiming, recordNightTiming, saveTiming, type TimingStats } from '../core/timer';
-import { applyI18n, getLocale, setLocale, t, translateText } from '../core/i18n';
+import { applyI18n, choiceTag, ensureContentDictionary, getLocale, setLocale, t, translateText, tr } from '../core/i18n';
 
 const INES_ORDER = [...INES_NOTES].sort((a, b) => a.night - b.night);
+
+const PRESENCE_EN: Record<PresenceSignKind, { label: string; text: string; omen: string }> = {
+  trace: {
+    label: 'Wet footprints',
+    text: 'Three pale footprints cross the room and stop in front of a door. The water is icy. The steps are too narrow for an adult.',
+    omen: 'Something has left a room. The building plan has shifted.',
+  },
+  cold: {
+    label: 'Cellar cold',
+    text: 'The air in the room turned freezing in seconds. Your breath shows. On the wall, a crisp patch of condensation draws a hand at shoulder height.',
+    omen: 'The cold moves into a nearby room. The plan has shifted.',
+  },
+  light: {
+    label: 'Light gone out',
+    text: 'The room’s ceiling light is dead. Not a broken bulb: the power is still there, but the light withdrew as if someone had blown on it.',
+    omen: 'A light has just gone out behind you. The plan has shifted.',
+  },
+  sound: {
+    label: 'Footsteps moving away',
+    text: 'Something has just left the room. Footsteps recede down the corridor, slow, steady, then stop dead. The silence that follows weighs heavier than the noise.',
+    omen: 'Footsteps move away through the building. The plan has shifted.',
+  },
+};
+
+const PLAN_ROOM_EN: Record<string, { name: string; short: string }> = {
+  accueil: { name: 'Reception', short: 'REC' },
+  salle: { name: 'Operators’ room', short: 'OPS' },
+  couloir: { name: 'Corridor', short: 'COR' },
+  bureau: { name: 'Supervisor’s office', short: 'SUP' },
+  repos: { name: 'Break room', short: 'BRE' },
+  sanitaires: { name: 'Toilets', short: 'TOI' },
+  surveillance: { name: 'Surveillance room', short: 'SUR' },
+  archives: { name: 'Archives', short: 'ARC' },
+  technique: { name: 'Technical room', short: 'TEC' },
+  vestiaire: { name: 'Operators’ locker room', short: 'LOC' },
+  palier: { name: 'Lift landing', short: 'LIF' },
+  sous_sol: { name: 'Basement store room', short: 'BS' },
+};
+function planRoom(id: string): { name: string; short: string } {
+  const raw = ROOM_PLAN[id];
+  if (getLocale() === 'en' && PLAN_ROOM_EN[id]) return PLAN_ROOM_EN[id];
+  return { name: raw?.name ?? id, short: raw?.short ?? '?' };
+}
+function signCopy(kind: PresenceSignKind, fallback: { label?: string; text?: string; omen?: string }): { label: string; text: string; omen: string } {
+  if (getLocale() === 'en' && PRESENCE_EN[kind]) return PRESENCE_EN[kind];
+  return { label: fallback.label ?? '', text: fallback.text ?? '', omen: fallback.omen ?? '' };
+}
+
+/** v5.4 — le pack de contenu anglais n'est chargé que si un profil est en anglais. */
+let contentLocaleLoaded = false;
+
+async function applyContentLocaleFor(locale: 'fr' | 'en'): Promise<void> {
+  setLocale(locale);
+  if (locale === 'en') await ensureContentDictionary();
+  if (locale === 'fr' && !contentLocaleLoaded) return;
+  const mod = await import('../core/content-runtime');
+  await mod.applyContentLocale(locale);
+  if (locale === 'en') contentLocaleLoaded = true;
+}
 
 export class App implements Runtime {
   private _state: GameState | null = null;
@@ -191,7 +255,7 @@ export class App implements Runtime {
     this.settings = loadSettings();
     root.innerHTML = '';
     this.worldEl = h('div', { class: 'world hidden' });
-    this.hudEl = h('div', { class: 'hud hidden', role: 'main', 'aria-label': 'Interface de jeu' });
+    this.hudEl = h('div', { class: 'hud hidden', role: 'main', 'aria-label': t('Interface de jeu', 'Game interface') });
     this.uiEl = h('div', { class: 'layer' });
     this.overlayEl = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.toastsEl = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
@@ -213,7 +277,7 @@ export class App implements Runtime {
       const detail = (ev as CustomEvent<{ name: string; text: string }>).detail;
       if (detail) this.showSoundCaption(detail.name, detail.text);
     });
-    announceLive('Jeu chargé — menu principal.');
+    announceLive(t('Jeu chargé — menu principal.', 'Game loaded — main menu.'));
 
     this.horror = new HorrorDirector({
       fx: this.fxEl,
@@ -295,7 +359,7 @@ export class App implements Runtime {
     }
     const ok = await SaveSystem.save(this._state);
     if (ok) this.flashSave();
-    this.toast('Partie sauvegardée', `${clockString(this._state.clock)} — nuit ${this._state.night}`, 'info');
+    this.toast(t('Partie sauvegardée', 'Game saved'), t(`${clockString(this._state.clock)} — nuit ${this._state.night}`, `${clockString(this._state.clock)} — night ${this._state.night}`), 'info');
   }
 
   effect(effect: Effect | undefined): string[] {
@@ -303,14 +367,14 @@ export class App implements Runtime {
     const unlocked = applyEffect(this._state, effect);
     for (const id of unlocked) {
       const clue = CLUES[id];
-      if (clue) this.toast('Indice ajouté au carnet', clue.title, clue.optional ? 'secret' : 'clue');
-      else if (DOCS[id]) this.toast('Document consultable', DOCS[id].title, 'info');
-      else if (RECORDINGS[id]) this.toast('Bande disponible', RECORDINGS[id].title, 'info');
+      if (clue) this.toast(t('Indice ajouté au carnet', 'Clue added to notebook'), clue.title, clue.optional ? 'secret' : 'clue');
+      else if (DOCS[id]) this.toast(t('Document consultable', 'Document available'), DOCS[id].title, 'info');
+      else if (RECORDINGS[id]) this.toast(t('Bande disponible', 'Tape available'), RECORDINGS[id].title, 'info');
     }
     if (effect.relation) {
       const names: Record<string, string> = { ines: 'Inès', sonia: 'Sonia', kessler: 'Kessler' };
       for (const [k, v] of Object.entries(effect.relation)) {
-        if (v) this.toast('Relation', `${names[k] ?? k} : ${v > 0 ? 'se rapproche de vous' : 'se méfie davantage'}`, 'info');
+        if (v) this.toast(t('Relation', 'Relationship'), `${names[k] ?? k} : ${v > 0 ? t('se rapproche de vous', 'warms to you') : t('se méfie davantage', 'grows more wary')}`, 'info');
       }
     }
     this.updateHud();
@@ -411,7 +475,7 @@ export class App implements Runtime {
     const seen = [...new Set([...this.endings, ...readSeenEndings(), ...(this._state?.endings ?? [])])];
     const unlocked = seen.includes(endingId) || stateUnlocksPostlude(this._state, endingId);
     if (!unlocked) {
-      this.toast('Épilogue verrouillé', 'Découvrez d’abord cette fin pour jouer son épilogue.', 'info');
+      this.toast(t('Épilogue verrouillé', 'Epilogue locked'), t('Découvrez d’abord cette fin pour jouer son épilogue.', 'Unlock this ending first to play its epilogue.'), 'info');
       return;
     }
     this.closeAllOverlays();
@@ -480,12 +544,13 @@ export class App implements Runtime {
         this.desk = new DeskScreen(this, effectiveTab, callId);
         this.desk.mount(this.overlayEl);
         this.overlayEl.style.pointerEvents = 'auto';
-        announceLive(`Poste 911 ouvert — onglet ${effectiveTab}.`);
+        const tabLabel = effectiveTab === 'appels' ? t('appels', 'calls') : effectiveTab === 'archives' ? t('archives', 'archives') : effectiveTab === 'ordinateur' ? t('ordinateur', 'computer') : t('carnet', 'notebook');
+        announceLive(t(`Poste 911 ouvert — onglet ${effectiveTab}.`, `911 desk open — ${tabLabel} tab.`));
         this.helpTip(effectiveTab === 'carnet' ? 'carnet' : effectiveTab === 'ordinateur' ? 'computer' : 'desk');
       })
       .catch(() => {
         this.deskLoading = false;
-        this.toast('Poste 911 indisponible', 'Le module du poste n’a pas pu être chargé.', 'warning');
+        this.toast(t('Poste 911 indisponible', '911 desk unavailable'), t('Le module du poste n’a pas pu être chargé.', 'The desk module could not be loaded.'), 'warning');
       });
   }
 
@@ -494,7 +559,7 @@ export class App implements Runtime {
     this.desk.destroy();
     this.desk = null;
     this.overlayEl.style.pointerEvents = this.cinematic || this.dialogue ? 'auto' : 'none';
-    announceLive('Poste 911 fermé — retour dans le bâtiment.');
+    announceLive(t('Poste 911 fermé — retour dans le bâtiment.', '911 desk closed — back in the building.'));
     this.showWorld();
     this.updateHud();
     this.flushGoalCheck();
@@ -519,7 +584,7 @@ export class App implements Runtime {
           ...baseConvo,
           nodes: baseConvo.nodes.map((n, i) =>
             i === 0
-              ? { ...n, lines: [...n.lines.slice(0, 1), { who: 'narrateur' as const, text: `[Carnet d’Inès] ${inesCallNote(baseConvo.id, this.state.night, getLocale() === 'en')}` }, ...n.lines.slice(1)] }
+              ? { ...n, lines: [...n.lines.slice(0, 1), { who: 'narrateur' as const, text: `${getLocale() === 'en' ? '[Inès’s notebook]' : '[Carnet d’Inès]'} ${inesCallNote(baseConvo.id, this.state.night, getLocale() === 'en')}` }, ...n.lines.slice(1)] }
               : n,
           ),
         }
@@ -581,7 +646,7 @@ export class App implements Runtime {
   openReport(callId: string, onDone: () => void): void {
     this.openDesk('appels', callId);
     window.setTimeout(() => {
-      const btn = Array.from(this.overlayEl.querySelectorAll('button')).find((b) => b.textContent?.includes('Fiche 911') || b.textContent?.includes('Rapport'));
+      const btn = Array.from(this.overlayEl.querySelectorAll('button')).find((b) => b.textContent?.includes('Fiche 911') || b.textContent?.includes('Rapport') || /911 form|report/i.test(b.textContent || ''));
       btn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       onDone();
     }, 200);
@@ -634,43 +699,43 @@ export class App implements Runtime {
       if (this.state.flags.afterword_read) showAfterword();
       else
         afterwordSlot.appendChild(
-          button('Écouter le dernier message', 'primary small', () => {
+          button(t('Écouter le dernier message', 'Play the last message'), 'primary small', () => {
             if (!this._state) return;
             this.state.flags.afterword_read = true;
             showAfterword();
             this.checkAchievements();
             Audio.sfx('chime');
-            this.toast('Dernier message', 'Un message attendait après la fermeture de la ligne.', 'secret');
+            this.toast(t('Dernier message', 'Last message'), t('Un message attendait après la fermeture de la ligne.', 'A message was waiting after the line closed.'), 'secret');
             void this.save(true);
           }),
         );
     }
-    const root = h('div', { class: 'ending', role: 'main', 'aria-label': `Fin — ${def.title}` });
+    const root = h('div', { class: 'ending', role: 'main', 'aria-label': `${t('Fin', 'Ending')} — ${def.title}` });
     const post = POSTLUDES[def.id];
     const postDone = post ? loadPostludeProgress().completed.includes(def.id) : false;
     const postludeSlot = post
       ? h('div', { class: 'ending__postlude', 'data-ending-postlude': def.id }, [
-          h('div', { class: 'ending__memories-title', text: 'ÉPILOGUE JOUEABLE' }),
+          h('div', { class: 'ending__memories-title', text: t('ÉPILOGUE JOUEABLE', 'PLAYABLE EPILOGUE') }),
           h('p', {
             class: 'ending__postlude-text',
-            text: `${post.title} — ${post.place}, ${post.time}. Trois points à explorer, un dernier choix, 2 à 4 minutes.`,
+            text: `${post.title} — ${post.place}, ${post.time}. ${t('Trois points à explorer, un dernier choix, 2 à 4 minutes.', 'Three points to explore, one final choice, 2 to 4 minutes.')}`,
           }),
           h('div', { class: 'btn-row' }, [
-            button(postDone ? 'Revoir l’épilogue' : 'Jouer l’épilogue', 'primary', () => this.openPostlude(def.id)),
-            postDone ? h('span', { class: 'tag amber', text: 'ÉPILOGUE TERMINÉ' }) : h('span', { class: 'tag', text: 'DÉBLOQUÉ PAR CETTE FIN' }),
+            button(postDone ? t('Revoir l’épilogue', 'Replay the epilogue') : t('Jouer l’épilogue', 'Play the epilogue'), 'primary', () => this.openPostlude(def.id)),
+            postDone ? h('span', { class: 'tag amber', text: t('ÉPILOGUE TERMINÉ', 'EPILOGUE COMPLETED') }) : h('span', { class: 'tag', text: t('DÉBLOQUÉ PAR CETTE FIN', 'UNLOCKED BY THIS ENDING') }),
           ]),
         ])
       : null;
     const inner = h('div', { class: 'ending__inner' }, [
       h('div', {
         class: 'ending__eyebrow',
-        text: `FIN ${endingNo} / ${ENDING_COUNT} — ${def.id === 'echo_zero' ? 'FIN ULTIME' : def.id === INES_RELAIS_ENDING || def.id === INES_ECHO_ENDING ? 'FIN ALTERNATIVE' : def.secret ? 'FIN SECRÈTE' : def.id === 'taken' ? 'FIN MAUVAISE' : 'FIN'}`,
+        text: `${t('FIN', 'ENDING')} ${endingNo} / ${ENDING_COUNT} — ${def.id === 'echo_zero' ? t('FIN ULTIME', 'ULTIMATE ENDING') : (INES_ALL_ENDING_IDS as readonly string[]).includes(def.id) ? t('FIN ALTERNATIVE', 'ALTERNATE ENDING') : def.secret ? t('FIN SECRÈTE', 'SECRET ENDING') : def.id === 'taken' ? t('FIN MAUVAISE', 'BAD ENDING') : t('FIN', 'ENDING')}`,
       }),
       h('h1', { class: 'ending__title', tabindex: '-1', text: def.title }),
       h('div', { class: 'ending__sub', text: def.subtitle }),
       h('div', { class: 'ending__text' }, def.lines.map((l) => h('p', { text: l }))),
       h('div', { class: 'ending__memories' }, [
-        h('div', { class: 'ending__memories-title', text: 'MÉMOIRE' }),
+        h('div', { class: 'ending__memories-title', text: t('MÉMOIRE', 'MEMORY') }),
         ...memories.map((m) =>
           h('div', { class: 'ending__memory' }, [h('span', { text: m.label }), h('p', { text: m.text })]),
         ),
@@ -678,14 +743,14 @@ export class App implements Runtime {
       afterwordSlot,
       postludeSlot,
       h('div', { class: 'ending__stats' }, [
-        h('span', {}, [h('span', { text: 'FINS DÉCOUVERTES ' }), h('b', { text: `${this.endings.length} / ${ENDING_COUNT}` })]),
-        h('span', {}, [h('span', { text: 'PARTIE ' }), h('b', { text: String(runInfo.run) })]),
-        h('span', {}, [h('span', { text: 'INDICES ' }), h('b', { text: `${this.state.clues.length} / ${Object.keys(CLUES).length}` })]),
-        h('span', {}, [h('span', { text: 'TEMPS ' }), h('b', { text: stats.time })]),
-        h('span', {}, [h('span', { text: 'RAPPORTS ' }), h('b', { text: String(this.state.reports.length) })]),
+        h('span', {}, [h('span', { text: `${t('FINS DÉCOUVERTES', 'ENDINGS FOUND')} ` }), h('b', { text: `${this.endings.length} / ${ENDING_COUNT}` })]),
+        h('span', {}, [h('span', { text: `${t('PARTIE', 'RUN')} ` }), h('b', { text: String(runInfo.run) })]),
+        h('span', {}, [h('span', { text: `${t('INDICES', 'CLUES')} ` }), h('b', { text: `${this.state.clues.length} / ${Object.keys(CLUES).length}` })]),
+        h('span', {}, [h('span', { text: `${t('TEMPS', 'TIME')} ` }), h('b', { text: stats.time })]),
+        h('span', {}, [h('span', { text: `${t('RAPPORTS', 'REPORTS')} ` }), h('b', { text: String(this.state.reports.length) })]),
       ]),
       h('div', { class: 'btn-row' }, [
-        button('Revenir au dernier choix', '', () => {
+        button(t('Revenir au dernier choix', 'Back to the last choice'), '', () => {
           root.remove();
           this.openFinale();
         }),
@@ -704,7 +769,7 @@ export class App implements Runtime {
           this.menuOpen = true;
         }),
       ]),
-      h('p', { class: 'mono small', style: 'margin-top:26px;color:#5c6a66', text: 'Merci d’avoir décroché.' }),
+      h('p', { class: 'mono small', style: 'margin-top:26px;color:#5c6a66', text: t('Merci d’avoir décroché.', 'Thank you for picking up.') }),
     ]);
     root.appendChild(inner);
     applyI18n(root);
@@ -713,7 +778,7 @@ export class App implements Runtime {
     root.querySelector<HTMLElement>('.ending__title')?.focus({ preventScroll: true });
     Audio.music(def.id === 'disconnect' ? 'warm' : 'void');
     Audio.sfx('ending');
-    announceLive(`Fin atteinte : ${def.title}. ${def.summary ?? ''} Épilogue jouable disponible.`);
+    announceLive(t(`Fin atteinte : ${def.title}. ${def.summary ?? ''} Épilogue jouable disponible.`, `Ending reached: ${def.title}. ${def.summary ?? ''} Playable epilogue available.`));
     this.showHud(false);
   }
 
@@ -771,7 +836,7 @@ export class App implements Runtime {
     this.runner.onCallFinished(call.id);
     this.updateHud();
     void this.save(true);
-    if (!reportDone) this.toast('Appel terminé', call.from, 'info');
+    if (!reportDone) this.toast(t('Appel terminé', 'Call ended'), call.from, 'info');
   }
 
   onConvoFinished(id: string): void {
@@ -796,7 +861,7 @@ export class App implements Runtime {
     const doc = DOCS[id];
     if (!doc) return;
     if (this.state.flags[`doc_lost:${id}`]) {
-      this.showHint('Ce document a disparu des archives. La silhouette est passée par là.', 3000);
+      this.showHint(t('Ce document a disparu des archives. La silhouette est passée par là.', 'This document has vanished from the archives. The figure came through here.'), 3000);
       return;
     }
     if (this.state.flags[`doc_read:${id}`]) {
@@ -846,7 +911,7 @@ export class App implements Runtime {
     ) {
       if (!s.flags.bonus_call_seen) {
         s.flags.bonus_call_seen = true;
-        this.toast('Ligne 2 — un appel oublié', 'Nora Vasseur attend sur une ligne qui ne figure sur aucun standard.', 'secret');
+        this.toast(t('Ligne 2 — un appel oublié', 'Line 2 — a forgotten call'), t('Nora Vasseur attend sur une ligne qui ne figure sur aucun standard.', 'Nora Vasseur is waiting on a line that appears on no switchboard.'), 'secret');
         Audio.sfx('chime');
         void this.save(true);
       }
@@ -890,11 +955,11 @@ export class App implements Runtime {
     this.menuOpen = false;
     Audio.music('void');
     const secret = secretEndingUnlocked(this.state);
-    const root = h('div', { class: 'ending', id: 'finale', role: 'main', 'aria-label': 'Fin — Nuit 6, La ligne 0' });
+    const root = h('div', { class: 'ending', id: 'finale', role: 'main', 'aria-label': t('Fin — Nuit 6, La ligne 0', 'Ending — Night 6, Line 0') });
     const choices = h('div', { class: 'choices', style: 'max-width:640px' });
     const add = (label: string, next: () => void, tag = 'choisir') => {
       const b = h('button', { class: 'choice', type: 'button' }, [
-        h('span', { class: 'tag', text: tag }),
+        h('span', { class: 'tag', text: choiceTag(tag) }),
         h('span', { class: 'txt', text: label }),
         h('span', { class: 'go', text: '→' }),
       ]);
@@ -904,41 +969,41 @@ export class App implements Runtime {
       });
       choices.appendChild(b);
     };
-    add('Arracher la fiche de la ligne 0 et sortir du bâtiment.', () => this.finishEnding('disconnect'), 'fuir');
+    add(t('Arracher la fiche de la ligne 0 et sortir du bâtiment.', 'Rip out line 0’s plug and leave the building.'), () => this.finishEnding('disconnect'), 'fuir');
     add(
       this.state.flags.kessler_hostile
-        ? 'Appeler Kessler. Il ne répondra peut-être pas.'
-        : 'Appeler Kessler. Lui remettre le dossier et accepter sa proposition.',
+        ? t('Appeler Kessler. Il ne répondra peut-être pas.', 'Call Kessler. He may not answer.')
+        : t('Appeler Kessler. Lui remettre le dossier et accepter sa proposition.', 'Call Kessler. Hand him the file and accept his offer.'),
       () => this.finishEnding('wrongline'),
       'obéir',
     );
     add(
       this.state.flags.ilya_trust
-        ? 'Rejouer l’appel d’Ilya jusqu’au bout. Il vous a fait confiance.'
-        : 'Rejouer l’appel d’Ilya jusqu’au bout. Le laisser raccrocher, lui.',
+        ? t('Rejouer l’appel d’Ilya jusqu’au bout. Il vous a fait confiance.', 'Replay Ilya’s call to the end. He trusted you.')
+        : t('Rejouer l’appel d’Ilya jusqu’au bout. Le laisser raccrocher, lui.', 'Replay Ilya’s call to the end. Let him hang up.'),
       () => this.finishEnding('lastmessage'),
       'libérer',
     );
-    add('Prendre sa place. Devenir la voix qui répond.', () => this.finishEnding('relay'), 'rester');
-    if (secret) add('Dire les mots que l’enfant n’a jamais dits. Fermer l’appel de 2011.', () => this.finishEnding('firstword'), 'secret');
-    const available = availableEndingIds(this.state);
+    add(t('Prendre sa place. Devenir la voix qui répond.', 'Take her place. Become the voice that answers.'), () => this.finishEnding('relay'), 'rester');
+    if (secret) add(t('Dire les mots que l’enfant n’a jamais dits. Fermer l’appel de 2011.', 'Say the words the child never said. Close the 2011 call.'), () => this.finishEnding('firstword'), 'secret');
+    const available = availableEndingIds(this.state, missedCluesForProfile());
     if (available.includes('taken')) {
       add(
-        'Le froid vous cloue sur la chaise. La silhouette s’assoit au poste 04 à votre place.',
+        t('Le froid vous cloue sur la chaise. La silhouette s’assoit au poste 04 à votre place.', 'The cold pins you to the chair. The figure sits at desk 04 in your place.'),
         () => this.finishEnding('taken'),
         'subir',
       );
     }
     if (available.includes('vigil')) {
       add(
-        'Ne pas fuir. Décrocher et l’appeler par son nom : faire la ronde avec elle.',
+        t('Ne pas fuir. Décrocher et l’appeler par son nom : faire la ronde avec elle.', 'Do not run. Pick up and call her by name: walk the rounds with her.'),
         () => this.finishEnding('vigil'),
         'veiller',
       );
     }
     if (available.includes('echo_zero')) {
       add(
-        'Décrocher et répondre avec vos propres mots : « Ici le poste quatre. » Fermer la ligne 0.',
+        t('Décrocher et répondre avec vos propres mots : « Ici le poste quatre. » Fermer la ligne 0.', 'Pick up and answer in your own words: “Desk four here.” Close line 0.'),
         () => this.finishEnding('echo_zero'),
         'dernier appel',
       );
@@ -946,46 +1011,61 @@ export class App implements Runtime {
     // v5.3 — fins alternatives courtes réservées au carnet d'Inès.
     if (available.includes(INES_RELAIS_ENDING)) {
       add(
-        'Tenir la veilleuse : rester au poste avec le carnet d’Inès et écrire ce que les appelants ne disent pas.',
+        t('Tenir la veilleuse : rester au poste avec le carnet d’Inès et écrire ce que les appelants ne disent pas.', 'Keep the vigil lamp: stay at the desk with Inès’s notebook and write down what callers do not say.'),
         () => this.finishEnding(INES_RELAIS_ENDING),
         'veiller',
       );
     }
     if (available.includes(INES_ECHO_ENDING)) {
       add(
-        'Répondre à deux voix : tendre le combiné à Léo et fermer la ligne 0 ensemble.',
+        t('Répondre à deux voix : tendre le combiné à Léo et fermer la ligne 0 ensemble.', 'Answer with two voices: hand the receiver to Léo and close line 0 together.'),
         () => this.finishEnding(INES_ECHO_ENDING),
         'deux voix',
       );
     }
+    // v5.4 — fins courtes liées aux appels manqués retrouvés dans le Dossier.
+    if (available.includes(INES_MANQUES_ENDING)) {
+      add(
+        t('Rappeler les appels manqués : laisser le standard rejouer les six voix que personne n’a décrochées.', 'Call back the missed calls: let the switchboard replay the six voices nobody picked up.'),
+        () => this.finishEnding(INES_MANQUES_ENDING),
+        'appels manqués',
+      );
+    }
+    if (available.includes(INES_TEMOINS_ENDING)) {
+      add(
+        t('Nommer les témoins : lire à voix haute les noms que la ligne 0 avait effacés.', 'Name the witnesses: read aloud the names line 0 had erased.'),
+        () => this.finishEnding(INES_TEMOINS_ENDING),
+        'témoins',
+      );
+    }
     const inner = h('div', { class: 'ending__inner' }, [
-      h('div', { class: 'ending__eyebrow', text: 'NUIT 6 — THE LAST CALL' }),
-      h('h1', { class: 'ending__title', text: 'La ligne 0' }),
-      h('div', { class: 'ending__sub', text: '03:41 — Local technique' }),
+      h('div', { class: 'ending__eyebrow', text: t('NUIT 6 — THE LAST CALL', 'NIGHT 6 — THE LAST CALL') }),
+      h('h1', { class: 'ending__title', text: t('La ligne 0', 'Line 0') }),
+      h('div', { class: 'ending__sub', text: t('03:41 — Local technique', '03:41 — Technical room') }),
       h('div', { class: 'ending__text' }, [
         h('p', {
-          text: 'La bâtie de raccordement est ouverte. Derrière les fiches, le câble de la ligne 0 descend dans le mur, vers l’ancien central. Un téléphone noir est posé sur le capot. Il sonne.',
+          text: t('La bâtie de raccordement est ouverte. Derrière les fiches, le câble de la ligne 0 descend dans le mur, vers l’ancien central. Un téléphone noir est posé sur le capot. Il sonne.', 'The connection frame is open. Behind the sockets, line 0’s cable runs down into the wall, towards the old exchange. A black telephone sits on the cover. It is ringing.'),
         }),
         h('p', {
           text: secret
-            ? 'Vous reconnaissez le son. Vous l’avez entendu il y a quinze ans, dans une cage d’escalier, avec l’odeur de gaz et la voix de votre mère qui vous disait de sortir. Vous savez ce que la machine attend. Vous savez aussi que personne ne viendra le dire à votre place.'
-            : 'Ilya est assis contre le mur, les yeux ouverts. Il ne parle plus qu’avec des morceaux de phrases empruntées. Sur sa manche, un nom a été écrit au stylo : le vôtre. Vous n’avez plus beaucoup de temps.',
+            ? t('Vous reconnaissez le son. Vous l’avez entendu il y a quinze ans, dans une cage d’escalier, avec l’odeur de gaz et la voix de votre mère qui vous disait de sortir. Vous savez ce que la machine attend. Vous savez aussi que personne ne viendra le dire à votre place.', 'You recognise the sound. You heard it fifteen years ago, in a stairwell, with the smell of gas and your mother’s voice telling you to get out. You know what the machine is waiting for. You also know nobody will come to say it for you.')
+            : t('Ilya est assis contre le mur, les yeux ouverts. Il ne parle plus qu’avec des morceaux de phrases empruntées. Sur sa manche, un nom a été écrit au stylo : le vôtre. Vous n’avez plus beaucoup de temps.', 'Ilya sits against the wall, eyes open. He now speaks only in borrowed fragments of sentences. On his sleeve, a name has been written in pen: yours. You do not have much time left.'),
         }),
         ...this.finaleEchoes().map((text) => h('p', { text })),
         ...(isInes(this.state)
           ? [
               h('p', {
-                text: `Carnet d’Inès — ${(this.state.inesNotes ?? [])
-                  .map((id) => INES_NOTE_BY_NIGHT[Number(id.slice(1, 2))]?.title ?? INES_NOTE_BY_NIGHT[Number(id.slice(0, 1))]?.title ?? id)
+                text: `${t('Carnet d’Inès', 'Inès’s notebook')} — ${(this.state.inesNotes ?? [])
+                  .map((id) => { const n = INES_NOTE_BY_NIGHT[Number(id.slice(1, 2))] ?? INES_NOTE_BY_NIGHT[Number(id.slice(0, 1))]; return n ? (getLocale() === 'en' ? n.titleEn : n.title) : id; })
                   .filter(Boolean)
-                  .join(' · ') || 'aucune annotation pour le moment'}.`,
+                  .join(' · ') || t('aucune annotation pour le moment', 'no notes yet')}.`,
               }),
             ]
           : []),
-        h('p', { text: 'Choisissez ce que vous faites. Ce choix ne sera pas corrigé.' }),
+        h('p', { text: t('Choisissez ce que vous faites. Ce choix ne sera pas corrigé.', 'Choose what you do. This choice will not be corrected.') }),
       ]),
       choices,
-      h('p', { class: 'mono small', style: 'margin-top:26px;color:#5c6a66', text: secret ? 'Vous avez trouvé ce que les autres n’ont pas cherché.' : 'Certaines portes restent ouvertes. Certaines questions aussi.' }),
+      h('p', { class: 'mono small', style: 'margin-top:26px;color:#5c6a66', text: secret ? t('Vous avez trouvé ce que les autres n’ont pas cherché.', 'You found what the others did not look for.') : t('Certaines portes restent ouvertes. Certaines questions aussi.', 'Some doors stay open. Some questions too.') }),
     ]);
     root.appendChild(inner);
     applyI18n(root);
@@ -1006,7 +1086,7 @@ export class App implements Runtime {
     const choices = h('div', { class: 'choices', style: 'max-width:640px' });
     const add = (label: string, next: () => void, tag = 'choisir') => {
       const b = h('button', { class: 'choice', type: 'button' }, [
-        h('span', { class: 'tag', text: tag }),
+        h('span', { class: 'tag', text: choiceTag(tag) }),
         h('span', { class: 'txt', text: label }),
         h('span', { class: 'go', text: '→' }),
       ]);
@@ -1049,36 +1129,36 @@ export class App implements Runtime {
     const echoes: string[] = [];
     if (this.state.clues.includes('preuve_suture')) {
       echoes.push(
-        'Dans votre poche, le rapport de 2012. Vous pourriez le publier. Cela ne fermerait pas la ligne, mais cela ferait exister les morts.',
+        t('Dans votre poche, le rapport de 2012. Vous pourriez le publier. Cela ne fermerait pas la ligne, mais cela ferait exister les morts.', 'In your pocket, the 2012 report. You could publish it. It would not close the line, but it would make the dead exist.'),
       );
     }
     if (this.state.flags.ines_in_line) {
       echoes.push(
-        'Au-dessus, la ligne 05 attend. Inès est peut-être encore en train de répondre. Vous ne savez pas si elle vous entend.',
+        t('Au-dessus, la ligne 05 attend. Inès est peut-être encore en train de répondre. Vous ne savez pas si elle vous entend.', 'Upstairs, line 05 is waiting. Inès may still be answering. You do not know if she can hear you.'),
       );
     } else if (this.state.flags.ines_waiting) {
       echoes.push(
-        'Inès est descendue chercher deux cafés. Le second est resté sur le bureau. La ligne 05 ne s’est pas fermée.',
+        t('Inès est descendue chercher deux cafés. Le second est resté sur le bureau. La ligne 05 ne s’est pas fermée.', 'Inès went down to get two coffees. The second stayed on the desk. Line 05 never closed.'),
       );
     }
     if (this.state.flags.kessler_confessed) {
       echoes.push(
-        'Kessler a dit qu’il n’aurait pas dû vous laisser seul. Il n’a pas dit comment réparer. Il n’a peut-être pas su.',
+        t('Kessler a dit qu’il n’aurait pas dû vous laisser seul. Il n’a pas dit comment réparer. Il n’a peut-être pas su.', 'Kessler said he should not have left you alone. He did not say how to fix it. Perhaps he did not know.'),
       );
     }
     if (this.state.flags.photo_seen) {
       echoes.push(
-        'La photo de Nora est dans votre poche. Vous ne l’avez pas montrée à Ilya. Pas encore.',
+        t('La photo de Nora est dans votre poche. Vous ne l’avez pas montrée à Ilya. Pas encore.', 'Nora’s photo is in your pocket. You have not shown it to Ilya. Not yet.'),
       );
     }
     if (this.state.flags.ferrand_temoin_lu) {
       echoes.push(
-        'Hélène Ferrand a signé une décharge de 3 000 euros le lendemain de l’incendie. Elle a gardé la souche du chèque. Elle attend que quelqu’un la lise.',
+        t('Hélène Ferrand a signé une décharge de 3 000 euros le lendemain de l’incendie. Elle a gardé la souche du chèque. Elle attend que quelqu’un la lise.', 'Hélène Ferrand signed a 3,000-euro waiver the day after the fire. She kept the cheque stub. She is waiting for someone to read it.'),
       );
     }
     if (this.state.flags.kessler_2011) {
       echoes.push(
-        'Kessler a signé la feuille de service à 00 h 20. Il avait trente-sept ans. Il n’a pas oublié le petit garçon dans l’escalier.',
+        t('Kessler a signé la feuille de service à 00 h 20. Il avait trente-sept ans. Il n’a pas oublié le petit garçon dans l’escalier.', 'Kessler signed the duty sheet at 00:20. He was thirty-seven. He has not forgotten the little boy in the stairwell.'),
       );
     }
     return echoes.slice(0, 2);
@@ -1097,15 +1177,43 @@ export class App implements Runtime {
     return this.menusPromise;
   }
 
+  /** v5.4 — applique la langue mémorisée du profil actif (et le pack EN si besoin). */
+  private async applyProfileLocale(): Promise<void> {
+    const loc = getProfileLocale(getActiveProfileId());
+    this.settings = { ...this.settings, locale: loc };
+    saveSettings(this.settings);
+    setLocale(loc);
+    this.applySettings(this.settings);
+    await applyContentLocaleFor(loc);
+    announceLive(t('Jeu chargé — menu principal.', 'Game loaded — main menu.'));
+  }
+
   private async openProfilesGate(): Promise<void> {
     this.uiEl.innerHTML = '';
     Audio.music('menu');
+    // v5.4 — l'écran de profils suit la langue du profil actif ; le pack EN
+    // n'est chargé que dans ce cas (le premier écran français reste léger).
+    const loc = getProfileLocale(getActiveProfileId());
+    this.settings = { ...this.settings, locale: loc };
+    setLocale(loc);
+    announceLive(t('Jeu chargé — menu principal.', 'Game loaded — main menu.'));
+    if (loc === 'en') {
+      try {
+        await applyContentLocaleFor('en');
+      } catch {
+        /* le pack se rechargera à l'entrée du menu */
+      }
+    }
     const { renderProfilesScreen } = await import('./profiles-screen');
     renderProfilesScreen(this.uiEl, {
       initial: true,
       onChosen: () => {
         this.reloadProfileData();
-        void this.loadMenus().then((m) => m.showMain());
+        void (async () => {
+          await this.applyProfileLocale();
+          const m = await this.loadMenus();
+          m.showMain();
+        })();
       },
     });
   }
@@ -1119,6 +1227,9 @@ export class App implements Runtime {
       onPostlude: (endingId: string) => this.openPostlude(endingId),
       onNewGame: (slot: number, character?: CharacterId) => void this.startNew(slot, undefined, character),
       onProfileChosen: () => this.reloadProfileData(),
+      onProfileLocale: () => this.applyProfileLocale(),
+      onAchievement: (id: string) => this.unlockAchievement(id),
+      onMissedPlayed: (_callId: string, clueId: string | undefined) => this.handleMissedPlayed(clueId),
       onNight7: (slot: number) => void this.startNight7(slot),
       onNewGamePlus: (slot: number, variantId: string, character?: CharacterId) => void this.startNew(slot, variantId, character),
       onContinue: () => void this.continueGame(),
@@ -1149,11 +1260,12 @@ export class App implements Runtime {
     saveCareer(career);
     const chosen: CharacterId = character === 'ines' ? 'ines' : 'leo';
     this._state = newGame(slot, this.settings, chosen);
+    this.syncMissedClues();
     this.state.playerName = chosen === 'ines' ? 'Inès' : 'Léo';
     this.state.flags.run_id = runId;
     if (chosen === 'ines') {
       this.state.flags.character_ines = true;
-      this.toast('Inès au poste 04', 'Son carnet modificera les choix et révélera deux fins alternatives.', 'info');
+      this.toast(t('Inès au poste 04', 'Inès at desk 04'), t('Son carnet modifiera les choix et révélera deux fins alternatives.', 'Her notebook will change the choices and reveal two alternative endings.'), 'info');
     }
     if (variant) {
       this.state.replay = { variant: variant.ending, run: runId };
@@ -1169,7 +1281,7 @@ export class App implements Runtime {
   /** v5.2 — lance la nuit 7 « La nuit blanche » dans un emplacement, après la fin 8. */
   private async startNight7(slot: number): Promise<void> {
     if (!night7Unlocked(this.endings)) {
-      this.toast('Nuit blanche verrouillée', 'Découvrez d’abord la fin 8 « Le dernier appel » (echo_zero).', 'info');
+      this.toast(t('Nuit blanche verrouillée', 'White Night locked'), t('Découvrez d’abord la fin 8 « Le dernier appel » (echo_zero).', 'First discover ending 8, “The Last Call” (echo_zero).'), 'info');
       return;
     }
     Audio.init(this.settings);
@@ -1179,6 +1291,7 @@ export class App implements Runtime {
     this.career = career;
     saveCareer(career);
     this._state = newGame(slot, this.settings, 'leo');
+    this.syncMissedClues();
     this.state.night = 7;
     this.state.beat = 0;
     this.state.flags.run_id = runId;
@@ -1197,10 +1310,10 @@ export class App implements Runtime {
       // No readable save: send the player where they can start or repair one.
       const metas = await SaveSystem.list();
       if (metas.length) {
-        this.toast('Sauvegarde illisible', 'Choisissez un emplacement ou commencez une nouvelle partie.', 'warning');
+        this.toast(t('Sauvegarde illisible', 'Unreadable save'), t('Choisissez un emplacement ou commencez une nouvelle partie.', 'Choose a slot or start a new game.'), 'warning');
         void this.loadMenus().then((m) => m.showSlots('load'));
       } else {
-        this.toast('Aucune partie enregistrée', 'Choisissez un emplacement pour commencer.', 'info');
+        this.toast(t('Aucune partie enregistrée', 'No saved game'), t('Choisissez un emplacement pour commencer.', 'Choose a slot to begin.'), 'info');
         void this.loadMenus().then((m) => m.showSlots('new'));
       }
       return;
@@ -1208,18 +1321,20 @@ export class App implements Runtime {
     this.audioReady = true;
     Audio.init(this.settings);
     this._state = latest;
+    this.syncMissedClues();
     await this.beginSession();
   }
 
   private async loadSlot(slot: number): Promise<void> {
     const state = await SaveSystem.load(slot);
     if (!state) {
-      this.toast('Sauvegarde illisible', 'Le fichier est corrompu ou incomplet.', 'warning');
+      this.toast(t('Sauvegarde illisible', 'Unreadable save'), t('Le fichier est corrompu ou incomplet.', 'The file is corrupted or incomplete.'), 'warning');
       return;
     }
     Audio.init(this.settings);
     this.audioReady = true;
     this._state = state;
+    this.syncMissedClues();
     await this.beginSession();
   }
 
@@ -1273,9 +1388,9 @@ export class App implements Runtime {
     saveSettings(this.settings);
     this.applySettings(this.settings);
     if (quality === 'low') {
-      this.toast('Qualité automatique', 'Le matériel peine : résolution et effets réduits pour viser 30 images par seconde.', 'info');
+      this.toast(t('Qualité automatique', 'Automatic quality'), t('Le matériel peine : résolution et effets réduits pour viser 30 images par seconde.', 'The hardware is struggling: resolution and effects lowered to aim for 30 frames per second.'), 'info');
     } else {
-      this.toast('Qualité automatique', 'Le matériel suit : les effets graphiques sont rétablis.', 'info');
+      this.toast(t('Qualité automatique', 'Automatic quality'), t('Le matériel suit : les effets graphiques sont rétablis.', 'The hardware is keeping up: graphics effects are restored.'), 'info');
     }
     Audio.sfx('switch');
   }
@@ -1296,8 +1411,8 @@ export class App implements Runtime {
         if (!this._state || this.desk || this.cinematic || this.prologue) return;
         this.showHint(
           isTouch()
-            ? 'Joystick à gauche pour marcher — glissez à droite pour regarder — UTILISER pour interagir.'
-            : 'ZQSD / WASD : marcher — souris : regarder — MAJ : courir — Ctrl : s’accroupir — F : lampe — E / clic : interagir.',
+            ? t('Joystick à gauche pour marcher — glissez à droite pour regarder — UTILISER pour interagir.', 'Joystick on the left to walk — drag on the right to look — USE to interact.')
+            : t('ZQSD / WASD : marcher — souris : regarder — MAJ : courir — Ctrl : s’accroupir — F : lampe — E / clic : interagir.', 'WASD / ZQSD: walk — mouse: look — Shift: run — Ctrl: crouch — F: flashlight — E / click: interact.'),
           7000,
         );
       }, 2600);
@@ -1332,8 +1447,8 @@ export class App implements Runtime {
   }
 
   private showStory(): void {
-    const root = h('div', { class: 'screen storyscreen', role: 'main', 'aria-label': 'L’histoire jusqu’ici' });
-    announceLive('L’histoire jusqu’ici.');
+    const root = h('div', { class: 'screen storyscreen', role: 'main', 'aria-label': t('L’histoire jusqu’ici', 'The story so far') });
+    announceLive(t('L’histoire jusqu’ici.', 'The story so far.'));
     root.appendChild(
       h('div', { class: 'topbar' }, [
         h('div', { class: 'topbar__brand' }, [
@@ -1373,7 +1488,7 @@ export class App implements Runtime {
     for (const n of NIGHTS) {
       nights.appendChild(
         h('div', { class: 'story-night' }, [
-          h('div', { class: 'story-night__n', text: `NUIT ${String(n.night).padStart(2, '0')}` }),
+          h('div', { class: 'story-night__n', text: `${t('NUIT', 'NIGHT')} ${String(n.night).padStart(2, '0')}` }),
           h('div', {}, [h('strong', { text: n.title }), h('span', { class: 'mono small', text: ` — ${n.date}` }), h('p', { text: nightNotes[n.night - 1] ?? n.subtitle })]),
         ]),
       );
@@ -1396,13 +1511,14 @@ export class App implements Runtime {
       if (!state) return;
       const { found, total } = truthProgress(state);
       const known = h('div', { class: 'story-known' }, [
-        h('div', { class: 'panel-title' }, [h('span', { text: 'Ce que votre partie a établi' }), h('span', { class: 'mono small', text: `${found} / ${total}` })]),
-        ...knownShorts(state, 4).map((s) => h('div', { class: 'story-fact', text: s })),
-        found === 0 ? h('p', { class: 'small dim', text: 'Aucune enquête en cours. Commencez une partie pour remplir ce dossier.' }) : null,
+        h('div', { class: 'panel-title' }, [h('span', { text: t('Ce que votre partie a établi', 'What your run has established') }), h('span', { class: 'mono small', text: `${found} / ${total}` })]),
+        ...knownShorts(state, 4).map((s) => h('div', { class: 'story-fact', text: tr(s) })),
+        found === 0 ? h('p', { class: 'small dim', text: t('Aucune enquête en cours. Commencez une partie pour remplir ce dossier.', 'No investigation in progress. Start a run to fill this file.') }) : null,
       ]);
       page.appendChild(known);
     });
     root.appendChild(page);
+    applyI18n(root);
     this.uiEl.innerHTML = '';
     this.uiEl.style.pointerEvents = 'auto';
     this.uiEl.appendChild(root);
@@ -1413,7 +1529,7 @@ export class App implements Runtime {
 
   /** v4.3 — discreet end-of-night recap (calls, clues, objects, missed content). */
   showNightJournal(journal: NightJournal, onDone: () => void): void {
-    announceLive('Journal de nuit — récapitulatif de la nuit.');
+    announceLive(t('Journal de nuit — récapitulatif de la nuit.', 'Night journal — recap of the night.'));
     this.overlayEl.querySelectorAll('.nightjournal-layer').forEach((el) => el.remove());
     let closed = false;
     const close = (): void => {
@@ -1437,27 +1553,27 @@ export class App implements Runtime {
         ...(lines.length ? lines : [empty]).map((line) => h('div', { class: 'nj-line', text: line })),
       ]);
     const callsLine =
-      `${journal.callsHandled} / ${journal.callsTotal} appels traités` +
-      (journal.ambientCallsHandled > 0 ? ` · ${journal.ambientCallsHandled} appel${journal.ambientCallsHandled > 1 ? 's' : ''} d’ambiance` : '');
+      `${journal.callsHandled} / ${journal.callsTotal} ${t('appels traités', 'calls handled')}` +
+      (journal.ambientCallsHandled > 0 ? ` · ${journal.ambientCallsHandled} ${t(`appel${journal.ambientCallsHandled > 1 ? 's' : ''} d’ambiance`, `ambient call${journal.ambientCallsHandled > 1 ? 's' : ''}`)}` : '');
     const docsAndTapes = [...journalDocTitles(journal), ...journalRecordingTitles(journal)];
-    const layer = h('div', { class: 'nightjournal-layer', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Journal de nuit ${journal.night}` }, [
+    const layer = h('div', { class: 'nightjournal-layer', role: 'dialog', 'aria-modal': 'true', 'aria-label': t(`Journal de nuit ${journal.night}`, `Night journal ${journal.night}`) }, [
       h('div', { class: 'nightjournal' }, [
         h('div', { class: 'nj-head' }, [
-          h('div', { class: 'nj-kicker', text: `JOURNAL DE NUIT — ${String(journal.night).padStart(2, '0')}` }),
+          h('div', { class: 'nj-kicker', text: `${t('JOURNAL DE NUIT', 'NIGHT JOURNAL')} — ${String(journal.night).padStart(2, '0')}` }),
           h('h2', { text: NIGHT_TITLES[journal.night] ?? '' }),
           h('div', { class: 'nj-date', text: NIGHT_DATES[journal.night] ?? '' }),
         ]),
         h('div', { class: 'nj-grid' }, [
-          section('APPELS', [callsLine], 'Aucun appel traité.'),
-          section('INDICES', journalClueTitles(journal), 'Aucun nouvel indice.'),
-          section('OBJETS TROUVÉS', journal.objects, 'Aucun objet examiné.'),
-          section('DOCUMENTS & BANDES', docsAndTapes, 'Aucun document ni bande.'),
-          section('VIE DU BÂTIMENT', journal.ambient, 'Le bâtiment est resté tranquille.'),
-          section('CE QUI A ÉCHAPPÉ', journal.missed, 'Rien d’essentiel. Le bâtiment garde le reste.'),
+          section(t('APPELS', 'CALLS'), [callsLine], t('Aucun appel traité.', 'No calls handled.')),
+          section(t('INDICES', 'CLUES'), journalClueTitles(journal), t('Aucun nouvel indice.', 'No new clues.')),
+          section(t('OBJETS TROUVÉS', 'OBJECTS FOUND'), journal.objects, t('Aucun objet examiné.', 'No objects examined.')),
+          section(t('DOCUMENTS & BANDES', 'DOCUMENTS & TAPES'), docsAndTapes, t('Aucun document ni bande.', 'No documents or tapes.')),
+          section(t('VIE DU BÂTIMENT', 'LIFE OF THE BUILDING'), journal.ambient, t('Le bâtiment est resté tranquille.', 'The building stayed quiet.')),
+          section(t('CE QUI A ÉCHAPPÉ', 'WHAT SLIPPED BY'), journal.missed, t('Rien d’essentiel. Le bâtiment garde le reste.', 'Nothing essential. The building keeps the rest.')),
         ]),
         h('div', { class: 'nj-foot' }, [
-          h('span', { class: 'nj-note', text: 'Les nuits ne se ressemblent jamais tout à fait.' }),
-          button('Continuer', 'primary', close),
+          h('span', { class: 'nj-note', text: t('Les nuits ne se ressemblent jamais tout à fait.', 'No two nights are ever quite alike.') }),
+          button(t('Continuer', 'Continue'), 'primary', close),
         ]),
       ]),
     ]);
@@ -1501,32 +1617,32 @@ export class App implements Runtime {
         close();
       }
     };
-    const card = h('div', { class: 'nightcard', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Nuit ${def.night} — ${def.title}`, style: `--night-art:url('${new URL(`${import.meta.env.BASE_URL}art/v3-switchboard.jpg`, document.baseURI).href}')` }, [
+    const card = h('div', { class: 'nightcard', role: 'dialog', 'aria-modal': 'true', 'aria-label': t(`Nuit ${def.night} — ${def.title}`, `Night ${def.night} — ${def.title}`), style: `--night-art:url('${new URL(`${import.meta.env.BASE_URL}art/v3-switchboard.jpg`, document.baseURI).href}')` }, [
       h('div', { class: 'nightcard__noise', 'aria-hidden': 'true' }),
       h('div', { class: 'nightcard__inner' }, [
-        h('div', { class: 'nightcard__k', text: `NUIT ${String(def.night).padStart(2, '0')} — ${def.date}` }),
+        h('div', { class: 'nightcard__k', text: `${t('NUIT', 'NIGHT')} ${String(def.night).padStart(2, '0')} — ${def.date}` }),
         h('h1', { class: 'nightcard__title', text: def.title }),
         h('p', { class: 'nightcard__sub', text: def.subtitle }),
         ...(echo && def.night === 1
           ? [
               h('div', { class: 'nightcard__echo', 'data-night-echo': echo.ending }, [
-                h('span', { class: 'nightcard__label', text: 'NOUVELLE PARTIE +' }),
-                h('strong', { text: echo.title }),
-                h('p', { text: echo.tagline }),
-                h('p', { class: 'nightcard__echo-clue', text: `Indice d’écho ajouté : ${CLUES[echo.extraClue]?.title ?? echo.extraClue}` }),
+                h('span', { class: 'nightcard__label', text: t('NOUVELLE PARTIE +', 'NEW GAME +') }),
+                h('strong', { text: tr(echo.title) }),
+                h('p', { text: tr(echo.tagline) }),
+                h('p', { class: 'nightcard__echo-clue', text: t(`Indice d’écho ajouté : ${CLUES[echo.extraClue]?.title ?? echo.extraClue}`, `Echo clue added: ${CLUES[echo.extraClue]?.title ?? echo.extraClue}`) }),
               ]),
             ]
           : []),
         h('div', { class: 'nightcard__fact' }, [
-          h('span', { class: 'nightcard__label', text: facts.length ? 'CE QUE VOUS SAVEZ' : 'CE QUE PERSONNE NE VOUS DIT' }),
-          ...(facts.length ? facts : ['Le poste 04 est libre. C’est tout ce qu’on vous a dit.']).map((f) => h('p', { text: f })),
+          h('span', { class: 'nightcard__label', text: facts.length ? t('CE QUE VOUS SAVEZ', 'WHAT YOU KNOW') : t('CE QUE PERSONNE NE VOUS DIT', 'WHAT NO ONE TELLS YOU') }),
+          ...(facts.length ? facts : [t('Le poste 04 est libre. C’est tout ce qu’on vous a dit.', 'Desk 04 is free. That is all they told you.')]).map((f) => h('p', { text: tr(f) })),
         ]),
         h('div', { class: 'nightcard__goal' }, [
-          h('span', { class: 'nightcard__label', text: 'OBJECTIF' }),
+          h('span', { class: 'nightcard__label', text: t('OBJECTIF', 'OBJECTIVE') }),
           h('strong', { text: def.goal }),
         ]),
-        unknown ? h('div', { class: 'nightcard__question', text: `Question ouverte : ${unknown.question}` }) : null,
-        h('button', { class: 'btn primary wide', type: 'button', text: 'Commencer la nuit' }),
+        unknown ? h('div', { class: 'nightcard__question', text: t(`Question ouverte : ${unknown.question}`, `Open question: ${unknown.question}`) }) : null,
+        h('button', { class: 'btn primary wide', type: 'button', text: t('Commencer la nuit', 'Start the night') }),
       ]),
     ]);
     const start = card.querySelector('button');
@@ -1548,8 +1664,8 @@ export class App implements Runtime {
     let done = false;
     const needle = h('div', { class: 'signal__needle' });
     const zone = h('div', { class: 'signal__zone', style: `left:${target}%` });
-    const readout = h('div', { class: 'signal__readout mono', text: 'FRÉQUENCE 0.00 — SIGNAL VIDE' });
-    const triesEl = h('div', { class: 'signal__tries mono', text: 'ESSAIS 0 / 3' });
+    const readout = h('div', { class: 'signal__readout mono', text: t('FRÉQUENCE 0.00 — SIGNAL VIDE', 'FREQUENCY 0.00 — EMPTY SIGNAL') });
+    const triesEl = h('div', { class: 'signal__tries mono', text: t('ESSAIS 0 / 3', 'TRIES 0 / 3') });
     const wave = h('div', { class: 'signal__wave', 'aria-hidden': 'true' }, Array.from({ length: 40 }, (_, i) => h('i', { style: `animation-delay:${(i % 9) * 0.08}s` })));
     const close = () => {
       done = true;
@@ -1569,14 +1685,14 @@ export class App implements Runtime {
         dir = 1;
       }
       needle.style.left = `${pos}%`;
-      readout.textContent = `FRÉQUENCE ${(pos * 0.1).toFixed(2)} — ${Math.abs(pos - target) <= 7.5 ? 'SOUFFLE SOUS LA PORTEUSE' : 'PORTEUSE VIDE'}`;
+      readout.textContent = t(`FRÉQUENCE ${(pos * 0.1).toFixed(2)} — ${Math.abs(pos - target) <= 7.5 ? 'SOUFFLE SOUS LA PORTEUSE' : 'PORTEUSE VIDE'}`, `FREQUENCY ${(pos * 0.1).toFixed(2)} — ${Math.abs(pos - target) <= 7.5 ? 'BREATH UNDER THE CARRIER' : 'EMPTY CARRIER'}`);
       this.signalRaf = window.requestAnimationFrame(tick);
     };
-    const lock = h('button', { class: 'btn primary', type: 'button', text: 'Verrouiller la fréquence' });
+    const lock = h('button', { class: 'btn primary', type: 'button', text: t('Verrouiller la fréquence', 'Lock the frequency') });
     lock.addEventListener('click', () => {
       if (done) return;
       tries += 1;
-      triesEl.textContent = `ESSAIS ${tries} / 3`;
+      triesEl.textContent = t(`ESSAIS ${tries} / 3`, `TRIES ${tries} / 3`);
       const dist = Math.abs(pos - target);
       if (dist <= 7.5) {
         close();
@@ -1585,28 +1701,28 @@ export class App implements Runtime {
           flags: { signal_found: true },
           clue: 'sang_ligne',
           stress: -6,
-          note: 'J’ai trouvé une ligne qui respire entre deux fréquences. Elle n’existe sur aucun plan.',
+          note: t('J’ai trouvé une ligne qui respire entre deux fréquences. Elle n’existe sur aucun plan.', 'I found a line breathing between two frequencies. It exists on no plan.'),
         });
-        this.toast('Signal capté', 'Une ligne respire sous la porteuse. Le carnet a été mis à jour.', 'secret');
+        this.toast(t('Signal capté', 'Signal caught'), t('Une ligne respire sous la porteuse. Le carnet a été mis à jour.', 'A line is breathing under the carrier. The notebook has been updated.'), 'secret');
         return;
       }
       Audio.sfx('static');
-      readout.textContent = dist < 20 ? 'PROCHE — LE SOUFFLE SE RAPPROCHE' : 'SIGNAL VIDE — RIEN QUE LA PORTEUSE';
+      readout.textContent = dist < 20 ? t('PROCHE — LE SOUFFLE SE RAPPROCHE', 'CLOSE — THE BREATH IS NEARER') : t('SIGNAL VIDE — RIEN QUE LA PORTEUSE', 'EMPTY SIGNAL — NOTHING BUT THE CARRIER');
       this.state.stress = Math.min(100, this.state.stress + 3);
       this.updateHud();
       if (tries >= 3) {
         close();
-        this.effect({ stress: 4, note: 'Le balayage a réveillé quelque chose. La ligne 0 a répondu.' });
-        this.toast('Balayage interrompu', 'La ligne 0 a répondu à votre place.', 'warning');
+        this.effect({ stress: 4, note: t('Le balayage a réveillé quelque chose. La ligne 0 a répondu.', 'The sweep woke something up. Line 0 answered.') });
+        this.toast(t('Balayage interrompu', 'Sweep interrupted'), t('La ligne 0 a répondu à votre place.', 'Line 0 answered in your place.'), 'warning');
       }
     });
-    const modal = h('div', { class: 'modal signal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Balayage des fréquences' }, [
+    const modal = h('div', { class: 'modal signal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('Balayage des fréquences', 'Frequency sweep') }, [
       h('div', { class: 'modal__head' }, [
-        h('div', {}, [h('h3', { text: 'Balayage des fréquences' }), h('div', { class: 'sub', text: 'Salle de surveillance — banc d’écoute' })]),
-        h('button', { class: 'btn ghost small', type: 'button', text: 'Couper' }),
+        h('div', {}, [h('h3', { text: t('Balayage des fréquences', 'Frequency sweep') }), h('div', { class: 'sub', text: t('Salle de surveillance — banc d’écoute', 'Surveillance room — listening desk') })]),
+        h('button', { class: 'btn ghost small', type: 'button', text: t('Couper', 'Cut') }),
       ]),
       h('div', { class: 'modal__body' }, [
-        h('p', { class: 'small dim', text: 'La porteuse bouge toute seule. Arrêtez le curseur dans la zone faible pour entendre ce qui respire dessous.' }),
+        h('p', { class: 'small dim', text: t('La porteuse bouge toute seule. Arrêtez le curseur dans la zone faible pour entendre ce qui respire dessous.', 'The carrier drifts on its own. Stop the cursor in the weak zone to hear what breathes beneath it.') }),
         h('div', { class: 'signal__scope' }, [wave, zone, needle, h('div', { class: 'signal__center' })]),
         readout,
         triesEl,
@@ -1641,7 +1757,7 @@ export class App implements Runtime {
       await exitFullscreen();
     } else {
       const ok = await enterFullscreen();
-      if (!ok) this.toast('Plein écran', 'Le navigateur a refusé le plein écran.', 'warning');
+      if (!ok) this.toast(t('Plein écran', 'Fullscreen'), t('Le navigateur a refusé le plein écran.', 'The browser refused fullscreen.'), 'warning');
     }
     this.syncFullscreenButton();
   }
@@ -1651,7 +1767,7 @@ export class App implements Runtime {
     const on = isFullscreen();
     this.fsBtn.classList.toggle('on', on);
     const sub = this.fsBtn.querySelector('small');
-    if (sub) sub.textContent = fullscreenSupported() ? (on ? 'QUITTER' : 'PLEIN') : 'AIDE';
+    if (sub) sub.textContent = fullscreenSupported() ? (on ? t('QUITTER', 'EXIT') : t('PLEIN', 'FULL')) : t('AIDE', 'HELP');
   }
 
   private showFullscreenHelp(): void {
@@ -1661,11 +1777,11 @@ export class App implements Runtime {
       this.fsHelpEl = null;
     };
     const box = h('div', { class: 'fs-help', role: 'dialog' }, [
-      h('strong', { text: 'PLEIN ÉCRAN' }),
+      h('strong', { text: t('PLEIN ÉCRAN', 'FULLSCREEN') }),
       h('p', {
-        text: 'Sur iPhone, le navigateur ne permet pas le plein écran dans la page. Touchez Partager, puis « Sur l’écran d’accueil ». Le jeu s’ouvrira sans barres. Dans une application (Instagram, Facebook…), ouvrez d’abord le jeu dans Safari ou Chrome.',
+        text: t('Sur iPhone, le navigateur ne permet pas le plein écran dans la page. Touchez Partager, puis « Sur l’écran d’accueil ». Le jeu s’ouvrira sans barres. Dans une application (Instagram, Facebook…), ouvrez d’abord le jeu dans Safari ou Chrome.', 'On iPhone, the browser does not allow fullscreen inside the page. Tap Share, then “Add to Home Screen”. The game will open without bars. Inside an app (Instagram, Facebook…), first open the game in Safari or Chrome.'),
       }),
-      button('Compris', 'ghost small', close),
+      button(t('Compris', 'Got it'), 'ghost small', close),
     ]);
     this.fsHelpEl = box;
     this.hudEl.appendChild(box);
@@ -1775,9 +1891,10 @@ export class App implements Runtime {
     Audio.sfx(step.omenSfx);
     this.world?.presenceCue(step.sign);
     // v4.5 — en Nouvelle partie +, la silhouette est plus discrète : indice voilé.
-    if (replayVariantOf(s)) this.showHint('Quelque chose a bougé dans le bâtiment. Le plan s’est modifié.', 3800);
-    else this.showHint(step.omen, 5200);
-    const roomName = ROOM_PLAN[step.room]?.name ?? step.room;
+    const sc = signCopy(step.sign, { label: step.signLabel, text: step.signText, omen: step.omen });
+    if (replayVariantOf(s)) this.showHint(t('Quelque chose a bougé dans le bâtiment. Le plan s’est modifié.', 'Something moved in the building. The plan has changed.'), 3800);
+    else this.showHint(sc.omen || step.omen, 5200);
+    const roomName = planRoom(step.room).name;
     this.world?.presenceAppear(roomName, this.roomId === step.room);
     // Si le joueur est dans la pièce où elle arrive (mauvais moment) ou dans
     // celle qu'elle vient de quitter (signe à lire), on résout tout de suite.
@@ -1796,21 +1913,23 @@ export class App implements Runtime {
     const kind: PresenceConsequence = ignoredConsequence(ignored);
     const target = this.applyPresenceConsequence(kind, night);
     s.stress = clamp(s.stress + 6, 0, 100);
-    let body = 'Le froid s’installe un peu plus.';
-    if (kind === 'doc') body = target ? `Un document a disparu des archives : ${DOCS[target]?.title ?? target}.` : 'Quelque chose s’est effacé des archives.';
-    else if (kind === 'degrade') body = target ? `L’appel suivant est dégradé : ${CALLS[target]?.label ?? CALLS[target]?.from ?? 'ligne 04'}.` : 'Votre sang-froid vacille.';
-    else if (kind === 'clue') body = 'Un indice s’est effacé avant que vous puissiez le noter.';
-    else if (kind === 'lost') body = target ? `Un appel est perdu : ${CALLS[target]?.label ?? CALLS[target]?.from ?? 'ligne 04'} ne sonnera pas.` : 'Une ligne s’est éteinte avant de sonner.';
+    const prevCopy = prev ? signCopy(prev.sign, { label: prev.signLabel, omen: prev.omen }) : null;
+    let body = t('Le froid s’installe un peu plus.', 'The cold settles in a little deeper.');
+    const callName = (id: string): string => CALLS[id]?.label ?? CALLS[id]?.from ?? t('ligne 04', 'line 04');
+    if (kind === 'doc') body = target ? t(`Un document a disparu des archives : ${DOCS[target]?.title ?? target}.`, `A document has vanished from the archives: ${DOCS[target]?.title ?? target}.`) : t('Quelque chose s’est effacé des archives.', 'Something has been erased from the archives.');
+    else if (kind === 'degrade') body = target ? t(`L’appel suivant est dégradé : ${callName(target)}.`, `The next call is degraded: ${callName(target)}.`) : t('Votre sang-froid vacille.', 'Your composure wavers.');
+    else if (kind === 'clue') body = t('Un indice s’est effacé avant que vous puissiez le noter.', 'A clue was erased before you could write it down.');
+    else if (kind === 'lost') body = target ? t(`Un appel est perdu : ${callName(target)} ne sonnera pas.`, `A call is lost: ${callName(target)} will not ring.`) : t('Une ligne s’est éteinte avant de sonner.', 'A line went dead before it could ring.');
     presenceLogLine(
       s,
       night,
-      `Signe ignoré — ${prev?.signLabel ?? 'passage'} (${ROOM_PLAN[prev?.from ?? '']?.name ?? 'bâtiment'}) : ${body}`,
+      t(`Signe ignoré — ${prevCopy?.label ?? 'passage'} (${prev ? planRoom(prev.from).name : 'bâtiment'}) : ${body}`, `Sign ignored — ${prevCopy?.label ?? 'passage'} (${prev ? planRoom(prev.from).name : 'building'}): ${body}`),
     );
-    this.toast('Signe ignoré', body, 'warning');
+    this.toast(t('Signe ignoré', 'Sign ignored'), body, 'warning');
     this.world?.presenceCue('cold');
     Audio.sfx('breath');
     if (presenceEmprise(s) >= SILHOUETTE_WIN) {
-      this.toast('Elle gagne du terrain', `Emprise ${SILHOUETTE_WIN}/${SILHOUETTE_WIN} — une fin mauvaise vous attend au local technique.`, 'warning');
+      this.toast(t('Elle gagne du terrain', 'She is gaining ground'), t(`Emprise ${SILHOUETTE_WIN}/${SILHOUETTE_WIN} — une fin mauvaise vous attend au local technique.`, `Hold ${SILHOUETTE_WIN}/${SILHOUETTE_WIN} — a bad ending waits for you in the technical room.`), 'warning');
     }
     this.updateHud();
     void this.save(true);
@@ -1874,30 +1993,30 @@ export class App implements Runtime {
       s.stress = clamp(s.stress - 4, 0, 100);
       this.effect({
         flags: { presence_confront_ok: true, presence_observed: true },
-        note: 'La silhouette m’a regardé sans me toucher. Elle vérifie que quelqu’un répond.',
+        note: t('La silhouette m’a regardé sans me toucher. Elle vérifie que quelqu’un répond.', 'The figure looked at me without touching me. She checks that someone still answers.'),
       });
       if (!s.clues.includes('veilleuse_nom') && !s.flags['clue_lost:veilleuse_nom']) {
         this.effect({ clue: 'veilleuse_nom' });
       }
-      this.toast('Elle vous a reconnu', 'Vous avez lu ses signes : elle baisse les bras et se retire dans le couloir.', 'secret');
-      presenceLogLine(s, night, 'Confrontation — la silhouette vous a reconnu et s’est retirée.');
+      this.toast(t('Elle vous a reconnu', 'She recognised you'), t('Vous avez lu ses signes : elle baisse les bras et se retire dans le couloir.', 'You read her signs: she lowers her arms and withdraws into the corridor.'), 'secret');
+      presenceLogLine(s, night, t('Confrontation — la silhouette vous a reconnu et s’est retirée.', 'Confrontation — the figure recognised you and withdrew.'));
     } else {
       s.flags.presence_emprise = presenceEmprise(s) + 1;
       const target = this.applyPresenceConsequence('degrade', night);
       this.effect({
         stress: 10,
-        note: 'Je me suis trouvé dans la même pièce que la silhouette. Le froid m’est entré dans la poitrine.',
+        note: t('Je me suis trouvé dans la même pièce que la silhouette. Le froid m’est entré dans la poitrine.', 'I found myself in the same room as the figure. The cold entered my chest.'),
       });
       this.toast(
-        'Sang-froid entamé',
+        t('Sang-froid entamé', 'Composure shaken'),
         target
-          ? `La silhouette vous a frôlé. L’appel suivant est dégradé : ${CALLS[target]?.label ?? CALLS[target]?.from ?? 'ligne 04'}.`
-          : 'La silhouette vous a frôlé. Vos mains tremblent.',
+          ? t(`La silhouette vous a frôlé. L’appel suivant est dégradé : ${CALLS[target]?.label ?? CALLS[target]?.from ?? 'ligne 04'}.`, `The figure brushed past you. The next call is degraded: ${CALLS[target]?.label ?? CALLS[target]?.from ?? 'line 04'}.`)
+          : t('La silhouette vous a frôlé. Vos mains tremblent.', 'The figure brushed past you. Your hands are shaking.'),
         'warning',
       );
-      presenceLogLine(s, night, `Confrontation — la silhouette vous a frôlé (emprise ${presenceEmprise(s)}/${SILHOUETTE_WIN}).`);
+      presenceLogLine(s, night, t(`Confrontation — la silhouette vous a frôlé (emprise ${presenceEmprise(s)}/${SILHOUETTE_WIN}).`, `Confrontation — the figure brushed past you (hold ${presenceEmprise(s)}/${SILHOUETTE_WIN}).`));
       if (silhouetteWon(s)) {
-        this.toast('Elle gagne du terrain', `Emprise ${SILHOUETTE_WIN}/${SILHOUETTE_WIN} — une fin mauvaise vous attend au local technique.`, 'warning');
+        this.toast(t('Elle gagne du terrain', 'She is gaining ground'), t(`Emprise ${SILHOUETTE_WIN}/${SILHOUETTE_WIN} — une fin mauvaise vous attend au local technique.`, `Hold ${SILHOUETTE_WIN}/${SILHOUETTE_WIN} — a bad ending waits for you in the technical room.`), 'warning');
       }
     }
     this.updateHud();
@@ -1910,10 +2029,13 @@ export class App implements Runtime {
     s.stress = clamp(s.stress - 2, 0, 100);
     Audio.sfx(cue);
     this.world?.presenceCue(kind);
-    this.world?.presenceAppear(ROOM_PLAN[room]?.name ?? room, false);
-    const short = text.length > 94 ? `${text.slice(0, 94).trimEnd()}…` : text;
-    this.toast(`Signe lu — ${label}`, short, 'clue');
-    this.showHint(`${label} — ${text}`, 6800);
+    const sc = signCopy(kind, { label, text });
+    const sLabel = sc.label || label;
+    const sText = sc.text || text;
+    this.world?.presenceAppear(planRoom(room).name, false);
+    const short = sText.length > 94 ? `${sText.slice(0, 94).trimEnd()}…` : sText;
+    this.toast(t(`Signe lu — ${sLabel}`, `Sign read — ${sLabel}`), short, 'clue');
+    this.showHint(`${sLabel} — ${sText}`, 6800);
     if (!s.flags.presence_comprise && presenceReadNight(s, night) >= SUPPORT_READS) {
       s.flags.presence_comprise = true;
       s.flags.presence_support = true;
@@ -1921,11 +2043,11 @@ export class App implements Runtime {
       s.relations.ines = clamp(s.relations.ines + 1, -5, 5);
       if (!s.rooms.includes('couloir')) s.rooms.push('couloir');
       this.toast(
-        'Inès vous soutient',
-        'Elle a vu que vous lisiez les signes : +1 Inès. La trace froide du couloir vous est ouverte.',
+        t('Inès vous soutient', 'Inès supports you'),
+        t('Elle a vu que vous lisiez les signes : +1 Inès. La trace froide du couloir vous est ouverte.', 'She saw you reading the signs: +1 Inès. The cold trail in the corridor is open to you.'),
         'secret',
       );
-      presenceLogLine(s, night, 'Grâce aux signes lus, Inès vous soutient et la trace froide du couloir est accessible.');
+      presenceLogLine(s, night, t('Grâce aux signes lus, Inès vous soutient et la trace froide du couloir est accessible.', 'Thanks to the signs you read, Inès supports you and the cold trail in the corridor is accessible.'));
       this.world?.refreshRoom();
     }
     if (!s.clues.includes('ronde_silhouette') && !s.flags['clue_lost:ronde_silhouette'] && presenceReadTotal(s) >= CLUE_READS) {
@@ -1933,7 +2055,7 @@ export class App implements Runtime {
     }
     if (hiddenEndingUnlocked(s) && !s.flags.presence_hidden_ready) {
       s.flags.presence_hidden_ready = true;
-      this.toast('La ronde vous appartient', 'Vous avez compris la silhouette sans la fuir. Une fin cachée vous attend au local technique.', 'secret');
+      this.toast(t('La ronde vous appartient', 'The rounds are yours'), t('Vous avez compris la silhouette sans la fuir. Une fin cachée vous attend au local technique.', 'You understood the figure without running from her. A hidden ending waits for you in the technical room.'), 'secret');
     }
     this.updateHud();
     void this.save(true);
@@ -2003,7 +2125,7 @@ export class App implements Runtime {
       s.flags[`timer_recorded_${night}`] = Math.round(ms);
       s.flags.time_trial_done = true;
       if (this.timing.badgeSix) s.flags.time_badge = true;
-      if (res.best) this.toast('Record personnel', `Nuit ${night} — ${formatChrono(ms)}`, 'info');
+      if (res.best) this.toast(t('Record personnel', 'Personal best'), t(`Nuit ${night} — ${formatChrono(ms)}`, `Night ${night} — ${formatChrono(ms)}`), 'info');
     }
     this.timerNightMs = 0;
     s.flags.timer_night_ms = 0;
@@ -2036,7 +2158,7 @@ export class App implements Runtime {
           saveTiming(this.timing);
           s.flags.timer_fullrun_recorded = true;
           s.flags.time_full_run = true;
-          if (run.best) this.toast('Meilleure partie', `${formatChrono(this.timerRunMs)} — six nuits`, 'info');
+          if (run.best) this.toast(t('Meilleure partie', 'Best run'), t(`${formatChrono(this.timerRunMs)} — six nuits`, `${formatChrono(this.timerRunMs)} — six nights`), 'info');
         }
       } else if (night <= 6 && !s.flags.timer_fullrun_recorded && this.timerRunMs > 0) {
         // Nuit 6 déjà enregistrée (retour au dernier choix) : la partie complète reste comptée une fois.
@@ -2153,16 +2275,16 @@ export class App implements Runtime {
         return;
       }
       default:
-        this.showHint('Rien à faire ici.', 2200);
+        this.showHint(t('Rien à faire ici.', 'Nothing to do here.'), 2200);
     }
   }
 
   private talkFallback(who: string): string {
-    if (who === 'kessler') return 'Le bureau est vide. Le superviseur a laissé un mot : « de retour à 04:00 ».';
-    if (who === 'ines') return 'Inès est occupée sur une ligne. Elle lève la main sans se retourner.';
-    if (who === 'sonia') return 'Sonia vous regarde passer. Elle ne dit rien.';
-    if (who === 'ilya') return 'Ilya ne réagit pas. Il respire. C’est déjà beaucoup.';
-    return 'Personne ne vous répond.';
+    if (who === 'kessler') return t('Le bureau est vide. Le superviseur a laissé un mot : « de retour à 04:00 ».', 'The office is empty. The supervisor left a note: “back at 04:00”.');
+    if (who === 'ines') return t('Inès est occupée sur une ligne. Elle lève la main sans se retourner.', 'Inès is busy on a line. She raises a hand without turning around.');
+    if (who === 'sonia') return t('Sonia vous regarde passer. Elle ne dit rien.', 'Sonia watches you pass. She says nothing.');
+    if (who === 'ilya') return t('Ilya ne réagit pas. Il respire. C’est déjà beaucoup.', 'Ilya does not react. He is breathing. That is already a lot.');
+    return t('Personne ne vous répond.', 'Nobody answers you.');
   }
 
   private inspectModal(
@@ -2179,7 +2301,7 @@ export class App implements Runtime {
     // v4.3 — examined objects feed the night journal; v4.2 saves get the array normalized.
     if (id && s && !s.seen.includes(id)) s.seen.push(id);
     const views: InspectView[] = def
-      ? [{ label: 'Face visible', text, effect }, ...(def.rotation ?? [])]
+      ? [{ label: t('Face visible', 'Visible face'), text, effect }, ...(def.rotation ?? [])]
       : [{ label: '', text, effect }];
     const root = h('div', { class: 'modal-layer' });
     const body = h('div', {});
@@ -2188,22 +2310,22 @@ export class App implements Runtime {
       class: 'sub',
       text:
         alreadySeen && (def?.rotation?.length ?? 0) > 0
-          ? 'OBSERVATION — DÉJÀ EXAMINÉ, TOURNEZ L’OBJET (BOUTON OU GLISSER)'
+          ? t('OBSERVATION — DÉJÀ EXAMINÉ, TOURNEZ L’OBJET (BOUTON OU GLISSER)', 'OBSERVATION — ALREADY EXAMINED, ROTATE THE OBJECT (BUTTON OR SWIPE)')
           : (def?.rotation?.length ?? 0) > 0
-            ? 'OBSERVATION — TOURNEZ L’OBJET (BOUTON OU GLISSER)'
-            : 'OBSERVATION — POSTE 04',
+            ? t('OBSERVATION — TOURNEZ L’OBJET (BOUTON OU GLISSER)', 'OBSERVATION — ROTATE THE OBJECT (BUTTON OR SWIPE)')
+            : t('OBSERVATION — POSTE 04', 'OBSERVATION — DESK 04'),
     });
     let viewIndex = 0;
     const rotBtn: HTMLButtonElement | null =
       def && def.rotation && def.rotation.length > 0
-        ? button('Tourner l’objet', 'ghost small', () => applyView((viewIndex + 1) % views.length))
+        ? button(t('Tourner l’objet', 'Rotate the object'), 'ghost small', () => applyView((viewIndex + 1) % views.length))
         : null;
-    const takeBtn: HTMLButtonElement | null = def?.take && id ? button(def.take.label, 'ghost small', () => takeObject()) : null;
+    const takeBtn: HTMLButtonElement | null = def?.take && id ? button(tr(def.take.label), 'ghost small', () => takeObject()) : null;
     const foot: HTMLElement[] = [];
     if (rotBtn) foot.push(rotBtn);
     if (takeBtn) foot.push(takeBtn);
     foot.push(
-      button('Fermer', 'ghost', () => {
+      button(t('Fermer', 'Close'), 'ghost', () => {
         root.remove();
         this.refreshOverlayPointer();
         this.flushGoalCheck();
@@ -2212,11 +2334,12 @@ export class App implements Runtime {
     const applyView = (idx: number): void => {
       viewIndex = idx;
       const v = views[idx] ?? views[0];
-      body.innerHTML = richText(v.text);
+      body.innerHTML = richText(tr(v.text));
       body.dataset.view = String(idx);
-      titleEl.textContent = idx === 0 ? title : `${title} — ${v.label}`;
+      const vLabel = tr(v.label);
+      titleEl.textContent = idx === 0 ? title : `${title} — ${vLabel}`;
       if (rotBtn) rotBtn.textContent = '';
-      if (rotBtn) rotBtn.appendChild(h('span', { text: `${views.length > 1 ? 'Tourner' : ''} — ${views[(idx + 1) % views.length].label}` }));
+      if (rotBtn) rotBtn.appendChild(h('span', { text: `${views.length > 1 ? t('Tourner', 'Rotate') : ''} — ${tr(views[(idx + 1) % views.length].label)}` }));
       if (idx > 0 && id && s) {
         const key = `view_seen:${id}:${idx}`;
         if (!s.flags[key]) {
@@ -2228,7 +2351,7 @@ export class App implements Runtime {
         const taken = !!s.flags[`taken:${id}`];
         takeBtn.disabled = taken;
         takeBtn.textContent = '';
-        takeBtn.appendChild(h('span', { text: taken ? 'Emporté — dans le carnet' : def.take.label }));
+        takeBtn.appendChild(h('span', { text: taken ? t('Emporté — dans le carnet', 'Taken — in the notebook') : tr(def.take.label) }));
       }
     };
     const takeObject = (): void => {
@@ -2236,7 +2359,7 @@ export class App implements Runtime {
       if (this._state.flags[`taken:${id}`]) return;
       this._state.flags[`taken:${id}`] = true;
       if (!this._state.seen.includes(id)) this._state.seen.push(id);
-      this.toast('Objet emporté', def.take.label, 'info');
+      this.toast(t('Objet emporté', 'Object taken'), tr(def.take.label), 'info');
       if (def.take.effect) this.effect(def.take.effect);
       Audio.sfx('pickup');
       root.remove();
@@ -2293,30 +2416,30 @@ export class App implements Runtime {
   private openDocModal(id: string): void {
     const doc = DOCS[id];
     if (!doc) {
-      this.showHint('Document introuvable dans le système.', 2400);
+      this.showHint(t('Document introuvable dans le système.', 'Document not found in the system.'), 2400);
       return;
     }
     if (this.state.flags[`doc_lost:${id}`]) {
-      this.showHint('Ce document a disparu des archives. La silhouette est passée par là.', 3000);
+      this.showHint(t('Ce document a disparu des archives. La silhouette est passée par là.', 'This document has vanished from the archives. The figure came through here.'), 3000);
       return;
     }
     if (doc.requires && !this.state.flags[doc.requires]) {
-      this.showHint('Accès refusé. Ce document est verrouillé.', 2600);
+      this.showHint(t('Accès refusé. Ce document est verrouillé.', 'Access denied. This document is locked.'), 2600);
       return;
     }
-    announceLive(`Document ouvert : ${doc.title}.`);
+    announceLive(t(`Document ouvert : ${doc.title}.`, `Document opened: ${doc.title}.`));
     const body = h('div', { class: 'docview' });
     const art = docArtUrl(id);
     body.innerHTML =
-      (art ? `<img class="doc-art" src="${art}" alt="Illustration — ${doc.title.replace(/"/g, '&quot;')}" loading="lazy">` : '') +
+      (art ? `<img class="doc-art" src="${art}" alt="${t('Illustration', 'Illustration')} — ${doc.title.replace(/"/g, '&quot;')}" loading="lazy">` : '') +
       `<h2>${doc.title}</h2><div class="dmeta">${doc.date ?? ''} • ${doc.folder.toUpperCase()}</div>` +
       richText(doc.body);
     const root = h('div', { class: 'modal-layer' });
-    const modal = h('div', { class: 'modal', style: 'width:min(760px,100%)', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Document — ${doc.title}` }, [
-      h('div', { class: 'modal__head' }, [h('div', {}, [h('h3', { text: 'Document' }), h('div', { class: 'sub', text: doc.title })])]),
+    const modal = h('div', { class: 'modal', style: 'width:min(760px,100%)', role: 'dialog', 'aria-modal': 'true', 'aria-label': t(`Document — ${doc.title}`, `Document — ${doc.title}`) }, [
+      h('div', { class: 'modal__head' }, [h('div', {}, [h('h3', { text: t('Document', 'Document') }), h('div', { class: 'sub', text: doc.title })])]),
       h('div', { class: 'modal__body' }, [body]),
       h('div', { class: 'modal__foot' }, [
-        button('Fermer', 'ghost', () => {
+        button(t('Fermer', 'Close'), 'ghost', () => {
           root.remove();
           this.refreshOverlayPointer();
           this.flushGoalCheck();
@@ -2403,7 +2526,7 @@ export class App implements Runtime {
     if (this.anomalyNoticeShown === key) return;
     this.anomalyNoticeShown = key;
     window.setTimeout(() => {
-      if (this._state === s) this.toast('Mode Anomalies', `Trois anomalies se cachent dans cette nuit ${s.night} déjà terminée. Repérez-les et cliquez pour gagner un indice.`, 'info');
+      if (this._state === s) this.toast(t('Mode Anomalies', 'Anomaly mode'), t(`Trois anomalies se cachent dans cette nuit ${s.night} déjà terminée. Repérez-les et cliquez pour gagner un indice.`, `Three anomalies hide in this completed night ${s.night}. Spot them and click to earn a clue.`), 'info');
     }, 1400);
   }
 
@@ -2421,9 +2544,9 @@ export class App implements Runtime {
     if (!s || !mode) return;
     const nightFound = anomalyCountForNight(s, s.night);
     const total = anomaliesFound(s).length;
-    this.anomalyHudEl.textContent = `ANOMALIES ${nightFound}/3`;
-    this.anomalyHudEl.setAttribute('title', `Mode Anomalies — ${nightFound} repérée(s) cette nuit, ${total} au total dans ce profil. Journal dans Dossier › Anomalies.`);
-    this.anomalyHudEl.setAttribute('aria-label', `Anomalies de la nuit : ${nightFound} sur 3, ${total} au total`);
+    this.anomalyHudEl.textContent = t(`ANOMALIES ${nightFound}/3`, `ANOMALIES ${nightFound}/3`);
+    this.anomalyHudEl.setAttribute('title', t(`Mode Anomalies — ${nightFound} repérée(s) cette nuit, ${total} au total dans ce profil. Journal dans Dossier › Anomalies.`, `Anomaly mode — ${nightFound} spotted this night, ${total} in total on this profile. Log in Dossier › Anomalies.`));
+    this.anomalyHudEl.setAttribute('aria-label', t(`Anomalies de la nuit : ${nightFound} sur 3, ${total} au total`, `Anomalies tonight: ${nightFound} of 3, ${total} in total`));
   }
 
   private clearAnomalyMarker(): void {
@@ -2630,7 +2753,7 @@ export class App implements Runtime {
       if (goal) {
         this.goalEl.innerHTML = '';
         this.goalEl.append(
-          h('div', { class: 't', text: 'OBJECTIF' }),
+          h('div', { class: 't', text: t('OBJECTIF', 'OBJECTIVE') }),
           h('div', { class: 'h', text: goal.hint }),
           h('div', { class: 'w', text: goal.where }),
         );
@@ -2644,42 +2767,46 @@ export class App implements Runtime {
       const pct = Math.min(100, Math.round((this.state.beat / total) * 100));
       this.locEl.innerHTML = '';
       this.locEl.append(
-        h('div', { class: 'name', text: room?.name ?? 'Centre' }),
+        h('div', { class: 'name', text: room?.name ?? t('Centre', 'Centre') }),
         h('div', { class: 'floor', text: room?.subtitle ?? '' }),
-        h('div', { class: 'night-progress', title: `Progression de la nuit : ${pct} %` }, [h('i', { style: `width:${pct}%` })]),
+        h('div', { class: 'night-progress', title: t(`Progression de la nuit : ${pct} %`, `Night progress: ${pct}%`) }, [h('i', { style: `width:${pct}%` })]),
       );
     }
     if (this.timerEl) {
       const show = this.settings.timeTrial && this.sessionStarted;
       this.timerEl.classList.toggle('hidden', !show);
-      if (show) this.timerEl.textContent = `⏱ N${this.state.night} ${formatChrono(this.timerNightMs)} · PARTIE ${formatChrono(this.timerRunMs)}`;
+      if (show) this.timerEl.textContent = t(`⏱ N${this.state.night} ${formatChrono(this.timerNightMs)} · PARTIE ${formatChrono(this.timerRunMs)}`, `⏱ N${this.state.night} ${formatChrono(this.timerNightMs)} · RUN ${formatChrono(this.timerRunMs)}`);
     }
     const fear = fearForState(this.state);
     if (this.statsEl) {
       this.statsEl.innerHTML = '';
       const stress = Math.round(this.state.stress);
-      const label = stressLabel(stress);
+      const en = getLocale() === 'en';
+      const stressEn: Record<string, string> = { STABLE: 'STABLE', TENDU: 'TENSE', FRAGILE: 'FRAGILE', 'DÉCROCHÉ': 'OFF HOOK' };
+      const fearEn: Record<string, string> = { calme: 'CALM', tendu: 'TENSE', panique: 'PANIC' };
+      const label = en ? (stressEn[stressLabel(stress)] ?? stressLabel(stress)) : stressLabel(stress);
+      const fearLabel = en ? (fearEn[fear.tier] ?? fear.label) : fear.label;
       const chips = [
         h('span', { class: 'chip' }, [h('span', { class: 'dot live' }), h('b', { text: clockString(this.state.clock) })]),
         h('span', {
           class: `chip fear fear-${fear.visual}`,
-          title: `Peur — palier ${fear.tier} (frappe ×${fear.typingSpeed})`,
+          title: en ? `Fear — tier ${fearLabel} (typing ×${fear.typingSpeed})` : `Peur — palier ${fear.tier} (frappe ×${fear.typingSpeed})`,
         }, [
-          h('span', { text: 'PEUR' }),
-          h('b', { text: fear.label }),
+          h('span', { text: t('PEUR', 'FEAR') }),
+          h('b', { text: fearLabel }),
         ]),
-        h('span', { class: 'chip opt', title: `Tension ${stress}/100 — ${label}` }, [
+        h('span', { class: 'chip opt', title: en ? `Tension ${stress}/100 — ${label}` : `Tension ${stress}/100 — ${label}` }, [
           h('span', { text: 'TENSION' }),
           h('span', { class: `meter${stress > 65 ? ' hot' : ''}` }, Array.from({ length: 5 }, (_, i) => h('i', { class: stress > i * 20 ? 'on' : '' }))),
           h('b', { class: 'stress-num', text: String(stress) }),
         ]),
-        h('span', { class: 'chip opt' }, [h('span', { text: 'NUIT' }), h('b', { text: String(this.state.night).padStart(2, '0') })]),
+        h('span', { class: 'chip opt' }, [h('span', { text: t('NUIT', 'NIGHT') }), h('b', { text: String(this.state.night).padStart(2, '0') })]),
       ];
       const replay = replayVariantOf(this.state);
       if (replay) {
         chips.push(
-          h('span', { class: 'chip echo', title: `Nouvelle partie + — ${replay.title}` }, [
-            h('span', { text: 'ÉCHO' }),
+          h('span', { class: 'chip echo', title: t(`Nouvelle partie + — ${replay.title}`, `New game + — ${tr(replay.title)}`) }, [
+            h('span', { text: t('ÉCHO', 'ECHO') }),
             h('b', { text: ENDINGS[replay.ending]?.title ?? replay.ending }),
           ]),
         );
@@ -2713,7 +2840,7 @@ export class App implements Runtime {
     const variant = replayVariantOf(s);
     const hideSilhouette = !!variant?.presenceDiscreet && this.roomId !== plan.silhouette;
     const glyph: Record<string, string> = { trace: 'T', cold: 'F', light: 'L', sound: 'S' };
-    const signLabel: Record<string, string> = { trace: 'Traces mouillées', cold: 'Froid de cave', light: 'Lumière éteinte', sound: 'Pas qui s’éloignent' };
+    const signLabel: Record<string, string> = { trace: t('Traces mouillées', 'Wet footprints'), cold: t('Froid de cave', 'Cellar cold'), light: t('Lumière éteinte', 'Light gone out'), sound: t('Pas qui s’éloignent', 'Footsteps moving away') };
     const close = (): void => {
       layer.remove();
       document.removeEventListener('keydown', key);
@@ -2732,82 +2859,83 @@ export class App implements Runtime {
       const here = plan.you === id;
       const sign = plan.signs.find((sg) => sg.room === id);
       const sil = plan.silhouette === id && visited && !hideSilhouette;
+      const posLabel = planRoom(id);
       map.appendChild(
         h('span', {
           class: `plan-node plan-node--lg${visited ? '' : ' unvisited'}${here ? ' here' : ''}`,
           style: `left:${pos.x}%;top:${pos.y}%`,
-          'aria-label': visited ? pos.name : 'Pièce inconnue',
-        }, [h('i', { text: visited ? pos.short : '?' })]),
+          'aria-label': visited ? posLabel.name : t('Pièce inconnue', 'Unknown room'),
+        }, [h('i', { text: visited ? posLabel.short : '?' })]),
       );
       if (sign && visited) {
         map.appendChild(
           h('span', {
             class: `plan-sign sign-${sign.kind}${sign.read ? ' read' : ''}`,
             style: `left:${pos.x}%;top:${pos.y}%`,
-            'aria-label': `${signLabel[sign.kind] ?? sign.kind}${sign.read ? ' (lu)' : ' (non lu)'}`,
+            'aria-label': `${signLabel[sign.kind] ?? sign.kind}${sign.read ? t(' (lu)', ' (read)') : t(' (non lu)', ' (unread)')}`,
           }, [h('i', { text: glyph[sign.kind] ?? '•' })]),
         );
       }
       if (sil) {
         map.appendChild(
-          h('span', { class: 'plan-sil', style: `left:${pos.x}%;top:${pos.y}%`, 'data-sil-room': id, 'aria-label': 'La silhouette est ici' }, [h('i')]),
+          h('span', { class: 'plan-sil', style: `left:${pos.x}%;top:${pos.y}%`, 'data-sil-room': id, 'aria-label': t('La silhouette est ici', 'The figure is here') }, [h('i')]),
         );
       }
       const badges: HTMLElement[] = [];
-      if (here) badges.push(h('b', { class: 'ps-badge ps-badge--you', text: 'VOUS' }));
-      if (sil) badges.push(h('b', { class: 'ps-badge ps-badge--sil', text: 'ELLE EST ICI' }));
+      if (here) badges.push(h('b', { class: 'ps-badge ps-badge--you', text: t('VOUS', 'YOU') }));
+      if (sil) badges.push(h('b', { class: 'ps-badge ps-badge--sil', text: t('ELLE EST ICI', 'SHE IS HERE') }));
       if (sign && visited) {
         badges.push(
           h('b', {
             class: `ps-badge ps-badge--sign sign-${sign.kind}`,
-            text: `${glyph[sign.kind] ?? '•'} · ${signLabel[sign.kind] ?? sign.kind}${sign.read ? ' (lu)' : ' (non lu)'}`,
+            text: `${glyph[sign.kind] ?? '•'} · ${signLabel[sign.kind] ?? sign.kind}${sign.read ? t(' (lu)', ' (read)') : t(' (non lu)', ' (unread)')}`,
           }),
         );
       }
       rows.appendChild(
         h('div', { class: `presence-sheet__room${here ? ' here' : ''}${visited ? '' : ' unvisited'}` }, [
-          h('div', { class: 'ps-room__name', text: visited ? pos.name : 'Pièce inconnue' }),
-          h('div', { class: 'ps-room__badges' }, badges.length ? badges : [h('span', { class: 'ps-room__calm', text: visited ? 'RAS' : 'À découvrir' })]),
+          h('div', { class: 'ps-room__name', text: visited ? posLabel.name : t('Pièce inconnue', 'Unknown room') }),
+          h('div', { class: 'ps-room__badges' }, badges.length ? badges : [h('span', { class: 'ps-room__calm', text: visited ? t('RAS', 'CLEAR') : t('À découvrir', 'Undiscovered') })]),
         ]),
       );
     }
     const legendItem = (cls: string, text: string, label: string): HTMLElement =>
       h('span', { class: 'ps-key' }, [h('i', { class: `ps-key__g ${cls}`, text }), h('span', { text: label })]);
     const emprise = Math.min(SILHOUETTE_WIN, plan.emprise);
-    const sheet = h('div', { class: 'presence-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Plan de présence', 'data-presence-sheet': '1' }, [
+    const sheet = h('div', { class: 'presence-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('Plan de présence', 'Presence map'), 'data-presence-sheet': '1' }, [
       h('div', { class: 'presence-sheet__head' }, [
         h('div', {}, [
-          h('div', { class: 'presence-sheet__kicker', text: `PLAN DE PRÉSENCE — NUIT ${String(s.night).padStart(2, '0')}` }),
-          h('h3', { text: 'Où en est la silhouette ?' }),
+          h('div', { class: 'presence-sheet__kicker', text: `${t('PLAN DE PRÉSENCE', 'PRESENCE MAP')} — ${t('NUIT', 'NIGHT')} ${String(s.night).padStart(2, '0')}` }),
+          h('h3', { text: t('Où en est la silhouette ?', 'Where is the figure now?') }),
           h('div', {
             class: 'sub',
-            text: `Vous êtes dans ${ROOMS[this.roomId]?.name ?? this.roomId} · Emprise ${emprise}/${SILHOUETTE_WIN}${plan.emprise >= SILHOUETTE_WIN ? ' — critique' : ''}`,
+            text: t(`Vous êtes dans ${ROOMS[this.roomId]?.name ?? this.roomId} · Emprise ${emprise}/${SILHOUETTE_WIN}${plan.emprise >= SILHOUETTE_WIN ? ' — critique' : ''}`, `You are in ${ROOMS[this.roomId]?.name ?? this.roomId} · Hold ${emprise}/${SILHOUETTE_WIN}${plan.emprise >= SILHOUETTE_WIN ? ' — critical' : ''}`),
           }),
         ]),
-        h('button', { class: 'presence-sheet__x', type: 'button', 'aria-label': 'Fermer le plan', text: '✕' }),
+        h('button', { class: 'presence-sheet__x', type: 'button', 'aria-label': t('Fermer le plan', 'Close the map'), text: '✕' }),
       ]),
       h('div', { class: 'presence-sheet__body' }, [
         map,
         h('div', { class: 'presence-sheet__side' }, [
-          h('div', { class: 'presence-sheet__rooms-title', text: 'PIÈCES' }),
+          h('div', { class: 'presence-sheet__rooms-title', text: t('PIÈCES', 'ROOMS') }),
           rows,
-          h('div', { class: 'presence-sheet__legend-title', text: 'LÉGENDE' }),
+          h('div', { class: 'presence-sheet__legend-title', text: t('LÉGENDE', 'LEGEND') }),
           h('div', { class: 'presence-sheet__legend' }, [
-            legendItem('sign-trace', 'T', 'Traces mouillées'),
-            legendItem('sign-cold', 'F', 'Froid de cave'),
-            legendItem('sign-light', 'L', 'Lumière éteinte'),
-            legendItem('sign-sound', 'S', 'Pas qui s’éloignent'),
-            h('span', { class: 'ps-key ps-key--sil' }, [h('i', { class: 'ps-key__sil' }), h('span', { text: 'Silhouette' })]),
+            legendItem('sign-trace', 'T', t('Traces mouillées', 'Wet footprints')),
+            legendItem('sign-cold', 'F', t('Froid de cave', 'Cellar cold')),
+            legendItem('sign-light', 'L', t('Lumière éteinte', 'Light gone out')),
+            legendItem('sign-sound', 'S', t('Pas qui s’éloignent', 'Footsteps moving away')),
+            h('span', { class: 'ps-key ps-key--sil' }, [h('i', { class: 'ps-key__sil' }), h('span', { text: t('Silhouette', 'Figure') })]),
           ]),
           hideSilhouette
-            ? h('p', { class: 'presence-sheet__note', text: 'Écho discret : la silhouette n’apparaît que dans votre pièce.' })
+            ? h('p', { class: 'presence-sheet__note', text: t('Écho discret : la silhouette n’apparaît que dans votre pièce.', 'Discreet echo: the figure only appears in your room.') })
             : null,
-          h('p', { class: 'presence-sheet__note', text: 'Lisez un signe en l’examinant dans la pièce. Un signe ignoré augmente l’emprise.' }),
+          h('p', { class: 'presence-sheet__note', text: t('Lisez un signe en l’examinant dans la pièce. Un signe ignoré augmente l’emprise.', 'Read a sign by examining it in the room. An ignored sign raises the hold.') }),
         ]),
       ]),
       h('div', { class: 'presence-sheet__foot' }, [
-        h('span', { class: 'presence-sheet__hint', text: 'Le plan se met à jour à chaque pas.' }),
-        button('Fermer le plan', 'primary', close),
+        h('span', { class: 'presence-sheet__hint', text: t('Le plan se met à jour à chaque pas.', 'The map updates with every step.') }),
+        button(t('Fermer le plan', 'Close the map'), 'primary', close),
       ]),
     ]);
     const layer = h('div', { class: 'presence-layer modal-layer', role: 'presentation' }, [sheet]);
@@ -2833,21 +2961,22 @@ export class App implements Runtime {
     el.innerHTML = '';
     el.append(
       h('div', { class: 'presence-plan__head' }, [
-        h('span', { text: 'PLAN · PRÉSENCE' }),
-        h('b', { class: plan.emprise >= SILHOUETTE_WIN ? 'max' : '', text: `EMPRISE ${Math.min(SILHOUETTE_WIN, plan.emprise)}/${SILHOUETTE_WIN}` }),
+        h('span', { text: t('PLAN · PRÉSENCE', 'MAP · PRESENCE') }),
+        h('b', { class: plan.emprise >= SILHOUETTE_WIN ? 'max' : '', text: t(`EMPRISE ${Math.min(SILHOUETTE_WIN, plan.emprise)}/${SILHOUETTE_WIN}`, `HOLD ${Math.min(SILHOUETTE_WIN, plan.emprise)}/${SILHOUETTE_WIN}`) }),
       ]),
     );
     const map = h('div', { class: 'presence-plan__map' });
     const glyph: Record<string, string> = { trace: 'T', cold: 'F', light: 'L', sound: 'S' };
-    const signLabel: Record<string, string> = { trace: 'Traces mouillées', cold: 'Froid de cave', light: 'Lumière éteinte', sound: 'Pas qui s’éloignent' };
+    const signLabel: Record<string, string> = { trace: t('Traces mouillées', 'Wet footprints'), cold: t('Froid de cave', 'Cellar cold'), light: t('Lumière éteinte', 'Light gone out'), sound: t('Pas qui s’éloignent', 'Footsteps moving away') };
     for (const [id, pos] of Object.entries(ROOM_PLAN)) {
       const visited = plan.visited.includes(id) || id === 'salle' || id === 'couloir' || id === 'accueil';
+      const posLabel = planRoom(id);
       map.appendChild(
         h('span', {
           class: `plan-node${visited ? '' : ' unvisited'}${plan.you === id ? ' here' : ''}`,
           style: `left:${pos.x}%;top:${pos.y}%`,
-          title: visited ? pos.name : 'Pièce inconnue',
-        }, [h('i', { text: visited ? pos.short : '?' })]),
+          title: visited ? posLabel.name : t('Pièce inconnue', 'Unknown room'),
+        }, [h('i', { text: visited ? posLabel.short : '?' })]),
       );
       const sign = plan.signs.find((sg) => sg.room === id);
       if (sign && visited) {
@@ -2855,7 +2984,7 @@ export class App implements Runtime {
           h('span', {
             class: `plan-sign sign-${sign.kind}${sign.read ? ' read' : ''}`,
             style: `left:${pos.x}%;top:${pos.y}%`,
-            title: `${signLabel[sign.kind] ?? sign.kind}${sign.read ? ' (lu)' : ' (non lu)'}`,
+            title: `${signLabel[sign.kind] ?? sign.kind}${sign.read ? t(' (lu)', ' (read)') : t(' (non lu)', ' (unread)')}`,
           }, [h('i', { text: glyph[sign.kind] ?? '•' })]),
         );
       }
@@ -2865,7 +2994,7 @@ export class App implements Runtime {
             class: 'plan-sil',
             style: `left:${pos.x}%;top:${pos.y}%`,
             'data-sil-room': id,
-            title: 'La silhouette est ici',
+            title: t('La silhouette est ici', 'The figure is here'),
           }, [h('i')]),
         );
       }
@@ -2877,9 +3006,9 @@ export class App implements Runtime {
     this.goalEl = h('div', { class: 'goal hidden' });
     this.locEl = h('div', { class: 'hud__loc' });
     this.statsEl = h('div', { class: 'hud__stats' });
-    this.timerEl = h('div', { class: 'hud__timer mono hidden', 'data-timer': '1', 'aria-label': 'Chronomètre de la nuit et de la partie' });
+    this.timerEl = h('div', { class: 'hud__timer mono hidden', 'data-timer': '1', 'aria-label': t('Chronomètre de la nuit et de la partie', 'Night and run stopwatch') });
     this.hintEl = h('div', { class: 'hint-toast hide', role: 'status', 'aria-live': 'polite' });
-    this.saveIndEl = h('div', { class: 'save-ind', role: 'status', 'aria-live': 'polite', text: 'SAUVEGARDÉ' });
+    this.saveIndEl = h('div', { class: 'save-ind', role: 'status', 'aria-live': 'polite', text: t('SAUVEGARDÉ', 'SAVED') });
     this.anomalyHudEl = h('div', { class: 'anomaly-hud mono hidden', 'data-anomaly-hud': '1', 'aria-live': 'polite' });
     const top = h('div', { class: 'hud__top' }, [this.locEl, this.timerEl, this.anomalyHudEl, this.statsEl]);
     const mkButton = (title: string, sub: string, onClick: () => void): HTMLElement => {
@@ -2887,18 +3016,18 @@ export class App implements Runtime {
       b.addEventListener('click', onClick);
       return b;
     };
-    this.inesBtnEl = mkButton('CARNET', 'INÈS', () => this.openInesNotebook());
+    this.inesBtnEl = mkButton(t('CARNET', 'NOTEBOOK'), t('INÈS', 'INÈS'), () => this.openInesNotebook());
     this.inesBtnEl.classList.add('hidden', 'hud-btn--ines');
     this.inesBtnEl.setAttribute('data-ines-notebook', '1');
     const buttons = h('div', { class: 'hud__buttons' }, [
-      mkButton('POSTE', 'TRAVAILLER', () => this.openDesk(this.objectiveTab())),
+      mkButton(t('POSTE', 'DESK'), t('TRAVAILLER', 'WORK'), () => this.openDesk(this.objectiveTab())),
       this.inesBtnEl,
-      mkButton('CARNET', 'INDICES', () => this.openDesk('carnet')),
-      mkButton('PLAN', 'PRÉSENCE', () => this.openPresencePanel()),
-      mkButton('PAUSE', 'ÉCHAP', () => this.togglePause()),
+      mkButton(t('CARNET', 'NOTEBOOK'), t('INDICES', 'CLUES'), () => this.openDesk('carnet')),
+      mkButton(t('PLAN', 'MAP'), t('PRÉSENCE', 'PRESENCE'), () => this.openPresencePanel()),
+      mkButton(t('PAUSE', 'PAUSE'), t('ÉCHAP', 'ESC'), () => this.togglePause()),
     ]);
     if (isTouch() && !isStandalone()) {
-      this.fsBtn = mkButton('ÉCRAN', 'PLEIN', () => void this.toggleFullscreen());
+      this.fsBtn = mkButton(t('ÉCRAN', 'SCREEN'), t('PLEIN', 'FULL'), () => void this.toggleFullscreen());
       buttons.appendChild(this.fsBtn);
       this.syncFullscreenButton();
     }
@@ -2906,8 +3035,8 @@ export class App implements Runtime {
       class: 'presence-plan',
       role: 'button',
       tabindex: '0',
-      'aria-label': 'Ouvrir le plan de présence',
-      title: 'Ouvrir le plan de présence',
+      'aria-label': t('Ouvrir le plan de présence', 'Open the presence map'),
+      title: t('Ouvrir le plan de présence', 'Open the presence map'),
     });
     this.presenceEl.addEventListener('click', () => this.openPresencePanel());
     this.presenceEl.addEventListener('keydown', (e) => {
@@ -2928,10 +3057,10 @@ export class App implements Runtime {
     }
     if (!rotateSeen && window.matchMedia('(pointer: coarse)').matches && window.innerHeight > window.innerWidth) {
       const hint = h('div', { class: 'orientation' }, [
-        h('strong', { text: 'Écran étroit' }),
-        h('span', { text: 'Le jeu reste jouable. Pour une vue plus large, tournez l’appareil en paysage.' }),
+        h('strong', { text: t('Écran étroit', 'Narrow screen') }),
+        h('span', { text: t('Le jeu reste jouable. Pour une vue plus large, tournez l’appareil en paysage.', 'The game stays playable. For a wider view, turn the device to landscape.') }),
       ]);
-      const ok = button('Compris', 'ghost', () => {
+      const ok = button(t('Compris', 'Got it'), 'ghost', () => {
         try {
           localStorage.setItem('tlc.rotateHint', '1');
         } catch {
@@ -2968,7 +3097,7 @@ export class App implements Runtime {
       this.hintEl.classList.add('hide');
       return;
     }
-    this.hintEl.textContent = isTouch() ? `${label} — toucher` : `${label} — E`;
+    this.hintEl.textContent = isTouch() ? t(`${label} — toucher`, `${label} — touch`) : `${label} — E`;
     this.hintEl.classList.remove('hide');
   }
 
@@ -2983,11 +3112,11 @@ export class App implements Runtime {
     this.overlayEl.querySelector('.help-tip')?.remove();
     Audio.sfx('open');
     const el = h('div', { class: 'help-tip', role: 'status', 'aria-live': 'polite' }, [
-      h('div', { class: 'help-tip__k', text: `AIDE DU POSTE — ${entry.title.toUpperCase()}` }),
-      h('p', { class: 'help-tip__t', text: entry.text }),
+      h('div', { class: 'help-tip__k', text: `${t('AIDE DU POSTE', 'DESK HELP')} — ${tr(entry.title).toUpperCase()}` }),
+      h('p', { class: 'help-tip__t', text: tr(entry.text) }),
       h('div', { class: 'help-tip__a' }, [
-        id === 'operator' ? button('Guide complet', 'small', () => { el.remove(); this.showOperatorGuide(); }) : null,
-        button('Compris', 'small ghost', () => el.remove()),
+        id === 'operator' ? button(t('Guide complet', 'Full guide'), 'small', () => { el.remove(); this.showOperatorGuide(); }) : null,
+        button(t('Compris', 'Got it'), 'small ghost', () => el.remove()),
       ]),
     ]);
     this.overlayEl.appendChild(el);
@@ -3036,6 +3165,7 @@ export class App implements Runtime {
     root.addEventListener('click', (e) => {
       if (e.target === root) close();
     });
+    applyI18n(root);
     this.overlayEl.appendChild(root);
     this.overlayEl.style.pointerEvents = 'auto';
     Audio.sfx('paper');
@@ -3044,25 +3174,25 @@ export class App implements Runtime {
   private showBoot(): void {
     const bar = h('i');
     const pct = h('b', { text: '00' });
-    const status = h('div', { class: 'boot__status', text: 'INITIALISATION DU CENTRAL' });
-    const stepNames = ['LIGNE 0', 'ARCHIVES', 'SYNTHÈSE AUDIO', 'POSTE 04'];
+    const status = h('div', { class: 'boot__status', text: t('INITIALISATION DU CENTRAL', 'INITIALISING THE SWITCHBOARD') });
+    const stepNames = [t('LIGNE 0', 'LINE 0'), t('ARCHIVES', 'ARCHIVES'), t('SYNTHÈSE AUDIO', 'AUDIO SYNTHESIS'), t('POSTE 04', 'DESK 04')];
     const stepEls = stepNames.map((name) => h('span', { class: 'boot__step', text: name }));
     const steps = h('div', { class: 'boot__steps' }, stepEls);
-    const el = h('div', { class: 'boot', role: 'dialog', 'aria-label': 'Démarrage de THE LAST CALL' }, [
+    const el = h('div', { class: 'boot', role: 'dialog', 'aria-label': t('Démarrage de THE LAST CALL', 'Starting THE LAST CALL') }, [
       h('div', { class: 'boot__grid', 'aria-hidden': 'true' }),
       h('div', { class: 'boot__inner' }, [
-        h('div', { class: 'boot__brand', text: 'SUTURE TÉLÉCOMS — UNITÉ DE NUIT' }),
+        h('div', { class: 'boot__brand', text: t('SUTURE TÉLÉCOMS — UNITÉ DE NUIT', 'SUTURE TELECOM — NIGHT UNIT') }),
         h('div', { class: 'boot__logo' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
-        h('div', { class: 'boot__tag', text: 'CENTRE 911 DE BELLGRAVE • POSTE 04 • NUIT' }),
+        h('div', { class: 'boot__tag', text: t('CENTRE 911 DE BELLGRAVE • POSTE 04 • NUIT', 'BELLGRAVE 911 CENTRE • DESK 04 • NIGHT') }),
         h('div', { class: 'boot__line' }, [h('div', { class: 'boot__bar' }, [bar]), pct]),
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: t('v5.3 — LA MAISON ENTIÈRE', 'v5.3 — THE WHOLE HOUSE') }),
-          h('span', { text: 'AUDIO WEB SYNTHÉTISÉ' }),
-          h('span', { text: 'SAUVEGARDE LOCALE' }),
+          h('span', { text: t('v5.4 — TOUT EN ANGLAIS ET LES APPELS MANQUÉS', 'v5.4 — EVERYTHING IN ENGLISH AND THE MISSED CALLS') }),
+          h('span', { text: t('AUDIO WEB SYNTHÉTISÉ', 'SYNTHESISED WEB AUDIO') }),
+          h('span', { text: t('SAUVEGARDE LOCALE', 'LOCAL SAVE') }),
         ]),
-        h('div', { class: 'boot__hint', text: 'Touchez ou appuyez sur une touche pour initialiser la ligne 0' }),
+        h('div', { class: 'boot__hint', text: t('Touchez ou appuyez sur une touche pour initialiser la ligne 0', 'Touch or press a key to initialise line 0') }),
       ]),
     ]);
     this.bootEl = el;
@@ -3079,14 +3209,14 @@ export class App implements Runtime {
       });
       status.textContent =
         p >= 100
-          ? 'LIGNE 0 PRÊTE'
+          ? t('LIGNE 0 PRÊTE', 'LINE 0 READY')
           : p < 30
-            ? 'INITIALISATION DU CENTRAL'
+            ? t('INITIALISATION DU CENTRAL', 'INITIALISING THE SWITCHBOARD')
             : p < 60
-              ? 'CHARGEMENT DES ARCHIVES'
+              ? t('CHARGEMENT DES ARCHIVES', 'LOADING THE ARCHIVES')
               : p < 85
-                ? 'CALIBRAGE DE LA SYNTHÈSE AUDIO'
-                : 'OUVERTURE DE LA LIGNE 0';
+                ? t('CALIBRAGE DE LA SYNTHÈSE AUDIO', 'CALIBRATING AUDIO SYNTHESIS')
+                : t('OUVERTURE DE LA LIGNE 0', 'OPENING LINE 0');
       if (p >= 100) {
         window.clearInterval(timer);
         el.classList.add('ready');
@@ -3133,7 +3263,7 @@ export class App implements Runtime {
       'aria-hidden': 'true',
       style: art ? `background-image:url("${new URL(art, document.baseURI).href}")` : '',
     }, [
-      h('div', { class: 'room-card__k', text: 'LOCALISATION' }),
+      h('div', { class: 'room-card__k', text: t('LOCALISATION', 'LOCATION') }),
       h('div', { class: 'room-card__n', text: name }),
       h('div', { class: 'room-card__s', text: subtitle }),
     ]);
@@ -3225,17 +3355,17 @@ export class App implements Runtime {
     this.world?.setVisible(false);
     const el = h('div', { class: 'ending pause' });
     const inner = h('div', { class: 'ending__inner' }, [
-      h('div', { class: 'ending__eyebrow', text: 'PAUSE' }),
-      h('h1', { class: 'ending__title', text: 'Le centre 911 attend.' }),
+      h('div', { class: 'ending__eyebrow', text: t('PAUSE', 'PAUSED') }),
+      h('h1', { class: 'ending__title', text: t('Le centre 911 attend.', 'The 911 centre is waiting.') }),
       h('div', { class: 'ending__sub', text: `${NIGHT_TITLES[this.state.night]} — ${clockString(this.state.clock)}` }),
       h('div', { class: 'ending__text' }, [
-        h('p', { text: 'Vous pouvez reprendre à tout moment. La progression est sauvegardée automatiquement à chaque scène.' }),
+        h('p', { text: t('Vous pouvez reprendre à tout moment. La progression est sauvegardée automatiquement à chaque scène.', 'You can resume at any time. Progress is saved automatically at every scene.') }),
       ]),
       h('div', { class: 'choices', style: 'max-width:440px' }, [
-        this.pauseChoice('Continuer la partie', () => this.togglePause()),
-        this.pauseChoice('Sauvegarder maintenant', () => void this.save(false)),
-        this.pauseChoice('Paramètres rapides', () => this.openQuickSettings(inner)),
-        this.pauseChoice('Quitter vers le menu', () => {
+        this.pauseChoice(t('Continuer la partie', 'Continue'), () => this.togglePause()),
+        this.pauseChoice(t('Sauvegarder maintenant', 'Save now'), () => void this.save(false)),
+        this.pauseChoice(t('Paramètres rapides', 'Quick settings'), () => this.openQuickSettings(inner)),
+        this.pauseChoice(t('Quitter vers le menu', 'Quit to menu'), () => {
           void this.save(false).then(() => this.leaveToMenu());
         }),
       ]),
@@ -3260,11 +3390,11 @@ export class App implements Runtime {
     const panel = h('div', { class: 'modal' });
     const body = h('div', { class: 'modal__body' });
     const sliders: { key: 'master' | 'music' | 'sfx' | 'ambience' | 'voice'; label: string }[] = [
-      { key: 'master', label: 'Général' },
-      { key: 'music', label: 'Musique' },
-      { key: 'sfx', label: 'Effets' },
-      { key: 'ambience', label: 'Ambiance' },
-      { key: 'voice', label: 'Voix' },
+      { key: 'master', label: t('Général', 'Master') },
+      { key: 'music', label: t('Musique', 'Music') },
+      { key: 'sfx', label: t('Effets', 'Effects') },
+      { key: 'ambience', label: t('Ambiance', 'Ambience') },
+      { key: 'voice', label: t('Voix', 'Voices') },
     ];
     for (const s of sliders) {
       const input = h('input', { class: 'range', type: 'range', min: '0', max: '100', value: String(Math.round(this.settings[s.key] * 100)) }) as HTMLInputElement;
@@ -3287,8 +3417,8 @@ export class App implements Runtime {
       });
       body.appendChild(h('label', { class: 'check' }, [cb, h('span', { text: label })]));
     };
-    quickToggle('Couper tout le son', 'muted');
-    quickToggle('Audio réduit (mobile)', 'reducedAudio');
+    quickToggle(t('Couper tout le son', 'Mute all sound'), 'muted');
+    quickToggle(t('Audio réduit (mobile)', 'Reduced audio (mobile)'), 'reducedAudio');
     const crt = h('input', { type: 'checkbox' }) as HTMLInputElement;
     crt.checked = this.settings.crt;
     crt.addEventListener('change', () => {
@@ -3296,11 +3426,11 @@ export class App implements Runtime {
       saveSettings(this.settings);
       this.applySettings(this.settings);
     });
-    body.appendChild(h('label', { class: 'check' }, [crt, h('span', { text: 'Effets d’écran' })]));
+    body.appendChild(h('label', { class: 'check' }, [crt, h('span', { text: t('Effets d’écran', 'Screen effects') })]));
     panel.append(
-      h('div', { class: 'modal__head' }, [h('div', {}, [h('h3', { text: 'Paramètres rapides' }), h('div', { class: 'sub', text: 'Les réglages complets sont dans le menu principal.' })])]),
+      h('div', { class: 'modal__head' }, [h('div', {}, [h('h3', { text: t('Paramètres rapides', 'Quick settings') }), h('div', { class: 'sub', text: t('Les réglages complets sont dans le menu principal.', 'Full settings are in the main menu.') })])]),
       body,
-      h('div', { class: 'modal__foot' }, [button('Fermer', 'ghost', () => panel.remove())]),
+      h('div', { class: 'modal__foot' }, [button(t('Fermer', 'Close'), 'ghost', () => panel.remove())]),
     );
     parent.appendChild(panel);
   }
@@ -3404,6 +3534,8 @@ export class App implements Runtime {
     document.documentElement.classList.remove('text-l', 'text-xl');
     for (const c of dom.html) document.documentElement.classList.add(c);
     document.body.classList.remove(
+      'captions-l',
+      'captions-xl',
       'text-s',
       'text-l',
       'text-xl',
@@ -3413,6 +3545,8 @@ export class App implements Runtime {
       'dyslexia-font',
       'untimed-mode',
       'sound-subtitles',
+      'captions-l',
+      'captions-xl',
       'gore-off',
       'reduced-audio',
       'audio-muted',
@@ -3468,6 +3602,44 @@ export class App implements Runtime {
     }
   }
 
+  /** v5.4 — débloque un succès depuis le menu (tableau, appels manqués) avec toast. */
+  private unlockAchievement(id: string): void {
+    if (this.achievements.includes(id)) return;
+    const achievement = ACHIEVEMENTS.find((a) => a.id === id);
+    if (!achievement) return;
+    this.achievements = [...this.achievements, id];
+    try {
+      profileSet('tlc.achievements', JSON.stringify(this.achievements));
+    } catch {
+      /* ignore */
+    }
+    const aTitle = getLocale() === 'en' ? (achievement.titleEn ?? translateText(achievement.title)) : achievement.title;
+    this.toast(t('Succès débloqué', 'Achievement unlocked'), aTitle, 'secret');
+    Audio.sfx('chime');
+  }
+
+  /** v5.4 — un appel manqué écouté depuis le Dossier ajoute son indice à la sauvegarde active. */
+  private handleMissedPlayed(clueId: string | undefined): void {
+    this.achievements = this.readAchievements();
+    if (!this._state || !clueId) return;
+    this.syncMissedClues();
+    this.toast(t('Indice ajouté', 'Clue added'), CLUES[clueId]?.title ?? clueId, 'secret');
+    void this.save(true);
+  }
+
+  /** v5.4 — les indices des appels manqués du profil sont utilisables dans la partie. */
+  private syncMissedClues(): void {
+    if (!this._state) return;
+    let changed = false;
+    for (const id of missedCluesForProfile()) {
+      if (!this._state.clues.includes(id)) {
+        this._state.clues.push(id);
+        changed = true;
+      }
+    }
+    if (changed) void this.save(true);
+  }
+
   private endingStats(): { time: string } {
     const sec = this.state.playSeconds;
     const m = Math.floor(sec / 60);
@@ -3487,6 +3659,8 @@ export class App implements Runtime {
       rekindle: { flags: { ending_rekindle: true, n7_done: true, standard_relit: true } },
       ines_relais: { flags: { ending_ines_relais: true, secret_ending3: true, ending_vigil: true } },
       ines_echo: { flags: { ending_ines_echo: true, secret_ending4: true } },
+      ines_manques: { flags: { ending_ines_manques: true, secret_ending5: true } },
+      ines_temoins: { flags: { ending_ines_temoins: true, secret_ending6: true } },
     };
     this.effect(effects[id]);
     this.openEnding(id);
@@ -3510,7 +3684,7 @@ export class App implements Runtime {
 
 // Helpers used by data-driven scenes.
 export function nightLabel(n: number): string {
-  return `Nuit ${n} — ${NIGHT_TITLES[n]} (${NIGHT_DATES[n]})`;
+  return t(`Nuit ${n} — ${NIGHT_TITLES[n]} (${NIGHT_DATES[n]})`, `Night ${n} — ${NIGHT_TITLES[n]} (${NIGHT_DATES[n]})`);
 }
 
 export function speaker(who: string): string {

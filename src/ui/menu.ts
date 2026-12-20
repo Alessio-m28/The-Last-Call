@@ -26,16 +26,22 @@ import { applyUpdate, isUpdateReady, onPwaChange } from '../core/pwa';
 import { announce, bindScreenBack } from '../core/a11y';
 import { loadPostludeProgress } from '../core/postlude';
 import { fullRunLabel, loadTiming, nightRecordLabel, totalPlayLabel } from '../core/timer';
-import { applyI18n, getLocale, setLocale, t, translateText } from '../core/i18n';
+import { applyI18n, getLocale, setLocale, t, translateText, tr } from '../core/i18n';
 import type { CharacterId } from '../core/ines';
 import { inesUnlockedByEndings } from '../core/ines';
-import { getActiveProfileId, getProfile, profileGet } from '../core/profile';
+import { completedNightsForProfile, getActiveProfileId, getProfile, getProfileLocale, profileGet, setProfileLocale } from '../core/profile';
 import { ANOMALIES_PER_NIGHT, ANOMALY_NIGHTS, loadAnomalyJournal, type AnomalyKind } from '../core/anomalies';
 
 export interface MenuActions {
   onNewGame: (slot: number, character?: CharacterId) => void;
   onNewGamePlus: (slot: number, variantId: string, character?: CharacterId) => void;
   onProfileChosen?: () => void;
+  /** v5.4 — applique la langue du profil après changement de profil. */
+  onProfileLocale?: () => Promise<void>;
+  /** v5.4 — un appel manqué vient d'être écouté. */
+  onMissedPlayed?: (callId: string, clueId: string | undefined) => void;
+  /** v5.4 — débloque un succès (tableau, appels manqués) avec toast. */
+  onAchievement?: (id: string) => void;
   onContinue: () => void;
   onStory: () => void;
   onLoad: (slot: number) => void;
@@ -62,7 +68,7 @@ export class Menus {
   private settingsScreen: (() => void) | null = null;
   private ringTimer: number | null = null;
   private pendingReplay: string | null = null;
-  private codexTab: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' = 'characters';
+  private codexTab: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' = 'characters';
   private pendingCharacter: CharacterId = 'leo';
 
   /** v5.0 — point d'entrée commun des écrans : rôle main, annonce, Échap, focus utile. */
@@ -73,7 +79,7 @@ export class Menus {
     root.setAttribute('role', 'main');
     root.setAttribute('aria-label', label);
     this.host.appendChild(root);
-    announce(`${label} — écran.`);
+    announce(`${label} — ${t('écran.', 'screen.')}`);
     const backBtn = root.querySelector<HTMLButtonElement>('.topbar .btn');
     if (backBtn) bindScreenBack(root, () => backBtn.click());
     // Priorité à l'onglet actif du dossier, puis au premier bouton d'action ; Retour en dernier recours.
@@ -121,7 +127,10 @@ export class Menus {
         onChosen: () => {
           this.actions.onProfileChosen?.();
           this.pendingCharacter = 'leo';
-          this.showMain();
+          void (async () => {
+            await this.actions.onProfileLocale?.();
+            this.showMain();
+          })();
         },
         onBack: () => this.showMain(),
       });
@@ -256,7 +265,7 @@ export class Menus {
     const n7Btn = night7Open
       ? decorate(button(t('Nuit 7 — La nuit blanche', 'Night 7 — The White Night'), 'night7', () => this.showSlots('night7')), t('Nuit bonus secrète — débloquée après la fin 8', 'Secret bonus night — unlocked after ending 8'), t('SECRÈTE', 'SECRET'), '❄')
       : null;
-    const codexBtn = decorate(button('Dossier Bellgrave', '', () => void this.showCodex()), 'Encyclopédie, personnages, lieux, indices', `${META.codexTotal} entrées`, '◈');
+    const codexBtn = decorate(button('Dossier Bellgrave', '', () => void this.showCodex()), 'Encyclopédie, personnages, lieux, indices', `${META.codexTotal} ${t('entrées', 'entries')}`, '◈');
     const achBtn = decorate(button('Succès & carrière', '', () => void this.showAchievements()), 'Progression, statistiques et records', `${achievements.length} / ${META.achievements}`, '★');
     const endingsBtn = decorate(button('Fins découvertes', '', () => this.showEndings()), 'Galerie des fins et épilogues jouables', `${found.length} / ${ENDING_COUNT}`, '☾');
     const loadBtn = decorate(button('Sauvegardes', '', () => this.showSlots('load')), 'Charger une sauvegarde locale', '', '▤');
@@ -284,7 +293,7 @@ export class Menus {
           h('strong', { text: '● LIGNE 0 OUVERTE' }),
         ]),
         h('div', { class: 'menu__profile', 'data-profile-bar': '1' }, [
-          h('span', { class: 'mono small', text: `${t('PROFIL', 'PROFILE')} ${activeProfile.id} — ${activeProfile.name}` }),
+          h('span', { class: 'mono small', text: `${t('PROFIL', 'PROFILE')} ${activeProfile.id} — ${getLocale() === 'en' && /^Profil [123]$/.test(activeProfile.name) ? activeProfile.name.replace('Profil', 'Profile') : activeProfile.name}` }),
           button(t('Changer de profil', 'Switch profile'), 'ghost small', () => this.showProfiles(false)),
         ]),
       ]),
@@ -292,7 +301,7 @@ export class Menus {
         h('section', { class: 'menu__hero' }, [
           h('div', { class: 'menu__eyebrow', text: 'SURVIVAL HORROR 3D — CENTRE 911 DE BELLGRAVE' }),
           h('h1', { class: 'menu__title' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
-          h('div', { class: 'menu__tagline mono', text: t('LA MAISON ENTIÈRE — ÉDITION 5.3', 'THE WHOLE HOUSE — EDITION 5.3') }),
+          h('div', { class: 'menu__tagline mono', text: t('TOUT EN ANGLAIS ET LES APPELS MANQUÉS — ÉDITION 5.4', 'EVERYTHING IN ENGLISH AND THE MISSED CALLS — EDITION 5.4') }),
           h('p', {
             class: 'menu__line',
             text: 'Bellgrave, 23 h 00. Un enfant a appelé pendant l’incendie de 2011. Personne n’a décroché. Quinze ans plus tard, il prend le poste. La ligne est toujours ouverte.',
@@ -326,9 +335,9 @@ export class Menus {
           ]),
         ]),
         h('section', { class: 'menu__panel', 'aria-label': 'Actions du menu principal' }, [
-          h('div', { class: 'menu__panel-head' }, [h('span', { class: 'mono', text: t('POSTE 04 — MENU PRINCIPAL', 'DESK 04 — MAIN MENU') }), h('span', { class: 'mono dim', text: 'v5.3' })]),
+          h('div', { class: 'menu__panel-head' }, [h('span', { class: 'mono', text: t('POSTE 04 — MENU PRINCIPAL', 'DESK 04 — MAIN MENU') }), h('span', { class: 'mono dim', text: `v${META.version.replace(/\.0$/, '')}` })]),
           h('div', { class: 'menu__actions menu__primary' }, [contBtn, newBtn, ngBtn, n7Btn]),
-          h('div', { class: 'menu__sep', 'aria-hidden': 'true' }, [h('span', { text: 'EXPLORER' })]),
+          h('div', { class: 'menu__sep', 'aria-hidden': 'true' }, [h('span', { text: t('EXPLORER', 'EXPLORE') })]),
           h('div', { class: 'menu__actions menu__grid' }, [
             codexBtn,
             achBtn,
@@ -342,13 +351,13 @@ export class Menus {
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: t('THE LAST CALL — v5.3 LA MAISON ENTIÈRE · TROIS PROFILS, ANOMALIES, INÈS · NIGHTMARE CUT 3D', 'THE LAST CALL — v5.3 THE WHOLE HOUSE · THREE PROFILES, ANOMALIES, INÈS · NIGHTMARE CUT 3D') }),
-        h('span', { text: `FINS ${found.length} / ${ENDING_COUNT}` }),
-        h('span', { text: `SUCCÈS ${achievements.length} / ${META.achievements}` }),
-        h('span', { text: `ANOMALIES ${anomalyTotal} / ${ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT}` }),
-        h('span', { text: `CARRIÈRE ${career.runsCompleted} PARTIE${career.runsCompleted > 1 ? 'S' : ''}` }),
-        h('span', { text: 'Aucune connexion requise • Sauvegarde locale' }),
-        h('span', { text: 'Casque recommandé' }),
+        h('span', { text: t('THE LAST CALL — v5.4 TOUT EN ANGLAIS ET LES APPELS MANQUÉS · TABLEAU D’ENQUÊTE, APPELS MANQUÉS, 13 FINS · NIGHTMARE CUT 3D', 'THE LAST CALL — v5.4 EVERYTHING IN ENGLISH AND THE MISSED CALLS · INVESTIGATION BOARD, MISSED CALLS, 13 ENDINGS · NIGHTMARE CUT 3D') }),
+        h('span', { text: `${t('FINS', 'ENDINGS')} ${found.length} / ${ENDING_COUNT}` }),
+        h('span', { text: `${t('SUCCÈS', 'ACHIEVEMENTS')} ${achievements.length} / ${META.achievements}` }),
+        h('span', { text: `${t('ANOMALIES', 'ANOMALIES')} ${anomalyTotal} / ${ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT}` }),
+        h('span', { text: `${t('CARRIÈRE', 'CAREER')} ${career.runsCompleted} ${t('PARTIE', 'RUN')}${career.runsCompleted > 1 ? 'S' : ''}` }),
+        h('span', { text: t('Aucune connexion requise • Sauvegarde locale', 'No connection required • Local save') }),
+        h('span', { text: t('Casque recommandé', 'Headphones recommended') }),
       ]),
     ]);
     root.classList.add('menu--v53');
@@ -361,9 +370,9 @@ export class Menus {
       // Never leave this button dead: with no save it opens the slot picker.
       if (!latest) {
         cont.classList.add('no-save');
-        cont.appendChild(h('span', { class: 'key', text: 'Aucune sauvegarde' }));
+        cont.appendChild(h('span', { class: 'key', text: t('Aucune sauvegarde', 'No save') }));
       } else {
-        const sub = h('span', { class: 'key', text: `NUIT ${latest.night} — ${NIGHT_TITLES[latest.night] ?? ''}` });
+        const sub = h('span', { class: 'key', text: `${t('NUIT', 'NIGHT')} ${latest.night} — ${NIGHT_TITLES[latest.night] ?? ''}` });
         cont.appendChild(sub);
       }
     });
@@ -419,20 +428,21 @@ export class Menus {
           h('div', { class: 'slot', style: 'opacity:.85' }, [
             h('div', { class: 'slot__no', text: 'A' }),
             h('div', {}, [
-              h('div', { class: 'slot__night', text: `SAUVEGARDE AUTOMATIQUE — NUIT ${auto.night} · ${NIGHT_TITLES[auto.night] ?? ''}` }),
-              h('div', { class: 'slot__meta', text: `${auto.clock} • ${durationString(auto.playSeconds)} de jeu • ${dateString(auto.savedAt)}` }),
+              h('div', { class: 'slot__night', text: `${t('SAUVEGARDE AUTOMATIQUE', 'AUTO SAVE')} — ${t('NUIT', 'NIGHT')} ${auto.night} · ${NIGHT_TITLES[auto.night] ?? ''}` }),
+              h('div', { class: 'slot__meta', text: `${auto.clock} • ${durationString(auto.playSeconds)} ${t('de jeu', 'played')} • ${dateString(auto.savedAt)}` }),
             ]),
-            h('div', { class: 'slot__actions' }, [button('Charger', 'small', () => this.actions.onLoad(0))]),
+            h('div', { class: 'slot__actions' }, [button(t('Charger', 'Load'), 'small', () => this.actions.onLoad(0))]),
           ]),
         );
       }
       const note = h('div', { class: 'notice', style: 'margin-top:18px' }, [
-        h('strong', { text: 'Sauvegarde locale. ' }),
+        h('strong', { text: `${t('Sauvegarde locale.', 'Local save.')} ` }),
         h('span', {
-          text: 'Effacez les données du site et vos sauvegardes seront perdues. Le jeu fonctionne hors ligne et ne crée aucun compte.',
+          text: t('Effacez les données du site et vos sauvegardes seront perdues. Le jeu fonctionne hors ligne et ne crée aucun compte.', 'If you clear site data, your saves will be lost. The game works offline and creates no account.'),
         }),
       ]);
       page.appendChild(note);
+      applyI18n(page);
     });
   }
 
@@ -446,7 +456,7 @@ export class Menus {
           ? this.actions.onNewGamePlus(slot, replayId, this.pendingCharacter)
           : this.actions.onNewGame(slot, this.pendingCharacter);
     if (meta) {
-      if (mode !== 'new') actions.push(button('Charger', 'small primary', () => this.actions.onLoad(slot)));
+      if (mode !== 'new') actions.push(button(t('Charger', 'Load'), 'small primary', () => this.actions.onLoad(slot)));
       if (mode === 'new' || mode === 'night7')
         actions.push(
           button(mode === 'night7' ? t('Lancer la nuit blanche', 'Start the White Night') : replayId ? t('Nouvelle partie +', 'New game +') : t('Nouvelle partie', 'New game'), 'small', () => {
@@ -456,8 +466,8 @@ export class Menus {
             if (confirm(msg)) launch();
           }),
         );
-      actions.push(button('Effacer', 'small danger', () => {
-        if (confirm(`Effacer la sauvegarde ${slot} ?`)) {
+      actions.push(button(t('Effacer', 'Delete'), 'small danger', () => {
+        if (confirm(t(`Effacer la sauvegarde ${slot} ?`, `Delete save ${slot}?`))) {
           void SaveSystem.remove(slot).then(() => this.showSlots(mode));
         }
       }));
@@ -469,7 +479,7 @@ export class Menus {
       h('div', { class: 'slot__no', text: String(slot).padStart(2, '0') }),
       h('div', {}, [
         meta
-          ? h('div', { class: 'slot__night', text: `NUIT ${meta.night} — ${NIGHT_TITLES[meta.night] ?? ''}` })
+          ? h('div', { class: 'slot__night', text: `${t('NUIT', 'NIGHT')} ${meta.night} — ${NIGHT_TITLES[meta.night] ?? ''}` })
           : h('div', { class: 'slot__empty', text: t('Emplacement vide', 'Empty slot') }),
         meta
           ? h('div', { class: 'slot__meta', text: `${meta.clock} • ${durationString(meta.playSeconds)} ${t('de jeu', 'played')} • ${dateString(meta.savedAt)}` })
@@ -561,7 +571,7 @@ export class Menus {
     }
     page.appendChild(
       h('div', { class: 'notice', style: 'margin-top:22px' }, [
-        h('strong', { text: `${available.length} écho${available.length > 1 ? 's' : ''} disponible${available.length > 1 ? 's' : ''}. ` }),
+        h('strong', { text: t(`${available.length} écho${available.length > 1 ? 's' : ''} disponible${available.length > 1 ? 's' : ''}. `, `${available.length} echo${available.length > 1 ? 'es' : ''} available. `) }),
         h('span', { text: 'Chaque écho est lié à une fin déjà vue. Votre carrière et vos fins restent enregistrées dans ce navigateur.' }),
       ]),
     );
@@ -738,7 +748,7 @@ export class Menus {
     page.appendChild(grid);
     page.appendChild(
       h('div', { class: 'notice', style: 'margin-top:22px' }, [
-        h('strong', { text: `${found.size} / ${ENDING_COUNT} fins. ` }),
+        h('strong', { text: `${found.size} / ${ENDING_COUNT} ${t('fins.', 'endings.')} ` }),
         h('span', { text: 'Les fins découvertes restent enregistrées dans ce navigateur, même après avoir effacé une sauvegarde. Chaque fin débloque son épilogue jouable, à terminer puis à rejouer autant de fois que vous voulez.' }),
       ]),
     );
@@ -751,17 +761,23 @@ export class Menus {
    * bandes découverts au fil des parties. v5.2 ajoute le plan interactif de
    * l'immeuble (onglet « Plan ») avec liens directs vers les fiches.
    */
-  async showCodex(tab?: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies', focusId?: string): Promise<void> {
+  async showCodex(tab?: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed', focusId?: string): Promise<void> {
     if (tab) this.codexTab = tab;
-    const [codexMod, planMod, mapMod, anomaliesMod] = await Promise.all([
+    const [codexMod, planMod, mapMod, anomaliesMod, boardMod, missedMod, boardUiMod, missedUiMod] = await Promise.all([
       import('../core/codex'),
       import('../ui/plan'),
       import('../core/building-map'),
       import('../core/anomalies'),
+      import('../core/board'),
+      import('../core/missed'),
+      this.codexTab === 'board' ? import('../ui/board') : Promise.resolve(null),
+      this.codexTab === 'missed' ? import('../ui/missed') : Promise.resolve(null),
       ensureDossierData(),
     ]);
     const { CODEX_COUNTS, CODEX_TOTAL, collectCodexDiscovery, loadCodexStored, persistCodexDiscovery, readLocalSaveStates, markPlanVisited } = codexMod;
     const anomalyJournal = anomaliesMod.loadAnomalyJournal();
+    const boardState = boardMod.loadBoard();
+    const missedStore = missedMod.loadMissedStore();
     this.host.innerHTML = '';
     Audio.music('menu');
     const seen = this.readEndings();
@@ -775,7 +791,7 @@ export class Menus {
     });
     persistCodexDiscovery(discovery);
     const roomIds = new Set(mapMod.MAP_ROOM_IDS);
-    type CodexTabKey = 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies';
+    type CodexTabKey = 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed';
     const foundSets: Record<CodexTabKey, Set<string>> = {
       characters: new Set(discovery.characters),
       places: new Set(discovery.places),
@@ -784,6 +800,8 @@ export class Menus {
       recordings: new Set(discovery.recordings),
       plan: new Set(discovery.places.filter((id) => roomIds.has(id))),
       anomalies: new Set(anomalyJournal.map((e) => e.id)),
+      board: new Set(boardState.validated),
+      missed: new Set(missedStore.played),
     };
     const entryTabs: Array<{ key: 'characters' | 'places' | 'calls' | 'clues' | 'recordings'; label: string; total: number }> = [
       { key: 'characters', label: t('Personnages', 'Characters'), total: CODEX_COUNTS.characters },
@@ -794,7 +812,9 @@ export class Menus {
     ];
     const planTab = { key: 'plan' as const, label: t('Plan', 'Map'), total: mapMod.MAP_ROOM_IDS.length };
     const anomalyTab = { key: 'anomalies' as const, label: t('Anomalies', 'Anomalies'), total: ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT };
-    const allTabs: Array<{ key: CodexTabKey; label: string; total: number }> = [...entryTabs, planTab, anomalyTab];
+    const boardTab = { key: 'board' as const, label: t('Tableau', 'Board'), total: boardMod.BOARD_HYPOTHESES.length };
+    const missedTab = { key: 'missed' as const, label: t('Appels manqués', 'Missed calls'), total: missedUiMod ? 6 : 6 };
+    const allTabs: Array<{ key: CodexTabKey; label: string; total: number }> = [...entryTabs, planTab, anomalyTab, boardTab, missedTab];
     const root = h('div', { class: 'screen codex-screen' });
     root.appendChild(
       h('div', { class: 'topbar' }, [
@@ -819,14 +839,14 @@ export class Menus {
       h('div', { class: 'codex-summary', role: 'status', 'aria-label': `${t('Progression du dossier', 'Dossier progress')} : ${discovery.total} ${t('entrées découvertes', 'entries discovered')} / ${total}` }, [
         h('div', { class: 'codex-summary__big' }, [h('b', { text: String(discovery.total) }), h('span', { text: ` / ${total} ${t('entrées découvertes', 'entries discovered')}` })]),
         h('div', { class: 'codex-summary__bar', 'aria-hidden': 'true' }, [h('i', { style: `width:${Math.round((discovery.total / total) * 100)}%` })]),
-        h('div', { class: 'codex-summary__counts mono small' }, [...entryTabs, anomalyTab].map((tb) => h('span', { 'data-codex-count': tb.key, text: `${tb.label} ${foundSets[tb.key].size} / ${tb.total}` }))),
+        h('div', { class: 'codex-summary__counts mono small' }, [...entryTabs, anomalyTab, boardTab, missedTab].map((tb) => h('span', { 'data-codex-count': tb.key, text: `${tb.label} ${foundSets[tb.key].size} / ${tb.total}` }))),
       ]),
     );
     const tabbar = h('div', { class: 'codex-tabs', role: 'tablist', 'aria-label': t('Sections du dossier Bellgrave', 'Bellgrave dossier sections'), 'data-arrow-nav': '1' });
     allTabs.forEach((tb) => {
       const on = this.codexTab === tb.key;
       const b = h('button', {
-        class: `codex-tab${on ? ' on' : ''}${tb.key === 'plan' ? ' codex-tab--plan' : ''}${tb.key === 'anomalies' ? ' codex-tab--anomalies' : ''}`,
+        class: `codex-tab${on ? ' on' : ''}${tb.key === 'plan' ? ' codex-tab--plan' : ''}${tb.key === 'anomalies' ? ' codex-tab--anomalies' : ''}${tb.key === 'board' ? ' codex-tab--board' : ''}${tb.key === 'missed' ? ' codex-tab--missed' : ''}`,
         type: 'button',
         role: 'tab',
         id: `codex-tab-${tb.key}`,
@@ -910,6 +930,19 @@ export class Menus {
           void this.showCodex(entryTab, id);
         },
       });
+    } else if (section === 'board') {
+      // v5.4 — tableau d'enquête : fiches, fils, hypothèses, étoiles, fautes.
+      boardUiMod?.renderBoard(grid, {
+        owned: [...foundSets.clues],
+        onAchievement: (id) => this.actions.onAchievement?.(id),
+      });
+    } else if (section === 'missed') {
+      // v5.4 — les six appels manqués, débloqués par nuit terminée.
+      missedUiMod?.renderMissed(grid, {
+        completedNights: completedNightsForProfile(),
+        onPlayed: (callId, clueId) => this.actions.onMissedPlayed?.(callId, clueId),
+        onAchievement: (id) => this.actions.onAchievement?.(id),
+      });
     } else if (section === 'characters') {
       order(CODEX_CHARACTERS, (c) => foundSets.characters.has(c.id)).forEach((c, i) => {
         grid.appendChild(card({ id: c.id, found: foundSets.characters.has(c.id), no: i, title: c.name, sub: c.role, body: c.text, hint: t('Rencontrez ou écoutez ce personnage au fil des nuits.', 'Meet or hear this character across the nights.') }));
@@ -981,7 +1014,7 @@ export class Menus {
     } else {
       const recs = Object.values(RECORDINGS);
       order(recs, (r) => foundSets.recordings.has(r.id)).forEach((r, i) => {
-        const excerpt = r.lines.slice(0, 2).map((l) => `${l.t} — ${l.who} : ${l.text}`);
+        const excerpt = r.lines.slice(0, 2).map((l) => `${l.t} — ${tr(l.who)} : ${l.text}`);
         const extra = [...(r.note ? [r.note] : []), ...excerpt];
         grid.appendChild(card({
           id: r.id,
@@ -997,7 +1030,17 @@ export class Menus {
     }
     page.appendChild(grid);
     page.appendChild(
-      h('div', { class: 'notice codex-notice' }, section === 'plan'
+      h('div', { class: 'notice codex-notice' }, section === 'board'
+        ? [
+            h('strong', { text: `${t('Tableau d’enquête', 'Investigation board')} : ${foundSets.board.size} ${t('hypothèses validées', 'validated hypotheses')}, ${boardState.stars} ${t('étoiles', 'stars')}, ${boardState.mistakes} ${t('fautes', 'mistakes')}. ` }),
+            h('span', { text: t('Les fiches, les fils, les étoiles et les indices brûlés sont sauvegardés dans ce profil. Une faute coûte un indice ; les étoiles et hypothèses validées restent acquises.', 'Cards, threads, stars and burned clues are saved in this profile. A mistake costs one clue; stars and validated hypotheses stay earned.') }),
+          ]
+        : section === 'missed'
+        ? [
+            h('strong', { text: `${t('Appels manqués', 'Missed calls')} : ${foundSets.missed.size} / 6 ${t('écoutés', 'listened')}. ` }),
+            h('span', { text: t('Chaque appel manqué écouté ajoute un indice au Dossier et à vos parties, utilisable dans les recoupements et le tableau d’enquête. Aucun ne modifie la fin de l’histoire.', 'Each missed call you listen to adds a clue to the Dossier and to your runs, usable in deductions and on the investigation board. None changes the ending of the story.') }),
+          ]
+        : section === 'plan'
         ? [
             h('strong', { text: `${t('Plan de l’immeuble', 'Building map')} : ${foundSets.plan.size} / ${planTab.total} ${t('pièces découvertes', 'rooms discovered')}. ` }),
             h('span', { text: t('Chaque pièce montre ses appels, indices, documents et bandes déjà trouvés. Cliquez une entrée pour ouvrir sa fiche, ou un document pour le lire ici. Le plan se remplit à mesure que vous explorez le centre.', 'Each room shows its discovered calls, clues, documents and tapes. Click an entry to open its dossier card, or a document to read it here. The map fills up as you explore the centre.') }),
@@ -1231,19 +1274,25 @@ export class Menus {
       ),
     );
 
-    // v5.2 — langue de l'interface et des contenus v5.2 (FR/EN).
+    // v5.4 — langue complète FR/EN, mémorisée par profil et appliquée partout.
+    const profileLocale = getProfileLocale(getActiveProfileId());
     const lang = h('div', { class: 'seg', 'data-lang': '1', role: 'group', 'aria-label': t('Langue / Language', 'Language / Langue') });
     ([
       { v: 'fr', l: 'Français' },
       { v: 'en', l: 'English' },
     ] as const).forEach((sL) => {
-      const b = h('button', { class: this.settings.locale === sL.v ? 'on' : '', type: 'button', text: sL.l, 'data-set-locale': sL.v, 'aria-pressed': this.settings.locale === sL.v ? 'true' : 'false' });
+      const b = h('button', { class: profileLocale === sL.v ? 'on' : '', type: 'button', text: sL.l, 'data-set-locale': sL.v, 'aria-pressed': profileLocale === sL.v ? 'true' : 'false' });
       b.addEventListener('click', () => {
-        if (this.settings.locale === sL.v) return;
-        this.settings.locale = sL.v;
-        setLocale(sL.v);
-        this.actions.onSettings(this.settings);
-        this.showSettings();
+        void (async () => {
+          if (getProfileLocale(getActiveProfileId()) === sL.v) return;
+          setProfileLocale(getActiveProfileId(), sL.v);
+          this.settings.locale = sL.v;
+          setLocale(sL.v);
+          this.actions.onSettings(this.settings);
+          const mod = await import('../core/content-runtime');
+          await mod.applyContentLocale(sL.v);
+          this.showSettings();
+        })();
       });
       lang.appendChild(b);
     });
@@ -1251,7 +1300,7 @@ export class Menus {
       h('div', { class: 'setting-row' }, [
         h('div', { class: 'label' }, [
           t('Langue / Language', 'Language / Langue'),
-          h('small', { text: t('Langue de l’interface et des nouveaux contenus v5.2 (nuit 7, chrono, plan, succès, menu, réglages).', 'Language of the interface and v5.2 content (night 7, stopwatch, map, achievements, menu, settings).') }),
+          h('small', { text: t('Langue de l’interface, des appels, des indices, des fins et de tout le contenu. Mémorisée pour chaque profil.', 'Language of the interface, calls, clues, endings and all content. Saved for each profile.') }),
         ]),
         lang,
       ]),
@@ -1276,6 +1325,32 @@ export class Menus {
       h('div', { class: 'setting-row setting-row--size' }, [
         h('div', { class: 'label' }, ['Taille du texte', h('small', { text: 'Normal, grand ou très grand : agrandit toute l’interface, les appels et les dialogues, sans changer le monde.' })]),
         size,
+      ]),
+    );
+
+    // v5.4 — sous-titres sonores agrandissables (petit, grand, très grand).
+    const capSize = h('div', { class: 'seg', 'data-caption-size': '1', 'data-arrow-nav': '1', role: 'group', 'aria-label': t('Taille des sous-titres', 'Subtitle size') });
+    ([
+      { v: 'm', l: t('Normal', 'Normal') },
+      { v: 'l', l: t('Grand', 'Large') },
+      { v: 'xl', l: t('Très grand', 'Extra large') },
+    ] as const).forEach((s) => {
+      const b = h('button', { class: this.settings.captionSize === s.v ? 'on' : '', type: 'button', text: s.l, 'data-caption-size-btn': s.v });
+      b.addEventListener('click', () => {
+        this.settings.captionSize = s.v;
+        this.actions.onSettings(this.settings);
+        Array.from(capSize.children).forEach((c) => c.classList.remove('on'));
+        b.classList.add('on');
+      });
+      capSize.appendChild(b);
+    });
+    form.appendChild(
+      h('div', { class: 'setting-row setting-row--captions' }, [
+        h('div', { class: 'label' }, [
+          t('Taille des sous-titres', 'Subtitle size'),
+          h('small', { text: t('Agrandit les sous-titres des sons importants (sirène, porte, téléphone, murmures).', 'Enlarges the subtitles for important sounds (siren, door, phone, whispers).') }),
+        ]),
+        capSize,
       ]),
     );
 
@@ -1317,10 +1392,10 @@ export class Menus {
     );
     const page = h('div', { class: 'page credits' });
     page.append(
-      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v5.2 Édition définitive · Nightmare Cut' })]),
+      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v5.4 Édition définitive · Nightmare Cut' })]),
       h('div', {}, [
         h('h3', { text: 'Conception & écriture' }),
-        h('p', { text: 'Scénario original, personnages, sept nuits (dont la nuit blanche secrète) et neuf fins écrits pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),
+        h('p', { text: 'Scénario original, personnages, sept nuits (dont la nuit blanche secrète) et treize fins écrits pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),
       ]),
       h('div', {}, [
         h('h3', { text: 'Programmation' }),

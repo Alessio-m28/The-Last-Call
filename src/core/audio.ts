@@ -63,6 +63,7 @@ class AudioEngine {
     soundSubtitles: false,
     timeTrial: true,
     locale: 'fr',
+    captionSize: 'm',
   };
   private profile = audioProfile({ reducedAudio: false });
   private ambience: { stop: () => void } | null = null;

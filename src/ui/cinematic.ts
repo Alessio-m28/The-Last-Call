@@ -1,4 +1,5 @@
 import { Audio } from '../core/audio';
+import { t, tr } from '../core/i18n';
 import type { CineFx, CinematicDef, GameState } from '../core/types';
 import { h } from '../core/util';
 import { Typewriter } from './common';
@@ -46,11 +47,11 @@ export class CinematicView {
     this.textEl = h('div', { class: 'cine__text' });
     this.dots = h('div', { class: 'cine__progress' });
     this.countEl = h('div', { class: 'cine__count' });
-    const chapter = def.night === 0 ? 'PROLOGUE — 14 MARS 2011' : `NUIT ${def.night} — ${String(def.night).padStart(2, '0')}`;
+    const chapter = def.night === 0 ? t('PROLOGUE — 14 MARS 2011', 'PROLOGUE — 14 MARCH 2011') : `${t('NUIT', 'NIGHT')} ${def.night} — ${String(def.night).padStart(2, '0')}`;
     this.cardEl = h('div', { class: 'cine__card', 'aria-hidden': 'true' }, [
       h('div', { class: 'k', text: chapter }),
-      h('div', { class: 't', text: def.title }),
-      def.subtitle ? h('div', { class: 's', text: def.subtitle }) : null,
+      h('div', { class: 't', text: tr(def.title) }),
+      def.subtitle ? h('div', { class: 's', text: tr(def.subtitle) }) : null,
     ]);
     const embers = h(
       'div',
@@ -61,7 +62,7 @@ export class CinematicView {
         }),
       ),
     );
-    this.root = h('div', { class: 'cine', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Cinématique — ${def.title}` }, [
+    this.root = h('div', { class: 'cine', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${t('Cinématique', 'Cutscene')} — ${tr(def.title)}` }, [
       artA,
       artB,
       h('div', { class: 'cine__glow', 'aria-hidden': 'true' }),
@@ -80,18 +81,18 @@ export class CinematicView {
       h('div', { class: 'cine__top' }, [
         h('div', {}, [
           h('div', { class: 'cine__chapter', text: chapter }),
-          h('div', { class: 'cine__title', text: def.title }),
-          def.subtitle ? h('div', { class: 'mono small', text: def.subtitle }) : null,
+          h('div', { class: 'cine__title', text: tr(def.title) }),
+          def.subtitle ? h('div', { class: 'mono small', text: tr(def.subtitle) }) : null,
           this.countEl,
         ]),
-        h('button', { class: 'cine__skip', type: 'button', 'aria-label': 'Passer la cinématique', text: 'Passer' + ' ▸' }),
+        h('button', { class: 'cine__skip', type: 'button', 'aria-label': t('Passer la cinématique', 'Skip the cutscene'), text: t('Passer', 'Skip') + ' ▸' }),
       ]),
       this.cardEl,
       h('div', { class: 'cine__caption' }, [
         this.speakerEl,
         this.textEl,
         this.dots,
-        h('div', { class: 'cine__hint', text: 'Touchez ou appuyez sur Espace pour continuer' }),
+        h('div', { class: 'cine__hint', text: t('Touchez ou appuyez sur Espace pour continuer', 'Tap or press Space to continue') }),
       ]),
     ]);
     const skip = this.root.querySelector('.cine__skip');
@@ -203,9 +204,10 @@ export class CinematicView {
     }
     if (scene.sfx && !sounds.has(scene.sfx)) Audio.sfx(scene.sfx);
     if (scene.speaker) {
-      this.speakerEl.textContent = scene.speaker;
+      const speaker = tr(scene.speaker);
+      this.speakerEl.textContent = speaker;
       this.speakerEl.classList.add('on');
-      this.speakerEl.classList.toggle('sys', scene.speaker === 'SYSTÈME');
+      this.speakerEl.classList.toggle('sys', speaker === 'SYSTÈME' || speaker === 'SYSTEM' || speaker === 'Système');
     } else {
       this.speakerEl.textContent = '';
       this.speakerEl.classList.remove('on', 'sys');
@@ -215,7 +217,7 @@ export class CinematicView {
     this.textEl.classList.remove('scene-in');
     void this.textEl.offsetWidth;
     this.textEl.classList.add('scene-in');
-    this.typing = new Typewriter(this.textEl, scene.text, undefined, () => {
+    this.typing = new Typewriter(this.textEl, tr(scene.text), undefined, () => {
       if (Math.random() > 0.6) Audio.blip(scene.speaker ? 'systeme' : 'narrateur');
     });
     this.typing.start(this.rt.typeSpeed(this.rt.settings.textSpeed));

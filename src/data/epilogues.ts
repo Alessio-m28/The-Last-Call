@@ -1,4 +1,5 @@
 import type { GameState } from '../core/types';
+import { tr } from '../core/i18n';
 
 export interface EpilogueLine {
   label: string;
@@ -33,7 +34,7 @@ const SUTURE_VARIANT: Record<string, string> = {
  * One variable memory per ending. It never replaces the canonical text: it
  * shows which calls and clues were heard during the run.
  */
-export function epilogueVariant(ending: string, state: GameState): EpilogueLine | null {
+function epilogueVariantRaw(ending: string, state: GameState): EpilogueLine | null {
   const clue = (id: string) => state.clues.includes(id);
   const flag = (id: string) => !!state.flags[id];
 
@@ -107,7 +108,7 @@ export function epilogueVariant(ending: string, state: GameState): EpilogueLine 
  * Personal memories shown after the canonical ending text.
  * They never replace the ending: they show what the player changed.
  */
-export function epilogueFor(ending: string, state: GameState): EpilogueLine[] {
+function epilogueForRaw(ending: string, state: GameState): EpilogueLine[] {
   const personal: EpilogueLine[] = [];
   const rel = state.relations;
 
@@ -221,10 +222,21 @@ export function epilogueFor(ending: string, state: GameState): EpilogueLine[] {
   }
 
   const picked = personal.slice(0, 2);
-  const variant = epilogueVariant(ending, state);
+  const variant = epilogueVariantRaw(ending, state);
   return [
     ...picked,
     ...(variant ? [variant] : []),
     { label: 'APRÈS', text: AFTER[ending] ?? 'La ligne est restée ouverte. Elle attend.' },
   ];
+}
+
+
+/** v5.4 — traduit les souvenirs d'épilogue en anglais (les données restent en français). */
+export function epilogueVariant(ending: string, state: GameState): EpilogueLine | null {
+  const line = epilogueVariantRaw(ending, state);
+  return line ? { label: tr(line.label), text: tr(line.text) } : null;
+}
+
+export function epilogueFor(ending: string, state: GameState): EpilogueLine[] {
+  return epilogueForRaw(ending, state).map((line) => ({ label: tr(line.label), text: tr(line.text) }));
 }

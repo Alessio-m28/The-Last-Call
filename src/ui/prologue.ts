@@ -1,4 +1,5 @@
 import { Audio } from '../core/audio';
+import { t, tr } from '../core/i18n';
 import { h } from '../core/util';
 import { Typewriter } from './common';
 import type { Runtime } from './runtime';
@@ -128,18 +129,18 @@ export class PrologueView {
   ) {
     this.lineEl = h('div', { class: 'prologue__line' });
     this.choiceEl = h('div', { class: 'prologue__choices' });
-    this.nextBtn = h('button', { class: 'btn primary prologue__next', type: 'button', text: 'Continuer' }) as HTMLButtonElement;
+    this.nextBtn = h('button', { class: 'btn primary prologue__next', type: 'button', text: t('Continuer', 'Continue') }) as HTMLButtonElement;
     this.nextBtn.addEventListener('click', () => {
       Audio.sfx('click');
       this.advance();
     });
     this.content = h('div', { class: 'prologue__content' }, [this.lineEl, this.choiceEl, this.nextBtn]);
-    const skip = h('button', { class: 'prologue__skip', type: 'button', text: 'Passer le prologue ▸' });
+    const skip = h('button', { class: 'prologue__skip', type: 'button', text: t('Passer le prologue ▸', 'Skip prologue ▸') });
     skip.addEventListener('click', () => {
       Audio.sfx('click');
       this.finish(true);
     });
-    this.root = h('div', { class: 'prologue', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Prologue — 14 mars 2011' }, [
+    this.root = h('div', { class: 'prologue', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('Prologue — 14 mars 2011', 'Prologue — 14 March 2011') }, [
       h('div', { class: 'prologue__bg' }),
       h('div', { class: 'prologue__fire' }),
       h('div', { class: 'prologue__embers', 'aria-hidden': 'true' }, Array.from({ length: 26 }, (_, i) => h('i', { style: `left:${(i * 37) % 100}%;animation-delay:${(i % 11) * 0.7}s;animation-duration:${6 + (i % 5)}s` }))),
@@ -147,7 +148,7 @@ export class PrologueView {
       h('div', { class: 'prologue__bar bottom', 'aria-hidden': 'true' }),
       skip,
       h('main', { class: 'prologue__stage' }, [this.content]),
-      h('div', { class: 'prologue__hint mono', text: 'Une histoire vraie ne se raconte pas deux fois. Écoutez.' }),
+      h('div', { class: 'prologue__hint mono', text: t('Une histoire vraie ne se raconte pas deux fois. Écoutez.', 'A true story is not told twice. Listen.') }),
     ]);
     document.addEventListener('keydown', this.key);
   }
@@ -185,8 +186,8 @@ export class PrologueView {
     this.root.classList.toggle('imaged', !!beat.image);
     this.root.style.setProperty('--prologue-art', beat.image ? `url('${new URL(`${import.meta.env.BASE_URL}art/${beat.image}`, document.baseURI).href}')` : 'none');
     const head = h('div', { class: 'prologue__head' }, [
-      beat.eyebrow ? h('div', { class: 'prologue__eyebrow', text: beat.eyebrow }) : null,
-      beat.title ? h('h1', { class: 'prologue__title', text: beat.title }) : null,
+      beat.eyebrow ? h('div', { class: 'prologue__eyebrow', text: tr(beat.eyebrow) }) : null,
+      beat.title ? h('h1', { class: 'prologue__title', text: tr(beat.title) }) : null,
     ]);
     this.content.prepend(head);
     for (const old of Array.from(this.content.querySelectorAll('.prologue__head')).slice(1)) old.remove();
@@ -211,12 +212,12 @@ export class PrologueView {
       return;
     }
     this.lineEl.innerHTML = '';
-    if (line.who) this.lineEl.appendChild(h('div', { class: 'prologue__who', text: line.who }));
+    if (line.who) this.lineEl.appendChild(h('div', { class: 'prologue__who', text: line.who === 'SYSTÈME' ? t('SYSTÈME', 'SYSTEM') : line.who === 'LÉO' ? t('LÉO', 'LÉO') : line.who === 'MAMAN' ? t('MAMAN', 'MUM') : line.who }));
     const text = h('div', { class: 'prologue__text' });
     this.lineEl.appendChild(text);
     this.choiceEl.innerHTML = '';
     this.nextBtn.classList.add('hidden');
-    this.typing = new Typewriter(text, line.text, () => {
+    this.typing = new Typewriter(text, tr(line.text), () => {
       if (beat.kind === 'hold') {
         this.showHold(beat);
         return;
@@ -265,13 +266,13 @@ export class PrologueView {
     this.choiceEl.innerHTML = '';
     for (const choice of beat.choices ?? []) {
       const b = h('button', { class: 'prologue__choice', type: 'button' }, [
-        h('span', { class: 'prologue__choice-tag', text: 'LÉO, 6 ANS' }),
-        h('span', { text: choice.label }),
+        h('span', { class: 'prologue__choice-tag', text: t('LÉO, 6 ANS', 'LÉO, AGE 6') }),
+        h('span', { text: tr(choice.label) }),
       ]);
       b.addEventListener('click', () => {
         Audio.sfx('pickup');
         this.rt.state.flags[choice.flag] = true;
-        this.rt.effect({ stress: choice.stress, note: '14 mars 2011. Je n’ai pas raccroché.' });
+        this.rt.effect({ stress: choice.stress, note: t('14 mars 2011. Je n’ai pas raccroché.', '14 March 2011. I did not hang up.') });
         this.choiceEl.innerHTML = '';
         this.index += 1;
         this.renderBeat();
@@ -285,7 +286,7 @@ export class PrologueView {
     const minutes = [0, 1, 4, 9, 13, 14][Math.min(this.lineIndex, 5)];
     const wait = h('button', { class: 'prologue__hold', type: 'button' }, [
       h('span', { class: 'prologue__hold-dot' }),
-      h('span', { text: this.lineIndex === 0 ? 'Attendre' : 'Attendre encore' }),
+      h('span', { text: this.lineIndex === 0 ? t('Attendre', 'Wait') : t('Attendre encore', 'Wait more') }),
       h('small', { text: `${minutes} min` }),
     ]);
     wait.addEventListener('click', () => {
@@ -310,7 +311,8 @@ export class PrologueView {
     s.flags.prologue_done = true;
     if (skipped) s.flags.prologue_skipped = true;
     s.stress = Math.min(100, s.stress + 12);
-    if (!s.notes.includes('14 mars 2011. Je n’ai pas raccroché.')) s.notes.push('14 mars 2011. Je n’ai pas raccroché.');
+    const prologueNote = t('14 mars 2011. Je n’ai pas raccroché.', '14 March 2011. I did not hang up.');
+    if (!s.notes.includes(prologueNote)) s.notes.push(prologueNote);
     this.rt.save(true);
     Audio.ambience_('night');
     Audio.sfx('door');

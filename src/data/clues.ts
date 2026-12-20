@@ -350,6 +350,37 @@ export const CLUES: Record<string, ClueDef> = {
     title: 'La voix de Nora à 02:14',
     text: 'Nora Vasseur a appelé le poste 04 à 02:14 pendant la nuit blanche. Elle dit que le standard s’allume avec quelqu’un qui reste, pas avec du courant. Elle a laissé une clé dans le bureau : elle ne sert à ouvrir aucune porte, mais à rallumer les lignes.',
   },
+  // ── v5.4 — six indices des appels manqués (récupérables dans le Dossier) ──
+  mf_ferrand_appel: {
+    id: 'mf_ferrand_appel',
+    title: 'Le premier rappel de Mme Ferrand',
+    text: 'Hélène Ferrand a rappelé le centre la nuit du 12 novembre pour prévenir le nouvel opérateur : la porte de la cuisine n’était pas verrouillée le 14 mars 2011, et quelqu’un est monté par l’escalier de service avant l’incendie. SUTURE lui a fait signer une décharge contre le silence.',
+  },
+  mf_milo_coupe: {
+    id: 'mf_milo_coupe',
+    title: 'L’appel coupé de Milo',
+    text: 'Milo Dufresne a appelé le 911 depuis les Tilleuls, mais l’appel a été coupé avant le décroché. Derrière le mur, la voix qui compte s’est arrêtée à treize avant de dire « quatorze » et « tu peux raccrocher », avec la voix d’un homme qui essaie de se souvenir.',
+  },
+  mf_delcourt_14: {
+    id: 'mf_delcourt_14',
+    title: 'La quatorzième minute',
+    text: 'Suzanne Delcourt a rappelé à 23 h 41 : sur la bobine 6, à la quatorzième minute, quelqu’un respire derrière la voix de l’enfant. Ce n’est pas l’enfant. L’ancienne standardiste avait entendu la même chose en 2011.',
+  },
+  mf_technicien_04: {
+    id: 'mf_technicien_04',
+    title: 'La camionnette transportait la bobine',
+    text: 'Un compte rendu interne de SUTURE laissé sur le répondeur du poste 04 explique que la session 04 a été rouverte seule quand la camionnette sans plaque est passée route de Mireval. La camionnette ne servait pas à faire taire les témoins : elle transportait la bobine 6 d’un centre à l’autre.',
+  },
+  mf_ilya_attente: {
+    id: 'mf_ilya_attente',
+    title: 'Ilya au bout du fil',
+    text: 'Ilya Voss a réussi à joindre le poste 04 depuis le niveau −1, le temps de quelques secondes. Il ne peut pas partir tant que la boucle n’est pas fermée, et il n’a pas pu dire les mots de l’enfant : c’est sa propre voix qui sortait.',
+  },
+  mf_nora_0214: {
+    id: 'mf_nora_0214',
+    title: 'Nora à 02:14',
+    text: 'Nora Vasseur a appelé à 02 h 14, l’heure exacte où le standard s’est arrêté en 2011. Elle n’avait pas raccroché pendant l’incendie : elle est restée en ligne tout du long. Elle demande qu’on ne laisse pas Léo seul devant le combiné.',
+  },
 };
 
 export const CLUE_ORDER = Object.keys(CLUES);

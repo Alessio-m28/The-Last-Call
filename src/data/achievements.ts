@@ -5,6 +5,8 @@ import { ENDING_COUNT } from '../core/ending-rules';
 import { hiddenEndingUnlocked } from '../core/presence';
 import { AFTERWORD_ID, BONUS_CALL_ID, HIDDEN_DOC_ID } from '../core/secrets';
 import { allProfilesUsed, profileGet } from '../core/profile';
+import { missedPlayedCount } from '../core/missed';
+import { loadBoard } from '../core/board';
 
 export interface AchievementDef {
   id: string;
@@ -116,9 +118,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'all_endings',
     title: 'Toutes les voix',
-    description: 'Découvrir les onze fins.',
+    description: 'Découvrir les treize fins.',
     titleEn: 'All voices',
-    descriptionEn: 'Discover all nine endings.',
+    descriptionEn: 'Discover all thirteen endings.',
     check: (_state, endings) => endings.length >= ENDING_COUNT,
   },
   // ── v4.5 — REJOUER : dix nouveaux succès (26 au total) ─────────────────────
@@ -294,16 +296,22 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     id: 'ines_ending',
     title: 'Une autre version',
     titleEn: 'Another version',
-    description: 'Atteindre l’une des deux fins alternatives d’Inès.',
-    descriptionEn: 'Reach one of Inès’s two alternate endings.',
+    description: 'Atteindre l’une des quatre fins alternatives d’Inès.',
+    descriptionEn: 'Reach one of Inès’s four alternate endings.',
     secret: true,
     check: (state) =>
       !!state.flags.ending_ines_relais ||
       !!state.flags.ending_ines_echo ||
+      !!state.flags.ending_ines_manques ||
+      !!state.flags.ending_ines_temoins ||
       state.endings.includes('ines_relais') ||
       state.endings.includes('ines_echo') ||
+      state.endings.includes('ines_manques') ||
+      state.endings.includes('ines_temoins') ||
       state.flags.__ending === 'ines_relais' ||
-      state.flags.__ending === 'ines_echo',
+      state.flags.__ending === 'ines_echo' ||
+      state.flags.__ending === 'ines_manques' ||
+      state.flags.__ending === 'ines_temoins',
   },
   {
     id: 'profiles_three',
@@ -318,6 +326,56 @@ export const ACHIEVEMENTS: AchievementDef[] = [
         return false;
       }
     },
+  },
+  // ── v5.4 — LES APPELS MANQUÉS & LE TABLEAU D'ENQUÊTE (6 succès) ──────────
+  {
+    id: 'missed_first',
+    title: 'Décrocher l’absent',
+    titleEn: 'Answer the absent',
+    description: 'Écouter un appel manqué dans le Dossier.',
+    descriptionEn: 'Listen to one missed call in the Dossier.',
+    check: () => missedPlayedCount() >= 1,
+  },
+  {
+    id: 'missed_three',
+    title: 'Trois appels manqués',
+    titleEn: 'Three missed calls',
+    description: 'Écouter trois appels manqués dans le Dossier.',
+    descriptionEn: 'Listen to three missed calls in the Dossier.',
+    check: () => missedPlayedCount() >= 3,
+  },
+  {
+    id: 'missed_all',
+    title: 'Les appels manqués',
+    titleEn: 'The missed calls',
+    description: 'Écouter les six appels manqués, des nuits 1 à 6.',
+    descriptionEn: 'Listen to all six missed calls, from nights 1 to 6.',
+    secret: true,
+    check: () => missedPlayedCount() >= 6,
+  },
+  {
+    id: 'board_link',
+    title: 'Le premier fil',
+    titleEn: 'The first thread',
+    description: 'Relier deux indices sur le tableau d’enquête.',
+    descriptionEn: 'Link two clues on the investigation board.',
+    check: () => loadBoard().links.length >= 1,
+  },
+  {
+    id: 'board_hypothesis',
+    title: 'Hypothèse confirmée',
+    titleEn: 'Confirmed hypothesis',
+    description: 'Valider une hypothèse sur le tableau d’enquête.',
+    descriptionEn: 'Validate one hypothesis on the investigation board.',
+    check: () => loadBoard().validated.length >= 1,
+  },
+  {
+    id: 'board_stars',
+    title: 'Étoiles de Bellgrave',
+    titleEn: 'Stars of Bellgrave',
+    description: 'Obtenir cinq étoiles sur le tableau d’enquête.',
+    descriptionEn: 'Earn five stars on the investigation board.',
+    check: () => loadBoard().stars >= 5,
   },
 ];
 

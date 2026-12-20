@@ -4,7 +4,16 @@
  */
 import type { GameState } from './types';
 import { hiddenEndingUnlocked, silhouetteWon } from './presence';
-import { INES_ECHO_ENDING, INES_RELAIS_ENDING, inesEchoUnlocked, inesRelaisUnlocked } from './ines';
+import {
+  INES_ECHO_ENDING,
+  INES_MANQUES_ENDING,
+  INES_RELAIS_ENDING,
+  INES_TEMOINS_ENDING,
+  inesEchoUnlocked,
+  inesManquesUnlocked,
+  inesRelaisUnlocked,
+  inesTemoinsUnlocked,
+} from './ines';
 
 /** v5.2 — mêmes cinq indices obligatoires que la fin secrète. */
 export const SECRET_REQUIRED = ['enfant_2011', 'nora_vasseur', 'photo_mere', 'lettre_ilya', 'derniere_parole'];
@@ -20,7 +29,9 @@ export type CanonicalEndingId =
   | 'echo_zero'
   | 'rekindle'
   | 'ines_relais'
-  | 'ines_echo';
+  | 'ines_echo'
+  | 'ines_manques'
+  | 'ines_temoins';
 
 /** The secret ending needs the five optional clues, the full tape and Ilya. */
 export function secretEndingUnlocked(state: GameState): boolean {
@@ -32,7 +43,7 @@ export function secretEndingUnlocked(state: GameState): boolean {
 }
 
 /** Endings offered to the player at the finale for this state. */
-export function availableEndingIds(state: GameState): CanonicalEndingId[] {
+export function availableEndingIds(state: GameState, extraClues: string[] = []): CanonicalEndingId[] {
   const ids: CanonicalEndingId[] = ['disconnect', 'wrongline', 'lastmessage', 'relay'];
   if (secretEndingUnlocked(state)) ids.push('firstword');
   if (silhouetteWon(state)) ids.push('taken');
@@ -42,6 +53,9 @@ export function availableEndingIds(state: GameState): CanonicalEndingId[] {
   // v5.3 — deux fins alternatives courtes réservées au carnet d'Inès.
   if (inesRelaisUnlocked(state)) ids.push(INES_RELAIS_ENDING);
   if (inesEchoUnlocked(state)) ids.push(INES_ECHO_ENDING);
+  // v5.4 — deux fins courtes supplémentaires, liées aux appels manqués.
+  if (inesManquesUnlocked(state, extraClues)) ids.push(INES_MANQUES_ENDING);
+  if (inesTemoinsUnlocked(state, extraClues)) ids.push(INES_TEMOINS_ENDING);
   return ids;
 }
 
@@ -72,7 +86,7 @@ export function echoZeroUnlocked(state: GameState): boolean {
   );
 }
 
-export const ENDING_COUNT = 11;
+export const ENDING_COUNT = 13;
 
 /**
  * v5.2 — 9e fin « Le standard rallume » : uniquement à l'issue de la nuit 7,
@@ -95,3 +109,5 @@ export const NINTH_ENDING_ID = 'rekindle';
 
 /** v5.3 — les deux fins alternatives courtes d'Inès, en 10e et 11e position. */
 export const INES_ENDING_IDS = [INES_RELAIS_ENDING, INES_ECHO_ENDING] as const;
+/** v5.4 — les quatre fins alternatives courtes d'Inès (10e à 13e position). */
+export const INES_ALL_ENDING_IDS = [INES_RELAIS_ENDING, INES_ECHO_ENDING, INES_MANQUES_ENDING, INES_TEMOINS_ENDING] as const;

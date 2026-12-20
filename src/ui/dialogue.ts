@@ -2,6 +2,7 @@ import type { CallNode, Choice } from '../core/types';
 import { inesExtraChoices, isInes } from '../core/ines';
 import { Audio } from '../core/audio';
 import { choiceAvailable } from '../core/state';
+import { choiceTag, t, tr } from '../core/i18n';
 import { h, button, portraitElement, speakerLabel, Typewriter } from './common';
 import type { Runtime } from './runtime';
 
@@ -49,8 +50,8 @@ export class DialogueView {
     this.textEl = h('div', { class: 'dlg__text' });
     this.choicesEl = h('div', { class: 'dlg__choices' });
     this.bodyEl = h('div', { class: 'dlg__body' }, [this.textEl]);
-    const next = button('Continuer', 'primary small', () => this.advance());
-    const logBtn = h('button', { class: 'dlg__logbtn', type: 'button', text: 'Historique de la conversation' });
+    const next = button(t('Continuer', 'Continue'), 'primary small', () => this.advance());
+    const logBtn = h('button', { class: 'dlg__logbtn', type: 'button', text: t('Historique de la conversation', 'Conversation history') });
     logBtn.addEventListener('click', () => this.toggleLog());
     const foot = h('div', { class: 'dlg__foot' }, [logBtn, next]);
     const main = h('div', { class: 'dlg__main' }, [this.nameEl, this.bodyEl, this.choicesEl, foot]);
@@ -104,14 +105,14 @@ export class DialogueView {
       superviseur: 'Kessler',
       ilya: 'Ilya',
       appelant: this.convo.title,
-      inconnu: 'Numéro inconnu',
-      voix: 'Voix',
-      systeme: 'Système',
+      inconnu: t('Numéro inconnu', 'Unknown number'),
+      voix: t('Voix', 'Voice'),
+      systeme: t('Système', 'System'),
       narrateur: '',
-      operateur: 'Opérateur',
+      operateur: t('Opérateur', 'Operator'),
       radio: 'Radio',
     };
-    return names[who] ?? who;
+    return names[who] ?? tr(who);
   }
 
   private setPortrait(who: string): void {
@@ -138,7 +139,8 @@ export class DialogueView {
       this.afterLines();
       return;
     }
-    this.history.push({ who: this.speakerNameFor(line.who), text: line.text });
+    const lineText = tr(line.text);
+    this.history.push({ who: this.speakerNameFor(line.who), text: lineText });
     this.nameEl.innerHTML = '';
     const name = this.speakerNameFor(line.who);
     if (name) {
@@ -160,7 +162,7 @@ export class DialogueView {
     this.lineTimer = window.setTimeout(() => {
       this.typing = new Typewriter(
         this.textEl,
-        line.text,
+        lineText,
         () => this.onLineDone(),
         () => {
           if (Math.random() > 0.55) Audio.blip(line.who);
@@ -238,15 +240,16 @@ export class DialogueView {
     this.nextBtn.classList.add('hidden');
     choices.forEach((c, idx) => {
       const b = h('button', { class: 'choice', type: 'button' }, [
-        h('span', { class: 'tag', text: c.tag ?? (idx === 0 ? 'répondre' : 'choisir') }),
-        h('span', { class: 'txt', text: c.label }),
+        h('span', { class: 'tag', text: choiceTag(c.tag) || (idx === 0 ? t('répondre', 'answer') : t('choisir', 'choose')) }),
+        h('span', { class: 'txt', text: tr(c.label) }),
         h('span', { class: 'go', text: '→' }),
       ]);
       b.addEventListener('click', () => {
         Audio.sfx('click');
         this.choicesEl.innerHTML = '';
-        this.history.push({ who: this.speakerNameFor('vous'), text: c.label });
-        const echo = h('div', { class: 'tline you' }, [h('div', { class: 'txt', text: c.label })]);
+        const said = tr(c.label);
+        this.history.push({ who: this.speakerNameFor('vous'), text: said });
+        const echo = h('div', { class: 'tline you' }, [h('div', { class: 'txt', text: said })]);
         this.bodyEl.appendChild(echo);
         this.bodyEl.scrollTop = this.bodyEl.scrollHeight;
         this.rt.effect(c.effect);

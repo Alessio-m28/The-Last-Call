@@ -69,6 +69,18 @@ const loadedNights = new Set<number>();
 const nightPromises = new Map<number, Promise<void>>();
 let extraPromise: Promise<void> | null = null;
 let optionalPromise: Promise<void> | null = null;
+let missedPromise: Promise<void> | null = null;
+
+/** v5.4 — les six appels manqués (récupérables dans le Dossier). */
+async function loadMissedCalls(): Promise<void> {
+  if (!missedPromise) {
+    missedPromise = (async () => {
+      const missed = await import('./calls/missed');
+      mergeCalls(missed.MISSED_CALLS);
+    })();
+  }
+  await missedPromise;
+}
 
 function mergeCalls(list: CallDef[]): void {
   for (const c of list) CALLS[c.id] = c;
@@ -134,6 +146,7 @@ export async function loadNightCalls(night: number): Promise<void> {
     mergeCalls(nightExport(mod, night));
     if (night === 1) await loadExtraCalls();
     if (night >= 2 && night <= 6) await loadOptionalCalls();
+    await loadMissedCalls();
     loadedNights.add(night);
   })().catch((err) => {
     nightPromises.delete(night);
