@@ -538,18 +538,18 @@ const resetAll = (): void => {
   }
   expect((EN['LA VEILLEUSE'] ?? EN_CONTENT['LA VEILLEUSE']) === 'THE WATCH' && (EN['LA DEUXIÈME VOIX'] ?? EN_CONTENT['LA DEUXIÈME VOIX']) === 'THE SECOND VOICE', 'Inès ending titles EN missing');
   expect((EN['LES APPELS MANQUÉS'] ?? EN_CONTENT['LES APPELS MANQUÉS']) === 'THE MISSED CALLS' && (EN['LES TÉMOINS'] ?? EN_CONTENT['LES TÉMOINS']) === 'THE WITNESSES', 'v5.4 Inès ending titles EN missing');
-  expect(META.version === '5.4.0' && GAME_CODENAME === 'TOUT EN ANGLAIS ET LES APPELS MANQUÉS' && META.endings === 14 && META.achievements === 50 && META.calls === 64 && META.clues === 64 && META.codexTotal === 127, 'META v5.4 values mismatch');
+  expect(META.version === '5.5.0' && GAME_CODENAME === 'LA BOUCLE' && META.endings === 14 && META.achievements === 50 && META.calls === 64 && META.clues === 64 && META.codexTotal === 127, 'META v5.4 values mismatch');
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: Record<string, string> };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
-  expect(pkg.version === '5.4.0' && lock.version === '5.4.0' && lock.packages?.['']?.version === '5.4.0', 'package/lock version must be 5.4.0');
+  expect(pkg.version === '5.5.0' && lock.version === '5.5.0' && lock.packages?.['']?.version === '5.5.0', 'package/lock version must be 5.5.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v53.ts'), 'package.json: validate must run validate-v53.ts');
   const sw = read('public/sw.js');
   const pwa = read('src/core/pwa.ts');
-  expect(sw.includes("const CACHE = 'tlc-shell-v5-4-0'") && sw.includes('service worker v5.4'), 'sw.js: cache v5.4 missing');
+  expect(sw.includes("const CACHE = 'tlc-shell-v5-5-0'") && sw.includes('service worker v5.5'), 'sw.js: cache v5.4 missing');
   expect(sw.includes("CACHE_PREFIX = 'tlc-shell-'") && sw.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && sw.includes('caches.delete') && sw.includes("addEventListener('activate'"), 'sw.js: old cache purge missing');
-  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v5-4-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v5-4-0');
+  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v5-5-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v5-5-0');
   const html = read('index.html');
-  for (const token of ['v5.4', 'TOUT EN ANGLAIS', 'Trois profils', 'Anomalies', 'Inès', '14 pièces', '6 documents illustrés', '13 fins', '44 succès']) {
+  for (const token of ['v5.5', 'LA BOUCLE', 'Trois profils', 'Anomalies', 'Inès', '14 pièces', '6 documents illustrés', '14 fins', '50 succès']) {
     expect(html.toLowerCase().includes(token.toLowerCase()), `index.html: missing ${token}`);
   }
   const readme = read('README.md');
@@ -599,7 +599,7 @@ const resetAll = (): void => {
       expect(assets.some((f) => f.startsWith(`${prefix}-`) && f.endsWith('.js')), `dist/assets: ${prefix} chunk missing`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v5-4-0'), 'dist/sw.js: cache v5.4 missing');
+    expect(swDist.includes('tlc-shell-v5-5-0'), 'dist/sw.js: cache v5.4 missing');
     expect(swDist.includes('art/rooms/salle-calme.svg') && swDist.includes('art/rooms/plateau') === false, 'dist/sw.js: illustrations must be precached');
     expect(/profiles-screen-[A-Za-z0-9_-]+\.js/.test(swDist) && /menu-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js: menu/profiles chunks not precached');
     const precacheCount = swDist.split('"./').length - 1;

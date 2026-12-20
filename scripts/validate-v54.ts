@@ -10,7 +10,7 @@
  *    étoiles sauvegardées, réinitialisation, succès.
  * 4. Traductions EN écrites à la main, localisation des données, langue par
  *    profil, accessibilité (sous-titres agrandissables, contraste, mouvement).
- * 5. Version 5.4.0, cache tlc-shell-v5-4-0 avec purge, README §v5.4, bible §20.
+ * 5. Version 5.5.0, cache tlc-shell-v5-5-0 avec purge, README §v5.4, bible §20.
  * 6. Premier chargement ≤ 113 Ko gzip, chunks EN/board/missed séparés, 48
  *    illustrations hors premier écran.
  */
@@ -157,7 +157,7 @@ const resetAll = (): void => {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
     expect(!!a && !!a.title && !!a.titleEn && !!a.description && !!a.descriptionEn && typeof a.check === 'function', `v5.4 achievement ${id}: incomplete`);
   }
-  expect(META.version === '5.4.0' && GAME_CODENAME === 'TOUT EN ANGLAIS ET LES APPELS MANQUÉS', 'META version/codename v5.4 mismatch');
+  expect(META.version === '5.5.0' && GAME_CODENAME === 'LA BOUCLE', 'META version/codename v5.4 mismatch');
   expect(
     META.calls === 64 && META.clues === 64 && META.endings === 14 && META.achievements === 50 && META.boardHypotheses >= 19 && META.codexTotal === 127 && META.epilogues === 8 && META.nights === 7,
     'META v5.4 counters mismatch',
@@ -399,31 +399,31 @@ const resetAll = (): void => {
 {
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: Record<string, string> };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
-  expect(pkg.version === '5.4.0' && lock.version === '5.4.0' && lock.packages?.['']?.version === '5.4.0', 'package/lock version must be 5.4.0');
+  expect(pkg.version === '5.5.0' && lock.version === '5.5.0' && lock.packages?.['']?.version === '5.5.0', 'package/lock version must be 5.5.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v54.ts') && (pkg.scripts.validate ?? '').includes('validate-v53.ts'), 'package.json: validate must run validate-v54.ts and historical validators');
   const sw = read('public/sw.js');
   const pwa = read('src/core/pwa.ts');
-  expect(sw.includes("const CACHE = 'tlc-shell-v5-4-0'") && sw.includes('service worker v5.4'), 'sw.js: cache/comment v5.4 missing');
+  expect(sw.includes("const CACHE = 'tlc-shell-v5-5-0'") && sw.includes('service worker v5.5'), 'sw.js: cache/comment v5.4 missing');
   expect(sw.includes("CACHE_PREFIX = 'tlc-shell-'") && sw.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && sw.includes('caches.delete') && sw.includes("addEventListener('activate'"), 'sw.js: old cache purge missing');
-  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v5-4-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v5-4-0');
+  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v5-5-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v5-5-0');
   const html = read('index.html');
-  for (const token of ['v5.4', 'TOUT EN ANGLAIS ET LES APPELS MANQUÉS', '64 appels', '64 indices', '13 fins', '44 succès', '127 entrées', "tableau d'enquête", 'FR/EN', '6 documents illustrés']) {
+  for (const token of ['v5.5', 'LA BOUCLE', '64 appels', '64 indices', '14 fins', '50 succès', '127 entrées', "tableau d'enquête", 'FR/EN', '6 documents illustrés']) {
     expect(html.toLowerCase().includes(token.toLowerCase()), `index.html: missing ${token}`);
   }
   const readme = read('README.md');
   expect(readme.includes('## Nouveautés v5.4 — TOUT EN ANGLAIS ET LES APPELS MANQUÉS'), 'README.md: v5.4 section missing');
-  for (const token of ['5.4.0', 'tlc-shell-v5-4-0', 'validate-v54.ts', '113 Ko gzip', '64 appels', '64 indices', '13 fins', '44 succès', '127 entrées', '21 déductions', '21 hypothèses', 'appels manqués', "tableau d'enquête", '4 631', 'limites']) {
+  for (const token of ['5.5.0', 'tlc-shell-v5-5-0', 'validate-v54.ts', '113 Ko gzip', '64 appels', '64 indices', '14 fins', '50 succès', '127 entrées', '21 déductions', '21 hypothèses', 'appels manqués', "tableau d'enquête", '4 631', 'limites']) {
     expect(readme.toLowerCase().includes(token.toLowerCase()), `README.md: missing ${token}`);
   }
   const bible = read('docs/bible-narrative.md');
   expect(bible.includes('## 20. v5.4 — TOUT EN ANGLAIS ET LES APPELS MANQUÉS'), 'docs/bible-narrative.md: section 20 v5.4 missing');
-  for (const token of ['tlc-shell-v5-4-0', 'validate-v54.ts', 'ines_manques', 'ines_temoins', 'BOARD_HYPOTHESES', 'missedCluesForProfile', '4 631', '113 Ko gzip', '44 succès', '13 fins', '64 appels', '64 indices', '127 entrées', 'missedCluesForProfile', 'limites']) {
+  for (const token of ['tlc-shell-v5-5-0', 'validate-v54.ts', 'ines_manques', 'ines_temoins', 'BOARD_HYPOTHESES', 'missedCluesForProfile', '4 631', '113 Ko gzip', '50 succès', '14 fins', '64 appels', '64 indices', '127 entrées', 'missedCluesForProfile', 'limites']) {
     expect(bible.toLowerCase().includes(token.toLowerCase()), `docs/bible-narrative.md: missing ${token}`);
   }
   for (const f of ['src/core/board.ts', 'src/core/missed.ts', 'src/core/content-runtime.ts', 'src/ui/board.ts', 'src/ui/missed.ts', 'src/data/calls/missed.ts', 'src/i18n/en-content.ts', 'src/v5_4.css', 'scripts/validate-v54.ts']) {
     expect(existsSync(f), `missing v5.4 file ${f}`);
   }
-  ok('version 5.4.0, cache tlc-shell-v5-4-0 avec purge, validate-v54 câblé, README §v5.4 et bible §20');
+  ok('version 5.5.0, cache tlc-shell-v5-5-0 avec purge, validate-v54 câblé, README §v5.4 et bible §20');
 }
 
 // ── 6. Premier chargement ≤ 113 Ko gzip, chunks séparés, illustrations ───────
@@ -457,7 +457,7 @@ const resetAll = (): void => {
       expect(assets.some((f) => f.startsWith(`${prefix}-`) && f.endsWith('.js')), `dist/assets: ${prefix} chunk missing`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v5-4-0'), 'dist/sw.js: cache v5.4 missing');
+    expect(swDist.includes('tlc-shell-v5-5-0'), 'dist/sw.js: cache v5.4 missing');
     expect(/en-content-[A-Za-z0-9_-]+\.js/.test(swDist) && /board-[A-Za-z0-9_-]+\.js/.test(swDist) && /missed-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js: lazy v5.4 chunks not precached');
     expect(swDist.includes('art/rooms/salle-calme.svg') && swDist.includes('art/docs/rh_nora.svg'), 'dist/sw.js: illustrations must be precached');
     const precacheCount = swDist.split('"./').length - 1;

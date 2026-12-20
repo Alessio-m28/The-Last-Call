@@ -274,7 +274,7 @@ export class Menus {
     const guideBtn = decorate(button('Guide du poste 04', '', () => this.actions.onGuide()), 'Aide, commandes, conseils de nuit', '', '?');
     const storyBtn = decorate(button('L’histoire jusqu’ici', '', () => this.actions.onStory()), 'Résumé des nuits précédentes', '', '≡');
     const creditsBtn = decorate(button('Crédits', '', () => this.showCredits()), 'Générique et mentions', '', '·');
-    const listenBtn = decorate(button(t('Mode écoute', 'Listen mode'), '', () => void this.showListen()), t('Relire les bandes avec sous-titres, pause et vitesse', 'Replay tapes with subtitles, pause and speed'), `${Object.keys(RECORDINGS).length} ${t('bandes', 'tapes')}`, '♫');
+    const listenBtn = decorate(button(t('Mode écoute', 'Listen mode'), '', () => void this.showListen()), t('Relire les bandes avec sous-titres, pause et vitesse', 'Replay tapes with subtitles, pause and speed'), `${META.codexRecordings} ${t('bandes', 'tapes')}`, '♫');
     const loopBtn = decorate(button(t('La Boucle', 'The Loop'), '', () => void this.showLoop()), t('Nuit sans fin : mémoire qui se dégrade, score et classement local', 'Endless night: memory breaks down, score and local leaderboard'), t('HORS PARCOURS', 'SIDE MODE'), '∞');
     contBtn.dataset.primaryAction = 'continue';
     const activeProfile = getProfile(getActiveProfileId());
@@ -305,7 +305,7 @@ export class Menus {
         h('section', { class: 'menu__hero' }, [
           h('div', { class: 'menu__eyebrow', text: 'SURVIVAL HORROR 3D — CENTRE 911 DE BELLGRAVE' }),
           h('h1', { class: 'menu__title' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
-          h('div', { class: 'menu__tagline mono', text: t('TOUT EN ANGLAIS ET LES APPELS MANQUÉS — ÉDITION 5.4', 'EVERYTHING IN ENGLISH AND THE MISSED CALLS — EDITION 5.4') }),
+          h('div', { class: 'menu__tagline mono', text: t('LA BOUCLE — ÉDITION 5.5', 'THE LOOP — EDITION 5.5') }),
           h('p', {
             class: 'menu__line',
             text: 'Bellgrave, 23 h 00. Un enfant a appelé pendant l’incendie de 2011. Personne n’a décroché. Quinze ans plus tard, il prend le poste. La ligne est toujours ouverte.',
@@ -357,7 +357,7 @@ export class Menus {
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: t('THE LAST CALL — v5.4 TOUT EN ANGLAIS ET LES APPELS MANQUÉS · TABLEAU D’ENQUÊTE, APPELS MANQUÉS, 13 FINS · NIGHTMARE CUT 3D', 'THE LAST CALL — v5.4 EVERYTHING IN ENGLISH AND THE MISSED CALLS · INVESTIGATION BOARD, MISSED CALLS, 13 ENDINGS · NIGHTMARE CUT 3D') }),
+        h('span', { text: t('THE LAST CALL — v5.5 LA BOUCLE · 14 FINS, MODE ÉCOUTE, NUIT SANS FIN · NIGHTMARE CUT 3D', 'THE LAST CALL — v5.5 THE LOOP · 14 ENDINGS, LISTEN MODE, ENDLESS NIGHT · NIGHTMARE CUT 3D') }),
         h('span', { text: `${t('FINS', 'ENDINGS')} ${found.length} / ${ENDING_COUNT}` }),
         h('span', { text: `${t('SUCCÈS', 'ACHIEVEMENTS')} ${achievements.length} / ${META.achievements}` }),
         h('span', { text: `${t('ANOMALIES', 'ANOMALIES')} ${anomalyTotal} / ${ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT}` }),
@@ -1437,7 +1437,7 @@ export class Menus {
     );
     const page = h('div', { class: 'page credits' });
     page.append(
-      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v5.4 Édition définitive · Nightmare Cut' })]),
+      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v5.5 Édition définitive · Nightmare Cut' })]),
       h('div', {}, [
         h('h3', { text: 'Conception & écriture' }),
         h('p', { text: 'Scénario original, personnages, sept nuits (dont la nuit blanche secrète) et treize fins écrits pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),

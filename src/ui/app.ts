@@ -3189,7 +3189,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: t('v5.4 — TOUT EN ANGLAIS ET LES APPELS MANQUÉS', 'v5.4 — EVERYTHING IN ENGLISH AND THE MISSED CALLS') }),
+          h('span', { text: t('v5.5 — LA BOUCLE', 'v5.5 — THE LOOP') }),
           h('span', { text: t('AUDIO WEB SYNTHÉTISÉ', 'SYNTHESISED WEB AUDIO') }),
           h('span', { text: t('SAUVEGARDE LOCALE', 'LOCAL SAVE') }),
         ]),
