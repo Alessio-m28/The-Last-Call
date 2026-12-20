@@ -78,7 +78,7 @@ export class Menus {
   private settingsScreen: (() => void) | null = null;
   private ringTimer: number | null = null;
   private pendingReplay: string | null = null;
-  private codexTab: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing' = 'characters';
+  private codexTab: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing' | 'redthread' = 'characters';
   private pendingCharacter: CharacterId = 'leo';
 
   /** v5.0 — point d'entrée commun des écrans : rôle main, annonce, Échap, focus utile. */
@@ -1083,7 +1083,7 @@ export class Menus {
     this.present(view.root);
   }
 
-  async showCodex(tab?: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing', focusId?: string): Promise<void> {
+  async showCodex(tab?: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing' | 'redthread', focusId?: string): Promise<void> {
     if (tab) this.codexTab = tab;
     const [codexMod, planMod, mapMod, anomaliesMod, boardMod, missedMod, outgoingMod, outgoingDataMod, boardUiMod, missedUiMod, outgoingUiMod] = await Promise.all([
       import('../core/codex'),
@@ -1117,7 +1117,7 @@ export class Menus {
     });
     persistCodexDiscovery(discovery);
     const roomIds = new Set(mapMod.MAP_ROOM_IDS);
-    type CodexTabKey = 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing';
+    type CodexTabKey = 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing' | 'redthread';
     const foundSets: Record<CodexTabKey, Set<string>> = {
       characters: new Set(discovery.characters),
       places: new Set(discovery.places),
@@ -1129,6 +1129,7 @@ export class Menus {
       board: new Set(boardState.validated),
       missed: new Set(missedStore.played),
       outgoing: new Set(outgoingStore.called),
+      redthread: new Set<string>(),
     };
     const entryTabs: Array<{ key: 'characters' | 'places' | 'calls' | 'clues' | 'recordings'; label: string; total: number }> = [
       { key: 'characters', label: t('Personnages', 'Characters'), total: CODEX_COUNTS.characters },
@@ -1142,7 +1143,8 @@ export class Menus {
     const boardTab = { key: 'board' as const, label: t('Tableau', 'Board'), total: boardMod.BOARD_HYPOTHESES.length };
     const missedTab = { key: 'missed' as const, label: t('Appels manqués', 'Missed calls'), total: missedUiMod ? 6 : 6 };
     const outgoingTab = { key: 'outgoing' as const, label: t('Sortants', 'Outgoing'), total: outgoingDataMod.OUTGOING_COUNT };
-    const allTabs: Array<{ key: CodexTabKey; label: string; total: number }> = [...entryTabs, planTab, anomalyTab, boardTab, missedTab, outgoingTab];
+    const redThreadTab = { key: 'redthread' as const, label: t('Fil rouge', 'Red thread'), total: 10 };
+    const allTabs: Array<{ key: CodexTabKey; label: string; total: number }> = [...entryTabs, planTab, anomalyTab, boardTab, missedTab, outgoingTab, redThreadTab];
     const root = h('div', { class: 'screen codex-screen' });
     root.appendChild(
       h('div', { class: 'topbar' }, [
@@ -1174,7 +1176,7 @@ export class Menus {
     allTabs.forEach((tb) => {
       const on = this.codexTab === tb.key;
       const b = h('button', {
-        class: `codex-tab${on ? ' on' : ''}${tb.key === 'plan' ? ' codex-tab--plan' : ''}${tb.key === 'anomalies' ? ' codex-tab--anomalies' : ''}${tb.key === 'board' ? ' codex-tab--board' : ''}${tb.key === 'missed' ? ' codex-tab--missed' : ''}${tb.key === 'outgoing' ? ' codex-tab--outgoing' : ''}`,
+        class: `codex-tab${on ? ' on' : ''}${tb.key === 'plan' ? ' codex-tab--plan' : ''}${tb.key === 'anomalies' ? ' codex-tab--anomalies' : ''}${tb.key === 'board' ? ' codex-tab--board' : ''}${tb.key === 'missed' ? ' codex-tab--missed' : ''}${tb.key === 'outgoing' ? ' codex-tab--outgoing' : ''}${tb.key === 'redthread' ? ' codex-tab--redthread' : ''}`,
         type: 'button',
         role: 'tab',
         id: `codex-tab-${tb.key}`,
@@ -1286,6 +1288,11 @@ export class Menus {
         },
         onAchievement: (id) => this.actions.onAchievement?.(id),
       });
+    } else if (section === 'redthread') {
+      // v5.8 — Fil rouge : relier deux indices, hypothèse juste ou fausse (15 s).
+      grid.classList.add('codex-grid--redthread');
+      const { renderRedThread } = await import('../ui/red-thread');
+      renderRedThread(grid, { owned: [...foundSets.clues] });
     } else if (section === 'characters') {
       order(CODEX_CHARACTERS, (c) => foundSets.characters.has(c.id)).forEach((c, i) => {
         grid.appendChild(card({ id: c.id, found: foundSets.characters.has(c.id), no: i, title: c.name, sub: c.role, body: c.text, hint: t('Rencontrez ou écoutez ce personnage au fil des nuits.', 'Meet or hear this character across the nights.') }));
