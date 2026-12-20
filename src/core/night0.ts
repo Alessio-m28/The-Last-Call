@@ -7,6 +7,7 @@
  * jamais lues en écriture ni modifiées.
  */
 import { completedNightsForProfile, getActiveProfileId, profileGetFor, profileSetFor, type ProfileId } from './profile';
+import { NIGHT0_ENDING_ID } from './ending-rules';
 
 export const NIGHT0_STORAGE_KEY = 'tlc.night0.v1';
 /** Doit rester synchronisé avec src/data/night0.ts (testé par validate-v56). */
@@ -129,4 +130,59 @@ export function night0InProgress(profileId: ProfileId = getActiveProfileId()): b
 export function night0SecretReady(profileId: ProfileId = getActiveProfileId()): boolean {
   const st = loadNight0State(profileId);
   return st.finished && st.clues.length >= NIGHT0_CLUES_TOTAL && st.choices.n0_final === 'answer';
+}
+
+/** Les six succès v5.6 liés à la nuit 0 et à la 15e fin. */
+export const NIGHT0_ACHIEVEMENT_IDS = ['n0_first_call', 'n0_notebook', 'n0_reels', 'n0_answer', 'n0_ambience', 'n0_secret'] as const;
+
+/** Ajoute la 15e fin au profil sans écraser les autres (jamais utilisée par la finale). */
+export function unlockNight0Ending(profileId: ProfileId = getActiveProfileId()): boolean {
+  try {
+    const raw = profileGetFor(profileId, 'tlc.endings');
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    const list = Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    if (list.includes(NIGHT0_ENDING_ID)) return false;
+    list.push(NIGHT0_ENDING_ID);
+    profileSetFor(profileId, 'tlc.endings', JSON.stringify(list));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Met à jour les six succès v5.6 à partir de la sauvegarde séparée de la nuit 0. */
+export function refreshNight0Achievements(profileId: ProfileId = getActiveProfileId()): string[] {
+  const st = loadNight0State(profileId);
+  let endings: string[] = [];
+  try {
+    const raw = profileGetFor(profileId, 'tlc.endings');
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    endings = Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    endings = [];
+  }
+  const checks: Array<[string, boolean]> = [
+    ['n0_first_call', st.finished],
+    ['n0_notebook', st.clues.length >= NIGHT0_CLUES_TOTAL],
+    ['n0_reels', st.cinematics.length >= NIGHT0_CINEMATICS_TOTAL],
+    ['n0_answer', st.choices.n0_final === 'answer'],
+    ['n0_ambience', st.callsDone.includes('n0_amb')],
+    ['n0_secret', endings.includes(NIGHT0_ENDING_ID)],
+  ];
+  const unlocked: string[] = [];
+  for (const [id, ok] of checks) {
+    if (!ok) continue;
+    try {
+      const raw = profileGetFor(profileId, 'tlc.achievements');
+      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+      const list = Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+      if (list.includes(id)) continue;
+      list.push(id);
+      profileSetFor(profileId, 'tlc.achievements', JSON.stringify(list));
+      unlocked.push(id);
+    } catch {
+      /* stockage indisponible */
+    }
+  }
+  return unlocked;
 }

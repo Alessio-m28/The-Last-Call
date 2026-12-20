@@ -1,7 +1,8 @@
 import type { GameState } from '../core/types';
 import { knownTruths } from './truth';
 import { CALLS, CLUES, DOCS, RECORDINGS } from './live';
-import { ENDING_COUNT } from '../core/ending-rules';
+import { ENDING_COUNT, NIGHT0_ENDING_ID } from '../core/ending-rules';
+import { loadNight0State, NIGHT0_CLUES_TOTAL, NIGHT0_CINEMATICS_TOTAL } from '../core/night0';
 import { hiddenEndingUnlocked } from '../core/presence';
 import { AFTERWORD_ID, BONUS_CALL_ID, HIDDEN_DOC_ID } from '../core/secrets';
 import { allProfilesUsed, profileGet } from '../core/profile';
@@ -428,6 +429,56 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     descriptionEn: 'Unlock the 14th secret ending by holding twelve calls and ten correct clues.',
     secret: true,
     check: () => loadLoopStore().secretUnlocked,
+  },
+  // ── v5.6 — six succès liés à la nuit 0 et à la 15e fin secrète ─────────────
+  {
+    id: 'n0_first_call',
+    title: 'La nuit d’avant',
+    titleEn: 'The night before',
+    description: 'Terminer la nuit 0 « Le premier appel ».',
+    descriptionEn: 'Complete Night 0 “The First Call”.',
+    check: () => loadNight0State().finished,
+  },
+  {
+    id: 'n0_notebook',
+    title: 'Carnet de 1974',
+    titleEn: 'The 1974 notebook',
+    description: 'Réunir les sept indices de la nuit 0.',
+    descriptionEn: 'Gather all seven clues in Night 0.',
+    check: () => loadNight0State().clues.length >= NIGHT0_CLUES_TOTAL,
+  },
+  {
+    id: 'n0_reels',
+    title: 'Les deux bandes',
+    titleEn: 'Both reels',
+    description: 'Voir les deux cinématiques de la nuit 0.',
+    descriptionEn: 'Watch both Night 0 cutscenes.',
+    check: () => loadNight0State().cinematics.length >= NIGHT0_CINEMATICS_TOTAL,
+  },
+  {
+    id: 'n0_answer',
+    title: 'Décrocher à l’aube',
+    titleEn: 'Pick up at dawn',
+    description: 'Donner son nom à la ligne 0 au dernier appel de la nuit 0.',
+    descriptionEn: 'Give your name to line 0 on Night 0’s final call.',
+    check: () => loadNight0State().choices.n0_final === 'answer',
+  },
+  {
+    id: 'n0_ambience',
+    title: 'La voix de fond',
+    titleEn: 'The background voice',
+    description: 'Écouter l’appel d’ambiance de la nuit 0 jusqu’au bout.',
+    descriptionEn: 'Listen to Night 0’s ambience call all the way through.',
+    check: () => loadNight0State().callsDone.includes('n0_amb'),
+  },
+  {
+    id: 'n0_secret',
+    title: 'La quinzième',
+    titleEn: 'The fifteenth',
+    description: 'Débloquer la 15e fin secrète « Le premier appel ».',
+    descriptionEn: 'Unlock the 15th secret ending, “The First Call”.',
+    secret: true,
+    check: (_state, endings) => endings.includes(NIGHT0_ENDING_ID),
   },
 ];
 

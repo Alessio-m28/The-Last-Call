@@ -29,7 +29,7 @@ export interface Night0Options {
   settings: Settings;
   onExit: () => void;
   /** Appelé une seule fois à la fin de la nuit 0 ; peut retourner un message (fin secrète). */
-  onComplete?: () => string | void;
+  onComplete?: () => string | void | Promise<string | void>;
 }
 
 const WHO: Record<string, [string, string]> = {
@@ -674,7 +674,14 @@ export async function renderNight0(host: HTMLElement, opts: Night0Options): Prom
         st.finishedAt = Date.now();
         persist();
         const msg = opts.onComplete?.();
-        renderDone(typeof msg === 'string' ? msg : '');
+        if (msg && typeof (msg as Promise<string | void>).then === 'function') {
+          void (msg as Promise<string | void>).then(
+            (resolved) => renderDone(typeof resolved === 'string' ? resolved : ''),
+            () => renderDone(),
+          );
+        } else {
+          renderDone(typeof msg === 'string' ? msg : '');
+        }
       });
       return;
     }

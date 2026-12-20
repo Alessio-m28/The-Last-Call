@@ -60,11 +60,11 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 {
   const endingIds = Object.keys(ENDINGS);
   const postIds = Object.keys(POSTLUDES);
-  expect(ENDING_COUNT === 14 && endingIds.length === 14, 'fourteen endings expected (7 v5.0 + echo_zero v5.1 + rekindle v5.2 + 4 Inès v5.3-v5.4 + loop_echo v5.5)');
+  expect(ENDING_COUNT === 15 && endingIds.length === 15, 'fifteen endings expected (7 v5.0 + echo_zero v5.1 + rekindle v5.2 + 4 Inès v5.3-v5.4 + loop_echo v5.5 + premier_appel v5.6)');
   expect(endingIds[8] === 'rekindle', 'the ninth ending (rekindle) must be listed last');
   expect(postIds.length === 8, `expected 8 playable epilogues, got ${postIds.length}`);
   const inesEndingIds = ['ines_relais', 'ines_echo', 'ines_manques', 'ines_temoins'];
-  expect(endingIds.filter((id) => id !== 'rekindle' && id !== 'loop_echo' && !inesEndingIds.includes(id)).every((id) => postIds.includes(id)) && postIds.every((id) => endingIds.includes(id)) && postIds.length === 8, 'epilogues must map 1:1 to the 8 classic endings (rekindle, Inès and La Boucle endings have no epilogue)');
+  expect(endingIds.filter((id) => id !== 'rekindle' && id !== 'loop_echo' && id !== 'premier_appel' && !inesEndingIds.includes(id)).every((id) => postIds.includes(id)) && postIds.every((id) => endingIds.includes(id)) && postIds.length === 8, 'epilogues must map 1:1 to the 8 classic endings (rekindle, Inès, La Boucle and Night 0 endings have no epilogue)');
   for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil']) expect(!!ENDINGS[id] && !!POSTLUDES[id], `historical ending/postlude ${id} missing`);
   expect(ENDINGS.echo_zero?.title === 'LE DERNIER APPEL' && POSTLUDES.echo_zero?.ending === 'echo_zero', 'v5.1 echo_zero ending/postlude missing');
   const allowedSfx = new Set<string>(POSTLUDE_SFX);
@@ -388,9 +388,9 @@ function SETTINGS_CLASS_KEYS_OK(): boolean {
   expect(Object.values(CALLS).filter((c) => !c.optional).length === 53, '47 historical calls + 6 night 7 calls must stay intact');
   expect(Object.keys(CLUES).length === 64, `64 clues expected (58 historical + 6 missed), got ${Object.keys(CLUES).length}`);
   expect(Object.keys(CLUES).filter((id) => !['opt_cafe_minuit', 'opt_neige_comptait', 'opt_orage_2011', 'opt_bande_zero', 'opt_derniere_sonnerie'].includes(id) && !id.startsWith('mf_')).length === 53, '49 historical clues + 4 night 7 clues must stay intact');
-  expect(Object.keys(ENDINGS).length === 14 && ENDING_COUNT === 14 && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins && !!ENDINGS.loop_echo, '14 endings expected (7 historical + echo_zero + rekindle + 4 Inès + loop_echo)');
+  expect(Object.keys(ENDINGS).length === 15 && ENDING_COUNT === 15 && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins && !!ENDINGS.loop_echo && !!ENDINGS.premier_appel, '15 endings expected (7 historical + echo_zero + rekindle + 4 Inès + loop_echo + premier_appel)');
   for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil']) expect(!!ENDINGS[id], `historical ending ${id} missing`);
-  expect(ACHIEVEMENTS.length === 50 && ACHIEVEMENTS.filter((a) => ['missed_first', 'missed_three', 'missed_all', 'board_link', 'board_hypothesis', 'board_stars'].includes(a.id)).length === 6, `50 achievements expected (38 historical + 6 v5.4 + 6 v5.5), got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 56 && ACHIEVEMENTS.filter((a) => ['missed_first', 'missed_three', 'missed_all', 'board_link', 'board_hypothesis', 'board_stars'].includes(a.id)).length === 6, `56 achievements expected (38 historical + 6 v5.4 + 6 v5.5 + 6 v5.6), got ${ACHIEVEMENTS.length}`);
   expect(Object.keys(RECORDINGS).length === 15, `15 recordings must stay intact, got ${Object.keys(RECORDINGS).length}`);
   expect(Object.keys(DOCS).length === 20, `20 documents expected, got ${Object.keys(DOCS).length}`);
   expect(SAVE_VERSION_CHECK === 1, 'save version must stay 1');
@@ -531,7 +531,7 @@ function SETTINGS_CLASS_KEYS_OK(): boolean {
     [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-5-0'"), 'pwa.ts: cache version not bumped to v5.5.0'],
     [pkg.version === '5.5.0', `package.json version is ${pkg.version}, expected 5.5.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v50.ts'), 'package.json: validate script must run validate-v50.ts'],
-    [htmlSrc.includes('v5.5') && htmlSrc.includes('LA BOUCLE') && htmlSrc.includes('64 appels') && htmlSrc.includes('64 indices') && htmlSrc.includes('14 fins') && htmlSrc.includes('50 succès') && htmlSrc.includes('8 épilogues jouables') && htmlSrc.includes('Dossier Bellgrave') && htmlSrc.includes('127 entrées'), 'index.html: v5.4 meta/counters missing'],
+    [htmlSrc.includes('v5.5') && htmlSrc.includes('LA BOUCLE') && htmlSrc.includes('64 appels') && htmlSrc.includes('64 indices') && htmlSrc.includes('15 fins') && htmlSrc.includes('56 succès') && htmlSrc.includes('8 épilogues jouables') && htmlSrc.includes('Dossier Bellgrave') && htmlSrc.includes('127 entrées'), 'index.html: v5.4 meta/counters missing'],
     [readme.includes('## Nouveautés v5.1') && readme.includes('tlc-shell-v5-1-0') && readme.includes('5.1.0') && readme.includes('validate-v51.ts') && readme.includes('52 appels') && readme.includes('54 indices') && readme.includes('8 fins') && readme.includes('109 entrées'), 'README.md: v5.1 section incomplete'],
     [bible.includes('## 17. v5.1') && bible.includes('PLUS BEAU, PLUS VIVANT') && bible.includes('echo_zero') && bible.includes('6 interludes') && bible.includes('52 appels') && bible.includes('54 indices') && bible.includes('8 fins'), 'docs/bible-narrative.md: section 17 v5.1 missing or incomplete'],
     [readme.includes('v5.0') && readme.includes('ÉDITION DÉFINITIVE') && readme.includes('épilogues jouables') && readme.includes('Dossier Bellgrave') && readme.includes('tlc-shell-v5-1-0') && readme.includes('5.1.0') && readme.includes('validate-v50.ts') && readme.includes('Police lisible') && /sans minutage/i.test(readme) && /sous-titres sonores/i.test(readme) && readme.includes('47 appels') && readme.includes('49 indices') && readme.includes('7 fins') && readme.includes('26 succès'), 'README.md: v5.0 section/documentation incomplete'],

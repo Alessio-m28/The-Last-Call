@@ -1299,9 +1299,31 @@ export class App implements Runtime {
     });
   }
 
-  /** v5.6 — fin de la nuit 0 ; la 15e fin et les succès sont branchés au lot 4. */
-  private onNight0Complete(): string | void {
-    return undefined;
+  /** v5.6 — fin de la nuit 0 : 15e fin secrète, six succès, sans toucher aux sauvegardes 1–7. */
+  private async onNight0Complete(): Promise<string | void> {
+    const [{ night0SecretReady }, { unlockNight0Ending, refreshNight0Achievements }] = await Promise.all([
+      import('../core/night0'),
+      import('../core/night0'),
+    ]);
+    const ready = night0SecretReady();
+    let isNew = false;
+    if (ready) isNew = unlockNight0Ending();
+    const unlocked = refreshNight0Achievements();
+    this.endings = this.readEndings();
+    this.achievements = this.readAchievements();
+    const en = getLocale() === 'en';
+    for (const id of unlocked) {
+      const a = ACHIEVEMENTS.find((item) => item.id === id);
+      if (a) this.toast(t('Succès débloqué', 'Achievement unlocked'), en ? (a.titleEn ?? a.title) : a.title, 'secret');
+    }
+    if (unlocked.length) Audio.sfx('chime');
+    if (!ready) return undefined;
+    const title = t('Fin secrète débloquée : Le premier appel (15 / 15)', 'Secret ending unlocked: The First Call (15 / 15)');
+    if (isNew) {
+      this.toast(title, t('La galerie et la complétion sont à jour.', 'The gallery and completion are up to date.'), 'secret');
+      Audio.sfx('chime');
+    }
+    return isNew ? title : t('Fin secrète « Le premier appel » — déjà dans la galerie (15 / 15).', 'Secret ending “The First Call” — already in the gallery (15 / 15).');
   }
 
   /** v5.2 — lance la nuit 7 « La nuit blanche » dans un emplacement, après la fin 8. */

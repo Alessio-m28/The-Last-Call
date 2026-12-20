@@ -215,7 +215,7 @@ function expect(cond: boolean, label: string): void {
 
   // Endings: 5 historical intact + 2 new.
   const keys = Object.keys(ENDINGS);
-  expect(keys.length === 14, `expected 14 endings (8 historiques + rekindle v5.2 + 4 fins Inès v5.3-v5.4 + loop_echo v5.5), got ${keys.length}`);
+  expect(keys.length === 15, `expected 15 endings (8 historiques + rekindle v5.2 + 4 fins Inès v5.3-v5.4 + loop_echo v5.5 + premier_appel v5.6), got ${keys.length}`);
   expect(keys.slice(0, 5).join(',') === 'disconnect,wrongline,lastmessage,relay,firstword', 'the 5 historical endings must keep their order');
   const historicalTitles: Record<string, string> = {
     disconnect: 'DÉCONNEXION',
@@ -395,7 +395,7 @@ function presenceFiredCheck(s: ReturnType<typeof newGame>, night: number): boole
     [swSrc.includes("const CACHE = 'tlc-shell-v5-5-0'"), 'sw.js: cache not bumped to v5.5.0'],
     [pkg.version === '5.5.0', `package.json version is ${pkg.version}, expected 5.3.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v44.ts'), 'package.json: validate script must run validate-v44'],
-    [htmlSrc.includes('v5.5') && htmlSrc.includes('64 appels') && htmlSrc.includes('64 indices') && htmlSrc.includes('14 fins') && htmlSrc.includes('50 succès') && htmlSrc.includes('Nouvelle partie +'), 'index.html: meta description not updated to v5.4'],
+    [htmlSrc.includes('v5.5') && htmlSrc.includes('64 appels') && htmlSrc.includes('64 indices') && htmlSrc.includes('15 fins') && htmlSrc.includes('56 succès') && htmlSrc.includes('Nouvelle partie +'), 'index.html: meta description not updated to v5.4'],
     [menuSrc.includes('ENDING_COUNT') && menuSrc.includes('v5.5 LA BOUCLE') && !menuSrc.includes('/ 5 fins'), 'menu.ts: dynamic ending count/version missing'],
     [readme.includes('v4.4') && readme.includes('LA PRÉSENCE') && readme.includes('42'), 'README.md: v4.4 section/counters missing'],
     [bible.includes('v4.4') && bible.includes('LA PRÉSENCE'), 'docs/bible-narrative.md: v4.4 section missing'],

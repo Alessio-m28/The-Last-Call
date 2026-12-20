@@ -311,7 +311,7 @@ const wiring: Array<[boolean, string]> = [
   [roomsSrc.includes("id: 'vestiaire'") && roomsSrc.includes("id: 'palier'") && roomsSrc.includes("id: 'sous_sol'"), 'rooms.ts: new rooms missing'],
   [swSrc.includes("const CACHE = 'tlc-shell-v5-5-0'"), 'sw.js: cache not bumped to v5.5.0'],
   [pkg.version === '5.5.0', `package.json version is ${pkg.version}, expected 5.3.0`],
-  [htmlSrc.includes('v5.5') && htmlSrc.includes('64 appels') && htmlSrc.includes('64 indices') && htmlSrc.includes('14 fins') && htmlSrc.includes('50 succès'), 'index.html: meta description not updated to v5.4'],
+  [htmlSrc.includes('v5.5') && htmlSrc.includes('64 appels') && htmlSrc.includes('64 indices') && htmlSrc.includes('15 fins') && htmlSrc.includes('56 succès'), 'index.html: meta description not updated to v5.4'],
 ];
 for (const [cond, msg] of wiring) expect(cond, msg);
 ok(`${wiring.length} wiring checks across app, runner, scene, view, rooms3d, rooms, sw, package and index`);

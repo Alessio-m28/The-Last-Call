@@ -145,21 +145,21 @@ const resetAll = (): void => {
   for (const clueId of MISSED_CLUE_IDS) {
     expect(DEDUCTIONS.some((d) => d.a === clueId || d.b === clueId), `missed clue ${clueId}: no deduction uses it`);
   }
-  expect(ENDING_COUNT === 14 && Object.keys(ENDINGS).length === 14, '14 endings expected');
+  expect(ENDING_COUNT === 15 && Object.keys(ENDINGS).length === 15, '15 endings expected');
   expect(INES_ALL_ENDING_IDS.join(',') === 'ines_relais,ines_echo,ines_manques,ines_temoins', 'four Inès ending ids/order mismatch');
   for (const id of [INES_MANQUES_ENDING, INES_TEMOINS_ENDING]) {
     const e = ENDINGS[id];
     expect(!!e && e.secret === true && e.lines.length >= 3 && e.lines.length <= 3 && !!e.title && !!e.subtitle && !!e.summary && !!e.condition && !!e.hint, `ending ${id}: short alternate ending incomplete`);
     expect(!POSTLUDES[id], `ending ${id}: Inès short ending must have no postlude`);
   }
-  expect(ACHIEVEMENTS.length === 50 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 50, `50 unique achievements expected, got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 56 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 56, `56 unique achievements expected, got ${ACHIEVEMENTS.length}`);
   for (const id of V54_ACHIEVEMENT_IDS) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
     expect(!!a && !!a.title && !!a.titleEn && !!a.description && !!a.descriptionEn && typeof a.check === 'function', `v5.4 achievement ${id}: incomplete`);
   }
   expect(META.version === '5.5.0' && GAME_CODENAME === 'LA BOUCLE', 'META version/codename v5.4 mismatch');
   expect(
-    META.calls === 64 && META.clues === 64 && META.endings === 14 && META.achievements === 50 && META.boardHypotheses >= 19 && META.codexTotal === 127 && META.epilogues === 8 && META.nights === 7,
+    META.calls === 64 && META.clues === 64 && META.endings === 15 && META.achievements === 56 && META.boardHypotheses >= 19 && META.codexTotal === 127 && META.epilogues === 8 && META.nights === 7,
     'META v5.4 counters mismatch',
   );
   expect(CODEX_TOTAL === 127 && CODEX_COUNTS.clues === 64 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.places === 14 && CODEX_COUNTS.characters === 12 && CODEX_COUNTS.recordings === 15, 'codex totals v5.4 mismatch');
@@ -407,7 +407,7 @@ const resetAll = (): void => {
   expect(sw.includes("CACHE_PREFIX = 'tlc-shell-'") && sw.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && sw.includes('caches.delete') && sw.includes("addEventListener('activate'"), 'sw.js: old cache purge missing');
   expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v5-5-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v5-5-0');
   const html = read('index.html');
-  for (const token of ['v5.5', 'LA BOUCLE', '64 appels', '64 indices', '14 fins', '50 succès', '127 entrées', "tableau d'enquête", 'FR/EN', '6 documents illustrés']) {
+  for (const token of ['v5.5', 'LA BOUCLE', '64 appels', '64 indices', '15 fins', '56 succès', '127 entrées', "tableau d'enquête", 'FR/EN', '6 documents illustrés']) {
     expect(html.toLowerCase().includes(token.toLowerCase()), `index.html: missing ${token}`);
   }
   const readme = read('README.md');

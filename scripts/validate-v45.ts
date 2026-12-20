@@ -84,7 +84,7 @@ function replayState(variant: string, night = 6): GameState {
   expect(REPLAY_VARIANT_COUNT === 7, `expected 7 replay echoes, got ${REPLAY_VARIANT_COUNT}`);
   expect(REPLAY_ENDING_ORDER.length === 7 && Object.keys(REPLAY_VARIANTS).length === 7, 'replay variants map/order mismatch');
   // v5.1 — les 7 fins historiques gardent leur écho ; la 8e fin cachée (echo_zero) n'en a pas.
-  for (const ending of Object.keys(ENDINGS).filter((id) => id !== 'echo_zero' && id !== 'rekindle' && id !== 'ines_relais' && id !== 'ines_echo' && id !== 'ines_manques' && id !== 'ines_temoins' && id !== 'loop_echo')) {
+  for (const ending of Object.keys(ENDINGS).filter((id) => id !== 'echo_zero' && id !== 'rekindle' && id !== 'ines_relais' && id !== 'ines_echo' && id !== 'ines_manques' && id !== 'ines_temoins' && id !== 'loop_echo' && id !== 'premier_appel')) {
     expect(REPLAY_ENDING_ORDER.includes(ending as never), `ending ${ending}: no New Game + echo`);
   }
   expect(!REPLAY_ENDING_ORDER.includes('echo_zero' as never), 'v5.1 hidden ending must not alter the 7 historical echoes');
@@ -276,7 +276,7 @@ function replayState(variant: string, night = 6): GameState {
 
   // Achievements: at least 20, unique, precise actions; all 16 historical ids kept.
   expect(ACHIEVEMENTS.length >= 20, `expected at least 20 achievements, got ${ACHIEVEMENTS.length}`);
-  expect(ACHIEVEMENTS.length === 50, `expected 50 achievements (38 historiques v4.4-v5.3 + 6 v5.4 + 6 v5.5), got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 56, `expected 56 achievements (38 historiques v4.4-v5.3 + 6 v5.4 + 6 v5.5 + 6 v5.6), got ${ACHIEVEMENTS.length}`);
   for (const id of ['night_7_done', 'ending_rekindle', 'time_trial_first', 'time_streak_six', 'time_full_run', 'dossier_cartographer']) {
     expect(ACHIEVEMENTS.some((a) => a.id === id), `v5.2 achievement ${id} missing`);
   }
@@ -486,7 +486,7 @@ function replayState(variant: string, night = 6): GameState {
     [swSrc.includes("const CACHE = 'tlc-shell-v5-5-0'"), 'sw.js: cache not bumped to v5.5.0'],
     [pkg.version === '5.5.0', `package.json version is ${pkg.version}, expected 5.3.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v45.ts'), 'package.json: validate script must run validate-v45'],
-    [htmlSrc.includes('v5.5') && htmlSrc.includes('64 appels') && htmlSrc.includes('64 indices') && htmlSrc.includes('14 fins') && htmlSrc.includes('50 succès') && htmlSrc.includes('Nouvelle partie +'), 'index.html: meta description not updated to v5.4'],
+    [htmlSrc.includes('v5.5') && htmlSrc.includes('64 appels') && htmlSrc.includes('64 indices') && htmlSrc.includes('15 fins') && htmlSrc.includes('56 succès') && htmlSrc.includes('Nouvelle partie +'), 'index.html: meta description not updated to v5.4'],
     [readme.includes('v4.5') && readme.includes('REJOUER') && readme.includes('Nouvelle partie +') && readme.includes('26 succès') && readme.includes('49 indices') && readme.includes('47 appels'), 'README.md: v4.5 section/counters missing'],
     [bible.includes('v4.5') && bible.includes('REJOUER') && bible.includes('Nouvelle partie +') && bible.includes('n6_bonus_nora') && bible.includes('lettre_nora_ines') && bible.includes('DERNIER MESSAGE'), 'docs/bible-narrative.md: v4.5 section missing'],
   ];

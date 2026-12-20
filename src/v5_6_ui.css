@@ -102,6 +102,13 @@ a:focus-visible,
   line-height: 1.6;
 }
 
+.n0-secret {
+  font-size: 0.84rem;
+  line-height: 1.55;
+  letter-spacing: 0.08em;
+  text-transform: none;
+}
+
 .screen {
   animation: v56ScreenIn 0.38s var(--ease) backwards;
 }

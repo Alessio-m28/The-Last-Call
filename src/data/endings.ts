@@ -262,6 +262,25 @@ export const ENDINGS: Record<string, EndingDef> = {
     ],
     secret: true,
   },
+  // ── v5.6 — 15e fin secrète, liée à la nuit 0 « Le premier appel » ────────────
+  premier_appel: {
+    id: 'premier_appel',
+    title: 'LE PREMIER APPEL',
+    subtitle: 'Fin secrète — la nuit 0 rouvre la ligne 00.',
+    summary: 'Vous avez écouté les six appels de la nuit 0, réuni les sept indices et répondu au dernier appel. Au matin, le standard de 1974 vous rend votre nom.',
+    condition: 'Terminer la nuit 0 « Le premier appel », réunir les 7 indices et donner son nom à la ligne 0 (choix « Je décroche »).',
+    hint: 'La nuit 0 garde une ligne ouverte. Réunissez les sept indices et donnez votre nom quand le standard appelle.',
+    memory: 'À l’aube, la ligne 0 ne réclame plus une voix : elle répond avec la vôtre, quinze ans avant que vous décrochiez.',
+    lines: [
+      'L’aube entre dans la salle des opérateurs par les vitres du hall. Sur la console, la ligne 0 ne grésille plus. Elle attend, comme un combiné qu’on tient à hauteur de bouche.',
+      'Vous avez écouté les six appels. Le poste 04, la ligne muette, les treize marches, l’enfant de 2011, le standard de 1974, la cire chaude. Sept indices, sept morceaux d’une même voix.',
+      'Dans le carnet, la dernière ligne n’est plus une question. C’est une date : « 14 mars 2011 — 02:14 ». En dessous, votre écriture a ajouté : « Cette fois, quelqu’un a décroché. »',
+      'Vous prenez le combiné. « Ici le poste 04. » La phrase sort toute seule, avec la voix de ceux qui l’ont dite avant vous, Mme Arnaud, les opérateurs de nuit, tous ceux qui ont tenu la ligne jusqu’à l’aube.',
+      'Le standard de 1974 se tait. Puis, une à une, les fiches se retirent d’elles-mêmes. La ligne 0 se rallume une dernière fois, non pour appeler : pour répondre. Votre nom est inscrit sur la fiche, à côté de celui de l’enfant.',
+      'Quinze ans plus tard, un opérateur prendra le poste 04 pour la première fois. Sur la console, la ligne 0 aura déjà décroché. Elle dira seulement : « Tu en as mis du temps. »',
+    ],
+    secret: true,
+  },
 };
 
 export * from '../core/ending-rules';

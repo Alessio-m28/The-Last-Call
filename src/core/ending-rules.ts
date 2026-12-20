@@ -32,7 +32,8 @@ export type CanonicalEndingId =
   | 'ines_echo'
   | 'ines_manques'
   | 'ines_temoins'
-  | 'loop_echo';
+  | 'loop_echo'
+  | 'premier_appel';
 
 /** The secret ending needs the five optional clues, the full tape and Ilya. */
 export function secretEndingUnlocked(state: GameState): boolean {
@@ -87,10 +88,13 @@ export function echoZeroUnlocked(state: GameState): boolean {
   );
 }
 
-export const ENDING_COUNT = 14;
+export const ENDING_COUNT = 15;
 
 /** v5.5 — 14e fin secrète, débloquée uniquement depuis La Boucle. */
 export const LOOP_ENDING_ID = 'loop_echo';
+
+/** v5.6 — 15e fin secrète, débloquée uniquement en terminant la nuit 0. Jamais proposée à la finale. */
+export const NIGHT0_ENDING_ID = 'premier_appel';
 
 /**
  * v5.2 — 9e fin « Le standard rallume » : uniquement à l'issue de la nuit 7,

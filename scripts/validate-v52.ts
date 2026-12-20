@@ -170,7 +170,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 
   // 9e fin : débloquée uniquement en nuit 7 avec les 6 appels + fiche du toit.
   const ids = Object.keys(ENDINGS);
-  expect(ids.length === 14 && ENDING_COUNT === 14 && NINTH_ENDING_ID === 'rekindle', '14 endings expected with rekindle as ninth');
+  expect(ids.length === 15 && ENDING_COUNT === 15 && NINTH_ENDING_ID === 'rekindle' && ids[13] === 'loop_echo' && ids[14] === 'premier_appel', '15 endings expected with rekindle as ninth, loop_echo 14th and premier_appel 15th');
   expect(ids[8] === 'rekindle', 'rekindle must be listed in 9th position');
   expect(ENDINGS.rekindle.title === 'LE STANDARD RALLUME', '9th ending title mismatch');
   expect(!night7Unlocked([]) && !night7Unlocked(['firstword', 'echo_zero']) === false && night7Unlocked(['echo_zero']), 'night 7 must unlock after echo_zero');
@@ -295,7 +295,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 
 // ── 5. Succès (32) et traductions FR/EN ────────────────────────────────────
 {
-  expect(ACHIEVEMENTS.length === 50 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 50, '50 unique achievements expected (38 historical + 6 v5.4 + 6 v5.5)');
+  expect(ACHIEVEMENTS.length === 56 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 56, '56 unique achievements expected (38 historical + 6 v5.4 + 6 v5.5 + 6 v5.6)');
   for (const id of ['night_7_done', 'ending_rekindle', 'time_trial_first', 'time_streak_six', 'time_full_run', 'dossier_cartographer']) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
     expect(!!a, `v5.2 achievement ${id} missing`);
@@ -351,12 +351,12 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   expect(pkg.version === '5.5.0', `package.json version is ${pkg.version}`);
   expect(lock.version === '5.5.0' && lock.packages?.['']?.version === '5.5.0', 'package-lock.json version must be 5.5.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v52.ts'), 'package.json: validate must run validate-v52.ts');
-  expect(META.version === '5.5.0' && META.calls === 64 && META.clues === 64 && META.endings === 14 && META.epilogues === 8 && META.achievements === 50 && META.interludes === 8 && META.codexTotal === 127 && META.nights === 7, 'meta.ts counters mismatch');
+  expect(META.version === '5.5.0' && META.calls === 64 && META.clues === 64 && META.endings === 15 && META.epilogues === 8 && META.achievements === 56 && META.interludes === 8 && META.codexTotal === 127 && META.nights === 7, 'meta.ts counters mismatch');
   expect(CODEX_TOTAL === 127 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.places === 14 && CODEX_COUNTS.clues === 64 && CODEX_COUNTS.recordings === 15, 'codex totals mismatch');
   expect(swSrc.includes("const CACHE = 'tlc-shell-v5-5-0'") && swSrc.includes('service worker v5.5'), 'sw.js: v5.4 cache missing');
   expect(swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && swSrc.includes('caches.delete'), 'sw.js: old cache purge missing');
   expect(pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-5-0'"), 'pwa.ts: CACHE_VERSION not v5.4');
-  for (const token of ['v5.5', 'LA BOUCLE', '64 appels', '64 indices', '14 fins', '8 épilogues jouables', '8 interludes', '50 succès', '127 entrées', 'Nouvelle partie +']) {
+  for (const token of ['v5.5', 'LA BOUCLE', '64 appels', '64 indices', '15 fins', '8 épilogues jouables', '8 interludes', '56 succès', '127 entrées', 'Nouvelle partie +']) {
     expect(html.includes(token), `index.html: missing ${token}`);
   }
   expect(readme.includes('## Nouveautés v5.2 — PLUS RAPIDE, PLUS PROFOND'), 'README.md: v5.2 section missing');
