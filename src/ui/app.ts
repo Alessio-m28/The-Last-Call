@@ -1242,6 +1242,7 @@ export class App implements Runtime {
       onNight0: () => void this.startNight0(),
       onNight8: () => void this.startNight8(),
       onNight9: () => void this.startNight9(),
+      onListenLine: () => void this.startListenLine(),
       onNewGamePlus: (slot: number, variantId: string, character?: CharacterId) => void this.startNew(slot, variantId, character),
       onContinue: () => void this.continueGame(),
       onStory: () => this.showStory(),
@@ -1364,6 +1365,18 @@ export class App implements Runtime {
       Audio.sfx('chime');
     }
     return isNew ? title : t('Fin secrète « Le dernier opérateur » — déjà dans la galerie (16 / 16).', 'Secret ending “The Last Operator” — already in the gallery (16 / 16).');
+  }
+
+  /** v5.8 — lance la Ligne d'écoute (mode autonome, chunk séparé). */
+  private async startListenLine(): Promise<void> {
+    const { renderListenLine } = await import('./listen-line');
+    this.uiEl.innerHTML = '';
+    await renderListenLine(this.uiEl, {
+      onExit: () => {
+        void this.loadMenus().then((m) => m.showMain());
+      },
+      onAchievement: (id: string) => this.unlockAchievement(id),
+    });
   }
 
   /** v5.8 — lance la nuit 9 « Le fil » (module et sauvegarde séparés). */

@@ -61,6 +61,8 @@ export interface MenuActions {
   onNight8?: () => void;
   /** v5.8 — lancer la nuit 9 « Le fil » (sauvegarde séparée). */
   onNight9?: () => void;
+  /** v5.8 — mode autonome « Ligne d'écoute » (QCM, handicaps, top 10 local). */
+  onListenLine?: () => void;
   onGuide: () => void;
   onCredits: () => void;
   onMainMenu: () => void;
@@ -285,11 +287,13 @@ export class Menus {
     const storyBtn = decorate(button('L’histoire jusqu’ici', '', () => this.actions.onStory()), 'Résumé des nuits précédentes', '', '≡');
     const creditsBtn = decorate(button('Crédits', '', () => this.showCredits()), 'Générique et mentions', '', '·');
     const listenBtn = decorate(button(t('Mode écoute', 'Listen mode'), '', () => void this.showListen()), t('Relire les bandes avec sous-titres, pause et vitesse', 'Replay tapes with subtitles, pause and speed'), `${META.codexRecordings} ${t('bandes', 'tapes')}`, '♫');
+    const listenLineBtn = decorate(button(t('Ligne d’écoute', 'Listen Line'), '', () => this.actions.onListenLine?.()), t('Rejouez une nuit en QCM avec un handicap : sans journal, sans sous-titres, horloge réduite, une seule chance', 'Replay a night as a quiz with a handicap: no notebook, no subtitles, reduced clock, one chance'), t('NOUVEAU — 4 HANDICAPS', 'NEW — 4 HANDICAPS'), '◎');
+    listenLineBtn.setAttribute('data-menu-listenline', '1');
     const loopBtn = decorate(button(t('La Boucle', 'The Loop'), '', () => void this.showLoop()), t('Nuit sans fin : mémoire qui se dégrade, score et classement local', 'Endless night: memory breaks down, score and local leaderboard'), t('HORS PARCOURS', 'SIDE MODE'), '∞');
     const projectionBtn = decorate(button(t('Salle de projection', 'Projection room'), '', () => void this.showProjection()), t('Revoyez les cinématiques : pause, chapitres, reprise', 'Replay cutscenes: pause, chapters, resume'), t('CINÉMATHÈQUE', 'CUTSCENES'), '▷');
     const archivesBtn = decorate(button(t('Archives — appels', 'Archives — calls'), '', () => void this.showArchives()), t('Réécoutez les appels déjà entendus : sous-titres, annotation de l’indice, saut vers le Dossier', 'Replay heard calls: subtitles, clue annotation, jump to the Dossier'), t('MODE ARCHIVES', 'ARCHIVE MODE'), '◉');
     archivesBtn.setAttribute('data-menu-archives', '1');
-    const nightsBtn = decorate(button(t('Menu des nuits', 'Night menu'), '', () => this.showNights()), t('Nuit 0, nuits 1 à 7 et nuit 8 — Le dernier opérateur, sauvegardes', 'Night 0, nights 1–7 and Night 8 — The Last Operator, saves'), t('9 NUITS', '9 NIGHTS'), '☰');
+    const nightsBtn = decorate(button(t('Menu des nuits', 'Night menu'), '', () => this.showNights()), t('Nuit 0, nuits 1 à 7, nuit 8 et nuit 9 — Le fil, sauvegardes', 'Night 0, nights 1–7, Night 8 and Night 9 — The Thread, saves'), t('10 NUITS', '10 NIGHTS'), '☰');
     contBtn.dataset.primaryAction = 'continue';
     const activeProfile = getProfile(getActiveProfileId());
     const anomalyTotal = loadAnomalyJournal().length;
@@ -368,6 +372,7 @@ export class Menus {
             listenBtn,
             archivesBtn,
             projectionBtn,
+            listenLineBtn,
             loopBtn,
             creditsBtn,
           ]),
