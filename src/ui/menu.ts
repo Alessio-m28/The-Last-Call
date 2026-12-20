@@ -284,6 +284,8 @@ export class Menus {
     const listenBtn = decorate(button(t('Mode écoute', 'Listen mode'), '', () => void this.showListen()), t('Relire les bandes avec sous-titres, pause et vitesse', 'Replay tapes with subtitles, pause and speed'), `${META.codexRecordings} ${t('bandes', 'tapes')}`, '♫');
     const loopBtn = decorate(button(t('La Boucle', 'The Loop'), '', () => void this.showLoop()), t('Nuit sans fin : mémoire qui se dégrade, score et classement local', 'Endless night: memory breaks down, score and local leaderboard'), t('HORS PARCOURS', 'SIDE MODE'), '∞');
     const projectionBtn = decorate(button(t('Salle de projection', 'Projection room'), '', () => void this.showProjection()), t('Revoyez les cinématiques : pause, chapitres, reprise', 'Replay cutscenes: pause, chapters, resume'), t('CINÉMATHÈQUE', 'CUTSCENES'), '▷');
+    const archivesBtn = decorate(button(t('Archives — appels', 'Archives — calls'), '', () => void this.showArchives()), t('Réécoutez les appels déjà entendus : sous-titres, annotation de l’indice, saut vers le Dossier', 'Replay heard calls: subtitles, clue annotation, jump to the Dossier'), t('MODE ARCHIVES', 'ARCHIVE MODE'), '◉');
+    archivesBtn.setAttribute('data-menu-archives', '1');
     const nightsBtn = decorate(button(t('Menu des nuits', 'Night menu'), '', () => this.showNights()), t('Nuit 0, nuits 1 à 7 et nuit 8 — Le dernier opérateur, sauvegardes', 'Night 0, nights 1–7 and Night 8 — The Last Operator, saves'), t('9 NUITS', '9 NIGHTS'), '☰');
     contBtn.dataset.primaryAction = 'continue';
     const activeProfile = getProfile(getActiveProfileId());
@@ -361,6 +363,7 @@ export class Menus {
             loadBtn,
             storyBtn,
             listenBtn,
+            archivesBtn,
             projectionBtn,
             loopBtn,
             creditsBtn,
@@ -979,6 +982,22 @@ export class Menus {
     );
     root.appendChild(page);
     this.present(root);
+  }
+
+  /** v5.7 — mode Archives : réécoute des appels entendus, sous-titres, annotation, saut au Dossier. */
+  async showArchives(initialCallId?: string): Promise<void> {
+    this.stopMenuAmbience();
+    this.host.innerHTML = '';
+    Audio.music('menu');
+    const { renderArchives } = await import('./archives');
+    await renderArchives(this.host, {
+      initialCallId,
+      onBack: () => this.showMain(),
+      onOpenDossier: (tab, focusId) => {
+        void this.showCodex(tab, focusId);
+      },
+      onAchievement: (id) => this.actions.onAchievement?.(id),
+    });
   }
 
   /** v5.6 — salle de projection : cinémathèque du profil, lecteur avec pause, chapitres et reprise. */
