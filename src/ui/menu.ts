@@ -275,6 +275,7 @@ export class Menus {
     const storyBtn = decorate(button('L’histoire jusqu’ici', '', () => this.actions.onStory()), 'Résumé des nuits précédentes', '', '≡');
     const creditsBtn = decorate(button('Crédits', '', () => this.showCredits()), 'Générique et mentions', '', '·');
     const listenBtn = decorate(button(t('Mode écoute', 'Listen mode'), '', () => void this.showListen()), t('Relire les bandes avec sous-titres, pause et vitesse', 'Replay tapes with subtitles, pause and speed'), `${Object.keys(RECORDINGS).length} ${t('bandes', 'tapes')}`, '♫');
+    const loopBtn = decorate(button(t('La Boucle', 'The Loop'), '', () => void this.showLoop()), t('Nuit sans fin : mémoire qui se dégrade, score et classement local', 'Endless night: memory breaks down, score and local leaderboard'), t('HORS PARCOURS', 'SIDE MODE'), '∞');
     contBtn.dataset.primaryAction = 'continue';
     const activeProfile = getProfile(getActiveProfileId());
     const anomalyTotal = loadAnomalyJournal().length;
@@ -350,6 +351,7 @@ export class Menus {
             loadBtn,
             storyBtn,
             listenBtn,
+            loopBtn,
             creditsBtn,
           ]),
         ]),
@@ -767,6 +769,19 @@ export class Menus {
    * bandes découverts au fil des parties. v5.2 ajoute le plan interactif de
    * l'immeuble (onglet « Plan ») avec liens directs vers les fiches.
    */
+  /** v5.5 — La Boucle : mode hors parcours, stockage séparé des sauvegardes. */
+  async showLoop(): Promise<void> {
+    this.host.innerHTML = '';
+    Audio.music('menu');
+    await Promise.all([ensureCoreData(), ensureAllCalls()]);
+    const { renderLoop } = await import('./loop');
+    let seed: string | undefined;
+    try { seed = new URLSearchParams(location.search).get('loopSeed') || undefined; } catch { seed = undefined; }
+    const view = renderLoop({ onBack: () => this.showMain(), seed });
+    this.host.appendChild(view.root);
+    this.present(view.root);
+  }
+
   /** v5.5 — mode écoute : relire les bandes avec sous-titres, pause et vitesse. */
   async showListen(initialId?: string, fromCodex = false): Promise<void> {
     this.host.innerHTML = '';
