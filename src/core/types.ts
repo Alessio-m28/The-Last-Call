@@ -361,6 +361,8 @@ export interface Settings {
   dyslexiaFont: boolean;
   /** v5.0 — réduit le grain, les secousses et les flashs. */
   reduceEffects: boolean;
+  /** v5.9 — réduit spécifiquement les effets clignotants et stroboscopiques. */
+  reduceFlashing: boolean;
   /** v5.0 — les appels attendent le joueur, sans compte à rebours. */
   untimedMode: boolean;
   /** v5.0 — sous-titres sonores des sons importants. */

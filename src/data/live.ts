@@ -191,13 +191,14 @@ export async function ensureAllCalls(): Promise<void> {
 export async function ensureCoreData(): Promise<void> {
   if (!corePromise) {
     corePromise = (async () => {
-      const [arch, cine, cine7, cine0, cine8, cine9, conv, end, inter, nights, clues, post, insp, ach] = await Promise.all([
+      const [arch, cine, cine7, cine0, cine8, cine9, cine10, conv, end, inter, nights, clues, post, insp, ach] = await Promise.all([
         import('./archives'),
         import('./cinematics'),
         import('./cinematics7'),
         import('./night0'),
         import('./night8'),
         import('./night9'),
+        import('./night10'),
         import('./convos'),
         import('./endings'),
         import('./interludes'),
@@ -212,7 +213,7 @@ export async function ensureCoreData(): Promise<void> {
       MAILS = arch.MAILS;
       MONITOR_LINES = arch.MONITOR_LINES;
       COMPARE_PAIRS = arch.COMPARE_PAIRS;
-      CINEMATICS = { ...cine.CINEMATICS, ...cine7.NIGHT7_CINEMATICS, ...cine0.NIGHT0_CINEMATICS, ...cine8.NIGHT8_CINEMATICS, ...cine9.NIGHT9_CINEMATICS };
+      CINEMATICS = { ...cine.CINEMATICS, ...cine7.NIGHT7_CINEMATICS, ...cine0.NIGHT0_CINEMATICS, ...cine8.NIGHT8_CINEMATICS, ...cine9.NIGHT9_CINEMATICS, ...cine10.NIGHT10_CINEMATICS };
       CONVOS = conv.CONVOS;
       convoFn = conv.getConvoFor;
       ENDINGS = end.ENDINGS;

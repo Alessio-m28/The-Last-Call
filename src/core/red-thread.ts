@@ -89,6 +89,9 @@ export const RED_THREAD_CLUE_IDS: string[] = (() => {
   return out;
 })();
 
+/** v5.9 — ids des sept hypothèses justes (exigées par la 18e fin cachée). */
+export const RED_THREAD_TRUE_IDS: string[] = RED_THREAD_HYPOTHESES.filter((hyp) => hyp.kind === 'true').map((hyp) => hyp.id);
+
 export function redThreadStats(state: RedThreadState): { solved: number; total: number; falseAttempts: number; tried: number } {
   return {
     solved: state.solved.length,

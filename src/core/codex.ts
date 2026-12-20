@@ -15,6 +15,7 @@ import { outgoingCluesForProfile, loadOutgoingStore } from './outgoing';
 import { loadNight8State } from './night8';
 import { loadNight0State } from './night0';
 import { loadNight9State } from './night9';
+import { loadNight10State } from './night10';
 
 export const CODEX_STORAGE_KEY = 'tlc.codex.v1';
 /** v5.2 — le plan interactif a été consulté (débloque le succès Cartographe). */
@@ -170,6 +171,8 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   let n0Calls: string[] = [];
   let n9Calls: string[] = [];
   let n9Clues: string[] = [];
+  let n10Calls: string[] = [];
+  let n10Clues: string[] = [];
   try {
     n8Calls = loadNight8State().callsDone;
     n0Calls = loadNight0State().callsDone;
@@ -177,6 +180,9 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
     const st9 = loadNight9State();
     n9Calls = st9.callsDone;
     n9Clues = st9.clues;
+    const st10 = loadNight10State();
+    n10Calls = st10.callsDone;
+    n10Clues = st10.clues;
   } catch {
     /* stockage indisponible */
   }
@@ -226,6 +232,11 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   if (n9Calls.includes('n9_c01') || ending('le_fil')) characters.add('ligne_controle');
   if (n9Calls.includes('n9_c03') || n9Clues.includes('n9_carton_2011')) characters.add('archiviste_nuit');
   if (n9Calls.includes('n9_c06') || n9Calls.includes('n9_c08') || ending('le_fil')) characters.add('standard_secours');
+  // v5.9 — personnages et lieux de la nuit 10 « L'émetteur ».
+  if (n10Calls.includes('n10_c01') || n10Calls.includes('n10_c09') || ending('l_emetteur')) characters.add('emetteur');
+  if (n10Calls.includes('n10_c05') || n10Calls.includes('n10_c08') || n10Clues.includes('n10_nora_emission') || ending('l_emetteur')) characters.add('nora_emission');
+  if (n10Calls.includes('n10_c07') || n10Clues.includes('n10_verite_suture') || ending('l_emetteur')) characters.add('directeur_suture');
+  if (n10Calls.includes('n10_c03') || n10Clues.includes('n10_antenne_relais')) characters.add('antenniste');
 
   const places = new Set<string>(rooms);
   // v5.7 — lieux des appels sortants et de la nuit 8.
@@ -235,6 +246,9 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   if (n9Calls.includes('n9_c02') || n9Calls.includes('n9_c04') || ending('le_fil')) places.add('archives_municipales');
   if (n9Calls.includes('n9_c03') || ending('le_fil')) places.add('depot_suture');
   if (n9Calls.includes('n9_c06') || n9Calls.includes('n9_c08') || ending('le_fil')) places.add('salle_fil');
+  if (n10Calls.includes('n10_c03') || n10Calls.includes('n10_c01') || ending('l_emetteur')) places.add('antenne_bellgrave');
+  if (n10Calls.includes('n10_c01') || n10Calls.includes('n10_c06') || ending('l_emetteur')) places.add('studio_044');
+  if (n10Calls.includes('n10_c03') || n10Calls.includes('n10_c08') || ending('l_emetteur')) places.add('relais_mireval');
 
   const stored = normalizeCodexStored(input.stored);
   const mergedClues = uniq([...clues, ...stored.clues]);

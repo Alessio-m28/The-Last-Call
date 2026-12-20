@@ -98,7 +98,6 @@ import { clamp, clockString, enterFullscreen, exitFullscreen, fullscreenSupporte
 import { CALLS, CINEMATICS, CONVOS, DOCS, ENDINGS, INTERLUDES, NIGHTS, RECORDINGS, POSTLUDES, CLUES, ACHIEVEMENTS, getConvoFor, getInspect } from '../data/live';
 import { ensureCoreData, ensureAllCalls, ensureGameData, preloadNightCalls } from '../data/live';
 import type { InterludeView } from './interlude';
-import { epilogueFor } from '../data/epilogues';
 import { ENDING_COUNT, INES_ALL_ENDING_IDS, availableEndingIds, night7EndingUnlocked, night7Unlocked, secretEndingUnlocked } from '../core/ending-rules';
 import { missedCluesForProfile } from '../core/missed';
 import { NIGHT_DATES, NIGHT_TITLES, speakerName } from '../data/characters';
@@ -120,50 +119,13 @@ import { applyI18n, choiceTag, ensureContentDictionary, getLocale, setLocale, t,
 
 const INES_ORDER = [...INES_NOTES].sort((a, b) => a.night - b.night);
 
-const PRESENCE_EN: Record<PresenceSignKind, { label: string; text: string; omen: string }> = {
-  trace: {
-    label: 'Wet footprints',
-    text: 'Three pale footprints cross the room and stop in front of a door. The water is icy. The steps are too narrow for an adult.',
-    omen: 'Something has left a room. The building plan has shifted.',
-  },
-  cold: {
-    label: 'Cellar cold',
-    text: 'The air in the room turned freezing in seconds. Your breath shows. On the wall, a crisp patch of condensation draws a hand at shoulder height.',
-    omen: 'The cold moves into a nearby room. The plan has shifted.',
-  },
-  light: {
-    label: 'Light gone out',
-    text: 'The room’s ceiling light is dead. Not a broken bulb: the power is still there, but the light withdrew as if someone had blown on it.',
-    omen: 'A light has just gone out behind you. The plan has shifted.',
-  },
-  sound: {
-    label: 'Footsteps moving away',
-    text: 'Something has just left the room. Footsteps recede down the corridor, slow, steady, then stop dead. The silence that follows weighs heavier than the noise.',
-    omen: 'Footsteps move away through the building. The plan has shifted.',
-  },
-};
+let appEn: typeof import('../i18n/app-en') | null = null;
 
-const PLAN_ROOM_EN: Record<string, { name: string; short: string }> = {
-  accueil: { name: 'Reception', short: 'REC' },
-  salle: { name: 'Operators’ room', short: 'OPS' },
-  couloir: { name: 'Corridor', short: 'COR' },
-  bureau: { name: 'Supervisor’s office', short: 'SUP' },
-  repos: { name: 'Break room', short: 'BRE' },
-  sanitaires: { name: 'Toilets', short: 'TOI' },
-  surveillance: { name: 'Surveillance room', short: 'SUR' },
-  archives: { name: 'Archives', short: 'ARC' },
-  technique: { name: 'Technical room', short: 'TEC' },
-  vestiaire: { name: 'Operators’ locker room', short: 'LOC' },
-  palier: { name: 'Lift landing', short: 'LIF' },
-  sous_sol: { name: 'Basement store room', short: 'BS' },
-};
 function planRoom(id: string): { name: string; short: string } {
-  const raw = ROOM_PLAN[id];
-  if (getLocale() === 'en' && PLAN_ROOM_EN[id]) return PLAN_ROOM_EN[id];
-  return { name: raw?.name ?? id, short: raw?.short ?? '?' };
+  return appEn?.APP_PLAN_ROOM_EN[id] ?? { name: ROOM_PLAN[id]?.name ?? id, short: ROOM_PLAN[id]?.short ?? '?' };
 }
 function signCopy(kind: PresenceSignKind, fallback: { label?: string; text?: string; omen?: string }): { label: string; text: string; omen: string } {
-  if (getLocale() === 'en' && PRESENCE_EN[kind]) return PRESENCE_EN[kind];
+  if (getLocale() === 'en' && appEn?.APP_PRESENCE_EN[kind]) return appEn.APP_PRESENCE_EN[kind];
   return { label: fallback.label ?? '', text: fallback.text ?? '', omen: fallback.omen ?? '' };
 }
 
@@ -172,7 +134,9 @@ let contentLocaleLoaded = false;
 
 async function applyContentLocaleFor(locale: 'fr' | 'en'): Promise<void> {
   setLocale(locale);
-  if (locale === 'en') await ensureContentDictionary();
+  if (locale === 'en') {
+    await Promise.all([ensureContentDictionary(), import('../i18n/app-en').then((m) => { appEn = m; })]);
+  }
   if (locale === 'fr' && !contentLocaleLoaded) return;
   const mod = await import('../core/content-runtime');
   await mod.applyContentLocale(locale);
@@ -653,9 +617,10 @@ export class App implements Runtime {
     }, 200);
   }
 
-  openEnding(id: string): void {
+  async openEnding(id: string): Promise<void> {
     const def = ENDINGS[id] ?? ENDINGS.disconnect;
     if (!this._state) return;
+    const { epilogueFor } = await import('../data/epilogues');
     this.closeAllOverlays();
     this.setHudVisible(false);
     this.world?.setVisible(false);
@@ -1242,7 +1207,9 @@ export class App implements Runtime {
       onNight0: () => void this.startNight0(),
       onNight8: () => void this.startNight8(),
       onNight9: () => void this.startNight9(),
+      onNight10: () => void this.startNight10(),
       onListenLine: () => void this.startListenLine(),
+      onNuitBlaque: () => void this.startNuitBlaque(),
       onNewGamePlus: (slot: number, variantId: string, character?: CharacterId) => void this.startNew(slot, variantId, character),
       onContinue: () => void this.continueGame(),
       onStory: () => this.showStory(),
@@ -1339,32 +1306,8 @@ export class App implements Runtime {
       onExit: () => {
         void this.loadMenus().then((m) => m.showMain());
       },
-      onComplete: () => this.onNight8Complete(),
+      onComplete: () => this.completeNight('n8'),
     });
-  }
-
-  /** v5.7 — fin de la nuit 8 : 16e fin secrète et succès associés, sans toucher aux sauvegardes. */
-  private async onNight8Complete(): Promise<string | void> {
-    const { night8SecretReady, unlockNight8Ending, refreshNight8Achievements } = await import('../core/night8');
-    const ready = night8SecretReady();
-    let isNew = false;
-    if (ready) isNew = unlockNight8Ending();
-    const unlocked = refreshNight8Achievements();
-    this.endings = this.readEndings();
-    this.achievements = this.readAchievements();
-    const en = getLocale() === 'en';
-    for (const id of unlocked) {
-      const a = ACHIEVEMENTS.find((item) => item.id === id);
-      if (a) this.toast(t('Succès débloqué', 'Achievement unlocked'), en ? (a.titleEn ?? a.title) : a.title, 'secret');
-    }
-    if (unlocked.length) Audio.sfx('chime');
-    if (!ready) return undefined;
-    const title = t('Fin secrète débloquée : Le dernier opérateur (16 / 16)', 'Secret ending unlocked: The Last Operator (16 / 16)');
-    if (isNew) {
-      this.toast(title, t('La galerie et la complétion sont à jour.', 'The gallery and completion are up to date.'), 'secret');
-      Audio.sfx('chime');
-    }
-    return isNew ? title : t('Fin secrète « Le dernier opérateur » — déjà dans la galerie (16 / 16).', 'Secret ending “The Last Operator” — already in the gallery (16 / 16).');
   }
 
   /** v5.8 — lance la Ligne d'écoute (mode autonome, chunk séparé). */
@@ -1388,32 +1331,84 @@ export class App implements Runtime {
       onExit: () => {
         void this.loadMenus().then((m) => m.showMain());
       },
-      onComplete: () => this.onNight9Complete(),
+      onComplete: () => this.completeNight('n9'),
     });
   }
 
-  /** v5.8 — fin de la nuit 9 : 17e fin secrète et succès associés, sans toucher aux sauvegardes. */
-  private async onNight9Complete(): Promise<string | void> {
-    const { night9SecretReady, unlockNight9Ending, refreshNight9Achievements } = await import('../core/night9');
-    const ready = night9SecretReady();
-    let isNew = false;
-    if (ready) isNew = unlockNight9Ending();
-    const unlocked = refreshNight9Achievements();
+  /** v5.9 — lance la nuit 10 « L'émetteur » (module et sauvegarde séparés). */
+  private async startNight10(): Promise<void> {
+    const { renderNight10 } = await import('./night10');
+    this.uiEl.innerHTML = '';
+    await renderNight10(this.uiEl, {
+      settings: this.settings,
+      onExit: () => {
+        void this.loadMenus().then((m) => m.showMain());
+      },
+      onComplete: () => this.completeNight('n10'),
+    });
+  }
+
+  /** v5.8/v5.9 — fin des nuits scénarisées : fin secrète, succès et galerie, sans toucher aux sauvegardes. */
+  private async completeNight(kind: 'n8' | 'n9' | 'n10'): Promise<string | void> {
+    let res: { ready: boolean; isNew: boolean; unlocked: string[]; finalChoice?: string; missingThread?: number; missingClues?: number };
+    if (kind === 'n8') {
+      const m = await import('../core/night8');
+      const ready = m.night8SecretReady();
+      res = { ready, isNew: ready ? m.unlockNight8Ending() : false, unlocked: m.refreshNight8Achievements() };
+    } else if (kind === 'n9') {
+      const m = await import('../core/night9');
+      const ready = m.night9SecretReady();
+      res = { ready, isNew: ready ? m.unlockNight9Ending() : false, unlocked: m.refreshNight9Achievements() };
+    } else {
+      res = await (await import('../core/night10')).completeNight10ForUi();
+    }
     this.endings = this.readEndings();
     this.achievements = this.readAchievements();
     const en = getLocale() === 'en';
-    for (const id of unlocked) {
+    for (const id of res.unlocked) {
       const a = ACHIEVEMENTS.find((item) => item.id === id);
       if (a) this.toast(t('Succès débloqué', 'Achievement unlocked'), en ? (a.titleEn ?? a.title) : a.title, 'secret');
     }
-    if (unlocked.length) Audio.sfx('chime');
-    if (!ready) return undefined;
-    const title = t('Fin secrète débloquée : Le fil (17 / 17)', 'Secret ending unlocked: The Thread (17 / 17)');
-    if (isNew) {
+    if (res.unlocked.length) Audio.sfx('chime');
+    if (!res.ready) {
+      if (kind !== 'n10') return undefined;
+      if (res.finalChoice !== 'emettre') {
+        return t('Fin cachée non débloquée : il fallait choisir « Émettre la vérité sur 04,4 MHz ».', 'Hidden ending not unlocked: you had to choose “Broadcast the truth on 04.4 MHz”.');
+      }
+      return t(
+        `Fin cachée non débloquée : ${res.missingClues ?? 0} indice(s) et ${res.missingThread ?? 0} hypothèse(s) juste(s) du Fil rouge manquent dans le Dossier.`,
+        `Hidden ending not unlocked: ${res.missingClues ?? 0} clue(s) and ${res.missingThread ?? 0} true Red Thread hypothesis(es) are missing from the Dossier.`,
+      );
+    }
+    const title =
+      kind === 'n8'
+        ? t('Fin secrète débloquée : Le dernier opérateur (16 / 18)', 'Secret ending unlocked: The Last Operator (16 / 18)')
+        : kind === 'n9'
+          ? t('Fin secrète débloquée : Le fil (17 / 18)', 'Secret ending unlocked: The Thread (17 / 18)')
+          : t('Fin cachée débloquée : L’émetteur (18 / 18)', 'Hidden ending unlocked: The Transmitter (18 / 18)');
+    if (res.isNew) {
       this.toast(title, t('La galerie et la complétion sont à jour.', 'The gallery and completion are up to date.'), 'secret');
       Audio.sfx('chime');
     }
-    return isNew ? title : t('Fin secrète « Le fil » — déjà dans la galerie (17 / 17).', 'Secret ending “The Thread” — already in the gallery (17 / 17).');
+    if (res.isNew) return title;
+    return kind === 'n8'
+      ? t('Fin secrète « Le dernier opérateur » — déjà dans la galerie (16 / 18).', 'Secret ending “The Last Operator” — already in the gallery (16 / 18).')
+      : kind === 'n9'
+        ? t('Fin secrète « Le fil » — déjà dans la galerie (17 / 18).', 'Secret ending “The Thread” — already in the gallery (17 / 18).')
+        : t('Fin cachée « L’émetteur » — déjà dans la galerie (18 / 18).', 'Hidden ending “The Transmitter” — already in the gallery (18 / 18).');
+  }
+
+  /** v5.9 — lance le mode Nuit blanche (module séparé, dix nuits, une vie de fiche). */
+  private async startNuitBlaque(): Promise<void> {
+    await ensureCoreData();
+    const { renderNuitBlaque } = await import('./nuit-blanche');
+    this.uiEl.innerHTML = '';
+    renderNuitBlaque(this.uiEl, {
+      onExit: () => {
+        void this.loadMenus().then((m) => m.showMain());
+      },
+      onAchievement: (id: string) => this.unlockAchievement(id),
+    });
   }
 
   /** v5.2 — lance la nuit 7 « La nuit blanche » dans un emplacement, après la fin 8. */
@@ -3360,7 +3355,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: t('v5.6 — LE PREMIER APPEL', 'v5.6 — THE FIRST CALL') }),
+          h('span', { text: t('v5.9 — L’ÉMETTEUR', 'v5.9 — THE TRANSMITTER') }),
           h('span', { text: t('AUDIO WEB SYNTHÉTISÉ', 'SYNTHESISED WEB AUDIO') }),
           h('span', { text: t('SAUVEGARDE LOCALE', 'LOCAL SAVE') }),
         ]),
@@ -3713,6 +3708,7 @@ export class App implements Runtime {
       'text-xl',
       'reduce-motion',
       'reduce-effects',
+      'reduce-flashing',
       'high-contrast',
       'dyslexia-font',
       'untimed-mode',
@@ -3756,6 +3752,7 @@ export class App implements Runtime {
       return [];
     }
   }
+
 
   private checkAchievements(): void {
     if (!this._state) return;

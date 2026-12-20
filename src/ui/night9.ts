@@ -264,6 +264,7 @@ export async function renderNight9(host: HTMLElement, opts: Night9Options): Prom
       overlay.classList.toggle('thought', scene.tone === 'dark');
       overlay.classList.toggle('mono', scene.tone === 'mono');
       textEl.textContent = tr(scene.text);
+      if (scene.sfx) Audio.sfx(scene.sfx);
       nextBtn.textContent = idx + 1 >= total ? t('Terminer ▸', 'Finish ▸') : t('Continuer ▸', 'Continue ▸');
     };
 

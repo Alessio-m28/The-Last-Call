@@ -1,7 +1,9 @@
 /**
  * v5.0 — accessibilité : sous-titres sonores, annonces lecteur d'écran,
  * navigation aux flèches et audit automatique des écrans.
+ * v5.9 — sous-titres bilingues FR/EN étendus aux sons de la nuit 10.
  */
+import { getLocale } from './i18n';
 
 /** Libellés des sons importants affichés en sous-titres (et lus par le lecteur d'écran). */
 export const SOUND_CAPTIONS: Record<string, string> = {
@@ -26,9 +28,47 @@ export const SOUND_CAPTIONS: Record<string, string> = {
   child: 'Voix d’enfant lointaine',
   ending: 'Accord de fin',
   error: 'Bip d’erreur',
+  dial: 'Cadran téléphonique qui tourne',
+  carrier: 'Tonalité de porteuse radio',
+  linecut: 'Ligne qui se coupe',
+  ringfar: 'Sonnerie lointaine',
+  breath: 'Souffle dans le combiné',
+  click: 'Clic',
+};
+
+/** v5.9 — libellés anglais des sons importants. */
+export const SOUND_CAPTIONS_EN: Record<string, string> = {
+  door: 'Door slamming',
+  alarm: 'Siren',
+  ringback: 'Phone ringing in the handset',
+  ring: 'Phone ringing',
+  pickup: 'Handset picked up',
+  hangup: 'Handset hung up',
+  static: 'Static on the line',
+  fire: 'Crackling flames',
+  thunder: 'Thunder',
+  scream: 'Distant scream',
+  whisper: 'Whispers',
+  switch: 'Light switch',
+  unplug: 'Plug pulled out',
+  lineon: 'Line open',
+  hold: 'On hold',
+  chime: 'Chime',
+  metal: 'Groaning metal',
+  drip: 'Water drop',
+  child: 'Distant child’s voice',
+  ending: 'Ending chord',
+  error: 'Error beep',
+  dial: 'Rotary phone dial turning',
+  carrier: 'Radio carrier tone',
+  linecut: 'Line cutting off',
+  ringfar: 'Distant ringing',
+  breath: 'Breath on the handset',
+  click: 'Click',
 };
 
 export function captionFor(name: string): string {
+  if (getLocale() === 'en') return SOUND_CAPTIONS_EN[name] ?? '';
   return SOUND_CAPTIONS[name] ?? '';
 }
 
@@ -227,6 +267,8 @@ declare global {
       getAnnouncements: typeof getAnnouncements;
       resetAnnouncements: typeof resetAnnouncements;
       captions: Record<string, string>;
+      captionsEn: Record<string, string>;
+      captionFor: typeof captionFor;
     };
   }
 }
@@ -239,5 +281,7 @@ export function exposeA11yTestApi(): void {
     getAnnouncements,
     resetAnnouncements,
     captions: SOUND_CAPTIONS,
+    captionsEn: SOUND_CAPTIONS_EN,
+    captionFor,
   };
 }

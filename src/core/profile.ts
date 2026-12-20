@@ -335,7 +335,7 @@ export function profileSummary(id: ProfileId): ProfileSummary {
   const missed = profileJson<{ clues?: unknown }>(id, 'tlc.missed.v1', {});
   const clues = new Set([...arr(career.uniqueClues), ...arr(codex.clues), ...arr(missed.clues)]).size;
   const docs = new Set(arr(codex.docs)).size;
-  const completion = Math.round((Math.min(endings, 17) / 17 + Math.min(clues, 66) / 66 + Math.min(docs, 20) / 20 + Math.min(anomalies, 21) / 21 + Math.min(achievements, 72) / 72) / 5 * 100);
+  const completion = Math.round((Math.min(endings, 18) / 18 + Math.min(clues, 66) / 66 + Math.min(docs, 20) / 20 + Math.min(anomalies, 21) / 21 + Math.min(achievements, 80) / 80) / 5 * 100);
   let hasSave = false;
   const storage = ls();
   if (storage) {

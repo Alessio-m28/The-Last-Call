@@ -84,7 +84,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   expect(!menuSrc.includes("from '../core/building-map'") && !menuSrc.includes("from '../data/archives'") && !menuSrc.includes("from '../data/calls/"), 'menu.ts must not statically import heavy data');
   expect(menuSrc.includes("import('../core/codex')") && menuSrc.includes("import('../ui/plan')") && menuSrc.includes("import('../core/building-map')"), 'menu.ts: dossier/plan must load dynamically');
   expect(viteSrc.includes('__TLC_PRECACHE__') && viteSrc.includes('offlinePrecache'), 'vite.config.ts: offline precache plugin missing');
-  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-8-0'") && swSrc.includes('skipWaiting') && swSrc.includes("CACHE_PREFIX = 'tlc-shell-'"), 'sw.js: v5.8 cache/purge missing');
+  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-9-0'") && swSrc.includes('skipWaiting') && swSrc.includes("CACHE_PREFIX = 'tlc-shell-'"), 'sw.js: v5.9 cache/purge missing');
 
   // Mesure sur le build de production : coquille + application = premier écran.
   expect(existsSync('dist/index.html'), 'dist/index.html missing (run npm run build before validate)');
@@ -106,7 +106,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
       expect(assets.some((f) => f.startsWith(`${prefix}-`) && f.endsWith('.js')), `dist/assets: ${prefix} chunk missing`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v5-8-0'), 'dist/sw.js: cache v5.8 missing');
+    expect(swDist.includes('tlc-shell-v5-9-0'), 'dist/sw.js: cache v5.9 missing');
     const precacheMatch = /__TLC_PRECACHE__|precache|urls/i.test(swDist);
     expect(precacheMatch, 'dist/sw.js: precache list missing');
     expect(/night7-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js: night7 chunk not precached');
@@ -170,7 +170,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 
   // 9e fin : débloquée uniquement en nuit 7 avec les 6 appels + fiche du toit.
   const ids = Object.keys(ENDINGS);
-  expect(ids.length === 17 && ENDING_COUNT === 17 && NINTH_ENDING_ID === 'rekindle' && ids[13] === 'loop_echo' && ids[14] === 'premier_appel' && ids[15] === 'dernier_operateur' && ids[16] === 'le_fil', '17 endings expected with rekindle as ninth, loop_echo 14th, premier_appel 15th, dernier_operateur 16th and le_fil 17th');
+  expect(ids.length === 18 && ENDING_COUNT === 18 && NINTH_ENDING_ID === 'rekindle' && ids[13] === 'loop_echo' && ids[14] === 'premier_appel' && ids[15] === 'dernier_operateur' && ids[16] === 'le_fil' && ids[17] === 'l_emetteur', '18 endings expected with rekindle as ninth, loop_echo 14th, premier_appel 15th, dernier_operateur 16th and le_fil 17th');
   expect(ids[8] === 'rekindle', 'rekindle must be listed in 9th position');
   expect(ENDINGS.rekindle.title === 'LE STANDARD RALLUME', '9th ending title mismatch');
   expect(!night7Unlocked([]) && !night7Unlocked(['firstword', 'echo_zero']) === false && night7Unlocked(['echo_zero']), 'night 7 must unlock after echo_zero');
@@ -295,7 +295,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 
 // ── 5. Succès (32) et traductions FR/EN ────────────────────────────────────
 {
-  expect(ACHIEVEMENTS.length === 72 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 72, '72 unique achievements expected (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v5.8)');
+  expect(ACHIEVEMENTS.length === 80 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 80, '72 unique achievements expected (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v5.9)');
   for (const id of ['night_7_done', 'ending_rekindle', 'time_trial_first', 'time_streak_six', 'time_full_run', 'dossier_cartographer']) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
     expect(!!a, `v5.2 achievement ${id} missing`);
@@ -348,15 +348,15 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   const pwaSrc = read('src/core/pwa.ts');
   const readme = read('README.md');
   const bible = read('docs/bible-narrative.md');
-  expect(pkg.version === '5.8.0', `package.json version is ${pkg.version}`);
-  expect(lock.version === '5.8.0' && lock.packages?.['']?.version === '5.8.0', 'package-lock.json version must be 5.8.0');
+  expect(pkg.version === '5.9.0', `package.json version is ${pkg.version}`);
+  expect(lock.version === '5.9.0' && lock.packages?.['']?.version === '5.9.0', 'package-lock.json version must be 5.8.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v52.ts'), 'package.json: validate must run validate-v52.ts');
-  expect(META.version === '5.8.0' && META.calls === 64 && META.clues === 66 && META.endings === 17 && META.epilogues === 8 && META.achievements === 72 && META.interludes === 8 && META.codexTotal === 143 && META.nights === 7, 'meta.ts counters mismatch');
-  expect(CODEX_TOTAL === 143 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.places === 20 && CODEX_COUNTS.clues === 66 && CODEX_COUNTS.characters === 20 && CODEX_COUNTS.recordings === 15, 'codex totals mismatch');
-  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-8-0'") && swSrc.includes('service worker v5.8'), 'sw.js: v5.8 cache missing');
+  expect(META.version === '5.9.0' && META.calls === 64 && META.clues === 66 && META.endings === 18 && META.epilogues === 8 && META.achievements === 80 && META.interludes === 8 && META.codexTotal === 150 && META.nights === 7, 'meta.ts counters mismatch');
+  expect(CODEX_TOTAL === 150 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.places === 23 && CODEX_COUNTS.clues === 66 && CODEX_COUNTS.characters === 24 && CODEX_COUNTS.recordings === 15, 'codex totals mismatch');
+  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-9-0'") && swSrc.includes('service worker v5.9'), 'sw.js: v5.9 cache missing');
   expect(swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && swSrc.includes('caches.delete'), 'sw.js: old cache purge missing');
-  expect(pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-8-0'"), 'pwa.ts: CACHE_VERSION not v5.8');
-  for (const token of ['v5.8', 'LA CHAÎNE DES APPELS', '64 appels', '66 indices', '17 fins', '8 épilogues jouables', '8 interludes', '72 succès', '143 entrées', 'Nouvelle partie +']) {
+  expect(pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-9-0'"), 'pwa.ts: CACHE_VERSION not v5.9');
+  for (const token of ['v5.9', "L'ÉMETTEUR", '64 appels', '66 indices', '18 fins', '8 épilogues jouables', '8 interludes', '80 succès', '150 entrées', 'Nouvelle partie +']) {
     expect(html.includes(token), `index.html: missing ${token}`);
   }
   expect(readme.includes('## Nouveautés v5.2 — PLUS RAPIDE, PLUS PROFOND'), 'README.md: v5.2 section missing');

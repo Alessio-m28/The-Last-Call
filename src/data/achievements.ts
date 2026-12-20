@@ -1,10 +1,12 @@
 import type { GameState } from '../core/types';
 import { knownTruths } from './truth';
 import { CALLS, CLUES, DOCS, RECORDINGS } from './live';
-import { ENDING_COUNT, NIGHT0_ENDING_ID, NIGHT8_ENDING_ID, NIGHT9_ENDING_ID } from '../core/ending-rules';
+import { ENDING_COUNT, NIGHT0_ENDING_ID, NIGHT8_ENDING_ID, NIGHT9_ENDING_ID, NIGHT10_ENDING_ID } from '../core/ending-rules';
 import { loadNight0State, NIGHT0_CLUES_TOTAL, NIGHT0_CINEMATICS_TOTAL } from '../core/night0';
 import { loadNight8State, NIGHT8_CLUES_TOTAL, NIGHT8_CINEMATICS_TOTAL } from '../core/night8';
 import { loadNight9State, NIGHT9_CLUES_TOTAL, NIGHT9_CINEMATICS_TOTAL } from '../core/night9';
+import { loadNight10State, NIGHT10_CLUES_TOTAL, NIGHT10_CINEMATICS_TOTAL } from '../core/night10';
+import { loadNuitBlaqueStore } from '../core/nuit-blanche';
 import { listenHandicapCompleted } from '../core/listen-line';
 import { loadOutgoingStore, OUTGOING_TOTAL } from '../core/outgoing';
 import { loadArchiveStore, ARCHIVE_MIN_NOTES_FOR_ACHIEVEMENT } from '../core/call-archives';
@@ -616,5 +618,71 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     description: 'Terminer une nuit de la Ligne d’écoute avec une seule chance par appel.',
     descriptionEn: 'Complete a Listen Line night with one chance per call.',
     check: () => listenHandicapCompleted('une_seule_chance'),
+  },
+  // ── v5.9 — huit succès : nuit 10 (4), Nuit blanche (4) ────────────────────
+  {
+    id: 'n10_emetteur',
+    title: "L'émetteur",
+    titleEn: 'The transmitter',
+    description: "Terminer la nuit 10 « L'émetteur ».",
+    descriptionEn: 'Complete Night 10 “The Transmitter”.',
+    check: () => loadNight10State().finished,
+  },
+  {
+    id: 'n10_notebook',
+    title: "Carnet de l'émetteur",
+    titleEn: 'Transmitter notebook',
+    description: 'Réunir les huit indices de la nuit 10.',
+    descriptionEn: 'Gather all eight clues in Night 10.',
+    check: () => loadNight10State().clues.length >= NIGHT10_CLUES_TOTAL,
+  },
+  {
+    id: 'n10_reels',
+    title: "Les deux bobines de l'émetteur",
+    titleEn: 'The two transmitter reels',
+    description: 'Voir les deux cinématiques de la nuit 10.',
+    descriptionEn: 'Watch both Night 10 cutscenes.',
+    check: () => loadNight10State().cinematics.length >= NIGHT10_CINEMATICS_TOTAL,
+  },
+  {
+    id: 'n10_secret',
+    title: 'Dix-huitième',
+    titleEn: 'The eighteenth',
+    description: "Débloquer la 18e fin cachée « L'émetteur ».",
+    descriptionEn: 'Unlock the 18th hidden ending, “The Transmitter”.',
+    secret: true,
+    check: (_state, endings) => endings.includes(NIGHT10_ENDING_ID),
+  },
+  {
+    id: 'nb_first',
+    title: 'Première nuit blanche',
+    titleEn: 'First white night',
+    description: 'Franchir la nuit 1 en mode Nuit blanche.',
+    descriptionEn: 'Clear Night 1 in White Night mode.',
+    check: () => loadNuitBlaqueStore().bestNights >= 1,
+  },
+  {
+    id: 'nb_five',
+    title: "Cinq nuits d'affilée",
+    titleEn: 'Five nights in a row',
+    description: 'Franchir la nuit 5 en mode Nuit blanche.',
+    descriptionEn: 'Clear Night 5 in White Night mode.',
+    check: () => loadNuitBlaqueStore().bestNights >= 5,
+  },
+  {
+    id: 'nb_ten',
+    title: "Jusqu'à l'aube",
+    titleEn: 'Until dawn',
+    description: 'Franchir les dix nuits en mode Nuit blanche, avec une seule vie de fiche.',
+    descriptionEn: 'Clear all ten nights in White Night mode, with a single sheet life.',
+    check: () => loadNuitBlaqueStore().bestNights >= 10,
+  },
+  {
+    id: 'nb_3000',
+    title: 'Trois mille points',
+    titleEn: 'Three thousand points',
+    description: 'Atteindre 3 000 points en mode Nuit blanche.',
+    descriptionEn: 'Reach 3,000 points in White Night mode.',
+    check: () => loadNuitBlaqueStore().bestScore >= 3000,
   },
 ];

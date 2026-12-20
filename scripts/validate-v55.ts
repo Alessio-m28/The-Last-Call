@@ -67,7 +67,7 @@ const resetAll = (): void => {
 // ── 1. Galerie des 14 fins et complétion ────────────────────────────────────
 {
   resetAll();
-  expect(Object.keys(ENDINGS).length === 17 && ENDING_COUNT === 17, `17 fins attendues, got ${Object.keys(ENDINGS).length}/${ENDING_COUNT}`);
+  expect(Object.keys(ENDINGS).length === 18 && ENDING_COUNT === 18, `18 fins attendues, got ${Object.keys(ENDINGS).length}/${ENDING_COUNT}`);
   for (const e of Object.values(ENDINGS)) {
     expect(!!e.title && !!e.subtitle && !!e.summary && !!e.condition && !!e.hint && !!e.memory, `ending ${e.id}: gallery metadata incomplete`);
     expect(Array.isArray(e.lines) && e.lines.length >= 3, `ending ${e.id}: lines missing`);
@@ -79,9 +79,9 @@ const resetAll = (): void => {
   expect(menuSrc.includes('ending-card__memory') && menuSrc.includes('ending-silhouette') && menuSrc.includes('ending-hint'), 'menu.ts: gallery memory/silhouette/hint missing');
   expect(css.includes('.ending-silhouette') && css.includes('.ending-card__memory') && css.includes('.completion-bar') && read('src/v4.css').includes('.ending-hint'), 'v5_5.css/v4.css: gallery/completion styles missing');
   expect(profSrc.includes('data-profile-completion') && profSrc.includes('completion-bar') && menuSrc.includes('menu__completion'), 'completion UI missing');
-  expect(COMPLETION_TOTALS.endings === 17 && COMPLETION_TOTALS.clues === 66 && COMPLETION_TOTALS.docs === 20 && COMPLETION_TOTALS.anomalies === 21 && COMPLETION_TOTALS.achievements === 72, 'COMPLETION_TOTALS mismatch');
+  expect(COMPLETION_TOTALS.endings === 18 && COMPLETION_TOTALS.clues === 66 && COMPLETION_TOTALS.docs === 20 && COMPLETION_TOTALS.anomalies === 21 && COMPLETION_TOTALS.achievements === 80, 'COMPLETION_TOTALS mismatch');
   expect(completionPercent({ endings: 0, clues: 0, docs: 0, anomalies: 0, achievements: 0 }) === 0, 'completion 0');
-  expect(completionPercent({ endings: 17, clues: 66, docs: 20, anomalies: 21, achievements: 72 }) === 100, 'completion 100');
+  expect(completionPercent({ endings: 18, clues: 66, docs: 20, anomalies: 21, achievements: 80 }) === 100, 'completion 100');
   profileSetFor(1, 'tlc.endings', JSON.stringify(['lastmessage', 'ines_temoins']));
   profileSetFor(1, 'tlc.achievements', JSON.stringify(['first_call', 'board_link']));
   profileSetFor(1, 'tlc.career.v1', JSON.stringify({ runsCompleted: 2, uniqueClues: ['enfant_2011', 'nora_vasseur', 'mf_ferrand_appel'], endingRecords: [{ id: 'lastmessage', run: 1, at: 1 }, { id: 'ines_temoins', run: 2, at: 2 }] }));
@@ -200,7 +200,7 @@ const resetAll = (): void => {
 {
   resetAll();
   mem.setItem('tlc.save.1', '{"sentinel":"SAVE"}');
-  expect(ACHIEVEMENTS.length === 72 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 72, `72 succès uniques attendus, got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 80 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 80, `80 succès uniques attendus, got ${ACHIEVEMENTS.length}`);
   expect(LOOP_ACHIEVEMENT_IDS.length === 6 && LOOP_ACHIEVEMENT_IDS.every((id) => ACHIEVEMENTS.some((a) => a.id === id)), '6 succès La Boucle manquants');
   for (const id of LOOP_ACHIEVEMENT_IDS) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
@@ -251,25 +251,25 @@ const resetAll = (): void => {
 {
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: Record<string, string> };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
-  expect(pkg.version === '5.8.0' && lock.version === '5.8.0' && lock.packages?.['']?.version === '5.8.0', 'package/lock version must be 5.8.0');
+  expect(pkg.version === '5.9.0' && lock.version === '5.9.0' && lock.packages?.['']?.version === '5.9.0', 'package/lock version must be 5.8.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v55.ts') && (pkg.scripts.validate ?? '').includes('validate-v54.ts'), 'package.json: validate-v55.ts not wired');
-  expect(META.version === '5.8.0' && GAME_CODENAME === 'LA CHAÎNE DES APPELS' && META.endings === 17 && META.achievements === 72 && META.calls === 64 && META.clues === 66 && META.codexTotal === 143, 'META v5.8 mismatch');
+  expect(META.version === '5.9.0' && GAME_CODENAME === "L'ÉMETTEUR" && META.endings === 18 && META.achievements === 80 && META.calls === 64 && META.clues === 66 && META.codexTotal === 150, 'META v5.9 mismatch');
   const sw = read('public/sw.js');
-  expect(sw.includes("const CACHE = 'tlc-shell-v5-8-0'") && sw.includes('service worker v5.8'), 'sw.js: cache/comment v5.8 missing');
+  expect(sw.includes("const CACHE = 'tlc-shell-v5-9-0'") && sw.includes('service worker v5.9'), 'sw.js: cache/comment v5.9 missing');
   expect(sw.includes("CACHE_PREFIX = 'tlc-shell-'") && sw.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && sw.includes('caches.delete'), 'sw.js: old cache purge missing');
-  expect(read('src/core/pwa.ts').includes("CACHE_VERSION = 'tlc-shell-v5-8-0'"), 'pwa.ts: CACHE_VERSION not v5.8');
+  expect(read('src/core/pwa.ts').includes("CACHE_VERSION = 'tlc-shell-v5-9-0'"), 'pwa.ts: CACHE_VERSION not v5.9');
   const html = read('index.html');
-  for (const token of ['v5.8', 'LA CHAÎNE DES APPELS', '64 appels', '66 indices', '17 fins', '72 succès', '143 entrées', '8 épilogues jouables', '8 interludes', '6 documents illustrés', 'FR/EN', 'Nouvelle partie +']) {
+  for (const token of ['v5.9', "L'ÉMETTEUR", '64 appels', '66 indices', '18 fins', '80 succès', '150 entrées', '8 épilogues jouables', '8 interludes', '6 documents illustrés', 'FR/EN', 'Nouvelle partie +']) {
     expect(html.toLowerCase().includes(token.toLowerCase()), `index.html: missing ${token}`);
   }
   const readme = read('README.md');
   expect(readme.includes('## Nouveautés v5.5 — LA BOUCLE'), 'README.md: v5.5 section missing');
-  for (const token of ['5.8.0', 'tlc-shell-v5-8-0', 'validate-v55.ts', '114 Ko gzip', '64 appels', '66 indices', '17 fins', '72 succès', '143 entrées', '21 hypothèses', 'La Boucle', 'tlc.loop.v1', '20 meilleures', 'mode écoute', 'limites']) {
+  for (const token of ['5.9.0', 'tlc-shell-v5-9-0', 'validate-v55.ts', '114 Ko gzip', '64 appels', '66 indices', '18 fins', '80 succès', '150 entrées', '21 hypothèses', 'La Boucle', 'tlc.loop.v1', '20 meilleures', 'mode écoute', 'limites']) {
     expect(readme.toLowerCase().includes(token.toLowerCase()), `README.md: missing ${token}`);
   }
   const bible = read('docs/bible-narrative.md');
   expect(bible.includes('## 21. v5.5 — LA BOUCLE'), 'docs/bible-narrative.md: section 21 v5.5 missing');
-  for (const token of ['5.8.0', 'tlc-shell-v5-8-0', 'validate-v55.ts', '114 Ko gzip', '17 fins', '72 succès', '64 appels', '66 indices', '143 entrées', 'loop_echo', 'tlc.loop.v1', 'limites']) {
+  for (const token of ['5.9.0', 'tlc-shell-v5-9-0', 'validate-v55.ts', '114 Ko gzip', '18 fins', '80 succès', '64 appels', '66 indices', '150 entrées', 'loop_echo', 'tlc.loop.v1', 'limites']) {
     expect(bible.toLowerCase().includes(token.toLowerCase()), `docs/bible-narrative.md: missing ${token}`);
   }
   for (const f of ['src/core/loop.ts', 'src/ui/loop.ts', 'src/ui/listen.ts', 'src/core/completion.ts', 'src/v5_5.css', 'scripts/validate-v55.ts']) {
@@ -305,7 +305,7 @@ const resetAll = (): void => {
       expect(assets.some((f) => f.startsWith(`${prefix}-`) && f.endsWith('.js')), `dist/assets: ${prefix} chunk missing`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v5-8-0'), 'dist/sw.js: cache v5.8 missing');
+    expect(swDist.includes('tlc-shell-v5-9-0'), 'dist/sw.js: cache v5.9 missing');
     expect(/listen-[A-Za-z0-9_-]+\.js/.test(swDist) && /loop-[A-Za-z0-9_-]+\.js/.test(swDist) && /en-content-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js: v5.5 chunks not precached');
     const precacheCount = swDist.split('"./').length - 1;
     expect(precacheCount >= 118, `dist/sw.js: expected ≥118 precached files, got ${precacheCount}`);

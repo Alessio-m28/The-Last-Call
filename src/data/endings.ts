@@ -319,6 +319,25 @@ export const ENDINGS: Record<string, EndingDef> = {
     ],
     secret: true,
   },
+  // ── v5.9 — 18e fin cachée, liée à la nuit 10 « L'émetteur » ───────────────
+  l_emetteur: {
+    id: 'l_emetteur',
+    title: "L'ÉMETTEUR",
+    subtitle: 'Fin cachée — la nuit 10 et les sept hypothèses justes du Fil rouge referment la porteuse.',
+    summary: "Vous avez terminé la nuit 10 « L'émetteur », réuni les huit indices, relié les sept hypothèses justes du Fil rouge et choisi d'émettre la vérité sur 04,4 MHz. La boucle de Nora se referme sur une voix vivante et SUTURE ne peut plus taire ce qu'elle a entendu en 2011.",
+    condition: "Terminer la nuit 10 « L'émetteur » avec les 8 indices, les 7 hypothèses justes du Fil rouge et le choix « Émettre la vérité sur 04,4 MHz ».",
+    hint: "La nuit 10 s'ouvre après la nuit 9. Écoutez les neuf appels, réunissez les huit indices, terminez le Fil rouge dans le Dossier puis émettez sur 04,4 MHz.",
+    memory: "À 02 h 00, la voix de Léo remplace celle de Nora sur 04,4 MHz. La boucle se referme, le relais de Mireval s'éteint et la vérité SUTURE devient publique.",
+    lines: [
+      "La porteuse atteint sa dernière boucle. La voix de Nora ralentit, puis s'arrête au milieu d'une phrase.",
+      "Vous avez lu les neuf appels et les huit indices de la nuit 10. L'émetteur de secours SUTURE tournait depuis 2011 avec la voix de Nora Vasseur, enregistrée le 14 mars à 23 h 41.",
+      "Sous le centre 911, le studio de la porteuse 04,4 MHz s'éteint. Sur la bande de service, la dernière phrase n'est plus celle de Nora : c'est celle de Léo, qui a dit la vérité.",
+      "Sur le bureau du poste 04, le cadran reste noir. Dans le Dossier, le registre rouge est complet : sept hypothèses justes, trois fausses écartées.",
+      "Au matin, Maëlle Vasseur écoute la diffusion. Elle ne demande pas à sa mère de revenir : elle sait enfin que quelqu'un a répondu.",
+      "Le lendemain, la radio de Bellgrave diffuse un communiqué de trois lignes : la voix de Nora Vasseur a été entendue le 14 mars 2011 à 23 h 41, et SUTURE n'a pas transmis l'appel. Le relais de Mireval reste éteint.",
+    ],
+    secret: true,
+  },
 };
 
 export * from '../core/ending-rules';

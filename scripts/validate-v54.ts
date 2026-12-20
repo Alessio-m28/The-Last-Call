@@ -145,24 +145,24 @@ const resetAll = (): void => {
   for (const clueId of MISSED_CLUE_IDS) {
     expect(DEDUCTIONS.some((d) => d.a === clueId || d.b === clueId), `missed clue ${clueId}: no deduction uses it`);
   }
-  expect(ENDING_COUNT === 17 && Object.keys(ENDINGS).length === 17, '17 endings expected');
+  expect(ENDING_COUNT === 18 && Object.keys(ENDINGS).length === 18, '18 endings expected');
   expect(INES_ALL_ENDING_IDS.join(',') === 'ines_relais,ines_echo,ines_manques,ines_temoins', 'four Inès ending ids/order mismatch');
   for (const id of [INES_MANQUES_ENDING, INES_TEMOINS_ENDING]) {
     const e = ENDINGS[id];
     expect(!!e && e.secret === true && e.lines.length >= 3 && e.lines.length <= 3 && !!e.title && !!e.subtitle && !!e.summary && !!e.condition && !!e.hint, `ending ${id}: short alternate ending incomplete`);
     expect(!POSTLUDES[id], `ending ${id}: Inès short ending must have no postlude`);
   }
-  expect(ACHIEVEMENTS.length === 72 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 72, `72 unique achievements expected, got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 80 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 80, `72 unique achievements expected, got ${ACHIEVEMENTS.length}`);
   for (const id of V54_ACHIEVEMENT_IDS) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
     expect(!!a && !!a.title && !!a.titleEn && !!a.description && !!a.descriptionEn && typeof a.check === 'function', `v5.4 achievement ${id}: incomplete`);
   }
-  expect(META.version === '5.8.0' && GAME_CODENAME === 'LA CHAÎNE DES APPELS', 'META version/codename v5.8 mismatch');
+  expect(META.version === '5.9.0' && GAME_CODENAME === "L'ÉMETTEUR", 'META version/codename v5.9 mismatch');
   expect(
-    META.calls === 64 && META.clues === 66 && META.endings === 17 && META.achievements === 72 && META.boardHypotheses >= 19 && META.codexTotal === 143 && META.epilogues === 8 && META.nights === 7,
+    META.calls === 64 && META.clues === 66 && META.endings === 18 && META.achievements === 80 && META.boardHypotheses >= 19 && META.codexTotal === 150 && META.epilogues === 8 && META.nights === 7,
     'META v5.4 counters mismatch',
   );
-  expect(CODEX_TOTAL === 143 && CODEX_COUNTS.clues === 66 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.places === 20 && CODEX_COUNTS.characters === 20 && CODEX_COUNTS.recordings === 15, 'codex totals v5.8 mismatch');
+  expect(CODEX_TOTAL === 150 && CODEX_COUNTS.clues === 66 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.places === 23 && CODEX_COUNTS.characters === 24 && CODEX_COUNTS.recordings === 15, 'codex totals v5.9 mismatch');
 
   // Conditions des deux nouvelles fins d'Inès (indices manqués + annotations).
   const manques = newGame(1, DEFAULT_SETTINGS, 'ines');
@@ -399,25 +399,25 @@ const resetAll = (): void => {
 {
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: Record<string, string> };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
-  expect(pkg.version === '5.8.0' && lock.version === '5.8.0' && lock.packages?.['']?.version === '5.8.0', 'package/lock version must be 5.8.0');
+  expect(pkg.version === '5.9.0' && lock.version === '5.9.0' && lock.packages?.['']?.version === '5.9.0', 'package/lock version must be 5.8.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v54.ts') && (pkg.scripts.validate ?? '').includes('validate-v53.ts'), 'package.json: validate must run validate-v54.ts and historical validators');
   const sw = read('public/sw.js');
   const pwa = read('src/core/pwa.ts');
-  expect(sw.includes("const CACHE = 'tlc-shell-v5-8-0'") && sw.includes('service worker v5.8'), 'sw.js: cache/comment v5.8 missing');
+  expect(sw.includes("const CACHE = 'tlc-shell-v5-9-0'") && sw.includes('service worker v5.9'), 'sw.js: cache/comment v5.9 missing');
   expect(sw.includes("CACHE_PREFIX = 'tlc-shell-'") && sw.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && sw.includes('caches.delete') && sw.includes("addEventListener('activate'"), 'sw.js: old cache purge missing');
-  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v5-8-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v5-8-0');
+  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v5-9-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v5-9-0');
   const html = read('index.html');
-  for (const token of ['v5.8', 'LA CHAÎNE DES APPELS', '64 appels', '66 indices', '17 fins', '72 succès', '143 entrées', "tableau d'enquête", 'FR/EN', '6 documents illustrés']) {
+  for (const token of ['v5.9', "L'ÉMETTEUR", '64 appels', '66 indices', '18 fins', '80 succès', '150 entrées', "tableau d'enquête", 'FR/EN', '6 documents illustrés']) {
     expect(html.toLowerCase().includes(token.toLowerCase()), `index.html: missing ${token}`);
   }
   const readme = read('README.md');
   expect(readme.includes('## Nouveautés v5.4 — TOUT EN ANGLAIS ET LES APPELS MANQUÉS'), 'README.md: v5.4 section missing');
-  for (const token of ['5.8.0', 'tlc-shell-v5-8-0', 'validate-v54.ts', '114 Ko gzip', '64 appels', '66 indices', '17 fins', '72 succès', '143 entrées', '21 déductions', '21 hypothèses', 'appels manqués', "tableau d'enquête", '4 631', 'limites']) {
+  for (const token of ['5.9.0', 'tlc-shell-v5-9-0', 'validate-v54.ts', '114 Ko gzip', '64 appels', '66 indices', '18 fins', '80 succès', '150 entrées', '21 déductions', '21 hypothèses', 'appels manqués', "tableau d'enquête", '4 631', 'limites']) {
     expect(readme.toLowerCase().includes(token.toLowerCase()), `README.md: missing ${token}`);
   }
   const bible = read('docs/bible-narrative.md');
   expect(bible.includes('## 20. v5.4 — TOUT EN ANGLAIS ET LES APPELS MANQUÉS'), 'docs/bible-narrative.md: section 20 v5.4 missing');
-  for (const token of ['tlc-shell-v5-8-0', 'validate-v54.ts', 'ines_manques', 'ines_temoins', 'BOARD_HYPOTHESES', 'missedCluesForProfile', '4 631', '114 Ko gzip', '72 succès', '17 fins', '64 appels', '66 indices', '143 entrées', 'missedCluesForProfile', 'limites']) {
+  for (const token of ['tlc-shell-v5-9-0', 'validate-v54.ts', 'ines_manques', 'ines_temoins', 'BOARD_HYPOTHESES', 'missedCluesForProfile', '4 631', '114 Ko gzip', '80 succès', '18 fins', '64 appels', '66 indices', '150 entrées', 'missedCluesForProfile', 'limites']) {
     expect(bible.toLowerCase().includes(token.toLowerCase()), `docs/bible-narrative.md: missing ${token}`);
   }
   for (const f of ['src/core/board.ts', 'src/core/missed.ts', 'src/core/content-runtime.ts', 'src/ui/board.ts', 'src/ui/missed.ts', 'src/data/calls/missed.ts', 'src/i18n/en-content.ts', 'src/v5_4.css', 'scripts/validate-v54.ts']) {
@@ -457,7 +457,7 @@ const resetAll = (): void => {
       expect(assets.some((f) => f.startsWith(`${prefix}-`) && f.endsWith('.js')), `dist/assets: ${prefix} chunk missing`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v5-8-0'), 'dist/sw.js: cache v5.8 missing');
+    expect(swDist.includes('tlc-shell-v5-9-0'), 'dist/sw.js: cache v5.9 missing');
     expect(/en-content-[A-Za-z0-9_-]+\.js/.test(swDist) && /board-[A-Za-z0-9_-]+\.js/.test(swDist) && /missed-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js: lazy v5.4 chunks not precached');
     expect(swDist.includes('art/rooms/salle-calme.svg') && swDist.includes('art/docs/rh_nora.svg'), 'dist/sw.js: illustrations must be precached');
     const precacheCount = swDist.split('"./').length - 1;

@@ -754,7 +754,7 @@ if (missingSecret.length) {
 }
 if (!state.flags['heard_rec:rec_2011_appel']) fail('secret ending: rec_2011_appel never heard');
 if (!state.flags['ilya_found']) fail('secret ending: ilya_found never set');
-if (Object.keys(ENDINGS).length !== 17) fail(`expected 17 endings (8 historiques + rekindle v5.2 + 4 fins Inès v5.3-v5.4 + loop_echo v5.5 + premier_appel v5.6 + dernier_operateur v5.7 + le_fil v5.8), got ${Object.keys(ENDINGS).length}`);
+if (Object.keys(ENDINGS).length !== 18) fail(`expected 18 endings (8 historiques + rekindle v5.2 + 4 fins Inès v5.3-v5.4 + loop_echo v5.5 + premier_appel v5.6 + dernier_operateur v5.7 + le_fil v5.9 + l_emetteur v5.9), got ${Object.keys(ENDINGS).length}`);
 for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil', 'echo_zero']) {
   if (!ENDINGS[id]) fail(`missing ending "${id}"`);
 }

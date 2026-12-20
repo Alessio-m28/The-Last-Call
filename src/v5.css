@@ -1861,3 +1861,22 @@ body.text-xl .menu__primary {
   min-width: 0;
   align-content: start;
 }
+
+/* v5.9 — option « Réduire les effets clignotants » : coupe tous les clignotements et scintillements. */
+body.reduce-flashing .menu__rain,
+body.reduce-flashing .menu__flash,
+body.reduce-flashing .menu__signal i,
+body.reduce-flashing .menu__title,
+body.reduce-flashing .cine__flicker,
+body.reduce-flashing .cinema__flicker,
+body.reduce-flashing .n0-cine,
+body.reduce-flashing .n0-title,
+body.reduce-flashing .flicker,
+body.reduce-flashing .flash,
+body.reduce-flashing .strobe,
+body.reduce-flashing .suture-flicker,
+body.reduce-flashing [class*="flicker"],
+body.reduce-flashing [class*="strobe"] {
+  animation: none !important;
+  transition: none !important;
+}

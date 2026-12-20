@@ -25,6 +25,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dyslexiaFont: false,
   /** v5.0 — coupe grain, secousses et flashs. */
   reduceEffects: false,
+  /** v5.9 — réduit les effets clignotants et stroboscopiques. */
+  reduceFlashing: false,
   /** v5.0 — les appels attendent le joueur, sans compte à rebours. */
   untimedMode: false,
   /** v5.0 — sous-titres visuels des sons importants. */
@@ -45,6 +47,7 @@ export function settingsDomState(s: Settings): { html: string[]; body: string[] 
       s.textSize === 'l' ? 'text-l' : s.textSize === 'xl' ? 'text-xl' : '',
       s.reduceMotion ? 'reduce-motion' : '',
       s.reduceEffects ? 'reduce-effects' : '',
+      s.reduceFlashing ? 'reduce-flashing' : '',
       s.highContrast ? 'high-contrast' : '',
       s.captionSize === 'l' ? 'captions-l' : s.captionSize === 'xl' ? 'captions-xl' : '',
       s.dyslexiaFont ? 'dyslexia-font' : '',
@@ -102,6 +105,7 @@ export function normalizeSettings(raw: Partial<Settings> | null | undefined, opt
     // v5.0 — les réglages absents des sauvegardes v4.6 prennent des valeurs sûres.
     dyslexiaFont: merged.dyslexiaFont === true,
     reduceEffects: merged.reduceEffects === true,
+    reduceFlashing: merged.reduceFlashing === true,
     untimedMode: merged.untimedMode === true,
     soundSubtitles: merged.soundSubtitles === true,
     // v5.2 — réglages absents des sauvegardes v5.1 : chrono actif, interface en français.

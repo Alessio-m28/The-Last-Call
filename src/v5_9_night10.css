@@ -1,0 +1,23 @@
+/* v5.9 — NUIT 10 « L'ÉMETTEUR » : compléments à la feuille de la nuit 0. */
+.night0[data-night10-screen] .n0-stage--cine .n0-title,
+.night0[data-night10-screen] .n0-eyebrow {
+  letter-spacing: 0.06em;
+}
+.night0[data-night10-screen] .n0-call__tag {
+  white-space: nowrap;
+}
+.night0[data-night10-screen] .n0-secret {
+  border-color: rgba(255, 176, 80, 0.55);
+}
+.night0[data-night10-screen] .n0-choice[data-n10-choice="0"] {
+  border-color: rgba(230, 183, 123, 0.45);
+}
+@media (max-width: 640px) {
+  .night0[data-night10-screen] .n0-call__tag {
+    white-space: normal;
+  }
+}
+body.reduce-flashing .night0[data-night10-screen] .cine__flicker,
+body.reduce-flashing .night0[data-night10-screen] .n0-cine {
+  animation: none !important;
+}

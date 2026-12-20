@@ -12,6 +12,7 @@ import { EN_WORLD } from './parts/en-world';
 import { EN_NIGHT0 } from './parts/en-night0';
 import { EN_NIGHT8, EN_V57_EXTRA } from './parts/en-night8';
 import { EN_NIGHT9 } from './parts/en-night9';
+import { EN_NIGHT10 } from './parts/en-night10';
 
 export const EN_CONTENT: Record<string, string> = {
   ...EN_WORLD,
@@ -22,6 +23,7 @@ export const EN_CONTENT: Record<string, string> = {
   ...EN_NIGHT8,
   ...EN_V57_EXTRA,
   ...EN_NIGHT9,
+  ...EN_NIGHT10,
   ...EN_CONVOS,
   ...EN_ARCHIVES,
   ...EN_STORY,

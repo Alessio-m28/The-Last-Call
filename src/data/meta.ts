@@ -3,8 +3,8 @@
  * Ces constantes permettent au menu principal de s'afficher sans charger les
  * gros blocs de données (appels, Dossier, épilogues, etc.).
  */
-export const GAME_VERSION = '5.8.0';
-export const GAME_CODENAME = 'LA CHAÎNE DES APPELS';
+export const GAME_VERSION = '5.9.0';
+export const GAME_CODENAME = "L'ÉMETTEUR";
 
 export const META = {
   version: GAME_VERSION,
@@ -13,17 +13,17 @@ export const META = {
   missedCalls: 6,
   clues: 66,
   cluesHistorical: 54,
-  endings: 17,
+  endings: 18,
   endingsHistorical: 8,
   boardHypotheses: 21,
   epilogues: 8,
-  achievements: 72,
+  achievements: 80,
   achievementsHistorical: 26,
   interludes: 8,
   interludesHistorical: 6,
-  codexTotal: 143,
-  codexCharacters: 20,
-  codexPlaces: 20,
+  codexTotal: 150,
+  codexCharacters: 24,
+  codexPlaces: 23,
   codexCalls: 22,
   codexClues: 66,
   codexRecordings: 15,

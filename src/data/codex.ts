@@ -148,6 +148,31 @@ export const CODEX_CHARACTERS: CodexCharacter[] = [
     role: 'Salle du fil — standard de secours',
     text: 'Huit numéros et six lignes tenus par une seule main. Cette voix du standard de secours explique que le fil relie les vivants, les disparus de 2011 et le standard : le relier rend la ligne à ceux qui y sont restés accrochés.',
   },
+  // ── v5.9 — nouveaux personnages (nuit 10 « L'émetteur ») ──────────────────
+  {
+    id: 'emetteur',
+    name: "L’Émetteur",
+    role: 'Émetteur de secours SUTURE — 04,4 MHz',
+    text: "Installé en mars 2011 dans l’ancien studio du sous-sol, cet émetteur devait relayer les lignes coupées. Il a enregistré l’appel de Nora Vasseur le 14 mars 2011 à 23 h 41 et diffuse sa voix en boucle sur 04,4 MHz. La nuit 10 permet de l’éteindre ou d’y diffuser la vérité.",
+  },
+  {
+    id: 'nora_emission',
+    name: "Nora Vasseur — voix de l’émission",
+    role: 'Standardiste du 14 mars 2011 — boucle 04,4 MHz',
+    text: "La voix qui tourne sur 04,4 MHz est l’enregistrement de Nora Vasseur au standard, le 14 mars 2011 à 23 h 41 : « Ici Nora, je suis au standard, quelqu’un m’entend ? » Sa fille Maëlle a grandi avec cette boucle pour seule berceuse.",
+  },
+  {
+    id: 'directeur_suture',
+    name: 'Directeur de la continuité SUTURE',
+    role: 'Cellule de continuité — ordre de 2011',
+    text: "Responsable de la cellule qui a laissé l’appel de Nora se perdre puis a ordonné au technicien de ne pas toucher à l’émetteur. Pour SUTURE, la porteuse 04,4 MHz est une preuve à garder cachée, pas un appel à transmettre.",
+  },
+  {
+    id: 'antenniste',
+    name: 'Antenniste de Bellgrave',
+    role: 'Entretien du toit et du relais de Mireval — nuit 10',
+    text: "L’antenniste qui a installé le relais de Mireval en 2011. Il explique dans l’appel 3 de la nuit 10 que l’antenne du toit relaie la porteuse 04,4 MHz jusque dans toutes les lignes du centre. Son boîtier est soudé : impossible de le couper à la main.",
+  },
 ];
 
 export const CODEX_PLACES: CodexPlace[] = [
@@ -272,6 +297,25 @@ export const CODEX_PLACES: CodexPlace[] = [
     name: 'Salle du fil — standard de secours',
     floor: 'Sous le centre 911 — nuit 9',
     text: 'Standard de secours caché où aboutissent toutes les lignes du centre. Huit branches, un seul fil : au dernier appel, Léo peut relier les huit voix à leur numéro ou couper la ligne pour de bon.',
+  },
+  // ── v5.9 — nouveaux lieux (nuit 10 « L'émetteur ») ────────────────────────
+  {
+    id: 'antenne_bellgrave',
+    name: 'Antenne relais de Bellgrave',
+    floor: 'Toit du centre 911 — nuit 10',
+    text: "L’antenne du toit relaie la porteuse 04,4 MHz jusqu’au relais de Mireval, qui la renvoie plus fort dans toutes les lignes du centre. C’est elle qui fait sonner chaque téléphone de Bellgrave à 02 h 14.",
+  },
+  {
+    id: 'studio_044',
+    name: 'Studio de la porteuse 04,4 MHz',
+    floor: 'Sous-sol du centre 911 — nuit 10',
+    text: "Ancien studio de secours SUTURE, derrière la salle du fil. L’émetteur de 2011 y tourne en boucle avec la bande de service de Nora. À 02 h 00, Léo peut y diffuser la vérité ou éteindre la porteuse pour toujours.",
+  },
+  {
+    id: 'relais_mireval',
+    name: 'Relais de Mireval',
+    floor: 'Colline de Mireval — hors du centre — nuit 10',
+    text: "Vieille antenne SUTURE sur la colline de Mireval, reliée au toit du centre 911. Elle reçoit la porteuse 04,4 MHz et la renvoie plus fort. Yanis la voit s’allumer depuis la route dans l’appel 3 de la nuit 10 ; elle s’éteint à 02 h 00 quand la boucle se referme.",
   },
 ];
 
