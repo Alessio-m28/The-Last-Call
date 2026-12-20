@@ -34,6 +34,7 @@ import { profileCompletion } from '../core/completion';
 import { ANOMALIES_PER_NIGHT, ANOMALY_NIGHTS, loadAnomalyJournal, type AnomalyKind } from '../core/anomalies';
 import { loadNight0State, night0InProgress, night0Unlocked } from '../core/night0';
 import { loadNight8State, night8InProgress, night8Unlocked } from '../core/night8';
+import { loadNight9State, night9InProgress, night9Unlocked } from '../core/night9';
 
 export interface MenuActions {
   onNewGame: (slot: number, character?: CharacterId) => void;
@@ -58,6 +59,8 @@ export interface MenuActions {
   onNight0?: () => void;
   /** v5.7 — lancer la nuit 8 « Le dernier opérateur » (sauvegarde séparée). */
   onNight8?: () => void;
+  /** v5.8 — lancer la nuit 9 « Le fil » (sauvegarde séparée). */
+  onNight9?: () => void;
   onGuide: () => void;
   onCredits: () => void;
   onMainMenu: () => void;
@@ -808,6 +811,9 @@ export class Menus {
     const unlocked8 = night8Unlocked();
     const st8 = loadNight8State();
     const inProgress8 = night8InProgress();
+    const unlocked9 = night9Unlocked();
+    const st9 = loadNight9State();
+    const inProgress9 = night9InProgress();
     const endings = this.readEndings();
     const night7Open = endings.includes('echo_zero');
     const root = h('div', {
@@ -827,7 +833,7 @@ export class Menus {
     const page = h('div', { class: 'page nights-page' });
     page.appendChild(
       h('div', { class: 'page__head' }, [
-        h('h2', { text: t('Neuf nuits. Une seule ligne.', 'Nine nights. One line.') }),
+        h('h2', { text: t('Dix nuits. Une seule ligne.', 'Ten nights. One line.') }),
         h('p', {
           text: t(
             'La nuit 0 se joue avant la nuit 1 et se déverrouille après l’avoir terminée. Sa sauvegarde est séparée des six nuits classiques.',
@@ -972,6 +978,56 @@ export class Menus {
         ]),
         h('p', { class: 'night-card__status', 'data-night8-status': '1', text: status8 }),
         h('div', { class: 'night-card__actions' }, [launch8]),
+      ]),
+    );
+    // Nuit 9 — Le fil (débloquée après la nuit 8)
+    const status9 = !unlocked9
+      ? t('Verrouillée — terminez la nuit 8 pour la déverrouiller.', 'Locked — finish Night 8 to unlock it.')
+      : inProgress9
+        ? t(`En cours — appel ${Math.min(st9.callIndex + 1, 8)} / 8, ${st9.clues.length} / 6 indices.`, `In progress — call ${Math.min(st9.callIndex + 1, 8)} / 8, ${st9.clues.length} / 6 clues.`)
+        : st9.finished
+          ? t(`Terminée — ${st9.callsDone.length} / 8 appels, ${st9.clues.length} / 6 indices.`, `Complete — ${st9.callsDone.length} / 8 calls, ${st9.clues.length} / 6 clues.`)
+          : t('Débloquée — 20 à 30 min, sauvegarde séparée.', 'Unlocked — 20 to 30 min, separate save.');
+    const launch9 = unlocked9
+      ? button(inProgress9 ? t('Reprendre la nuit 9', 'Resume Night 9') : st9.finished ? t('Rejouer la nuit 9', 'Replay Night 9') : t('Lancer la nuit 9', 'Start Night 9'), 'primary small night9-launch', () => {
+          Audio.sfx('click');
+          this.actions.onNight9?.();
+        })
+      : h('button', {
+          class: 'btn night9-launch',
+          type: 'button',
+          disabled: 'disabled',
+          'aria-disabled': 'true',
+          'data-night9-locked': '1',
+          'data-locked-reason': t('Terminez la nuit 8', 'Finish Night 8'),
+          text: t('Verrouillée — finir la nuit 8', 'Locked — finish Night 8'),
+        });
+    (launch9 as HTMLElement).dataset.night9Launch = '1';
+    page.appendChild(
+      h('article', {
+        class: 'night-card night-card--nine',
+        'data-night-card': '9',
+        'data-night9-unlocked': unlocked9 ? '1' : '0',
+      }, [
+        h('div', { class: 'night-card__head' }, [
+          h('span', { class: 'night-card__no mono', text: 'NUIT 9' }),
+          h('span', { class: `tag mono${unlocked9 ? ' amber' : ''}`, text: !unlocked9 ? t('VERROUILLÉE', 'LOCKED') : inProgress9 ? t('EN COURS', 'IN PROGRESS') : st9.finished ? t('TERMINÉE', 'COMPLETE') : t('DÉBLOQUÉE', 'UNLOCKED') }),
+        ]),
+        h('h3', { class: 'night-card__title', text: t('Le fil', 'The Thread') }),
+        h('p', {
+          class: 'night-card__desc',
+          text: t(
+            'Huit appels suivent la piste ouverte par les appels sortants : la ligne de contrôle SUTURE remonte le fil. Six indices, deux cinématiques et un choix final : relier les lignes ou couper le fil. 1 nouvelle fin secrète.',
+            'Eight calls follow the trail opened by the outgoing calls: the SUTURE control line follows the thread. Six clues, two cutscenes and one final choice: link the lines or cut the thread. 1 new secret ending.',
+          ),
+        }),
+        h('div', { class: 'night-card__meta mono' }, [
+          h('span', { text: '20–21 novembre 2026' }),
+          h('span', { text: t('20–30 min', '20–30 min') }),
+          h('span', { text: t('Sauvegarde séparée', 'Separate save') }),
+        ]),
+        h('p', { class: 'night-card__status', 'data-night9-status': '1', text: status9 }),
+        h('div', { class: 'night-card__actions' }, [launch9]),
       ]),
     );
     page.appendChild(

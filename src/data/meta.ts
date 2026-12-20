@@ -13,7 +13,7 @@ export const META = {
   missedCalls: 6,
   clues: 66,
   cluesHistorical: 54,
-  endings: 16,
+  endings: 17,
   endingsHistorical: 8,
   boardHypotheses: 21,
   epilogues: 8,

@@ -34,7 +34,8 @@ export type CanonicalEndingId =
   | 'ines_temoins'
   | 'loop_echo'
   | 'premier_appel'
-  | 'dernier_operateur';
+  | 'dernier_operateur'
+  | 'le_fil';
 
 /** The secret ending needs the five optional clues, the full tape and Ilya. */
 export function secretEndingUnlocked(state: GameState): boolean {
@@ -89,7 +90,7 @@ export function echoZeroUnlocked(state: GameState): boolean {
   );
 }
 
-export const ENDING_COUNT = 16;
+export const ENDING_COUNT = 17;
 
 /** v5.5 — 14e fin secrète, débloquée uniquement depuis La Boucle. */
 export const LOOP_ENDING_ID = 'loop_echo';
@@ -98,6 +99,8 @@ export const LOOP_ENDING_ID = 'loop_echo';
 export const NIGHT0_ENDING_ID = 'premier_appel';
 /** v5.7 — 16e fin secrète, liée à la nuit 8 « Le dernier opérateur ». */
 export const NIGHT8_ENDING_ID = 'dernier_operateur';
+/** v5.8 — 17e fin secrète, liée à la nuit 9 « Le fil ». */
+export const NIGHT9_ENDING_ID = 'le_fil';
 
 /**
  * v5.2 — 9e fin « Le standard rallume » : uniquement à l'issue de la nuit 7,

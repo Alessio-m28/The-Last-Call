@@ -300,6 +300,25 @@ export const ENDINGS: Record<string, EndingDef> = {
     ],
     secret: true,
   },
+  // ── v5.8 — 17e fin secrète, liée à la nuit 9 « Le fil » ────────────────────
+  le_fil: {
+    id: 'le_fil',
+    title: 'LE FIL',
+    subtitle: 'Fin secrète — la nuit 9 relie toutes les lignes.',
+    summary: 'Vous avez suivi le fil laissé par vos appels sortants, réuni les six indices de la nuit 9 et relié les huit lignes au dernier appel. Chaque voix repart vers son numéro : le fil se referme sans casser.',
+    condition: 'Terminer la nuit 9 « Le fil », réunir les 6 indices et choisir « Relier les huit lignes » à la dernière sonnerie.',
+    hint: 'La nuit 9 s’ouvre après la nuit 8. Écoutez les huit appels, réunissez les six indices et reliez les lignes au dernier appel.',
+    memory: 'Sur le bureau du poste 04, le fil rouge reste noué : huit voix ont retrouvé leur numéro, et la ligne 0 se tait pour de bon.',
+    lines: [
+      'La dernière sonnerie s’arrête. Le fil rouge se détend le long du mur, puis remonte vers le combiné du poste 04. Dans le récepteur, huit voix disent leur numéro, l’une après l’autre.',
+      'Inès, Hélène, Rondeau, Yanis, Suzanne, Claire, Ilya, Nora. Huit branches, huit noms. Chaque voix repart vers son numéro, et le fil se referme sans casser.',
+      'Vous avez écouté les huit appels de la nuit 9. La ligne de contrôle, le registre des sortants, le numéro 08 17 00, la voix de Claire, le carton de 2011, le fil complet. Six indices qui tenaient dans une seule phrase : « Ne coupez pas les lignes, reliez-les. »',
+      'Dans la salle du fil, le standard de secours s’éteint fiche après fiche. Sur la cire, aucune empreinte ne reste : les voix ne sont plus en attente. Elles sont rentrées chez elles.',
+      'Sur le bureau, le téléphone noir redevient un téléphone noir. Plus de ligne 0, plus de standard, plus de sonnerie. Sur une page du carnet, votre main a écrit : « Le fil ne casse plus. »',
+      'Dehors, Inès attend près de sa voiture. La porte de verre s’ouvre sur la nuit froide. Le centre 911 de Bellgrave est vide, enfin vide. Au matin, Claire Delcourt dépose le carton de 2011 aux archives, avec une fiche neuve : « Lignes reliées, 21 novembre 2026, 02 h 00. »',
+    ],
+    secret: true,
+  },
 };
 
 export * from '../core/ending-rules';

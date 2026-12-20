@@ -1241,6 +1241,7 @@ export class App implements Runtime {
       onNight7: (slot: number) => void this.startNight7(slot),
       onNight0: () => void this.startNight0(),
       onNight8: () => void this.startNight8(),
+      onNight9: () => void this.startNight9(),
       onNewGamePlus: (slot: number, variantId: string, character?: CharacterId) => void this.startNew(slot, variantId, character),
       onContinue: () => void this.continueGame(),
       onStory: () => this.showStory(),
@@ -1363,6 +1364,43 @@ export class App implements Runtime {
       Audio.sfx('chime');
     }
     return isNew ? title : t('Fin secrète « Le dernier opérateur » — déjà dans la galerie (16 / 16).', 'Secret ending “The Last Operator” — already in the gallery (16 / 16).');
+  }
+
+  /** v5.8 — lance la nuit 9 « Le fil » (module et sauvegarde séparés). */
+  private async startNight9(): Promise<void> {
+    const { renderNight9 } = await import('./night9');
+    this.uiEl.innerHTML = '';
+    await renderNight9(this.uiEl, {
+      settings: this.settings,
+      onExit: () => {
+        void this.loadMenus().then((m) => m.showMain());
+      },
+      onComplete: () => this.onNight9Complete(),
+    });
+  }
+
+  /** v5.8 — fin de la nuit 9 : 17e fin secrète et succès associés, sans toucher aux sauvegardes. */
+  private async onNight9Complete(): Promise<string | void> {
+    const { night9SecretReady, unlockNight9Ending, refreshNight9Achievements } = await import('../core/night9');
+    const ready = night9SecretReady();
+    let isNew = false;
+    if (ready) isNew = unlockNight9Ending();
+    const unlocked = refreshNight9Achievements();
+    this.endings = this.readEndings();
+    this.achievements = this.readAchievements();
+    const en = getLocale() === 'en';
+    for (const id of unlocked) {
+      const a = ACHIEVEMENTS.find((item) => item.id === id);
+      if (a) this.toast(t('Succès débloqué', 'Achievement unlocked'), en ? (a.titleEn ?? a.title) : a.title, 'secret');
+    }
+    if (unlocked.length) Audio.sfx('chime');
+    if (!ready) return undefined;
+    const title = t('Fin secrète débloquée : Le fil (17 / 17)', 'Secret ending unlocked: The Thread (17 / 17)');
+    if (isNew) {
+      this.toast(title, t('La galerie et la complétion sont à jour.', 'The gallery and completion are up to date.'), 'secret');
+      Audio.sfx('chime');
+    }
+    return isNew ? title : t('Fin secrète « Le fil » — déjà dans la galerie (17 / 17).', 'Secret ending “The Thread” — already in the gallery (17 / 17).');
   }
 
   /** v5.2 — lance la nuit 7 « La nuit blanche » dans un emplacement, après la fin 8. */

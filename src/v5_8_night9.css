@@ -1,0 +1,16 @@
+/* v5.7 — NUIT 8 « LE DERNIER OPÉRATEUR » : compléments à la feuille de la nuit 0. */
+.night0[data-night8-screen] .n0-stage--cine .n0-title,
+.night0[data-night8-screen] .n0-eyebrow {
+  letter-spacing: 0.06em;
+}
+.night0[data-night8-screen] .n0-call__tag {
+  white-space: nowrap;
+}
+.night0[data-night8-screen] .n0-secret {
+  border-color: rgba(255, 176, 80, 0.55);
+}
+@media (max-width: 640px) {
+  .night0[data-night8-screen] .n0-call__tag {
+    white-space: normal;
+  }
+}
