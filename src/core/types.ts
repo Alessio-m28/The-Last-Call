@@ -253,6 +253,8 @@ export interface EndingDef {
   summary?: string;
   condition?: string;
   hint?: string;
+  /** v5.5 — souvenir clé affiché dans la galerie des fins. */
+  memory?: string;
 }
 
 export interface Relations {

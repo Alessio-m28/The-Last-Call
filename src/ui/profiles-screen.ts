@@ -119,6 +119,10 @@ export function renderProfilesScreen(host: HTMLElement, opts: ProfilesScreenOpti
         ]),
         h('h3', { class: 'profile-card__name', text: displayName(p.name) }),
         h('div', { class: 'profile-card__meta mono small dim', text: `${t('Créé le', 'Created')} ${isoDate(p.createdAt)}${summary.hasSave ? ` · ${t('sauvegarde présente', 'save present')}` : ` · ${t('vide', 'empty')}`}` }),
+        h('div', { class: 'profile-card__completion', 'data-profile-completion': String(summary.completion) }, [
+          h('div', { class: 'profile-card__completion-head mono small' }, [h('span', { text: t('COMPLÉTION GLOBALE', 'OVERALL COMPLETION') }), h('b', { text: `${summary.completion} %` })]),
+          h('div', { class: 'completion-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(summary.completion), 'aria-label': t('Complétion globale du profil', 'Profile overall completion') }, [h('span', { style: `width:${Math.max(0, Math.min(100, summary.completion))}%` })]),
+        ]),
         h('ul', { class: 'profile-card__stats' }, stats.map((s) => h('li', { text: s }))),
         h('div', { class: 'profile-card__actions' }, [
           button(isActive ? t('Continuer avec ce profil', 'Continue with this profile') : t('Choisir ce profil', 'Choose this profile'), 'primary small profile-choose', () => {

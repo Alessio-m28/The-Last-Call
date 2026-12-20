@@ -29,7 +29,8 @@ import { fullRunLabel, loadTiming, nightRecordLabel, totalPlayLabel } from '../c
 import { applyI18n, getLocale, setLocale, t, translateText, tr } from '../core/i18n';
 import type { CharacterId } from '../core/ines';
 import { inesUnlockedByEndings } from '../core/ines';
-import { completedNightsForProfile, getActiveProfileId, getProfile, getProfileLocale, profileGet, setProfileLocale } from '../core/profile';
+import { completedNightsForProfile, getActiveProfileId, getProfile, getProfileLocale, profileGet, profileSummary, setProfileLocale } from '../core/profile';
+import { profileCompletion } from '../core/completion';
 import { ANOMALIES_PER_NIGHT, ANOMALY_NIGHTS, loadAnomalyJournal, type AnomalyKind } from '../core/anomalies';
 
 export interface MenuActions {
@@ -294,6 +295,7 @@ export class Menus {
         ]),
         h('div', { class: 'menu__profile', 'data-profile-bar': '1' }, [
           h('span', { class: 'mono small', text: `${t('PROFIL', 'PROFILE')} ${activeProfile.id} — ${getLocale() === 'en' && /^Profil [123]$/.test(activeProfile.name) ? activeProfile.name.replace('Profil', 'Profile') : activeProfile.name}` }),
+          h('span', { class: 'mono small menu__completion', 'data-completion': String(profileSummary(activeProfile.id).completion), text: `${t('COMPLÉTION', 'COMPLETION')} ${profileSummary(activeProfile.id).completion} %` }),
           button(t('Changer de profil', 'Switch profile'), 'ghost small', () => this.showProfiles(false)),
         ]),
       ]),
@@ -610,6 +612,7 @@ export class Menus {
       { key: 'totalPlay', label: t('TEMPS TOTAL JOUÉ', 'TOTAL PLAY TIME'), value: totalPlayLabel(timing) },
       { key: 'fullrun', label: t('RECORD PARTIE COMPLÈTE', 'BEST FULL RUN'), value: fullRunLabel(timing) },
       { key: 'replays', label: t('NOUVELLES PARTIES +', 'NEW GAME + RUNS'), value: String(career.replaysStarted) },
+      { key: 'completion', label: t('COMPLÉTION GLOBALE', 'OVERALL COMPLETION'), value: `${profileCompletion().overall} %` },
     ];
     page.appendChild(
       h('div', { class: 'career-band', 'aria-label': t('Statistiques de carrière', 'Career statistics') }, [
@@ -711,6 +714,7 @@ export class Menus {
           ...(e.id === 'taken' ? [h('span', { class: 'tag', text: 'MAUVAISE' })] : []),
           h('p', { class: 'ending-card__summary', text: e.summary ?? '' }),
           h('div', { class: 'ending-card__condition' }, [h('b', { text: 'CONDITION' }), h('span', { text: e.condition ?? '' })]),
+          h('div', { class: 'ending-card__memory', 'data-ending-memory': e.id }, [h('b', { text: t('SOUVENIR CLÉ', 'KEY MEMORY') }), h('span', { text: tr(e.memory ?? e.summary ?? '') })]),
           h('div', { class: 'ending-card__run' }, [
             h('b', { text: 'OBTENUE' }),
             h('span', { text: `PARTIE ${runText}${rec?.legacy ? ' — archive v4.4' : ''}` }),
@@ -734,7 +738,7 @@ export class Menus {
         }
       } else {
         card.append(
-          h('div', { class: 'ending-blur', 'aria-hidden': 'true' }, [
+          h('div', { class: 'ending-blur ending-silhouette', 'aria-hidden': 'true' }, [
             h('div', { class: 'ending-card__title', text: 'FIN MASQUÉE' }),
             h('div', { class: 'ending-blur__line' }),
             h('div', { class: 'ending-blur__line short' }),
@@ -748,7 +752,7 @@ export class Menus {
     page.appendChild(grid);
     page.appendChild(
       h('div', { class: 'notice', style: 'margin-top:22px' }, [
-        h('strong', { text: `${found.size} / ${ENDING_COUNT} ${t('fins.', 'endings.')} ` }),
+        h('strong', { text: `${found.size} / ${ENDING_COUNT} ${t('fins.', 'endings.')} — ${t('complétion globale', 'overall completion')} ${profileCompletion().overall} % ` }),
         h('span', { text: 'Les fins découvertes restent enregistrées dans ce navigateur, même après avoir effacé une sauvegarde. Chaque fin débloque son épilogue jouable, à terminer puis à rejouer autant de fois que vous voulez.' }),
       ]),
     );

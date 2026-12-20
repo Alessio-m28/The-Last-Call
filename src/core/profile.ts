@@ -319,6 +319,7 @@ export interface ProfileSummary {
   totalPlayMs: number;
   anomalies: number;
   hasSave: boolean;
+  completion: number;
 }
 
 /** Résumé lisible d'un profil pour l'écran de sélection (lecture pure). */
@@ -326,9 +327,14 @@ export function profileSummary(id: ProfileId): ProfileSummary {
   const arr = (value: unknown): string[] => (Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : []);
   const endings = arr(profileJson<unknown>(id, 'tlc.endings', [])).length;
   const achievements = arr(profileJson<unknown>(id, 'tlc.achievements', [])).length;
-  const career = profileJson<{ runsCompleted?: number }>(id, 'tlc.career.v1', {});
+  const career = profileJson<{ runsCompleted?: number; uniqueClues?: unknown }>(id, 'tlc.career.v1', {});
   const timing = profileJson<{ totalPlayMs?: number }>(id, 'tlc.timing.v1', {});
   const anomalies = arr(profileJson<unknown>(id, 'tlc.anomalies.v1', [])).length;
+  const codex = profileJson<{ clues?: unknown; docs?: unknown }>(id, 'tlc.codex.v1', {});
+  const missed = profileJson<{ clues?: unknown }>(id, 'tlc.missed.v1', {});
+  const clues = new Set([...arr(career.uniqueClues), ...arr(codex.clues), ...arr(missed.clues)]).size;
+  const docs = new Set(arr(codex.docs)).size;
+  const completion = Math.round((Math.min(endings, 13) / 13 + Math.min(clues, 64) / 64 + Math.min(docs, 20) / 20 + Math.min(anomalies, 21) / 21 + Math.min(achievements, 44) / 44) / 5 * 100);
   let hasSave = false;
   const storage = ls();
   if (storage) {
@@ -344,6 +350,7 @@ export function profileSummary(id: ProfileId): ProfileSummary {
     totalPlayMs: typeof timing.totalPlayMs === 'number' ? Math.max(0, Math.floor(timing.totalPlayMs)) : 0,
     anomalies,
     hasSave,
+    completion,
   };
 }
 

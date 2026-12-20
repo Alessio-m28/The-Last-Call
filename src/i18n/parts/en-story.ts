@@ -590,5 +590,18 @@ export const EN_STORY: Record<string, string> = {
   "Hypothèse confirmée": "Confirmed Hypothesis",
   "Valider une hypothèse sur le tableau d’enquête.": "Validate one hypothesis on the investigation board.",
   "Étoiles de Bellgrave": "Stars of Bellgrave",
-  "Obtenir cinq étoiles sur le tableau d’enquête.": "Earn five stars on the investigation board."
+  "Obtenir cinq étoiles sur le tableau d’enquête.": "Earn five stars on the investigation board.",
+  "Un mardi à 02:14, votre téléphone sonne. Le numéro affiché est celui de votre ancien poste.": "On a Tuesday at 02:14, your phone rings. The number on screen is your old desk.",
+  "Sur le tableau de service, vous écrivez près du nom du nouveau : « ne pas laisser seul ».": "On the duty roster, you write beside the newcomer’s name: “do not leave him alone”.",
+  "Ilya se redresse et prononce enfin une phrase qui lui appartient : « Maëlle. Je suis là. »": "Ilya straightens up and finally speaks a sentence of his own: “Maëlle. I am here.”",
+  "Des années plus tard, une opératrice demande qui est à l’appareil. La voix répond : « Tous. »": "Years later, an operator asks who is speaking. The voice answers: “Everyone.”",
+  "Vous dites à l’enfant les mots qu’il attend depuis 2011. La ligne 0 se referme pour de bon.": "You tell the child the words he has waited for since 2011. Line 0 closes for good.",
+  "Vous décrochez et dites son nom, une seule fois : « Nora. » La silhouette repose un poids trop lourd.": "You pick up and say her name once: “Nora.” The figure sets down a weight too heavy to carry.",
+  "Au local technique, vous répondez à la ligne 0 avec vos propres mots. La dernière sonnerie s’éteint.": "In the technical room, you answer line 0 in your own words. The last ring falls silent.",
+  "Sur le toit, la clé du standard tourne. Les six lignes se rallument une à une pour les vivants et pour les autres.": "On the roof, the switchboard key turns. Six lines light up one by one for the living and for the rest.",
+  "Inès ne raccroche pas : elle s’assoit à la veilleuse et tient la ligne jusqu’au matin.": "Inès does not hang up: she sits at the night light and holds the line until morning.",
+  "Inès partage la ligne 0 avec Léo : l’un écoute, l’autre répond. La machine se tait.": "Inès shares line 0 with Léo: one listens, the other answers. The machine falls silent.",
+  "Inès rappelle les six voix que personne n’avait prises. Chacune repart avec sa phrase.": "Inès calls back the six voices nobody had answered. Each one leaves with their sentence.",
+  "Inès nomme les témoins que le centre avait perdus. Le standard les reconnaît et apprend à se taire.": "Inès names the witnesses the centre had lost. The switchboard knows them and learns to be quiet.",
+  "Le poste 04 se libère. Une silhouette prend votre chaise et décroche à votre place.": "Desk 04 empties. A figure takes your chair and picks up in your place."
 };

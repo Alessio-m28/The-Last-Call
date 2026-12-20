@@ -7,6 +7,7 @@ import './v5.css';
 import './v5_2.css';
 import './v5_3.css';
 import './v5_4.css';
+import './v5_5.css';
 import { exposePwaDebug, registerServiceWorker } from './core/pwa';
 const root = document.getElementById('app');
 // v5.2 — l'application est chargée en différé : l'écran de démarrage s'affiche tout de suite

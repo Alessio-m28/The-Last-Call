@@ -14,6 +14,7 @@ export const ENDINGS: Record<string, EndingDef> = {
     summary: 'Vous arrachez la fiche de la ligne 0 et quittez Bellgrave. La ligne vous retrouve chez vous, un mardi à 02:14.',
     condition: 'Au local technique, choisir « Arracher la fiche de la ligne 0 et sortir du bâtiment ».',
     hint: 'Au local technique, il reste toujours la porte de sortie. La ligne vous suivra peut-être.',
+    memory: 'Un mardi à 02:14, votre téléphone sonne. Le numéro affiché est celui de votre ancien poste.',
     lines: [
       'Vous arrachez la fiche de la ligne 0. Le fil résiste, puis cède avec un bruit de tendon. Le téléphone noir tombe sur le béton. Le combiné rebondit et laisse une empreinte rouge sur le sol.',
       'Ilya ne vous regarde pas. Il murmure une phrase que vous ne comprenez pas, les doigts en sang sur ses genoux. Vous prenez votre manteau. Le couloir est vide. L’ascenseur fonctionne.',
@@ -30,6 +31,7 @@ export const ENDINGS: Record<string, EndingDef> = {
     summary: 'Vous remettez le dossier à Kessler et acceptez son poste. Un nouveau visage s’assoit au poste 04.',
     condition: 'Appeler Kessler au local technique et accepter sa proposition.',
     hint: 'Kessler cherche quelqu’un de stable au poste 04. Laissez-lui le dossier.',
+    memory: 'Sur le tableau de service, vous écrivez près du nom du nouveau : « ne pas laisser seul ».',
     lines: [
       'Kessler arrive à 03:50. Il enjambe Ilya sans le regarder. Le sang a séché sur la semelle de sa chaussure. Il regarde la bâtie ouverte, le téléphone au sol, et hoche la tête comme on constate une réparation.',
       '« Vous avez bien travaillé. Ce n’était pas facile. La direction a besoin de quelqu’un de stable au poste quatre. »',
@@ -46,6 +48,7 @@ export const ENDINGS: Record<string, EndingDef> = {
     summary: 'Vous rejouez l’appel d’Ilya à sa fille. Il sort du local ; le centre, lui, ne s’éteint pas.',
     condition: 'Rejouer l’appel d’Ilya jusqu’au bout depuis le local technique.',
     hint: 'La voix de Maëlle tient dans une bande. Rendez-la à Ilya.',
+    memory: 'Ilya se redresse et prononce enfin une phrase qui lui appartient : « Maëlle. Je suis là. »',
     lines: [
       'Vous branchez le dictaphone sur la ligne 0. Vos doigts tremblent. Le jack entre dans la fiche avec un claquement humide. Vous lancez l’appel de Voss à sa fille.',
       'Sa voix sort du haut-parleur, maladroite, vivante. Ilya se redresse. Il écoute. Ses mains mutilées se posent à plat sur le sol, comme pour tenir le son.',
@@ -62,6 +65,7 @@ export const ENDINGS: Record<string, EndingDef> = {
     summary: 'Vous branchez votre voix dans la bâtie et prenez la place de la ligne 0.',
     condition: 'Prendre sa place et devenir la voix qui répond.',
     hint: 'La chaise technique tend les bras. Asseyez-vous et décrochez.',
+    memory: 'Des années plus tard, une opératrice demande qui est à l’appareil. La voix répond : « Tous. »',
     lines: [
       'Vous démontez le combiné. Vous dénudez les fils. Vous les enfoncez dans le port de votre casque, puis dans le creux de votre poignet. Le premier contact brûle. Le second ne fait plus mal.',
       'Vous vous asseyez dans la chaise technique. Le sang coule le long de votre avant-bras et goutte sur les fiches. Vous décrochez.',
@@ -78,6 +82,7 @@ export const ENDINGS: Record<string, EndingDef> = {
     summary: 'La meilleure fin : vous dites à l’enfant les mots qu’il attend depuis 2011 et la ligne 0 se ferme.',
     condition: 'Réunir les cinq indices secrets, écouter la bande complète, retrouver Ilya, puis dire « Je suis là ».',
     hint: 'La machine attend une phrase d’enfant. Il faut avoir écouté la face B et retrouvé Ilya.',
+    memory: 'Vous dites à l’enfant les mots qu’il attend depuis 2011. La ligne 0 se referme pour de bon.',
     lines: [
       'Vous décrochez le téléphone noir. La ligne est déjà ouverte. Vous n’entendez pas de tonalité : vous entendez une respiration, et derrière, très loin, des voix de voisins, un escalier, l’eau qui coule sur le trottoir.',
       'Derrière la bâtie, le corps de votre mère est toujours assis. Sa main tient encore le jack. L’autre est posée sur le combiné. Vous ne regardez pas son visage. Vous regardez sa main.',
@@ -99,6 +104,7 @@ export const ENDINGS: Record<string, EndingDef> = {
     summary: 'La silhouette s’assoit au poste 04 à votre place. La ronde recommence sans vous.',
     condition: 'Laisser l’emprise atteindre 4/4 (signes ignorés ou confrontations) puis céder au local technique.',
     hint: 'Ignorez les signes, laissez le froid monter, et le poste 04 finira par se libérer.',
+    memory: 'Le poste 04 se libère. Une silhouette prend votre chaise et décroche à votre place.',
     lines: [
       'Vous vouliez vous lever. Vos jambes ne vous répondent plus. Le froid monte du carrelage, entre dans vos chaussures, remonte le long des tibias, s’assoit dans votre poitrine. Vous ne sentez plus vos mains sur l’accoudoir.',
       'Elle est derrière vous. Vous ne l’avez pas entendue entrer : vous l’avez laissée passer trop de fois, pièce après pièce, sans jamais lire ce qu’elle laissait. Sa main se pose sur votre épaule. Elle pèse exactement le poids d’une couverture de survie.',
@@ -117,6 +123,7 @@ export const ENDINGS: Record<string, EndingDef> = {
     summary: 'Vous décrochez, appelez Nora par son nom et faites la ronde avec elle jusqu’à l’aube.',
     condition: 'Emprise < 4, avoir vu la silhouette de près, lire son nom et au moins 4 signes, puis faire la ronde.',
     hint: 'Lisez les signes sans laisser l’emprise monter. Le nom est écrit dans la buée du couloir.',
+    memory: 'Vous décrochez et dites son nom, une seule fois : « Nora. » La silhouette repose un poids trop lourd.',
     lines: [
       'Vous ne reculez pas. Vous ne fermez pas les yeux. La silhouette est dans l’embrasure, pâle comme une buée sur un mur, et vous la regardez tenir sa place sans essayer de la chasser.',
       'Vous avez lu ses signes : le froid de cave, la lampe qui s’éteint, les traces mouillées, les pas qui s’éloignent. Vous savez maintenant ce qu’elle fait. Chaque nuit, elle refait la ronde. Elle compte les pièces. Elle vérifie que quelqu’un répond encore.',
@@ -138,6 +145,7 @@ export const ENDINGS: Record<string, EndingDef> = {
     summary: 'Vous avez écouté les cinq appels de la ligne 2, réuni les preuves, compris Nora et refait la ronde. Au local technique, vous répondez à la ligne 0 avec vos propres mots : la boucle se referme, et la dernière sonnerie s’éteint.',
     condition: 'Répondre avec écoute aux cinq appels optionnels (ligne 2, nuits 2 à 6), obtenir leurs cinq indices, réunir les cinq indices secrets + la bande 2011 + Ilya, comprendre la silhouette (emprise < 4, 4 signes lus, Nora nommée) puis, à la finale, choisir « Ici le poste quatre » et raccrocher.',
     hint: 'Chaque nuit, la ligne 2 appelle. Écoutez-la jusqu’au bout. Puis faites ce que Nora attend : comprenez-la sans la fuir, et répondez enfin avec vos mots.',
+    memory: 'Au local technique, vous répondez à la ligne 0 avec vos propres mots. La dernière sonnerie s’éteint.',
     lines: [
       'Vous avez les cinq fiches dans la poche : la tasse de 03 h 12, la neige qui comptait, l’éclair de 2011, la bande sans fin, la dernière sonnerie. Cinq appels que personne n’était obligé d’écouter. Cinq fois, vous avez répondu.',
       'Dans le local technique, le téléphone noir sonne. La bâtie de la ligne 0 est ouverte, les fiches nues, et derrière vous la buée du couloir porte encore le prénom de Nora. Vous ne cherchez pas les mots de la machine. Vous ne dites pas « Centre 911 de Bellgrave, bonsoir ». Vous décrochez et vous dites simplement : « Ici le poste quatre. »',
@@ -160,6 +168,7 @@ export const ENDINGS: Record<string, EndingDef> = {
     summary: 'Au toit, vous tournez la clé du standard. Les six lignes se rallument une à une : le centre 911 répond de nouveau, pour les vivants comme pour ceux qui n’avaient jamais eu de réponse.',
     condition: 'Terminer la nuit 7 « La nuit blanche », monter sur le toit et tourner la clé du standard.',
     hint: 'La nuit blanche n’est pas une fin ordinaire : montez au toit et rallumez le standard.',
+    memory: 'Sur le toit, la clé du standard tourne. Les six lignes se rallument une à une pour les vivants et pour les autres.',
     lines: [
       'Vous poussez la porte du toit. La neige vous arrive aux chevilles et pourtant elle ne fond pas sous vos pas. Devant vous, l’antenne de Bellgrave pointe dans un ciel blanc. Au pied du mât, la fiche de bakélite noire dépasse de la neige, reliée à un câble qui monte le long de la cage d’escalier.',
       'Vous sortez la clé de votre poche. Elle est chaude, comme si quelqu’un venait de la tenir. Sur la fiche, six petits logements numérotés : 00, 02, 04, 11, 13, 14. Le dernier est vide. Vous y posez la clé.',
@@ -180,6 +189,7 @@ export const ENDINGS: Record<string, EndingDef> = {
     summary: 'Inès ne raccroche pas : elle s’assoit à la veilleuse, écrit ce que les appelants ne disent pas, et tient la ligne jusqu’au matin.',
     condition: 'Jouer Inès et réunir les annotations des nuits 1, 3 et 5 (L’enfant qui compte, La bobine 6, La chaise de veille), puis choisir « Tenir la veilleuse » à la finale.',
     hint: 'Avec Inès, notez ce que chaque nuit vous dit vraiment : l’enfant, la bande, la chaise de veille.',
+    memory: 'Inès ne raccroche pas : elle s’assoit à la veilleuse et tient la ligne jusqu’au matin.',
     lines: [
       'Inès pose le combiné sur le bureau sans raccrocher. Elle ouvre son carnet à la dernière page et écrit : « Ce soir, personne ne répond seul. »',
       'Les appels continuent de tomber. Elle les prend un par un, note le nom de l’enfant, la bobine 6, la chaise de veille. La ligne 0 cesse de gronder : elle a une veilleuse.',
@@ -194,6 +204,7 @@ export const ENDINGS: Record<string, EndingDef> = {
     summary: 'Inès partage la ligne 0 avec Léo : l’un écoute, l’autre répond. La machine ne sait plus à qui parler, et se tait.',
     condition: 'Jouer Inès et réunir les annotations des nuits 2, 4 et 6 (La place vide, Le couloir de 2011, La promesse du poste 04), puis choisir « Répondre à deux voix » à la finale.',
     hint: 'Avec Inès, notez la place vide, le couloir de l’incendie et la promesse du poste 04.',
+    memory: 'Inès partage la ligne 0 avec Léo : l’un écoute, l’autre répond. La machine se tait.',
     lines: [
       'Inès décroche le téléphone noir et le tend à Léo. Elle garde le combiné contre son oreille, la main posée sur la sienne.',
       'Quand l’enfant demande « Tu es là ? », deux voix répondent ensemble : « Oui. » La ligne 0 hésite, cherche une seule bouche, n’en trouve pas.',
@@ -209,6 +220,7 @@ export const ENDINGS: Record<string, EndingDef> = {
     summary: 'Inès décroche les six appels que personne n’avait pris. Chaque voix repart avec sa phrase ; la ligne 0 cesse de rappeler.',
     condition: 'Jouer Inès, écouter les six appels manqués du Dossier et réunir les annotations des nuits 1, 3 et 5, puis choisir « Rappeler les appels manqués » à la finale.',
     hint: 'Dans le Dossier, retrouvez les appels que vous n’avez pas décrochés. Avec Inès, gardez le carnet des nuits 1, 3 et 5.',
+    memory: 'Inès rappelle les six voix que personne n’avait prises. Chacune repart avec sa phrase.',
     lines: [
       'Inès ouvre le carnet à la page des appels manqués. Six numéros y sont écrits, six voix que personne n’a écoutées jusqu’au bout.',
       'Elle les rappelle un par un. À Hélène elle rend le nom du garçon dans l’escalier ; à Milo, le compte s’arrête à quatorze ; à Suzanne, la pendule sonne enfin juste.',
@@ -223,6 +235,7 @@ export const ENDINGS: Record<string, EndingDef> = {
     summary: 'Inès nomme les témoins que le centre avait perdus. Le standard les reconnaît, et la ligne 0 apprend à se taire.',
     condition: 'Jouer Inès, écouter au moins trois appels manqués du Dossier et réunir les annotations des nuits 2, 4 et 6, puis choisir « Nommer les témoins » à la finale.',
     hint: 'Avec Inès, notez la place vide, le couloir de 2011 et la promesse du poste 04 ; retrouvez ensuite les appels manqués.',
+    memory: 'Inès nomme les témoins que le centre avait perdus. Le standard les reconnaît et apprend à se taire.',
     lines: [
       'Inès pose le combiné entre elle et le téléphone noir. Elle ne répond pas à la machine : elle lit des noms.',
       'Hélène Ferrand. Milo Dufresne. Suzanne Delcourt. Ilya Voss. Nora Vasseur. Chaque nom prononcé éteint une sonnerie dans le bâtiment.',
