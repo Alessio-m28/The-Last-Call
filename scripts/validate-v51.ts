@@ -358,7 +358,7 @@ const HISTORICAL_ENDINGS_SIG = [
 {
   const menuSrc = read('src/ui/menu.ts');
   for (const token of [
-    "class: 'menu menu--v52'", 'menu--v53',
+    "class: 'menu menu--v51 menu--v52'", 'menu--v53',
     'menu__layout',
     'menu__hero',
     'menu__panel',

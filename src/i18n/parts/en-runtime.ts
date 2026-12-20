@@ -1,5 +1,6 @@
 /** v5.4 — traduction anglaise des épilogues (mémoires de fin) et du prologue jouable. */
 export const EN_RUNTIME: Record<string, string> = {
+  'Menu principal': 'Main menu',
   // ── Épilogues — lignes finales (AFTER) ────────────────────────────────────
   "Vous n’avez pas fermé la ligne. Vous avez seulement appris à vivre avec le bruit, et à ne plus regarder le combiné avant de répondre.":
     "You did not close the line. You only learned to live with the noise, and to stop looking at the handset before you answer.",

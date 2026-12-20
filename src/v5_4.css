@@ -115,3 +115,19 @@ body.reduced-motion .board-card { transition: none !important; transform: none !
   .board-cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .board-card { touch-action: none; }
 }
+
+/* Menu v5.4 : les libellés anglais plus longs ne débordent jamais du panneau. */
+.menu--v51 .menu__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.menu--v51 .menu__actions .btn.menu-btn { min-width: 0; white-space: normal; }
+.menu--v51 .menu-btn__label,
+.menu--v51 .menu-btn__sub { min-width: 0; overflow-wrap: anywhere; }
+.menu--v51 .menu-btn__badge { justify-self: end; }
+
+/* Dossier v5.4 : neuf onglets visibles sans défilement caché sur grand écran. */
+@media (min-width: 681px) {
+  .codex-tabs { flex-wrap: wrap; overflow-x: visible; }
+}
+
+/* Bouton Continuer sans sauvegarde : texte lisible sur le fond sombre. */
+.menu--v51 .menu__actions .btn.primary.no-save .menu-btn__label { color: #dfe6e1; }
+.menu--v51 .menu__actions .btn.primary.no-save .menu-btn__sub { color: rgba(214, 223, 218, 0.62); }

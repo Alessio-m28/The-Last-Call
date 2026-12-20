@@ -474,7 +474,7 @@ function replayState(variant: string, night = 6): GameState {
     [appSrc.includes('onNewGamePlus:') && appSrc.includes('startNew(slot: number, replayId?: string') && appSrc.includes('beginRun(career') && appSrc.includes('completeRun(career'), 'app.ts: New Game + / career not wired'],
     [appSrc.includes('const variant = replayVariantOf(this.state)') && appSrc.includes('withReplayEcho(rawConvo, variant)'), 'app.ts: character echo not wired in conversations'],
     [appSrc.includes('bonusCallUnlocked(s)') && appSrc.includes('BONUS_CALL_ID') && appSrc.includes('Ligne 2 — un appel oublié'), 'app.ts: hidden bonus call not wired'],
-    [appSrc.includes('AFTERWORD_ID') && appSrc.includes('afterword_read') && appSrc.includes('Écouter le dernier message') && appSrc.includes("button('Nouvelle partie +'"), 'app.ts: afterword / ending replay button missing'],
+    [appSrc.includes('AFTERWORD_ID') && appSrc.includes('afterword_read') && appSrc.includes('Écouter le dernier message') && appSrc.includes("button(t('Nouvelle partie +'"), 'app.ts: afterword / ending replay button missing'],
     [appSrc.includes('presencePaceFor(s)') && appSrc.includes('hideSilhouette') && appSrc.includes("class: 'chip echo'"), 'app.ts: replay silhouette pace/discreet HUD/chip missing'],
     [runnerSrc.includes('replayBeatsFor(n, this.rt.state)') && runnerSrc.includes('replay_echo_granted') && runnerSrc.includes('hiddenDocUnlocked(s)'), 'runner.ts: shifted beats / echo clue / hidden doc not wired'],
     [appSrc.includes('nightcard__echo') && appSrc.includes('data-night-echo') && appSrc.includes("t('NOUVELLE PARTIE +'") && appSrc.includes('Indice d’écho ajouté'), 'app.ts: night 1 echo block missing'],

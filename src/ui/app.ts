@@ -754,13 +754,13 @@ export class App implements Runtime {
           root.remove();
           this.openFinale();
         }),
-        button('Menu principal', 'primary', () => this.leaveToMenu()),
-        button('Nouvelle partie +', 'ngplus', () => {
+        button(t('Menu principal', 'Main menu'), 'primary', () => this.leaveToMenu()),
+        button(t('Nouvelle partie +', 'New game +'), 'ngplus', () => {
           root.remove();
           this.leaveToMenu();
           void this.loadMenus().then((m) => m.showReplay());
         }),
-        button('Nouvelle partie', 'ghost', () => {
+        button(t('Nouvelle partie', 'New game'), 'ghost', () => {
           root.remove();
           // The empty overlay must not swallow clicks meant for the menu.
           this.overlayEl.style.pointerEvents = 'none';
@@ -1185,6 +1185,7 @@ export class App implements Runtime {
     setLocale(loc);
     this.applySettings(this.settings);
     await applyContentLocaleFor(loc);
+    this.hudEl?.setAttribute('aria-label', t('Interface de jeu', 'Game interface'));
     announceLive(t('Jeu chargé — menu principal.', 'Game loaded — main menu.'));
   }
 

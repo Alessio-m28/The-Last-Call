@@ -180,7 +180,7 @@ export class Menus {
         h('span', { class: 'tag amber mono', text: t('DISPONIBLE', 'AVAILABLE') }),
         h('h3', { class: 'character-card__name', text: 'Léo' }),
         h('div', { class: 'character-card__role mono', text: t('OPÉRATEUR DE NUIT — POSTE 04', 'NIGHT OPERATOR — DESK 04') }),
-        h('p', { text: t('L’opérateur habituel. Six nuits, les appels du standard, le carnet d’indices classique et les onze fins.', 'The usual operator. Six nights, switchboard calls, the classic clue notebook and all eleven endings.') }),
+        h('p', { text: t('L’opérateur habituel. Six nuits, les appels du standard, le carnet d’indices classique et les treize fins.', 'The usual operator. Six nights, switchboard calls, the classic clue notebook and all thirteen endings.') }),
         h('div', { class: 'character-card__actions' }, [
           button(replay ? t('Incarner Léo — écho', 'Play as Léo — echo') : t('Incarner Léo', 'Play as Léo'), 'primary character-choose character-choose--leo', () => {
             Audio.sfx('click');
@@ -276,7 +276,7 @@ export class Menus {
     contBtn.dataset.primaryAction = 'continue';
     const activeProfile = getProfile(getActiveProfileId());
     const anomalyTotal = loadAnomalyJournal().length;
-    const root = h('div', { class: 'menu menu--v52', 'data-version': META.version, 'data-active-profile': String(activeProfile.id) }, [
+    const root = h('div', { class: 'menu menu--v51 menu--v52', 'data-version': META.version, 'data-active-profile': String(activeProfile.id) }, [
       h('div', { class: 'menu__bg', style: `background-image:url('${import.meta.env.BASE_URL}art/v3-menu.jpg')` }),
       h('div', { class: 'menu__scrim', 'aria-hidden': 'true' }),
       h('div', { class: 'menu__rain', 'aria-hidden': 'true' }),
@@ -334,7 +334,7 @@ export class Menus {
             ]),
           ]),
         ]),
-        h('section', { class: 'menu__panel', 'aria-label': 'Actions du menu principal' }, [
+        h('section', { class: 'menu__panel', 'aria-label': t('Actions du menu principal', 'Main menu actions') }, [
           h('div', { class: 'menu__panel-head' }, [h('span', { class: 'mono', text: t('POSTE 04 — MENU PRINCIPAL', 'DESK 04 — MAIN MENU') }), h('span', { class: 'mono dim', text: `v${META.version.replace(/\.0$/, '')}` })]),
           h('div', { class: 'menu__actions menu__primary' }, [contBtn, newBtn, ngBtn, n7Btn]),
           h('div', { class: 'menu__sep', 'aria-hidden': 'true' }, [h('span', { text: t('EXPLORER', 'EXPLORE') })]),
@@ -612,7 +612,7 @@ export class Menus {
       { key: 'replays', label: t('NOUVELLES PARTIES +', 'NEW GAME + RUNS'), value: String(career.replaysStarted) },
     ];
     page.appendChild(
-      h('div', { class: 'career-band', 'aria-label': 'Statistiques de carrière' }, [
+      h('div', { class: 'career-band', 'aria-label': t('Statistiques de carrière', 'Career statistics') }, [
         h('div', { class: 'career-band__title', text: 'CARRIÈRE' }),
         h(
           'div',
