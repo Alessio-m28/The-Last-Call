@@ -161,7 +161,7 @@ function expect(cond: boolean, label: string): void {
   expect(SUPPORT_READS === 2 && CLUE_READS === 3 && HIDDEN_MIN_READS === 4 && SILHOUETTE_WIN === 4, 'thresholds changed unexpectedly');
   expect(CLUES.ronde_silhouette?.optional && CLUES.veilleuse_nom?.optional, 'new clues must be optional');
   expect(!SECRET_REQUIRED.includes('ronde_silhouette') && !SECRET_REQUIRED.includes('veilleuse_nom'), 'new clues must not block the secret ending');
-  expect(Object.keys(CLUES).length === 64, `expected 64 clues (58 historiques + 6 appels manqués), got ${Object.keys(CLUES).length}`);
+  expect(Object.keys(CLUES).length === 66, `expected 66 clues (58 historiques + 6 appels manqués), got ${Object.keys(CLUES).length}`);
   expect(Object.values(CLUES).filter((c) => c.replay).length === 7 && Object.values(CLUES).every((c) => !c.replay || c.optional), '7 echo clues must be optional and tagged with replay');
   expect(INSPECT_IDS.includes('trace_veilleuse'), 'trace_veilleuse missing from inspections');
   const traceDef = getInspect('trace_veilleuse', s);
@@ -215,7 +215,7 @@ function expect(cond: boolean, label: string): void {
 
   // Endings: 5 historical intact + 2 new.
   const keys = Object.keys(ENDINGS);
-  expect(keys.length === 15, `expected 15 endings (8 historiques + rekindle v5.2 + 4 fins Inès v5.3-v5.4 + loop_echo v5.5 + premier_appel v5.6), got ${keys.length}`);
+  expect(keys.length === 16, `expected 16 endings (8 historiques + rekindle v5.2 + 4 fins Inès v5.3-v5.4 + loop_echo v5.5 + premier_appel v5.6), got ${keys.length}`);
   expect(keys.slice(0, 5).join(',') === 'disconnect,wrongline,lastmessage,relay,firstword', 'the 5 historical endings must keep their order');
   const historicalTitles: Record<string, string> = {
     disconnect: 'DÉCONNEXION',
@@ -392,11 +392,11 @@ function presenceFiredCheck(s: ReturnType<typeof newGame>, night: number): boole
     [presenceSrc.includes('export function presenceSchedule') && presenceSrc.includes('export function hiddenEndingUnlocked') && presenceSrc.includes('export function pickLostDoc'), 'presence.ts: core API incomplete'],
     [fearSrc.includes('export function fearState') && fearSrc.includes('export function fearTypingSpeed'), 'fear.ts: core API incomplete'],
     [cssSrc.includes('.presence-plan') && cssSrc.includes('.plan-sil') && cssSrc.includes('.presence-apparition') && cssSrc.includes('.call-degraded') && cssSrc.includes('.fx.fear-panique'), 'v4.css: v4.4 styles missing'],
-    [swSrc.includes("const CACHE = 'tlc-shell-v5-6-0'"), 'sw.js: cache not bumped to v5.6.0'],
-    [pkg.version === '5.6.0', `package.json version is ${pkg.version}, expected 5.3.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v5-7-0'"), 'sw.js: cache not bumped to v5.6.0'],
+    [pkg.version === '5.7.0', `package.json version is ${pkg.version}, expected 5.3.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v44.ts'), 'package.json: validate script must run validate-v44'],
-    [htmlSrc.includes('v5.6') && htmlSrc.includes('64 appels') && htmlSrc.includes('64 indices') && htmlSrc.includes('15 fins') && htmlSrc.includes('56 succès') && htmlSrc.includes('Nouvelle partie +'), 'index.html: meta description not updated to v5.4'],
-    [menuSrc.includes('ENDING_COUNT') && menuSrc.includes('v5.6 LE PREMIER APPEL') && !menuSrc.includes('/ 5 fins'), 'menu.ts: dynamic ending count/version missing'],
+    [htmlSrc.includes('v5.7') && htmlSrc.includes('64 appels') && htmlSrc.includes('66 indices') && htmlSrc.includes('16 fins') && htmlSrc.includes('64 succès') && htmlSrc.includes('Nouvelle partie +'), 'index.html: meta description not updated to v5.4'],
+    [menuSrc.includes('ENDING_COUNT') && menuSrc.includes('v5.7 LE DERNIER OPÉRATEUR') && !menuSrc.includes('/ 5 fins'), 'menu.ts: dynamic ending count/version missing'],
     [readme.includes('v4.4') && readme.includes('LA PRÉSENCE') && readme.includes('42'), 'README.md: v4.4 section/counters missing'],
     [bible.includes('v4.4') && bible.includes('LA PRÉSENCE'), 'docs/bible-narrative.md: v4.4 section missing'],
   ];

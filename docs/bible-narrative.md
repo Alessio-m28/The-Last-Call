@@ -805,3 +805,29 @@ Relecture et contrôles : les textes des 7 fins, des 7 épilogues et des fiches 
 - **Chiffres clés** : **64 appels**, **64 indices**, **21 déductions**, **34 cinématiques**, **15 fins**, **56 succès**, **127 entrées** au Dossier, **21 hypothèses**, **6 appels manqués**, **3 profils**, **15 bandes**, **7 nuits + la nuit 0**.
 - **Vérifications v5.6** : `npm run validate` (dont `validate-v56.ts` : cinémathèque, nuit 0, 15e fin, 6 succès, sauvegardes intactes, premier écran < 114 Ko gzip), `npx tsc --noEmit`, `npm run build` ; tests navigateur locaux et vérification sur le site déployé (parcours des lots, service worker `tlc-shell-v5-6-0`, hors ligne).
 - **Limites** : traductions anglaises manuelles non relues par un natif ; durée de la nuit 0 estimée, non chronométrée sur joueurs réels ; finition 3D observée en rendu logiciel Chromium ; vérification hors ligne dépendante du service worker.
+
+## 23. v5.7 — LE DERNIER OPÉRATEUR
+
+### 23.1 Appels sortants : six numéros, six minutes volées à la garde
+
+Le poste 04 cesse de seulement recevoir. Depuis le Dossier Bellgrave (onglet « Sortants ») ou le bouton HUD « APPELS / SORTANTS », l’opérateur peut composer **six numéros**. Deux apportent un indice : Inès Ferrand (`out_ines`, indice `out_ines_pause` : la pause qu’elle prenait pendant l’incendie de 2011) et Hélène Ferrand (`out_helene`, indice `out_helene_depot` : le dépôt de la décharge d’Hélène). Deux referment une piste : le commissariat de Bellgrave (`out_commissariat`, drapeau `track_closed:commissariat_2011` : le dossier de l’incendie des Tilleuls reste classé « accident électrique ») et Yanis (`out_yanis`, drapeau `track_closed:yanis_route` : sa route de 2011 ne mène nulle part). Deux déclenchent un événement : Suzanne Delcourt (`out_suzanne`, drapeau `event:suzanne_2341`) et le standard de 1974 (`out_standard`, drapeau `event:switchboard_pickup` : il décroche avant vous et parle avec votre voix). Chaque appel coûte **4, 5, 6, 7, 8 ou 9 minutes** sur l’horloge de la nuit en cours ; le journal garde 60 entrées au maximum dans `tlc.outgoing.v1`, par profil. Les indices `out_ines_pause` et `out_helene_depot` rejoignent les **66 indices** du carrefour et le Dossier ; les succès `out_first` et `out_all` récompensent le premier appel puis les six numéros. Aucune sauvegarde 1–7 n’est modifiée.
+
+### 23.2 Nuit 8 « Le dernier opérateur » : la dernière garde
+
+La nuit 8 se déverrouille après la nuit 7 terminée et se lance depuis le **Menu des nuits**, qui compte désormais **9 cartes**. C’est la dernière garde du centre 911 de Bellgrave, la nuit du 19 au 20 novembre 2026 : le centre ferme à 6 h 00, les lignes sont transférées par SUTURE, Kessler a laissé une feuille de service où le nom d’Ilya Voss est barré. La nuit dure **20 à 30 minutes** (estimation) et propose **8 appels** (`n8_c01` à `n8_c08`), **6 indices** (`n8_ordre_fermeture`, `n8_fiche_seize`, `n8_voix_ilya`, `n8_cle_relais`, `n8_enfant_depart`, `n8_ligne_vide`), **2 cinématiques** (`n8_intro` et `n8_outro`, portant la cinémathèque à **36 bobines**) et un choix final : **rester** (prendre la relève du standard) ou **partir** (raccrocher pour toute la ligne). La progression est conservée à part dans `tlc.night8.v1` par profil, avec reprise ligne à ligne et réinitialisation sans toucher aux sauvegardes 1–7 ni à `tlc.night0.v1`.
+
+### 23.3 La seizième fin : LE DERNIER OPÉRATEUR
+
+En terminant la nuit 8 avec les **6 indices** et le choix **« rester »**, le profil débloque la 16e fin secrète, **LE DERNIER OPÉRATEUR** (`dernier_operateur`). Son souvenir clé : « Ici le poste 04, la relève est prise. » Elle n’est jamais proposée à la finale du parcours principal (`availableEndingIds`). La galerie compte **16 fins** ; les quatre succès de la nuit 8 (`n8_operateur`, `n8_notebook`, `n8_reels`, `n8_secret`) portent le total à **64 succès**.
+
+### 23.4 Mode Archives : réécouter, annoter, relier
+
+Le mode Archives (`tlc.archives.v1` par profil) réunit tous les appels déjà entendus : flags `call_done:*` des sauvegardes du profil, appels classés de la nuit 0 et de la nuit 8, appels manqués écoutés. Chaque appel s’ouvre dans un lecteur avec sous-titres, lecture/pause, précédent/suivant (pas de **2,6 s**), clavier (Esc, flèches, espace) et zone `aria-live`. L’indice associé s’affiche et peut être annoté (**280 caractères** max) ; un bouton « Ouvrir dans le Dossier » saute directement à la fiche d’indice ou d’appel. Deux succès : `arc_first` (une réécoute) et `arc_all` (trois annotations).
+
+### 23.5 Dossier enrichi, compteurs et technique
+
+Le Dossier Bellgrave passe à **136 entrées** : **4 nouveaux personnages** (Brigadier Rondeau, Maëlle Voss, Technicien SUTURE, La voix du standard) et **3 nouveaux lieux** (Commissariat de Bellgrave, Parking du centre 911, Débarras du standard de 1974), débloqués par les appels sortants et la nuit 8 ; le plan de l’immeuble reste à 14 pièces. Compteurs : **64 appels**, **66 indices**, **20 documents**, **15 bandes**, **36 cinématiques**, **16 fins**, **64 succès**, **136 entrées**, **9 nuits**. Complétion : 16 fins / 66 indices / 20 documents / 21 anomalies / 64 succès. Version **5.7.0**, cache **`tlc-shell-v5-7-0`** avec purge des anciens caches, **137 fichiers précachés**. `scripts/validate-v57.ts` est câblé dans `npm run validate` ; les validateurs historiques sont retokénisés pour 16 fins, 64 succès, 66 indices, 136 entrées, 5.7.0 et `tlc-shell-v5-7-0`. Premier écran : **113,19 Ko gzip (115 910 octets)** sous le plafond de **114 Ko gzip** ; les chunks nuit 8, archives et sortants restent hors premier écran.
+
+### 23.6 Limites
+
+Traductions anglaises manuelles non relues par un natif ; durée de la nuit 8 estimée (20 à 30 min), non chronométrée sur joueurs réels ; rendu 3D observé en Chromium logiciel, pas sur GPU physique ni téléphone réel ; le son n’a pas été vérifié à l’oreille ; vérification hors ligne dépendante du service worker.

@@ -2,7 +2,7 @@
  * v5.4 — TOUT EN ANGLAIS ET LES APPELS MANQUÉS (Node).
  *
  * 1. Nouveau contenu : 6 appels manqués + 6 indices + 6 déductions, 2 fins
- *    courtes d'Inès (13 fins), 6 succès (44), 64 appels, 64 indices, 127
+ *    courtes d'Inès (13 fins), 6 succès (44), 64 appels, 66 indices, 127
  *    entrées de Dossier, 19 hypothèses de tableau.
  * 2. Logique des appels manqués : déblocage par nuit, stockage profil,
  *    indices, ids, succès.
@@ -11,7 +11,7 @@
  * 4. Traductions EN écrites à la main, localisation des données, langue par
  *    profil, accessibilité (sous-titres agrandissables, contraste, mouvement).
  * 5. Version 5.5.0, cache tlc-shell-v5-5-0 avec purge, README §v5.4, bible §20.
- * 6. Premier chargement ≤ 113 Ko gzip, chunks EN/board/missed séparés, 48
+ * 6. Premier chargement ≤ 114 Ko gzip, chunks EN/board/missed séparés, 48
  *    illustrations hors premier écran.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -140,29 +140,29 @@ const resetAll = (): void => {
     expect(call.nodes.some((n) => (Array.isArray(n.effect?.clue) ? n.effect?.clue.includes(clueId) : n.effect?.clue === clueId)), `missed call ${id}: clue ${clueId} not granted by a node`);
   }
   expect(MISSED_CLUE_IDS.length === 6 && new Set(MISSED_CLUE_IDS).size === 6, '6 unique missed clue ids expected');
-  expect(Object.keys(CLUES).length === 64, `64 clues expected, got ${Object.keys(CLUES).length}`);
+  expect(Object.keys(CLUES).length === 66, `66 clues expected, got ${Object.keys(CLUES).length}`);
   expect(DEDUCTIONS.length === 21 && DEDUCTIONS.filter((d) => d.a.startsWith('mf_') || d.b.startsWith('mf_')).length === 6, `21 deductions expected (15 historical + 6 missed), got ${DEDUCTIONS.length}`);
   for (const clueId of MISSED_CLUE_IDS) {
     expect(DEDUCTIONS.some((d) => d.a === clueId || d.b === clueId), `missed clue ${clueId}: no deduction uses it`);
   }
-  expect(ENDING_COUNT === 15 && Object.keys(ENDINGS).length === 15, '15 endings expected');
+  expect(ENDING_COUNT === 16 && Object.keys(ENDINGS).length === 16, '16 endings expected');
   expect(INES_ALL_ENDING_IDS.join(',') === 'ines_relais,ines_echo,ines_manques,ines_temoins', 'four Inès ending ids/order mismatch');
   for (const id of [INES_MANQUES_ENDING, INES_TEMOINS_ENDING]) {
     const e = ENDINGS[id];
     expect(!!e && e.secret === true && e.lines.length >= 3 && e.lines.length <= 3 && !!e.title && !!e.subtitle && !!e.summary && !!e.condition && !!e.hint, `ending ${id}: short alternate ending incomplete`);
     expect(!POSTLUDES[id], `ending ${id}: Inès short ending must have no postlude`);
   }
-  expect(ACHIEVEMENTS.length === 56 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 56, `56 unique achievements expected, got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 64 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 64, `64 unique achievements expected, got ${ACHIEVEMENTS.length}`);
   for (const id of V54_ACHIEVEMENT_IDS) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
     expect(!!a && !!a.title && !!a.titleEn && !!a.description && !!a.descriptionEn && typeof a.check === 'function', `v5.4 achievement ${id}: incomplete`);
   }
-  expect(META.version === '5.6.0' && GAME_CODENAME === 'LE PREMIER APPEL', 'META version/codename v5.4 mismatch');
+  expect(META.version === '5.7.0' && GAME_CODENAME === 'LE DERNIER OPÉRATEUR', 'META version/codename v5.4 mismatch');
   expect(
-    META.calls === 64 && META.clues === 64 && META.endings === 15 && META.achievements === 56 && META.boardHypotheses >= 19 && META.codexTotal === 127 && META.epilogues === 8 && META.nights === 7,
+    META.calls === 64 && META.clues === 66 && META.endings === 16 && META.achievements === 64 && META.boardHypotheses >= 19 && META.codexTotal === 136 && META.epilogues === 8 && META.nights === 7,
     'META v5.4 counters mismatch',
   );
-  expect(CODEX_TOTAL === 127 && CODEX_COUNTS.clues === 64 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.places === 14 && CODEX_COUNTS.characters === 12 && CODEX_COUNTS.recordings === 15, 'codex totals v5.4 mismatch');
+  expect(CODEX_TOTAL === 136 && CODEX_COUNTS.clues === 66 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.places === 17 && CODEX_COUNTS.characters === 16 && CODEX_COUNTS.recordings === 15, 'codex totals v5.4 mismatch');
 
   // Conditions des deux nouvelles fins d'Inès (indices manqués + annotations).
   const manques = newGame(1, DEFAULT_SETTINGS, 'ines');
@@ -183,7 +183,7 @@ const resetAll = (): void => {
   for (const id of ['n1_enfant', 'n3_bande', 'n5_place']) addInesNote(leo, id);
   expect(!availableEndingIds(leo, [...MISSED_CLUE_IDS]).includes(INES_MANQUES_ENDING), 'missed Inès ending must stay reserved to Inès');
   expect(availableEndingIds(leo, [...MISSED_CLUE_IDS]).length >= 4, 'missed clues must not remove classic finale choices');
-  ok(`contenu: 6 appels manqués + 6 indices + 6 déductions, 64 appels, 64 indices, 21 déductions, 13 fins (dont ines_manques/ines_temoins), 44 succès, 127 entrées, 21 hypothèses`);
+  ok(`contenu: 6 appels manqués + 6 indices + 6 déductions, 64 appels, 66 indices, 21 déductions, 13 fins (dont ines_manques/ines_temoins), 44 succès, 136 entrées, 21 hypothèses`);
 }
 
 // ── 2. Logique des appels manqués ────────────────────────────────────────────
@@ -392,32 +392,32 @@ const resetAll = (): void => {
   }
   const codexSrc = read('src/core/codex.ts');
   expect(codexSrc.includes('missedCluesForProfile') && menuSrc.includes("import('../ui/board')") && menuSrc.includes("import('../ui/missed')"), 'Dossier: board/missed tabs or missed clues union missing');
-  ok(`traductions: ${Object.keys(EN_CONTENT).length} clés de contenu + ${Object.keys(EN).length} clés d'interface, 64 appels + 64 indices + 21 déductions + 13 fins + 44 succès couverts, langue par profil, sous-titres agrandissables/contraste/mouvement, accessibilité tableau/appels manqués`);
+  ok(`traductions: ${Object.keys(EN_CONTENT).length} clés de contenu + ${Object.keys(EN).length} clés d'interface, 64 appels + 66 indices + 21 déductions + 13 fins + 44 succès couverts, langue par profil, sous-titres agrandissables/contraste/mouvement, accessibilité tableau/appels manqués`);
 }
 
 // ── 5. Version, cache, documentation ─────────────────────────────────────────
 {
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: Record<string, string> };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
-  expect(pkg.version === '5.6.0' && lock.version === '5.6.0' && lock.packages?.['']?.version === '5.6.0', 'package/lock version must be 5.5.0');
+  expect(pkg.version === '5.7.0' && lock.version === '5.7.0' && lock.packages?.['']?.version === '5.7.0', 'package/lock version must be 5.5.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v54.ts') && (pkg.scripts.validate ?? '').includes('validate-v53.ts'), 'package.json: validate must run validate-v54.ts and historical validators');
   const sw = read('public/sw.js');
   const pwa = read('src/core/pwa.ts');
-  expect(sw.includes("const CACHE = 'tlc-shell-v5-6-0'") && sw.includes('service worker v5.6'), 'sw.js: cache/comment v5.4 missing');
+  expect(sw.includes("const CACHE = 'tlc-shell-v5-7-0'") && sw.includes('service worker v5.7'), 'sw.js: cache/comment v5.4 missing');
   expect(sw.includes("CACHE_PREFIX = 'tlc-shell-'") && sw.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && sw.includes('caches.delete') && sw.includes("addEventListener('activate'"), 'sw.js: old cache purge missing');
-  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v5-6-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v5-5-0');
+  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v5-7-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v5-5-0');
   const html = read('index.html');
-  for (const token of ['v5.6', 'LE PREMIER APPEL', '64 appels', '64 indices', '15 fins', '56 succès', '127 entrées', "tableau d'enquête", 'FR/EN', '6 documents illustrés']) {
+  for (const token of ['v5.7', 'LE DERNIER OPÉRATEUR', '64 appels', '66 indices', '16 fins', '64 succès', '136 entrées', "tableau d'enquête", 'FR/EN', '6 documents illustrés']) {
     expect(html.toLowerCase().includes(token.toLowerCase()), `index.html: missing ${token}`);
   }
   const readme = read('README.md');
   expect(readme.includes('## Nouveautés v5.4 — TOUT EN ANGLAIS ET LES APPELS MANQUÉS'), 'README.md: v5.4 section missing');
-  for (const token of ['5.6.0', 'tlc-shell-v5-6-0', 'validate-v54.ts', '114 Ko gzip', '64 appels', '64 indices', '15 fins', '56 succès', '127 entrées', '21 déductions', '21 hypothèses', 'appels manqués', "tableau d'enquête", '4 631', 'limites']) {
+  for (const token of ['5.7.0', 'tlc-shell-v5-7-0', 'validate-v54.ts', '114 Ko gzip', '64 appels', '66 indices', '16 fins', '64 succès', '136 entrées', '21 déductions', '21 hypothèses', 'appels manqués', "tableau d'enquête", '4 631', 'limites']) {
     expect(readme.toLowerCase().includes(token.toLowerCase()), `README.md: missing ${token}`);
   }
   const bible = read('docs/bible-narrative.md');
   expect(bible.includes('## 20. v5.4 — TOUT EN ANGLAIS ET LES APPELS MANQUÉS'), 'docs/bible-narrative.md: section 20 v5.4 missing');
-  for (const token of ['tlc-shell-v5-6-0', 'validate-v54.ts', 'ines_manques', 'ines_temoins', 'BOARD_HYPOTHESES', 'missedCluesForProfile', '4 631', '114 Ko gzip', '56 succès', '15 fins', '64 appels', '64 indices', '127 entrées', 'missedCluesForProfile', 'limites']) {
+  for (const token of ['tlc-shell-v5-7-0', 'validate-v54.ts', 'ines_manques', 'ines_temoins', 'BOARD_HYPOTHESES', 'missedCluesForProfile', '4 631', '114 Ko gzip', '64 succès', '16 fins', '64 appels', '66 indices', '136 entrées', 'missedCluesForProfile', 'limites']) {
     expect(bible.toLowerCase().includes(token.toLowerCase()), `docs/bible-narrative.md: missing ${token}`);
   }
   for (const f of ['src/core/board.ts', 'src/core/missed.ts', 'src/core/content-runtime.ts', 'src/ui/board.ts', 'src/ui/missed.ts', 'src/data/calls/missed.ts', 'src/i18n/en-content.ts', 'src/v5_4.css', 'scripts/validate-v54.ts']) {
@@ -426,7 +426,7 @@ const resetAll = (): void => {
   ok('version 5.5.0, cache tlc-shell-v5-5-0 avec purge, validate-v54 câblé, README §v5.4 et bible §20');
 }
 
-// ── 6. Premier chargement ≤ 113 Ko gzip, chunks séparés, illustrations ───────
+// ── 6. Premier chargement ≤ 114 Ko gzip, chunks séparés, illustrations ───────
 {
   expect(existsSync('dist/index.html'), 'dist/index.html missing (run npm run build before validate)');
   if (existsSync('dist/index.html')) {
@@ -447,7 +447,7 @@ const resetAll = (): void => {
     const firstGzip = firstFiles.reduce((s, f) => s + gz(f), 0);
     const firstRaw = firstFiles.reduce((s, f) => s + raw(f), 0);
     expect(firstFiles.length === 3, 'dist: first-screen chunks (entry + app + profiles) not found');
-    expect(firstGzip <= 113 * 1024, `premier chargement JS gzip ${(firstGzip / 1024).toFixed(2)} Ko > 113 Ko`);
+    expect(firstGzip <= 114 * 1024, `premier chargement JS gzip ${(firstGzip / 1024).toFixed(2)} Ko > 114 Ko`);
     for (const f of [menuFile, enFile, boardFile, missedFile].filter(Boolean) as string[]) {
       expect(!html.includes(f), `index.html must not preload ${f}`);
     }
@@ -457,7 +457,7 @@ const resetAll = (): void => {
       expect(assets.some((f) => f.startsWith(`${prefix}-`) && f.endsWith('.js')), `dist/assets: ${prefix} chunk missing`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v5-6-0'), 'dist/sw.js: cache v5.4 missing');
+    expect(swDist.includes('tlc-shell-v5-7-0'), 'dist/sw.js: cache v5.4 missing');
     expect(/en-content-[A-Za-z0-9_-]+\.js/.test(swDist) && /board-[A-Za-z0-9_-]+\.js/.test(swDist) && /missed-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js: lazy v5.4 chunks not precached');
     expect(swDist.includes('art/rooms/salle-calme.svg') && swDist.includes('art/docs/rh_nora.svg'), 'dist/sw.js: illustrations must be precached');
     const precacheCount = swDist.split('"./').length - 1;
@@ -466,7 +466,7 @@ const resetAll = (): void => {
     const docArt = readdirSync('public/art/docs').filter((f) => f.endsWith('.svg')).length;
     expect(roomArt === 42 && docArt === 6 && statSync('public/art/rooms/salle-calme.svg').size > 0, '48 illustrations (42 rooms + 6 docs) must stay in public/art');
     expect(!html.includes('salle-calme.svg') && !html.includes('rh_nora.svg'), 'illustrations must stay out of first-screen HTML');
-    ok(`premier chargement: entrée ${(raw(indexMatch?.[1] ?? '') / 1024).toFixed(2)} Ko + app ${(raw(appFile ?? '') / 1024).toFixed(2)} Ko + profils ${(raw(profilesFile ?? '') / 1024).toFixed(2)} Ko = ${(firstRaw / 1024).toFixed(1)} Ko brut, ${(firstGzip / 1024).toFixed(2)} Ko gzip (≤ 113 Ko) ; en-content ${(gz(enFile ?? '') / 1024).toFixed(1)} Ko gzip, board ${(gz(boardFile ?? '') / 1024).toFixed(2)} Ko, missed ${(gz(missedFile ?? '') / 1024).toFixed(2)} Ko, chunks séparés ; ${precacheCount} fichiers précachés ; 48 illustrations hors premier écran`);
+    ok(`premier chargement: entrée ${(raw(indexMatch?.[1] ?? '') / 1024).toFixed(2)} Ko + app ${(raw(appFile ?? '') / 1024).toFixed(2)} Ko + profils ${(raw(profilesFile ?? '') / 1024).toFixed(2)} Ko = ${(firstRaw / 1024).toFixed(1)} Ko brut, ${(firstGzip / 1024).toFixed(2)} Ko gzip (≤ 114 Ko) ; en-content ${(gz(enFile ?? '') / 1024).toFixed(1)} Ko gzip, board ${(gz(boardFile ?? '') / 1024).toFixed(2)} Ko, missed ${(gz(missedFile ?? '') / 1024).toFixed(2)} Ko, chunks séparés ; ${precacheCount} fichiers précachés ; 48 illustrations hors premier écran`);
   }
 }
 

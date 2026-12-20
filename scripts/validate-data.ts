@@ -7,6 +7,7 @@
  * effects the UI applies, so broken ids, unreachable goals and dead ends fail
  * here before a player meets them.
  */
+import { OUTGOING_NUMBERS } from '../src/data/outgoing';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -753,7 +754,7 @@ if (missingSecret.length) {
 }
 if (!state.flags['heard_rec:rec_2011_appel']) fail('secret ending: rec_2011_appel never heard');
 if (!state.flags['ilya_found']) fail('secret ending: ilya_found never set');
-if (Object.keys(ENDINGS).length !== 15) fail(`expected 15 endings (8 historiques + rekindle v5.2 + 4 fins Inès v5.3-v5.4 + loop_echo v5.5 + premier_appel v5.6), got ${Object.keys(ENDINGS).length}`);
+if (Object.keys(ENDINGS).length !== 16) fail(`expected 16 endings (8 historiques + rekindle v5.2 + 4 fins Inès v5.3-v5.4 + loop_echo v5.5 + premier_appel v5.6 + dernier_operateur v5.7), got ${Object.keys(ENDINGS).length}`);
 for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil', 'echo_zero']) {
   if (!ENDINGS[id]) fail(`missing ending "${id}"`);
 }
@@ -866,6 +867,8 @@ for (const inspectId of INSPECT_IDS) {
     scanEffectClues(def.take?.effect, `inspect ${inspectId}/take (${label})`);
   }
 }
+// v5.7 — indices obtenus par les appels sortants (Dossier / HUD).
+for (const o of OUTGOING_NUMBERS) noteClue(o.clueId, `outgoing ${o.id}`);
 // v4.4 — indices obtenus par les signes lus de la silhouette (côté app).
 noteClue('ronde_silhouette', 'presence: 3 signes lus');
 noteClue('veilleuse_nom', 'presence: trace froide / confrontation comprise');

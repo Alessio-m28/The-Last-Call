@@ -84,7 +84,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   expect(!menuSrc.includes("from '../core/building-map'") && !menuSrc.includes("from '../data/archives'") && !menuSrc.includes("from '../data/calls/"), 'menu.ts must not statically import heavy data');
   expect(menuSrc.includes("import('../core/codex')") && menuSrc.includes("import('../ui/plan')") && menuSrc.includes("import('../core/building-map')"), 'menu.ts: dossier/plan must load dynamically');
   expect(viteSrc.includes('__TLC_PRECACHE__') && viteSrc.includes('offlinePrecache'), 'vite.config.ts: offline precache plugin missing');
-  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-6-0'") && swSrc.includes('skipWaiting') && swSrc.includes("CACHE_PREFIX = 'tlc-shell-'"), 'sw.js: v5.4 cache/purge missing');
+  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-7-0'") && swSrc.includes('skipWaiting') && swSrc.includes("CACHE_PREFIX = 'tlc-shell-'"), 'sw.js: v5.4 cache/purge missing');
 
   // Mesure sur le build de production : coquille + application = premier écran.
   expect(existsSync('dist/index.html'), 'dist/index.html missing (run npm run build before validate)');
@@ -106,7 +106,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
       expect(assets.some((f) => f.startsWith(`${prefix}-`) && f.endsWith('.js')), `dist/assets: ${prefix} chunk missing`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v5-6-0'), 'dist/sw.js: cache v5.4 missing');
+    expect(swDist.includes('tlc-shell-v5-7-0'), 'dist/sw.js: cache v5.4 missing');
     const precacheMatch = /__TLC_PRECACHE__|precache|urls/i.test(swDist);
     expect(precacheMatch, 'dist/sw.js: precache list missing');
     expect(/night7-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js: night7 chunk not precached');
@@ -170,7 +170,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 
   // 9e fin : débloquée uniquement en nuit 7 avec les 6 appels + fiche du toit.
   const ids = Object.keys(ENDINGS);
-  expect(ids.length === 15 && ENDING_COUNT === 15 && NINTH_ENDING_ID === 'rekindle' && ids[13] === 'loop_echo' && ids[14] === 'premier_appel', '15 endings expected with rekindle as ninth, loop_echo 14th and premier_appel 15th');
+  expect(ids.length === 16 && ENDING_COUNT === 16 && NINTH_ENDING_ID === 'rekindle' && ids[13] === 'loop_echo' && ids[14] === 'premier_appel' && ids[15] === 'dernier_operateur', '16 endings expected with rekindle as ninth, loop_echo 14th and premier_appel 15th');
   expect(ids[8] === 'rekindle', 'rekindle must be listed in 9th position');
   expect(ENDINGS.rekindle.title === 'LE STANDARD RALLUME', '9th ending title mismatch');
   expect(!night7Unlocked([]) && !night7Unlocked(['firstword', 'echo_zero']) === false && night7Unlocked(['echo_zero']), 'night 7 must unlock after echo_zero');
@@ -253,7 +253,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   const placeIds = new Set(CODEX_PLACES.map((p) => p.id));
   expect(MAP_ROOM_IDS.every((id) => placeIds.has(id)), 'all 14 map rooms must have a codex place entry');
   const rep = mapCoverageReport();
-  const mapCluesMissing = rep.cluesMissing.filter((id) => !id.startsWith('mf_'));
+  const mapCluesMissing = rep.cluesMissing.filter((id) => !id.startsWith('mf_') && id !== 'out_ines_pause' && id !== 'out_helene_depot');
   expect(mapCluesMissing.length === 0 && rep.cluesUnknown.length === 0, `map clues coverage: ${mapCluesMissing.join(',')} / ${rep.cluesUnknown.join(',')}`);
   expect(rep.docsMissing.length === 0 && rep.docsUnknown.length === 0, `map docs coverage: ${rep.docsMissing.join(',')} / ${rep.docsUnknown.join(',')}`);
   expect(rep.recordingsMissing.length === 0 && rep.recordingsUnknown.length === 0, `map recordings coverage: ${rep.recordingsMissing.join(',')} / ${rep.recordingsUnknown.join(',')}`);
@@ -295,7 +295,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 
 // ── 5. Succès (32) et traductions FR/EN ────────────────────────────────────
 {
-  expect(ACHIEVEMENTS.length === 56 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 56, '56 unique achievements expected (38 historical + 6 v5.4 + 6 v5.5 + 6 v5.6)');
+  expect(ACHIEVEMENTS.length === 64 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 64, '64 unique achievements expected (38 historical + 6 v5.4 + 6 v5.5 + 6 v5.6)');
   for (const id of ['night_7_done', 'ending_rekindle', 'time_trial_first', 'time_streak_six', 'time_full_run', 'dossier_cartographer']) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
     expect(!!a, `v5.2 achievement ${id} missing`);
@@ -348,15 +348,15 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   const pwaSrc = read('src/core/pwa.ts');
   const readme = read('README.md');
   const bible = read('docs/bible-narrative.md');
-  expect(pkg.version === '5.6.0', `package.json version is ${pkg.version}`);
-  expect(lock.version === '5.6.0' && lock.packages?.['']?.version === '5.6.0', 'package-lock.json version must be 5.5.0');
+  expect(pkg.version === '5.7.0', `package.json version is ${pkg.version}`);
+  expect(lock.version === '5.7.0' && lock.packages?.['']?.version === '5.7.0', 'package-lock.json version must be 5.5.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v52.ts'), 'package.json: validate must run validate-v52.ts');
-  expect(META.version === '5.6.0' && META.calls === 64 && META.clues === 64 && META.endings === 15 && META.epilogues === 8 && META.achievements === 56 && META.interludes === 8 && META.codexTotal === 127 && META.nights === 7, 'meta.ts counters mismatch');
-  expect(CODEX_TOTAL === 127 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.places === 14 && CODEX_COUNTS.clues === 64 && CODEX_COUNTS.recordings === 15, 'codex totals mismatch');
-  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-6-0'") && swSrc.includes('service worker v5.6'), 'sw.js: v5.4 cache missing');
+  expect(META.version === '5.7.0' && META.calls === 64 && META.clues === 66 && META.endings === 16 && META.epilogues === 8 && META.achievements === 64 && META.interludes === 8 && META.codexTotal === 136 && META.nights === 7, 'meta.ts counters mismatch');
+  expect(CODEX_TOTAL === 136 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.places === 17 && CODEX_COUNTS.clues === 66 && CODEX_COUNTS.characters === 16 && CODEX_COUNTS.recordings === 15, 'codex totals mismatch');
+  expect(swSrc.includes("const CACHE = 'tlc-shell-v5-7-0'") && swSrc.includes('service worker v5.7'), 'sw.js: v5.4 cache missing');
   expect(swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && swSrc.includes('caches.delete'), 'sw.js: old cache purge missing');
-  expect(pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-6-0'"), 'pwa.ts: CACHE_VERSION not v5.4');
-  for (const token of ['v5.6', 'LE PREMIER APPEL', '64 appels', '64 indices', '15 fins', '8 épilogues jouables', '8 interludes', '56 succès', '127 entrées', 'Nouvelle partie +']) {
+  expect(pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-7-0'"), 'pwa.ts: CACHE_VERSION not v5.4');
+  for (const token of ['v5.7', 'LE DERNIER OPÉRATEUR', '64 appels', '66 indices', '16 fins', '8 épilogues jouables', '8 interludes', '64 succès', '136 entrées', 'Nouvelle partie +']) {
     expect(html.includes(token), `index.html: missing ${token}`);
   }
   expect(readme.includes('## Nouveautés v5.2 — PLUS RAPIDE, PLUS PROFOND'), 'README.md: v5.2 section missing');

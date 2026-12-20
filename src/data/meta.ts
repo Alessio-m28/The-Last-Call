@@ -3,8 +3,8 @@
  * Ces constantes permettent au menu principal de s'afficher sans charger les
  * gros blocs de données (appels, Dossier, épilogues, etc.).
  */
-export const GAME_VERSION = '5.6.0';
-export const GAME_CODENAME = 'LE PREMIER APPEL';
+export const GAME_VERSION = '5.7.0';
+export const GAME_CODENAME = 'LE DERNIER OPÉRATEUR';
 
 export const META = {
   version: GAME_VERSION,

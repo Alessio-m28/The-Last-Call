@@ -1,3 +1,4 @@
+/** v5.7 — LE DERNIER OPÉRATEUR : nuit 8, appels sortants et archives (modules chargés à la demande). */
 import { Audio } from '../core/audio';
 import {
   announce as announceLive,
@@ -1319,12 +1320,12 @@ export class App implements Runtime {
     }
     if (unlocked.length) Audio.sfx('chime');
     if (!ready) return undefined;
-    const title = t('Fin secrète débloquée : Le premier appel (15 / 15)', 'Secret ending unlocked: The First Call (15 / 15)');
+    const title = t('Fin secrète débloquée : Le premier appel (15 / 16)', 'Secret ending unlocked: The First Call (15 / 16)');
     if (isNew) {
       this.toast(title, t('La galerie et la complétion sont à jour.', 'The gallery and completion are up to date.'), 'secret');
       Audio.sfx('chime');
     }
-    return isNew ? title : t('Fin secrète « Le premier appel » — déjà dans la galerie (15 / 15).', 'Secret ending “The First Call” — already in the gallery (15 / 15).');
+    return isNew ? title : t('Fin secrète « Le premier appel » — déjà dans la galerie (15 / 16).', 'Secret ending “The First Call” — already in the gallery (15 / 16).');
   }
 
   /** v5.7 — lance la nuit 8 « Le dernier opérateur » (module et sauvegarde séparés). */
