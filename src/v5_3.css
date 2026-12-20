@@ -519,3 +519,13 @@ body.reduced-motion .anomaly-spot__pulse {
 @media (prefers-reduced-motion: reduce) {
   .screen, .menu, .profiles-screen, .character-screen { animation: none; }
 }
+
+/* v5.6 — actions de la barre supérieure (profils) */
+.topbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}

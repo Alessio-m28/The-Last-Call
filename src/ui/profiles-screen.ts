@@ -30,6 +30,8 @@ export interface ProfilesScreenOptions {
   initial?: boolean;
   onChosen: () => void;
   onBack?: () => void;
+  /** v5.6 — accès direct à la salle de projection du profil actif. */
+  onProjection?: () => void;
 }
 
 interface ProfileExportFile {
@@ -82,9 +84,15 @@ export function renderProfilesScreen(host: HTMLElement, opts: ProfilesScreenOpti
         h('span', { class: 'topbar__title', text: 'THE LAST CALL' }),
         h('span', { class: 'topbar__sub', text: t('PROFILS DE SAUVEGARDE', 'SAVE PROFILES') }),
       ]),
-      opts.initial || !opts.onBack
-        ? null
-        : button(t('Retour', 'Back'), 'ghost small', () => opts.onBack?.()),
+      h('div', { class: 'topbar__actions' }, [
+        opts.onProjection
+          ? button(t('Salle de projection', 'Projection room'), 'ghost small profile-projection', () => {
+              Audio.sfx('click');
+              opts.onProjection?.();
+            })
+          : null,
+        opts.initial || !opts.onBack ? null : button(t('Retour', 'Back'), 'ghost small', () => opts.onBack?.()),
+      ]),
     ]);
     root.appendChild(top);
     const page = h('div', { class: 'page profiles-page' });

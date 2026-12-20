@@ -1216,6 +1216,12 @@ export class App implements Runtime {
           m.showMain();
         })();
       },
+      onProjection: () => {
+        void (async () => {
+          const { renderProjection } = await import('./projection');
+          await renderProjection(this.uiEl, { onBack: () => void this.openProfilesGate() });
+        })();
+      },
     });
   }
 

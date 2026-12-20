@@ -134,6 +134,7 @@ export class Menus {
           })();
         },
         onBack: () => this.showMain(),
+        onProjection: () => void this.showProjection(),
       });
     });
   }
@@ -276,6 +277,7 @@ export class Menus {
     const creditsBtn = decorate(button('Crédits', '', () => this.showCredits()), 'Générique et mentions', '', '·');
     const listenBtn = decorate(button(t('Mode écoute', 'Listen mode'), '', () => void this.showListen()), t('Relire les bandes avec sous-titres, pause et vitesse', 'Replay tapes with subtitles, pause and speed'), `${META.codexRecordings} ${t('bandes', 'tapes')}`, '♫');
     const loopBtn = decorate(button(t('La Boucle', 'The Loop'), '', () => void this.showLoop()), t('Nuit sans fin : mémoire qui se dégrade, score et classement local', 'Endless night: memory breaks down, score and local leaderboard'), t('HORS PARCOURS', 'SIDE MODE'), '∞');
+    const projectionBtn = decorate(button(t('Salle de projection', 'Projection room'), '', () => void this.showProjection()), t('Revoyez les cinématiques : pause, chapitres, reprise', 'Replay cutscenes: pause, chapters, resume'), t('CINÉMATHÈQUE', 'CUTSCENES'), '▷');
     contBtn.dataset.primaryAction = 'continue';
     const activeProfile = getProfile(getActiveProfileId());
     const anomalyTotal = loadAnomalyJournal().length;
@@ -351,6 +353,7 @@ export class Menus {
             loadBtn,
             storyBtn,
             listenBtn,
+            projectionBtn,
             loopBtn,
             creditsBtn,
           ]),
@@ -780,6 +783,16 @@ export class Menus {
     const view = renderLoop({ onBack: () => this.showMain(), seed });
     this.host.appendChild(view.root);
     this.present(view.root);
+  }
+
+  /** v5.6 — salle de projection : cinémathèque du profil, lecteur avec pause, chapitres et reprise. */
+  async showProjection(): Promise<void> {
+    this.stopMenuAmbience();
+    this.host.innerHTML = '';
+    Audio.music('menu');
+    await ensureCoreData();
+    const { renderProjection } = await import('./projection');
+    await renderProjection(this.host, { onBack: () => this.showMain() });
   }
 
   /** v5.5 — mode écoute : relire les bandes avec sous-titres, pause et vitesse. */
