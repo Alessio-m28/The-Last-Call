@@ -26,6 +26,7 @@ export interface ListenScoreEntry {
 export interface ListenStore {
   version: 1;
   scores: ListenScoreEntry[];
+  completed: ListenHandicapId[];
 }
 
 export interface ListenRunSummary {
@@ -71,15 +72,19 @@ function normalizeEntry(raw: unknown): ListenScoreEntry | null {
 export function loadListenStore(): ListenStore {
   try {
     const raw = storage()?.getItem(LISTEN_LINE_STORAGE_KEY);
-    if (!raw) return { version: 1, scores: [] };
-    const parsed = JSON.parse(raw) as { scores?: unknown };
+    if (!raw) return { version: 1, scores: [], completed: [] };
+    const parsed = JSON.parse(raw) as { scores?: unknown; completed?: unknown };
     const scores = Array.isArray(parsed.scores)
       ? parsed.scores.map(normalizeEntry).filter((e): e is ListenScoreEntry => e !== null)
       : [];
     scores.sort((a, b) => b.score - a.score || b.at - a.at);
-    return { version: 1, scores: scores.slice(0, LISTEN_TOP_MAX) };
+    const valid: ListenHandicapId[] = ['sans_journal', 'sans_sous_titres', 'horloge_reduite', 'une_seule_chance'];
+    const completed = Array.isArray(parsed.completed)
+      ? [...new Set(parsed.completed.filter((x): x is ListenHandicapId => typeof x === 'string' && (valid as string[]).includes(x)))]
+      : [];
+    return { version: 1, scores: scores.slice(0, LISTEN_TOP_MAX), completed };
   } catch {
-    return { version: 1, scores: [] };
+    return { version: 1, scores: [], completed: [] };
   }
 }
 
@@ -124,7 +129,8 @@ export function completeListenRun(input: { night: number; handicap: ListenHandic
   const store = loadListenStore();
   const ranked = [...store.scores, entry].sort((a, b) => b.score - a.score || b.at - a.at).slice(0, LISTEN_TOP_MAX);
   const rank = ranked.indexOf(entry);
-  saveListenStore({ version: 1, scores: ranked });
+  const completed = store.completed.includes(input.handicap) ? store.completed : [...store.completed, input.handicap];
+  saveListenStore({ version: 1, scores: ranked, completed });
   return {
     night: input.night,
     handicap: input.handicap,
@@ -137,6 +143,11 @@ export function completeListenRun(input: { night: number; handicap: ListenHandic
     scores: ranked,
     achievementId: def.achievementId,
   };
+}
+
+/** Vrai si le handicap a déjà été réussi au moins une fois (nuit terminée sans échec fatal). */
+export function listenHandicapCompleted(handicap: ListenHandicapId): boolean {
+  return loadListenStore().completed.includes(handicap);
 }
 
 export function listenRankLabel(rank: number): string {

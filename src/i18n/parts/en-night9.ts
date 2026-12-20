@@ -47,4 +47,30 @@ export const EN_NIGHT9: Record<string, string> = {
     'On the desk, the black phone becomes a black phone again. No more line 0, no more switchboard, no more ringing. On a notebook page, your hand has written: “The thread no longer breaks.”',
   'Dehors, Inès attend près de sa voiture. La porte de verre s’ouvre sur la nuit froide. Le centre 911 de Bellgrave est vide, enfin vide. Au matin, Claire Delcourt dépose le carton de 2011 aux archives, avec une fiche neuve : « Lignes reliées, 21 novembre 2026, 02 h 00. »':
     'Outside, Inès waits by her car. The glass door opens onto the cold night. The Bellgrave 911 centre is empty, finally empty. In the morning, Claire Delcourt files the 2011 box at the archives, with a new card: “Lines linked, 21 November 2026, 02:00.”',
+  // Dossier Bellgrave — 4 personnages et 3 lieux de la nuit 9
+  'Claire Delcourt': 'Claire Delcourt',
+  'Archiviste municipale — petite-fille de Suzanne Delcourt': 'City archivist — Suzanne Delcourt’s granddaughter',
+  'Elle a numérisé les bandes de 2011 et reconnaît, sur l’appel 4 de la nuit 9, la voix de sa grand-mère Suzanne. C’est elle qui dépose le carton « Bellgrave 14/03/2011 » aux archives et qui guide Léo vers la salle du fil.':
+    'She digitised the 2011 tapes and recognises her grandmother Suzanne’s voice on call 4 of Night 9. She files the “Bellgrave 14/03/2011” box at the archives and guides Léo to the thread room.',
+  'La ligne de contrôle': 'The control line',
+  'Voix SUTURE — nuit 9': 'SUTURE voice — Night 9',
+  'Après la fermeture du centre, cette ligne SUTURE appelle encore le poste 04. Elle enregistre les six appels sortants, transforme chaque numéro en nœud et annonce huit appels entrants. Au dernier appel, elle laisse Léo relier les lignes ou couper le fil.':
+    'After the centre closes, this SUTURE line still calls desk 04. It records the six outgoing calls, turns each number into a knot and announces eight incoming calls. On the last call, it lets Léo link the lines or cut the thread.',
+  'L’archiviste de nuit': 'The night archivist',
+  'Voix du dépôt SUTURE, elle sort le carton de 2011 et lit le plan de dérivation : toutes les lignes du 911 passaient par un standard de secours, la salle du fil, et par le numéro d’origine du commissariat, 08 17 00.':
+    'The voice of the SUTURE depot, she brings out the 2011 box and reads the diversion plan: every 911 line ran through a backup switchboard, the thread room, and through the police station’s original number, 08 17 00.',
+  'La voix du standard de secours': 'The backup switchboard voice',
+  'Salle du fil — standard de secours': 'Thread room — backup switchboard',
+  'Huit numéros et six lignes tenus par une seule main. Cette voix du standard de secours explique que le fil relie les vivants, les disparus de 2011 et le standard : le relier rend la ligne à ceux qui y sont restés accrochés.':
+    'Eight numbers and six lines held by one hand. This backup switchboard voice explains that the thread links the living, the missing of 2011 and the switchboard: linking it gives the line back to those still hanging on it.',
+  'Archives municipales de Bellgrave': 'Bellgrave city archives',
+  'Hors du centre — nuit 9': 'Outside the centre — Night 9',
+  'Claire Delcourt y travaille et y a numérisé les bandes de 2011. C’est là que le carton « Bellgrave 14/03/2011 » est déposé au matin du 21 novembre 2026, avec la fiche des lignes reliées.':
+    'Claire Delcourt works there and digitised the 2011 tapes. There the “Bellgrave 14/03/2011” box is filed on the morning of 21 November 2026, with the card of the linked lines.',
+  'Dépôt SUTURE — salle 3': 'SUTURE depot — room 3',
+  'La salle 3 du dépôt SUTURE garde les cartons de l’incendie des Tilleuls. L’archiviste de nuit y ouvre celui de 2011 : six bandes, un plan de dérivation et le numéro manquant 08 17 00.':
+    'Room 3 of the SUTURE depot keeps the boxes from the Les Tilleuls fire. The night archivist opens the 2011 one there: six tapes, a diversion plan and the missing number 08 17 00.',
+  'Sous le centre 911 — nuit 9': 'Beneath the 911 centre — Night 9',
+  'Standard de secours caché où aboutissent toutes les lignes du centre. Huit branches, un seul fil : au dernier appel, Léo peut relier les huit voix à leur numéro ou couper la ligne pour de bon.':
+    'Hidden backup switchboard where all the centre’s lines end. Eight branches, one thread: on the last call, Léo can link the eight voices back to their numbers or cut the line for good.',
 };

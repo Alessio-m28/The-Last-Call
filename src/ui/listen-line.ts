@@ -208,7 +208,7 @@ export function renderListenLine(container: HTMLElement, opts: ListenLineUiOptio
     Audio.sfx('error');
     announce(t('Ligne coupée. Une seule chance : la nuit s’arrête ici.', 'Line cut. One chance only: the night stops here.'), true);
     mount((wrap) => {
-      topbar(wrap, showSetup);
+      topbar(wrap, opts.onExit);
       wrap.appendChild(
         h('section', { class: 'listenline-card', 'data-ll-failed': '1', role: 'alert' }, [
           h('h2', { text: t('LIGNE COUPÉE', 'LINE CUT') }),
@@ -238,7 +238,7 @@ export function renderListenLine(container: HTMLElement, opts: ListenLineUiOptio
     const nightMeta = LISTEN_NIGHTS.find((n) => n.night === res.night);
     const def = listenHandicap(res.handicap);
     mount((wrap) => {
-      topbar(wrap, showSetup);
+      topbar(wrap, opts.onExit);
       wrap.appendChild(
         h('section', { class: 'listenline-card', 'data-ll-done': '1' }, [
           h('h2', { text: t('NUIT TERMINÉE', 'NIGHT COMPLETE') }),

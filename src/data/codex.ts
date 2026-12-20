@@ -123,6 +123,31 @@ export const CODEX_CHARACTERS: CodexCharacter[] = [
     role: 'Standard de 1974 — vingt fiches, une cire',
     text: 'La voix très ancienne et polie qui répond au poste 04 depuis la nuit 0. Elle ne répète pas les voix : elle les garde. Pendant la nuit 8, elle explique la fiche seize et attend qu’un opérateur accepte la relève.',
   },
+
+  {
+    id: 'claire',
+    name: 'Claire Delcourt',
+    role: 'Archiviste municipale — petite-fille de Suzanne Delcourt',
+    text: 'Elle a numérisé les bandes de 2011 et reconnaît, sur l’appel 4 de la nuit 9, la voix de sa grand-mère Suzanne. C’est elle qui dépose le carton « Bellgrave 14/03/2011 » aux archives et qui guide Léo vers la salle du fil.',
+  },
+  {
+    id: 'ligne_controle',
+    name: 'La ligne de contrôle',
+    role: 'Voix SUTURE — nuit 9',
+    text: 'Après la fermeture du centre, cette ligne SUTURE appelle encore le poste 04. Elle enregistre les six appels sortants, transforme chaque numéro en nœud et annonce huit appels entrants. Au dernier appel, elle laisse Léo relier les lignes ou couper le fil.',
+  },
+  {
+    id: 'archiviste_nuit',
+    name: 'L’archiviste de nuit',
+    role: 'Dépôt SUTURE — salle 3',
+    text: 'Voix du dépôt SUTURE, elle sort le carton de 2011 et lit le plan de dérivation : toutes les lignes du 911 passaient par un standard de secours, la salle du fil, et par le numéro d’origine du commissariat, 08 17 00.',
+  },
+  {
+    id: 'standard_secours',
+    name: 'La voix du standard de secours',
+    role: 'Salle du fil — standard de secours',
+    text: 'Huit numéros et six lignes tenus par une seule main. Cette voix du standard de secours explique que le fil relie les vivants, les disparus de 2011 et le standard : le relier rend la ligne à ceux qui y sont restés accrochés.',
+  },
 ];
 
 export const CODEX_PLACES: CodexPlace[] = [
@@ -228,6 +253,25 @@ export const CODEX_PLACES: CodexPlace[] = [
     name: 'Débarras du standard de 1974',
     floor: 'Niveau 0 — derrière la salle des opérateurs',
     text: 'Le réduit où dort le standard en bois de 1974 : vingt fiches, de la cire et une lampe que Kessler n’a jamais éteinte. La dix-septième fiche, marquée d’un trait de cire, attend l’opérateur sortant qui acceptera la relève.',
+  },
+
+  {
+    id: 'archives_municipales',
+    name: 'Archives municipales de Bellgrave',
+    floor: 'Hors du centre — nuit 9',
+    text: 'Claire Delcourt y travaille et y a numérisé les bandes de 2011. C’est là que le carton « Bellgrave 14/03/2011 » est déposé au matin du 21 novembre 2026, avec la fiche des lignes reliées.',
+  },
+  {
+    id: 'depot_suture',
+    name: 'Dépôt SUTURE — salle 3',
+    floor: 'Hors du centre — nuit 9',
+    text: 'La salle 3 du dépôt SUTURE garde les cartons de l’incendie des Tilleuls. L’archiviste de nuit y ouvre celui de 2011 : six bandes, un plan de dérivation et le numéro manquant 08 17 00.',
+  },
+  {
+    id: 'salle_fil',
+    name: 'Salle du fil — standard de secours',
+    floor: 'Sous le centre 911 — nuit 9',
+    text: 'Standard de secours caché où aboutissent toutes les lignes du centre. Huit branches, un seul fil : au dernier appel, Léo peut relier les huit voix à leur numéro ou couper la ligne pour de bon.',
   },
 ];
 

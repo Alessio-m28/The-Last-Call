@@ -1,9 +1,11 @@
 import type { GameState } from '../core/types';
 import { knownTruths } from './truth';
 import { CALLS, CLUES, DOCS, RECORDINGS } from './live';
-import { ENDING_COUNT, NIGHT0_ENDING_ID, NIGHT8_ENDING_ID } from '../core/ending-rules';
+import { ENDING_COUNT, NIGHT0_ENDING_ID, NIGHT8_ENDING_ID, NIGHT9_ENDING_ID } from '../core/ending-rules';
 import { loadNight0State, NIGHT0_CLUES_TOTAL, NIGHT0_CINEMATICS_TOTAL } from '../core/night0';
 import { loadNight8State, NIGHT8_CLUES_TOTAL, NIGHT8_CINEMATICS_TOTAL } from '../core/night8';
+import { loadNight9State, NIGHT9_CLUES_TOTAL, NIGHT9_CINEMATICS_TOTAL } from '../core/night9';
+import { listenHandicapCompleted } from '../core/listen-line';
 import { loadOutgoingStore, OUTGOING_TOTAL } from '../core/outgoing';
 import { loadArchiveStore, ARCHIVE_MIN_NOTES_FOR_ACHIEVEMENT } from '../core/call-archives';
 import { hiddenEndingUnlocked } from '../core/presence';
@@ -549,5 +551,70 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     descriptionEn: 'Save at least three clue annotations in the Archives.',
     check: () => Object.values(loadArchiveStore().notes).filter((v) => v.trim().length > 0).length >= ARCHIVE_MIN_NOTES_FOR_ACHIEVEMENT,
   },
+  // ── v5.8 — huit succès : nuit 9 (4), Ligne d'écoute (4) ────────────────────
+  {
+    id: 'n9_operateur',
+    title: 'Le fil',
+    titleEn: 'The thread',
+    description: 'Terminer la nuit 9 « Le fil ».',
+    descriptionEn: 'Complete Night 9 “The Thread”.',
+    check: () => loadNight9State().finished,
+  },
+  {
+    id: 'n9_notebook',
+    title: 'Carnet du fil',
+    titleEn: 'Thread notebook',
+    description: 'Réunir les six indices de la nuit 9.',
+    descriptionEn: 'Gather all six clues in Night 9.',
+    check: () => loadNight9State().clues.length >= NIGHT9_CLUES_TOTAL,
+  },
+  {
+    id: 'n9_reels',
+    title: 'Les deux bobines du fil',
+    titleEn: 'The two thread reels',
+    description: 'Voir les deux cinématiques de la nuit 9.',
+    descriptionEn: 'Watch both Night 9 cutscenes.',
+    check: () => loadNight9State().cinematics.length >= NIGHT9_CINEMATICS_TOTAL,
+  },
+  {
+    id: 'n9_secret',
+    title: 'Dix-septième',
+    titleEn: 'The seventeenth',
+    description: 'Débloquer la 17e fin secrète « Le fil ».',
+    descriptionEn: 'Unlock the 17th secret ending, “The Thread”.',
+    secret: true,
+    check: (_state, endings) => endings.includes(NIGHT9_ENDING_ID),
+  },
+  {
+    id: 'sans_journal',
+    title: 'Sans carnet',
+    titleEn: 'No notebook',
+    description: 'Terminer une nuit de la Ligne d’écoute avec le handicap « sans journal ».',
+    descriptionEn: 'Complete a Listen Line night with the “no notebook” handicap.',
+    check: () => listenHandicapCompleted('sans_journal'),
+  },
+  {
+    id: 'sans_sous_titres',
+    title: 'Sans filet',
+    titleEn: 'No safety net',
+    description: 'Terminer une nuit de la Ligne d’écoute avec le handicap « sans sous-titres ».',
+    descriptionEn: 'Complete a Listen Line night with the “no subtitles” handicap.',
+    check: () => listenHandicapCompleted('sans_sous_titres'),
+  },
+  {
+    id: 'horloge_reduite',
+    title: 'Dix secondes',
+    titleEn: 'Ten seconds',
+    description: 'Terminer une nuit de la Ligne d’écoute avec l’horloge réduite.',
+    descriptionEn: 'Complete a Listen Line night with the reduced clock.',
+    check: () => listenHandicapCompleted('horloge_reduite'),
+  },
+  {
+    id: 'une_seule_chance',
+    title: 'Sans rattrapage',
+    titleEn: 'No second chance',
+    description: 'Terminer une nuit de la Ligne d’écoute avec une seule chance par appel.',
+    descriptionEn: 'Complete a Listen Line night with one chance per call.',
+    check: () => listenHandicapCompleted('une_seule_chance'),
+  },
 ];
-
