@@ -1,0 +1,294 @@
+/* v5.7 — LES APPELS SORTANTS : cartes, journal, console d'appel. */
+.outgoing-ui {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+}
+.outgoing-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.outgoing-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.outgoing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+}
+.outgoing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(10, 14, 20, 0.72);
+  text-align: left;
+}
+.outgoing-card.is-locked {
+  opacity: 0.62;
+}
+.outgoing-card.is-called {
+  border-color: rgba(255, 176, 80, 0.45);
+}
+.outgoing-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.outgoing-card__number {
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  color: #ffcf8a;
+}
+.outgoing-card__name {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+.outgoing-card__role {
+  font-size: 0.86rem;
+  opacity: 0.86;
+}
+.outgoing-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.72rem;
+  opacity: 0.78;
+}
+.outgoing-card__hint {
+  margin: 2px 0 0;
+  min-height: 2.4em;
+}
+.outgoing-card__actions {
+  margin-top: auto;
+  padding-top: 6px;
+}
+.outgoing-card__actions .btn {
+  width: 100%;
+  min-height: 44px;
+}
+.outgoing-card__actions .btn.is-calling {
+  opacity: 0.7;
+}
+.outgoing-journal {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(8, 11, 16, 0.68);
+  padding: 12px 14px;
+}
+.outgoing-journal__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  color: #ffcf8a;
+  margin-bottom: 8px;
+}
+.outgoing-journal__empty {
+  margin: 4px 0 0;
+}
+.outgoing-journal__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow: auto;
+}
+.outgoing-journal__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.outgoing-journal__item:first-child {
+  border-top: 0;
+}
+.outgoing-journal__time {
+  font-size: 0.78rem;
+  opacity: 0.8;
+  min-width: 3.2em;
+}
+.outgoing-journal__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.outgoing-journal__main b {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+/* Console d'appel : plein panneau dans le Dossier, superposée dans la nuit. */
+.outgoing-console {
+  border: 1px solid rgba(255, 176, 80, 0.45);
+  border-radius: 12px;
+  background: rgba(7, 10, 15, 0.96);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  outline: none;
+}
+.outgoing-console:focus-visible {
+  box-shadow: 0 0 0 2px #ffcf8a;
+}
+.outgoing-console__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+.outgoing-console__dial {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: #ffcf8a;
+}
+.outgoing-console__number {
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+}
+.outgoing-console__head h3 {
+  margin: 2px 0;
+}
+.outgoing-console__timer {
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 176, 80, 0.4);
+  border-radius: 999px;
+  color: #ffcf8a;
+}
+.outgoing-console__log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 38vh;
+  overflow: auto;
+}
+.outgoing-line {
+  padding: 8px 10px;
+  border-left: 2px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.03);
+}
+.outgoing-line[data-who='vous'] {
+  border-left-color: #ffcf8a;
+}
+.outgoing-line.is-current {
+  background: rgba(255, 176, 80, 0.08);
+}
+.outgoing-who {
+  display: block;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  opacity: 0.72;
+  margin-bottom: 2px;
+}
+.outgoing-text {
+  margin: 0;
+  line-height: 1.45;
+}
+.outgoing-console__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.outgoing-console__foot .btn {
+  min-height: 44px;
+}
+.outgoing-console__outcome {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.outgoing-console__outcome:empty {
+  display: none;
+}
+.outgoing-console__outcome-title {
+  line-height: 1.4;
+}
+.outgoing-console__outcome p {
+  margin: 0;
+}
+.outgoing-console .hidden {
+  display: none;
+}
+
+/* Fenêtre modale en jeu. */
+.outgoing-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 4, 8, 0.78);
+}
+.outgoing-layer .outgoing-modal {
+  width: min(980px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  border: 1px solid rgba(255, 176, 80, 0.4);
+  border-radius: 14px;
+  background: #0a0e15;
+  padding: 16px;
+}
+.outgoing-modal__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+.outgoing-modal__head h3 {
+  margin: 0 0 4px;
+}
+.outgoing-modal .outgoing-console {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
+}
+
+@media (max-width: 640px) {
+  .outgoing-grid {
+    grid-template-columns: 1fr;
+  }
+  .outgoing-console__head {
+    flex-direction: column;
+  }
+  .outgoing-modal__head {
+    flex-direction: column;
+  }
+  .outgoing-layer {
+    padding: 8px;
+    align-items: flex-end;
+  }
+  .outgoing-layer .outgoing-modal {
+    max-height: 94vh;
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .outgoing-card,
+  .outgoing-console {
+    transition: none;
+  }
+}

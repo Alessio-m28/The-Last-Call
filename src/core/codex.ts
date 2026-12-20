@@ -11,6 +11,7 @@ import { CODEX_CALLS, CODEX_CHARACTERS, CODEX_PLACES } from '../data/codex';
 import { unlockedRooms } from './state';
 import { canonicalProfileKey, getActiveProfileId, profileGet, profileKeys, profileSet } from './profile';
 import { missedCluesForProfile } from './missed';
+import { outgoingCluesForProfile } from './outgoing';
 
 export const CODEX_STORAGE_KEY = 'tlc.codex.v1';
 /** v5.2 — le plan interactif a été consulté (débloque le succès Cartographe). */
@@ -117,6 +118,8 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   // v5.4 — les indices gagnés par les appels manqués rejoignent le Dossier.
   try {
     for (const id of missedCluesForProfile()) clues.add(id);
+    // v5.7 — les indices gagnés par les appels sortants rejoignent le Dossier.
+    for (const id of outgoingCluesForProfile()) clues.add(id);
   } catch {
     /* stockage indisponible */
   }

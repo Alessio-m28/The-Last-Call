@@ -651,5 +651,9 @@ export const EN_STORY: Record<string, string> = {
   "La voix de fond": "The background voice",
   "Écouter l’appel d’ambiance de la nuit 0 jusqu’au bout.": "Listen to Night 0’s ambience call all the way through.",
   "La quinzième": "The fifteenth",
-  "Débloquer la 15e fin secrète « Le premier appel ».": "Unlock the 15th secret ending, “The First Call”."
+  "Débloquer la 15e fin secrète « Le premier appel ».": "Unlock the 15th secret ending, “The First Call”.",
+  "La règle de la pause": "The break rule",
+  "Inès Ferrand ne décroche plus le poste 02 la nuit. Elle a confié à Léo la règle de la pause : après 02 h 00, sur la ligne 0, le silence est un signal. Si le standard se tait, il faut raccrocher et noter l’heure.": "Inès Ferrand no longer picks up desk 02 at night. She told Léo the break rule: after 02:00, on line 0, silence is a signal. If the switchboard goes quiet, hang up and write down the time.",
+  "La plainte étouffée": "The buried report",
+  "Hélène Ferrand avait signalé une lampe dans l’escalier de service des Tilleuls le 14 mars 2011. SUTURE lui a fait signer une décharge contre le silence et versé 3 000 euros. Sa plainte n’a jamais été enregistrée.": "Hélène Ferrand had reported a torch on the service stairs at Les Tilleuls on 14 March 2011. SUTURE had her sign a release for silence and paid her €3,000. Her report was never filed."
 };

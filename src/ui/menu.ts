@@ -72,7 +72,7 @@ export class Menus {
   private settingsScreen: (() => void) | null = null;
   private ringTimer: number | null = null;
   private pendingReplay: string | null = null;
-  private codexTab: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' = 'characters';
+  private codexTab: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing' = 'characters';
   private pendingCharacter: CharacterId = 'leo';
 
   /** v5.0 — point d'entrée commun des écrans : rôle main, annonce, Échap, focus utile. */
@@ -952,23 +952,27 @@ export class Menus {
     this.present(view.root);
   }
 
-  async showCodex(tab?: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed', focusId?: string): Promise<void> {
+  async showCodex(tab?: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing', focusId?: string): Promise<void> {
     if (tab) this.codexTab = tab;
-    const [codexMod, planMod, mapMod, anomaliesMod, boardMod, missedMod, boardUiMod, missedUiMod] = await Promise.all([
+    const [codexMod, planMod, mapMod, anomaliesMod, boardMod, missedMod, outgoingMod, outgoingDataMod, boardUiMod, missedUiMod, outgoingUiMod] = await Promise.all([
       import('../core/codex'),
       import('../ui/plan'),
       import('../core/building-map'),
       import('../core/anomalies'),
       import('../core/board'),
       import('../core/missed'),
+      import('../core/outgoing'),
+      import('../data/outgoing'),
       this.codexTab === 'board' ? import('../ui/board') : Promise.resolve(null),
       this.codexTab === 'missed' ? import('../ui/missed') : Promise.resolve(null),
+      this.codexTab === 'outgoing' ? import('../ui/outgoing') : Promise.resolve(null),
       ensureDossierData(),
     ]);
     const { CODEX_COUNTS, CODEX_TOTAL, collectCodexDiscovery, loadCodexStored, persistCodexDiscovery, readLocalSaveStates, markPlanVisited } = codexMod;
     const anomalyJournal = anomaliesMod.loadAnomalyJournal();
     const boardState = boardMod.loadBoard();
     const missedStore = missedMod.loadMissedStore();
+    const outgoingStore = outgoingMod.loadOutgoingStore();
     this.host.innerHTML = '';
     Audio.music('menu');
     const seen = this.readEndings();
@@ -982,7 +986,7 @@ export class Menus {
     });
     persistCodexDiscovery(discovery);
     const roomIds = new Set(mapMod.MAP_ROOM_IDS);
-    type CodexTabKey = 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed';
+    type CodexTabKey = 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing';
     const foundSets: Record<CodexTabKey, Set<string>> = {
       characters: new Set(discovery.characters),
       places: new Set(discovery.places),
@@ -993,6 +997,7 @@ export class Menus {
       anomalies: new Set(anomalyJournal.map((e) => e.id)),
       board: new Set(boardState.validated),
       missed: new Set(missedStore.played),
+      outgoing: new Set(outgoingStore.called),
     };
     const entryTabs: Array<{ key: 'characters' | 'places' | 'calls' | 'clues' | 'recordings'; label: string; total: number }> = [
       { key: 'characters', label: t('Personnages', 'Characters'), total: CODEX_COUNTS.characters },
@@ -1005,7 +1010,8 @@ export class Menus {
     const anomalyTab = { key: 'anomalies' as const, label: t('Anomalies', 'Anomalies'), total: ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT };
     const boardTab = { key: 'board' as const, label: t('Tableau', 'Board'), total: boardMod.BOARD_HYPOTHESES.length };
     const missedTab = { key: 'missed' as const, label: t('Appels manqués', 'Missed calls'), total: missedUiMod ? 6 : 6 };
-    const allTabs: Array<{ key: CodexTabKey; label: string; total: number }> = [...entryTabs, planTab, anomalyTab, boardTab, missedTab];
+    const outgoingTab = { key: 'outgoing' as const, label: t('Sortants', 'Outgoing'), total: outgoingDataMod.OUTGOING_COUNT };
+    const allTabs: Array<{ key: CodexTabKey; label: string; total: number }> = [...entryTabs, planTab, anomalyTab, boardTab, missedTab, outgoingTab];
     const root = h('div', { class: 'screen codex-screen' });
     root.appendChild(
       h('div', { class: 'topbar' }, [
@@ -1030,14 +1036,14 @@ export class Menus {
       h('div', { class: 'codex-summary', role: 'status', 'aria-label': `${t('Progression du dossier', 'Dossier progress')} : ${discovery.total} ${t('entrées découvertes', 'entries discovered')} / ${total}` }, [
         h('div', { class: 'codex-summary__big' }, [h('b', { text: String(discovery.total) }), h('span', { text: ` / ${total} ${t('entrées découvertes', 'entries discovered')}` })]),
         h('div', { class: 'codex-summary__bar', 'aria-hidden': 'true' }, [h('i', { style: `width:${Math.round((discovery.total / total) * 100)}%` })]),
-        h('div', { class: 'codex-summary__counts mono small' }, [...entryTabs, anomalyTab, boardTab, missedTab].map((tb) => h('span', { 'data-codex-count': tb.key, text: `${tb.label} ${foundSets[tb.key].size} / ${tb.total}` }))),
+        h('div', { class: 'codex-summary__counts mono small' }, [...entryTabs, anomalyTab, boardTab, missedTab, outgoingTab].map((tb) => h('span', { 'data-codex-count': tb.key, text: `${tb.label} ${foundSets[tb.key].size} / ${tb.total}` }))),
       ]),
     );
     const tabbar = h('div', { class: 'codex-tabs', role: 'tablist', 'aria-label': t('Sections du dossier Bellgrave', 'Bellgrave dossier sections'), 'data-arrow-nav': '1' });
     allTabs.forEach((tb) => {
       const on = this.codexTab === tb.key;
       const b = h('button', {
-        class: `codex-tab${on ? ' on' : ''}${tb.key === 'plan' ? ' codex-tab--plan' : ''}${tb.key === 'anomalies' ? ' codex-tab--anomalies' : ''}${tb.key === 'board' ? ' codex-tab--board' : ''}${tb.key === 'missed' ? ' codex-tab--missed' : ''}`,
+        class: `codex-tab${on ? ' on' : ''}${tb.key === 'plan' ? ' codex-tab--plan' : ''}${tb.key === 'anomalies' ? ' codex-tab--anomalies' : ''}${tb.key === 'board' ? ' codex-tab--board' : ''}${tb.key === 'missed' ? ' codex-tab--missed' : ''}${tb.key === 'outgoing' ? ' codex-tab--outgoing' : ''}`,
         type: 'button',
         role: 'tab',
         id: `codex-tab-${tb.key}`,
@@ -1132,6 +1138,21 @@ export class Menus {
       missedUiMod?.renderMissed(grid, {
         completedNights: completedNightsForProfile(),
         onPlayed: (callId, clueId) => this.actions.onMissedPlayed?.(callId, clueId),
+        onAchievement: (id) => this.actions.onAchievement?.(id),
+      });
+    } else if (section === 'outgoing') {
+      // v5.7 — six numéros composables et journal des appels sortants.
+      grid.classList.add('codex-grid--outgoing');
+      const clues = new Set<string>([...discovery.clues, ...career.uniqueClues, ...missedStore.clues, ...outgoingStore.clues]);
+      const completed = completedNightsForProfile();
+      outgoingUiMod?.renderOutgoing(grid, {
+        night: 0,
+        isUnlocked: (def) => outgoingMod.outgoingUnlocked(def, { completedNights: completed, clues }),
+        onCall: (def) => {
+          const res = outgoingMod.playOutgoing(def, { night: 0 });
+          for (const id of outgoingMod.outgoingAchievements()) this.actions.onAchievement?.(id);
+          return res;
+        },
         onAchievement: (id) => this.actions.onAchievement?.(id),
       });
     } else if (section === 'characters') {
@@ -1237,6 +1258,11 @@ export class Menus {
         ? [
             h('strong', { text: `${t('Appels manqués', 'Missed calls')} : ${foundSets.missed.size} / 6 ${t('écoutés', 'listened')}. ` }),
             h('span', { text: t('Chaque appel manqué écouté ajoute un indice au Dossier et à vos parties, utilisable dans les recoupements et le tableau d’enquête. Aucun ne modifie la fin de l’histoire.', 'Each missed call you listen to adds a clue to the Dossier and to your runs, usable in deductions and on the investigation board. None changes the ending of the story.') }),
+          ]
+        : section === 'outgoing'
+        ? [
+            h('strong', { text: `${t('Appels sortants', 'Outgoing calls')} : ${foundSets.outgoing.size} / ${outgoingTab.total} ${t('numéros contactés', 'numbers called')}. ` }),
+            h('span', { text: t('Chaque appel coûte du temps sur l’horloge de la nuit. Depuis le menu, le journal s’enrichit sans toucher à vos sauvegardes ; en pleine nuit (bouton « Appels » du HUD), le temps s’écoule sur l’horloge et l’effet rejoint la partie en cours.', 'Each call costs time on the night clock. From the menu, the log fills without touching your saves; during a night (HUD “Calls” button), time runs on the clock and the effect joins the current run.') }),
           ]
         : section === 'plan'
         ? [

@@ -381,6 +381,17 @@ export const CLUES: Record<string, ClueDef> = {
     title: 'Nora à 02:14',
     text: 'Nora Vasseur a appelé à 02 h 14, l’heure exacte où le standard s’est arrêté en 2011. Elle n’avait pas raccroché pendant l’incendie : elle est restée en ligne tout du long. Elle demande qu’on ne laisse pas Léo seul devant le combiné.',
   },
+  // ── v5.7 — deux indices obtenus par les appels sortants ──────────────────
+  out_ines_pause: {
+    id: 'out_ines_pause',
+    title: 'La règle de la pause',
+    text: 'Inès Ferrand ne décroche plus le poste 02 la nuit. Elle a confié à Léo la règle de la pause : après 02 h 00, sur la ligne 0, le silence est un signal. Si le standard se tait, il faut raccrocher et noter l’heure.',
+  },
+  out_helene_depot: {
+    id: 'out_helene_depot',
+    title: 'La plainte étouffée',
+    text: 'Hélène Ferrand avait signalé une lampe dans l’escalier de service des Tilleuls le 14 mars 2011. SUTURE lui a fait signer une décharge contre le silence et versé 3 000 euros. Sa plainte n’a jamais été enregistrée.',
+  },
 };
 
 export const CLUE_ORDER = Object.keys(CLUES);

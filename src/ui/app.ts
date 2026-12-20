@@ -2696,6 +2696,35 @@ export class App implements Runtime {
     this.recordCurrentInesNote();
   }
 
+  /** v5.7 — appels sortants en pleine nuit (module et logique chargés à la demande). */
+  private async openOutgoingPanel(): Promise<void> {
+    const s = this._state;
+    if (!s) return;
+    const { openOutgoingInGame } = await import('./outgoing-game');
+    if (this._state !== s) return;
+    await openOutgoingInGame({
+      overlayEl: this.overlayEl,
+      state: s,
+      completedNights: completedNightsForProfile(),
+      profileClueIds: () => {
+        try {
+          const parsed = JSON.parse(profileGet('tlc.codex.v1') || '{}') as { clues?: unknown };
+          return Array.isArray(parsed.clues) ? parsed.clues.filter((x): x is string => typeof x === 'string') : [];
+        } catch {
+          return [];
+        }
+      },
+      onApplied: () => {
+        void this.save(true);
+        this.updateHud();
+        this.checkAchievements();
+      },
+      onToast: (title, body, kind) => this.toast(title, body, kind),
+      onAnnounce: (text) => announceLive(text),
+      refreshPointer: () => this.refreshOverlayPointer(),
+    });
+  }
+
   openInesNotebook(): void {
     const s = this._state;
     if (!s) return;
@@ -3070,6 +3099,11 @@ export class App implements Runtime {
     const buttons = h('div', { class: 'hud__buttons' }, [
       mkButton(t('POSTE', 'DESK'), t('TRAVAILLER', 'WORK'), () => this.openDesk(this.objectiveTab())),
       this.inesBtnEl,
+      (() => {
+        const b = mkButton(t('APPELS', 'CALLS'), t('SORTANTS', 'OUTGOING'), () => void this.openOutgoingPanel());
+        b.setAttribute('data-outgoing-hud', '1');
+        return b;
+      })(),
       mkButton(t('CARNET', 'NOTEBOOK'), t('INDICES', 'CLUES'), () => this.openDesk('carnet')),
       mkButton(t('PLAN', 'MAP'), t('PRÉSENCE', 'PRESENCE'), () => this.openPresencePanel()),
       mkButton(t('PAUSE', 'PAUSE'), t('ÉCHAP', 'ESC'), () => this.togglePause()),
