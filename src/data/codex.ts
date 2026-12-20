@@ -98,6 +98,31 @@ export const CODEX_CHARACTERS: CodexCharacter[] = [
     role: 'Appelante du premier accident — route 9',
     text: 'Elle signale un accident sur la route 9 pendant la première nuit. Sa voix tremble, mais elle reste en ligne et suit les consignes. Elle donne le tempo de la nuit : écouter d’abord, transmettre ensuite.',
   },
+  // ── v5.7 — nouveaux personnages (appels sortants et nuit 8) ────────────────
+  {
+    id: 'rondeau',
+    name: 'Brigadier Rondeau',
+    role: 'Commissariat de Bellgrave — accueil des plaintes',
+    text: 'Brigadier au commissariat de Bellgrave. Il répond aux appels sortants du poste 04 et refuse de rouvrir le dossier de l’incendie des Tilleuls, classé « accident électrique » en 2011. Toute demande à ce sujet est renvoyée à SUTURE Télécoms.',
+  },
+  {
+    id: 'maelle',
+    name: 'Maëlle Voss',
+    role: 'Fille d’Ilya Voss — voix sur bande',
+    text: 'La fille d’Ilya Voss. Sa voix tient sur la bande que Léo rejoue dans le local technique pour libérer Ilya. Elle est aussi la raison pour laquelle Ilya refuse de raccrocher : il n’a jamais réussi à lui dire qu’il était là.',
+  },
+  {
+    id: 'technicien',
+    name: 'Technicien SUTURE',
+    role: 'Transfert des lignes — 20 novembre 2026, 06 h 00',
+    text: 'Il arrive au centre 911 de Bellgrave à six heures avec une caisse à outils pour couper les lignes une à une. Kessler lui a transmis l’ordre de fermeture. Sur la ligne 0, il hésite : le fil est tiède, puis froid.',
+  },
+  {
+    id: 'voix_standard',
+    name: 'La voix du standard',
+    role: 'Standard de 1974 — vingt fiches, une cire',
+    text: 'La voix très ancienne et polie qui répond au poste 04 depuis la nuit 0. Elle ne répète pas les voix : elle les garde. Pendant la nuit 8, elle explique la fiche seize et attend qu’un opérateur accepte la relève.',
+  },
 ];
 
 export const CODEX_PLACES: CodexPlace[] = [
@@ -184,6 +209,25 @@ export const CODEX_PLACES: CodexPlace[] = [
     name: 'Le toit',
     floor: 'Niveau 2 — terrasse technique',
     text: 'La terrasse du centre, sous la neige de la nuit blanche : l’antenne, les conduits et le vieux standard de 1974. C’est depuis le toit que la ligne 0 peut être rallumée, ou laissée éteinte pour de bon.',
+  },
+  // ── v5.7 — nouveaux lieux (appels sortants et nuit 8) ──────────────────────
+  {
+    id: 'commissariat',
+    name: 'Commissariat de Bellgrave',
+    floor: 'Hors centre — ligne publique',
+    text: 'Le commissariat de la ville, joint par le numéro sortant 01 44 08 17 00. Le dossier de l’incendie des Tilleuls y dort sous la mention « accident électrique ». Le brigadier Rondeau y répond, puis conseille de ne pas rappeler.',
+  },
+  {
+    id: 'parking',
+    name: 'Parking du centre 911',
+    floor: 'Extérieur — sortie de l’escalier de service',
+    text: 'Le parking derrière le centre, où Inès attend près de sa voiture à l’aube. C’est par là que descendent Léo et Ilya après la dernière garde, quand le technicien de SUTURE coupe la ligne 0.',
+  },
+  {
+    id: 'standard_1974',
+    name: 'Débarras du standard de 1974',
+    floor: 'Niveau 0 — derrière la salle des opérateurs',
+    text: 'Le réduit où dort le standard en bois de 1974 : vingt fiches, de la cire et une lampe que Kessler n’a jamais éteinte. La dix-septième fiche, marquée d’un trait de cire, attend l’opérateur sortant qui acceptera la relève.',
   },
 ];
 

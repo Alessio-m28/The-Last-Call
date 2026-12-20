@@ -1,8 +1,11 @@
 import type { GameState } from '../core/types';
 import { knownTruths } from './truth';
 import { CALLS, CLUES, DOCS, RECORDINGS } from './live';
-import { ENDING_COUNT, NIGHT0_ENDING_ID } from '../core/ending-rules';
+import { ENDING_COUNT, NIGHT0_ENDING_ID, NIGHT8_ENDING_ID } from '../core/ending-rules';
 import { loadNight0State, NIGHT0_CLUES_TOTAL, NIGHT0_CINEMATICS_TOTAL } from '../core/night0';
+import { loadNight8State, NIGHT8_CLUES_TOTAL, NIGHT8_CINEMATICS_TOTAL } from '../core/night8';
+import { loadOutgoingStore, OUTGOING_TOTAL } from '../core/outgoing';
+import { loadArchiveStore, ARCHIVE_MIN_NOTES_FOR_ACHIEVEMENT } from '../core/call-archives';
 import { hiddenEndingUnlocked } from '../core/presence';
 import { AFTERWORD_ID, BONUS_CALL_ID, HIDDEN_DOC_ID } from '../core/secrets';
 import { allProfilesUsed, profileGet } from '../core/profile';
@@ -479,6 +482,72 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     descriptionEn: 'Unlock the 15th secret ending, “The First Call”.',
     secret: true,
     check: (_state, endings) => endings.includes(NIGHT0_ENDING_ID),
+  },
+  // ── v5.7 — huit succès : nuit 8 (4), appels sortants (2), archives (2) ─────
+  {
+    id: 'n8_operateur',
+    title: 'Le dernier opérateur',
+    titleEn: 'The last operator',
+    description: 'Terminer la nuit 8 « Le dernier opérateur ».',
+    descriptionEn: 'Complete Night 8 “The Last Operator”.',
+    check: () => loadNight8State().finished,
+  },
+  {
+    id: 'n8_notebook',
+    title: 'Carnet de la dernière garde',
+    titleEn: 'Last shift notebook',
+    description: 'Réunir les six indices de la nuit 8.',
+    descriptionEn: 'Gather all six clues in Night 8.',
+    check: () => loadNight8State().clues.length >= NIGHT8_CLUES_TOTAL,
+  },
+  {
+    id: 'n8_reels',
+    title: 'Les deux bobines de la fin',
+    titleEn: 'The two final reels',
+    description: 'Voir les deux cinématiques de la nuit 8.',
+    descriptionEn: 'Watch both Night 8 cutscenes.',
+    check: () => loadNight8State().cinematics.length >= NIGHT8_CINEMATICS_TOTAL,
+  },
+  {
+    id: 'n8_secret',
+    title: 'Seizième',
+    titleEn: 'The sixteenth',
+    description: 'Débloquer la 16e fin secrète « Le dernier opérateur ».',
+    descriptionEn: 'Unlock the 16th secret ending, “The Last Operator”.',
+    secret: true,
+    check: (_state, endings) => endings.includes(NIGHT8_ENDING_ID),
+  },
+  {
+    id: 'out_first',
+    title: 'Une voix de plus',
+    titleEn: 'One more voice',
+    description: 'Passer un premier appel sortant depuis le Dossier ou pendant une nuit.',
+    descriptionEn: 'Make a first outgoing call from the Dossier or during a night.',
+    check: () => loadOutgoingStore().called.length >= 1,
+  },
+  {
+    id: 'out_all',
+    title: 'Six numéros',
+    titleEn: 'Six numbers',
+    description: 'Contacter les six numéros sortants.',
+    descriptionEn: 'Call all six outgoing numbers.',
+    check: () => loadOutgoingStore().called.length >= OUTGOING_TOTAL,
+  },
+  {
+    id: 'arc_first',
+    title: 'Mémoire de service',
+    titleEn: 'Service memory',
+    description: 'Réécouter un appel déjà entendu dans le mode Archives.',
+    descriptionEn: 'Replay a heard call in Archive mode.',
+    check: () => loadArchiveStore().opened.length >= 1,
+  },
+  {
+    id: 'arc_all',
+    title: 'Trois annotations',
+    titleEn: 'Three annotations',
+    description: 'Enregistrer au moins trois annotations d’indices dans les Archives.',
+    descriptionEn: 'Save at least three clue annotations in the Archives.',
+    check: () => Object.values(loadArchiveStore().notes).filter((v) => v.trim().length > 0).length >= ARCHIVE_MIN_NOTES_FOR_ACHIEVEMENT,
   },
 ];
 

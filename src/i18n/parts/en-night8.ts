@@ -71,3 +71,51 @@ export const EN_NIGHT8: Record<string, string> = {
   'Le dernier appel de la nuit 8 vient du poste 04 lui-même, à 05 h 59. Il ne demande plus d’écouter : il demande de choisir entre rester à la relève ou raccrocher pour toute la ligne.':
     'The last call of Night 8 comes from desk 04 itself, at 05:59. It no longer asks you to listen: it asks you to choose between taking over the watch or hanging up for the whole line.',
 };
+
+// v5.7 — succès (8) et Dossier Bellgrave enrichi (4 personnages, 3 lieux).
+export const EN_V57_EXTRA: Record<string, string> = {
+  'Le dernier opérateur': 'The last operator',
+  'Terminer la nuit 8 « Le dernier opérateur ».': 'Complete Night 8 “The Last Operator”.',
+  'Carnet de la dernière garde': 'Last shift notebook',
+  'Réunir les six indices de la nuit 8.': 'Gather all six clues in Night 8.',
+  'Les deux bobines de la fin': 'The two final reels',
+  'Voir les deux cinématiques de la nuit 8.': 'Watch both Night 8 cutscenes.',
+  'Seizième': 'The sixteenth',
+  'Débloquer la 16e fin secrète « Le dernier opérateur ».': 'Unlock the 16th secret ending, “The Last Operator”.',
+  'Une voix de plus': 'One more voice',
+  'Passer un premier appel sortant depuis le Dossier ou pendant une nuit.': 'Make a first outgoing call from the Dossier or during a night.',
+  'Six numéros': 'Six numbers',
+  'Contacter les six numéros sortants.': 'Call all six outgoing numbers.',
+  'Mémoire de service': 'Service memory',
+  'Réécouter un appel déjà entendu dans le mode Archives.': 'Replay a heard call in Archive mode.',
+  'Trois annotations': 'Three annotations',
+  'Enregistrer au moins trois annotations d’indices dans les Archives.': 'Save at least three clue annotations in the Archives.',
+  'Brigadier Rondeau': 'Sergeant Rondeau',
+  'Commissariat de Bellgrave — accueil des plaintes': 'Bellgrave police station — complaints desk',
+  'Brigadier au commissariat de Bellgrave. Il répond aux appels sortants du poste 04 et refuse de rouvrir le dossier de l’incendie des Tilleuls, classé « accident électrique » en 2011. Toute demande à ce sujet est renvoyée à SUTURE Télécoms.':
+    'Sergeant at Bellgrave police station. He answers outgoing calls from desk 04 and refuses to reopen the Tilleuls fire file, classified as an “electrical accident” in 2011. Any request on the matter is referred to SUTURE Télécoms.',
+  'Maëlle Voss': 'Maëlle Voss',
+  'Fille d’Ilya Voss — voix sur bande': 'Ilya Voss’s daughter — taped voice',
+  'La fille d’Ilya Voss. Sa voix tient sur la bande que Léo rejoue dans le local technique pour libérer Ilya. Elle est aussi la raison pour laquelle Ilya refuse de raccrocher : il n’a jamais réussi à lui dire qu’il était là.':
+    'Ilya Voss’s daughter. Her voice is on the tape Léo replays in the technical room to free Ilya. She is also why Ilya refuses to hang up: he never managed to tell her he was there.',
+  'Technicien SUTURE': 'SUTURE technician',
+  'Transfert des lignes — 20 novembre 2026, 06 h 00': 'Line transfer — 20 November 2026, 06:00',
+  'Il arrive au centre 911 de Bellgrave à six heures avec une caisse à outils pour couper les lignes une à une. Kessler lui a transmis l’ordre de fermeture. Sur la ligne 0, il hésite : le fil est tiède, puis froid.':
+    'He arrives at the Bellgrave 911 centre at six o’clock with a toolbox to cut the lines one by one. Kessler passed him the closure order. On line 0, he hesitates: the wire is warm, then cold.',
+  'La voix du standard': 'The switchboard voice',
+  'Standard de 1974 — vingt fiches, une cire': '1974 switchboard — twenty jacks, one wax seal',
+  'La voix très ancienne et polie qui répond au poste 04 depuis la nuit 0. Elle ne répète pas les voix : elle les garde. Pendant la nuit 8, elle explique la fiche seize et attend qu’un opérateur accepte la relève.':
+    'The very old, polite voice that answers at desk 04 since Night 0. It does not repeat voices: it keeps them. During Night 8, it explains jack sixteen and waits for an operator to accept the handover.',
+  'Commissariat de Bellgrave': 'Bellgrave police station',
+  'Hors centre — ligne publique': 'Off-site — public line',
+  'Le commissariat de la ville, joint par le numéro sortant 01 44 08 17 00. Le dossier de l’incendie des Tilleuls y dort sous la mention « accident électrique ». Le brigadier Rondeau y répond, puis conseille de ne pas rappeler.':
+    'The city police station, reached on outgoing number 01 44 08 17 00. The Tilleuls fire file sleeps there under the note “electrical accident”. Sergeant Rondeau answers, then advises not to call back.',
+  'Parking du centre 911': 'Bellgrave 911 centre car park',
+  'Extérieur — sortie de l’escalier de service': 'Outside — service stair exit',
+  'Le parking derrière le centre, où Inès attend près de sa voiture à l’aube. C’est par là que descendent Léo et Ilya après la dernière garde, quand le technicien de SUTURE coupe la ligne 0.':
+    'The car park behind the centre, where Inès waits by her car at dawn. This is the way Léo and Ilya walk down after the last shift, when the SUTURE technician cuts line 0.',
+  'Débarras du standard de 1974': '1974 switchboard closet',
+  'Niveau 0 — derrière la salle des opérateurs': 'Level 0 — behind the operators’ room',
+  'Le réduit où dort le standard en bois de 1974 : vingt fiches, de la cire et une lampe que Kessler n’a jamais éteinte. La dix-septième fiche, marquée d’un trait de cire, attend l’opérateur sortant qui acceptera la relève.':
+    'The closet where the 1974 wooden switchboard sleeps: twenty jacks, wax and a lamp Kessler never turned off. The seventeenth jack, marked with a line of wax, waits for the outgoing operator who will accept the handover.',
+};

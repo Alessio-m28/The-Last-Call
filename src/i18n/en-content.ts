@@ -10,7 +10,7 @@ import { EN_POSTLUDES } from './parts/en-postludes';
 import { EN_RUNTIME } from './parts/en-runtime';
 import { EN_WORLD } from './parts/en-world';
 import { EN_NIGHT0 } from './parts/en-night0';
-import { EN_NIGHT8 } from './parts/en-night8';
+import { EN_NIGHT8, EN_V57_EXTRA } from './parts/en-night8';
 
 export const EN_CONTENT: Record<string, string> = {
   ...EN_WORLD,
@@ -19,6 +19,7 @@ export const EN_CONTENT: Record<string, string> = {
   ...EN_CINEMATICS,
   ...EN_NIGHT0,
   ...EN_NIGHT8,
+  ...EN_V57_EXTRA,
   ...EN_CONVOS,
   ...EN_ARCHIVES,
   ...EN_STORY,

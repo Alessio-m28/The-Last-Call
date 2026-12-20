@@ -11,7 +11,9 @@ import { CODEX_CALLS, CODEX_CHARACTERS, CODEX_PLACES } from '../data/codex';
 import { unlockedRooms } from './state';
 import { canonicalProfileKey, getActiveProfileId, profileGet, profileKeys, profileSet } from './profile';
 import { missedCluesForProfile } from './missed';
-import { outgoingCluesForProfile } from './outgoing';
+import { outgoingCluesForProfile, loadOutgoingStore } from './outgoing';
+import { loadNight8State } from './night8';
+import { loadNight0State } from './night0';
 
 export const CODEX_STORAGE_KEY = 'tlc.codex.v1';
 /** v5.2 — le plan interactif a été consulté (débloque le succès Cartographe). */
@@ -162,6 +164,16 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   const flagAny = (prefix: string) => [...flags].some((f) => f === prefix || f.startsWith(prefix));
   const hasText = (prefix: string) => texts.some((t) => t === prefix || t.startsWith(prefix));
   const ending = (id: string) => seenEndings.has(id);
+  let n8Calls: string[] = [];
+  let outCalled: string[] = [];
+  let n0Calls: string[] = [];
+  try {
+    n8Calls = loadNight8State().callsDone;
+    n0Calls = loadNight0State().callsDone;
+    outCalled = loadOutgoingStore().called;
+  } catch {
+    /* stockage indisponible */
+  }
 
   const characters = new Set<string>();
   if (hasState || seenEndings.size > 0) characters.add('leo');
@@ -198,8 +210,17 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   if (clues.has('voiture_suture') || calls.has('n2_c10')) characters.add('yanis');
   if (clues.has('delcourt_2341') || calls.has('n1_c10')) characters.add('suzanne');
   if (calls.has('n1_c04')) characters.add('nadia');
+  // v5.7 — personnages des appels sortants et de la nuit 8.
+  if (outCalled.includes('out_commissariat') || flagAny('out_called:out_commissariat') || flags.has('track_closed:commissariat_2011')) characters.add('rondeau');
+  if (recordings.has('rec_ilya_fille') || calls.has('n6_c03') || n8Calls.includes('n8_c03')) characters.add('maelle');
+  if (n8Calls.includes('n8_c01') || ending('dernier_operateur')) characters.add('technicien');
+  if (n8Calls.includes('n8_c04') || n8Calls.includes('n8_c06') || n8Calls.includes('n8_c08')) characters.add('voix_standard');
 
   const places = new Set<string>(rooms);
+  // v5.7 — lieux des appels sortants et de la nuit 8.
+  if (outCalled.includes('out_commissariat') || flagAny('out_called:out_commissariat') || flags.has('track_closed:commissariat_2011')) places.add('commissariat');
+  if (n8Calls.includes('n8_c02') || n8Calls.includes('n8_c01') || ending('dernier_operateur')) places.add('parking');
+  if (n8Calls.includes('n8_c06') || n8Calls.includes('n8_c08') || n0Calls.includes('n0_c04') || ending('premier_appel')) places.add('standard_1974');
 
   const stored = normalizeCodexStored(input.stored);
   const mergedClues = uniq([...clues, ...stored.clues]);
