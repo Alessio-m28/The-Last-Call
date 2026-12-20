@@ -56,12 +56,12 @@ interface NightMood {
   stressLift: number;
 }
 const NIGHT_MOODS: Record<number, NightMood> = {
-  1: { fog: [0.006, 0.01, 0.014], density: 0.026, ambient: 1.06, exposure: 1.3, bloom: 0.62, flash: [1.0, 0.92, 0.8], stressLift: 0.6 },
-  2: { fog: [0.005, 0.011, 0.017], density: 0.03, ambient: 1.0, exposure: 1.28, bloom: 0.62, flash: [0.95, 0.93, 0.86], stressLift: 0.65 },
-  3: { fog: [0.009, 0.011, 0.009], density: 0.034, ambient: 0.96, exposure: 1.24, bloom: 0.58, flash: [0.98, 0.95, 0.82], stressLift: 0.72 },
-  4: { fog: [0.015, 0.009, 0.007], density: 0.037, ambient: 0.9, exposure: 1.22, bloom: 0.62, flash: [1.0, 0.88, 0.74], stressLift: 0.8 },
-  5: { fog: [0.01, 0.007, 0.013], density: 0.044, ambient: 0.82, exposure: 1.18, bloom: 0.68, flash: [0.9, 0.9, 0.98], stressLift: 0.9 },
-  6: { fog: [0.018, 0.006, 0.006], density: 0.052, ambient: 0.76, exposure: 1.16, bloom: 0.72, flash: [1.0, 0.82, 0.78], stressLift: 1.0 },
+  1: { fog: [0.006, 0.01, 0.014], density: 0.029, ambient: 1.04, exposure: 1.32, bloom: 0.68, flash: [1.0, 0.92, 0.8], stressLift: 0.6 },
+  2: { fog: [0.005, 0.011, 0.017], density: 0.034, ambient: 0.98, exposure: 1.3, bloom: 0.68, flash: [0.95, 0.93, 0.86], stressLift: 0.65 },
+  3: { fog: [0.009, 0.011, 0.009], density: 0.039, ambient: 0.94, exposure: 1.27, bloom: 0.64, flash: [0.98, 0.95, 0.82], stressLift: 0.72 },
+  4: { fog: [0.015, 0.009, 0.007], density: 0.043, ambient: 0.88, exposure: 1.25, bloom: 0.68, flash: [1.0, 0.88, 0.74], stressLift: 0.8 },
+  5: { fog: [0.01, 0.007, 0.013], density: 0.05, ambient: 0.8, exposure: 1.21, bloom: 0.74, flash: [0.9, 0.9, 0.98], stressLift: 0.9 },
+  6: { fog: [0.018, 0.006, 0.006], density: 0.06, ambient: 0.74, exposure: 1.2, bloom: 0.78, flash: [1.0, 0.82, 0.78], stressLift: 1.0 },
 };
 function nightMood(night: number): NightMood {
   return NIGHT_MOODS[Math.max(1, Math.min(6, night))] ?? NIGHT_MOODS[1];

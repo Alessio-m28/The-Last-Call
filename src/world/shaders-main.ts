@@ -180,17 +180,21 @@ void main() {
   vec3 T = dp2perp * duv1.x + dp1perp * duv2.x;
   vec3 B = dp2perp * duv1.y + dp1perp * duv2.y;
   float invmax = inversesqrt(max(dot(T, T), dot(B, B)) + 1e-12);
-  vec3 Nm = normalize(mat3(T * invmax, B * invmax, N) * vec3(nm.x, nm.y, max(nm.z, 0.2)));
-  if (!gl_FrontFacing) Nm = -Nm;
-
-  // World-space micro detail + macro variation.
+  // v5.6 — finition : grain normal fin, poussière aux angles rasants, micro-rayures et poli.
   vec3 an = abs(N);
   vec2 wuv = an.y > max(an.x, an.z) ? vPos.xz : (an.x > an.z ? vPos.zy : vPos.xy);
   vec4 dA = texture(uDetail, wuv * 0.62);
   vec4 dB = texture(uDetail, wuv * 0.115 + 0.37);
+  float nonSkin = mod(flags, 8.0) >= 4.0 ? 0.0 : 1.0;
+  nm.xy += ((dA.rg - 0.5) * 0.16 + (dB.rg - 0.5) * 0.09) * nonSkin;
+  vec3 Nm = normalize(mat3(T * invmax, B * invmax, N) * vec3(nm.x, nm.y, max(nm.z, 0.2)));
+  if (!gl_FrontFacing) Nm = -Nm;
   albedo *= 1.0 + ((dA.r - 0.5) * 0.1 + (dB.g - 0.5) * 0.18) * 0.6;
   albedo *= 0.9 + 0.2 * dB.a;
-  rough = clamp(rough + (dA.b - 0.5) * 0.13, 0.045, 1.0);
+  float wear = smoothstep(0.45, 0.95, 1.0 - abs(Nm.y)) * (0.55 + 0.45 * dA.g);
+  float pits = smoothstep(0.58, 0.92, dA.b) * nonSkin;
+  albedo *= 1.0 - wear * 0.07 * (1.0 - metal);
+  rough = clamp(rough + (dA.b - 0.5) * 0.11 - wear * 0.045 + pits * 0.06 + (dB.a - 0.5) * 0.07, 0.04, 1.0);
   aoTex *= 0.86 + 0.14 * dA.g;
 
   float ao = clamp(vMisc.x * aoTex, 0.0, 1.0);
@@ -283,17 +287,20 @@ void main() {
     if (li >= 0 && li < uLightCount) color += albedo * uLightEmit[li];
   }
 
-  // v5.1 — pluie, neige et éclairs procéduraux sur les vitres (même source que les sons).
+  // v5.1 / v5.6 — pluie, neige, givre et éclairs procéduraux sur les vitres.
   if (abs(vLayer - uGlassLayer) < 0.5) {
     vec2 guv = clamp(vUV, vec2(0.0), vec2(1.0));
     vec3 skyRef = uAmbSky * 3.0 + vec3(0.02, 0.028, 0.042);
     float sheen = pow(1.0 - clamp(abs(dot(normalize(Nm), normalize(V))), 0.0, 1.0), 2.0);
+    float corner = max(smoothstep(0.16, 0.0, guv.x), smoothstep(0.84, 1.0, guv.x));
+    float sill = smoothstep(0.14, 0.0, guv.y);
     color = mix(color, skyRef * (0.75 + sheen * 0.8) + color * 0.35, 0.62);
     float rainK = uWeather.x;
     float snowK = uWeather.y;
     float skyFlash = uWeather.z;
     if (rainK > 0.01) {
       float drops = 0.0;
+      float beads = 0.0;
       for (int layer = 0; layer < 2; layer++) {
         float fl = float(layer);
         float cols = layer == 0 ? 20.0 : 34.0;
@@ -307,9 +314,16 @@ void main() {
         float head = smoothstep(0.14, 0.03, abs(fx)) * smoothstep(0.26, 0.02, abs(fy + 0.12));
         float tail = smoothstep(0.055, 0.0, abs(fx)) * smoothstep(0.0, 0.12, fy) * smoothstep(0.46, 0.1, fy);
         drops += (head + tail * 0.55) * step(0.32, rnd);
+        vec2 bst = guv * vec2(26.0 + fl * 12.0, 15.0 + fl * 7.0) + vec2(fl * 3.7, fl * 5.1);
+        vec2 bid = floor(bst);
+        vec2 bf = fract(bst) - 0.5;
+        float brnd = hash12(bid + 9.4);
+        vec2 boff = vec2(hash12(bid + 1.7), hash12(bid + 7.3)) - 0.5;
+        beads += smoothstep(0.16, 0.05, length(bf - boff * 0.7)) * step(0.58, brnd);
       }
-      float mist = (hash12(floor(guv * vec2(90.0, 55.0))) - 0.5) * 0.05 + smoothstep(0.22, 0.0, guv.y) * 0.12;
+      float mist = (hash12(floor(guv * vec2(90.0, 55.0))) - 0.5) * 0.05 + smoothstep(0.22, 0.0, guv.y) * 0.12 + corner * 0.1 + sill * 0.16;
       color += rainK * drops * (vec3(0.36, 0.52, 0.74) * (0.7 + skyFlash * 4.0) + uAmbSky * 2.2);
+      color += rainK * beads * vec3(0.45, 0.6, 0.82) * (0.35 + skyFlash * 2.2) * (0.5 + sheen);
       color += rainK * mist * vec3(0.35, 0.45, 0.58) * (0.5 + skyFlash);
     }
     if (snowK > 0.01) {
@@ -323,20 +337,25 @@ void main() {
         vec2 off = vec2(hash12(id + 11.2) - 0.5, hash12(id + 23.7) - 0.5) * 0.55;
         float d = length(f - off);
         flakes += smoothstep(0.14, 0.04, d) * step(0.36, rnd);
+        flakes += smoothstep(0.3, 0.16, d) * step(0.62, rnd) * 0.25;
       }
       float drift = smoothstep(0.26, 0.0, guv.y) * (0.55 + 0.25 * hash12(floor(guv * vec2(42.0, 22.0))));
+      float frost = (corner * 0.55 + sill * 0.75) * (0.6 + 0.4 * hash12(floor(guv * vec2(70.0, 42.0))));
       color += snowK * flakes * vec3(0.62, 0.72, 0.88) * 0.8;
       color += snowK * drift * vec3(0.42, 0.5, 0.62);
+      color += snowK * frost * vec3(0.42, 0.52, 0.68) * 0.55;
     }
     color += vec3(0.34, 0.42, 0.56) * skyFlash * (0.45 + 0.55 * guv.y);
+    color += skyRef * sheen * sheen * 0.22;
   }
 
-  // Height fog + cheap in-scattering halo around emitters.
+  // v5.6 — profondeur : brume de sol, voile de distance et halo des sources.
   vec3 toCam = uCamPos - vPos;
   float dist = length(toCam);
   vec3 Vn = toCam / max(dist, 1e-4);
-  float hf = exp(-max(vPos.y, 0.0) * 0.24);
-  float fogAmt = clamp(1.0 - exp(-uFogDensity * dist * (0.55 + 0.45 * hf)), 0.0, 1.0);
+  float hf = exp(-max(vPos.y, 0.0) * 0.3);
+  float fogHaze = clamp(1.0 - exp(-uFogDensity * dist * 0.35), 0.0, 1.0);
+  float fogAmt = clamp(1.0 - exp(-uFogDensity * dist * (0.42 + 0.58 * hf)), 0.0, 1.0);
   vec3 scatter = vec3(0.0);
   for (int i = 0; i < MAXL; i++) {
     if (i >= uLightCount) break;
@@ -359,7 +378,7 @@ void main() {
     float win = clamp(1.0 - d / uFlashRange, 0.0, 1.0);
     scatter += uFlashColor * (cone * win * 0.0009 / (1.0 + d * 0.35));
   }
-  color = mix(color, uFogColor + scatter, fogAmt);
+  color = mix(color, uFogColor * (1.0 + 0.18 * fogHaze) + scatter * 1.25, fogAmt);
 
   vec3 nv = mat3(uView) * Nm;
   outNR = vec4(nv * 0.5 + 0.5, clamp(rough, 0.03, 1.0));

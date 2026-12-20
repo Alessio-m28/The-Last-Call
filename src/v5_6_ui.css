@@ -1,0 +1,426 @@
+/* v5.6 — passe de finition des interfaces : typographie, hiérarchie, transitions, lisibilité mobile. */
+
+::selection {
+  background: rgba(224, 172, 105, 0.32);
+  color: #fffdf7;
+}
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid rgba(230, 183, 123, 0.92);
+  outline-offset: 3px;
+}
+
+/* ── Boutons et micro-interactions ───────────────────────── */
+
+.btn {
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  border-radius: 8px;
+  transition: background 0.18s var(--ease), border-color 0.18s var(--ease), color 0.18s var(--ease), transform 0.12s var(--ease), box-shadow 0.18s var(--ease);
+}
+
+.btn:active {
+  transform: translateY(1px) scale(0.995);
+}
+
+.btn.primary {
+  background: linear-gradient(180deg, #f0c78f 0%, #dda45f 100%);
+  border-color: rgba(255, 232, 196, 0.72);
+  color: #1b130a;
+  box-shadow: 0 12px 26px -14px rgba(224, 172, 105, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.btn.primary:hover {
+  background: linear-gradient(180deg, #f7d3a1 0%, #e5ad68 100%);
+  border-color: rgba(255, 240, 214, 0.9);
+  box-shadow: 0 14px 30px -12px rgba(224, 172, 105, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.btn.ghost {
+  border-color: rgba(190, 206, 200, 0.2);
+  background: rgba(7, 13, 16, 0.42);
+}
+
+.btn.ghost:hover {
+  border-color: rgba(224, 172, 105, 0.55);
+  background: rgba(224, 172, 105, 0.1);
+  color: #ffe5c1;
+}
+
+/* ── Barres, titres et hiérarchie ────────────────────────── */
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.topbar__brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  min-width: 0;
+}
+
+.topbar__title {
+  letter-spacing: 0.14em;
+}
+
+.topbar__sub {
+  line-height: 1.45;
+}
+
+.page__head h2 {
+  letter-spacing: -0.015em;
+  line-height: 1.01;
+  text-wrap: balance;
+}
+
+.page__head p {
+  max-width: 68ch;
+  line-height: 1.68;
+  color: rgba(216, 226, 221, 0.82);
+}
+
+.tag {
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+}
+
+.notice {
+  padding: 12px 15px;
+  border: 1px solid rgba(190, 206, 200, 0.14);
+  border-left: 3px solid rgba(224, 172, 105, 0.6);
+  border-radius: 6px;
+  background: rgba(8, 14, 16, 0.66);
+  line-height: 1.6;
+}
+
+.screen {
+  animation: v56ScreenIn 0.38s var(--ease) backwards;
+}
+
+@keyframes v56ScreenIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ── Cartes : transitions homogènes ───────────────────────── */
+
+.slot,
+.profile-card,
+.night-card,
+.proj-card {
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), box-shadow 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.slot:hover,
+.profile-card:hover {
+  border-color: rgba(224, 172, 105, 0.42);
+}
+
+/* ── Menu principal : compaction maîtrisée ────────────────── */
+
+.menu--v51 .menu__panel {
+  padding: 12px 13px;
+  box-shadow: 0 30px 76px -36px rgba(0, 0, 0, 0.98), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+}
+
+.menu--v51 .menu__panel-head {
+  padding-bottom: 8px;
+}
+
+.menu--v51 .menu__sep {
+  margin: 9px 4px 6px;
+}
+
+.menu--v51 .menu__actions {
+  gap: 7px;
+}
+
+.menu--v51 .menu__actions .btn.menu-btn {
+  min-height: 46px;
+  padding: 7px 11px;
+  border-color: rgba(183, 205, 198, 0.17);
+  background: linear-gradient(180deg, rgba(11, 18, 21, 0.72), rgba(6, 11, 13, 0.62));
+}
+
+.menu--v51 .menu__actions .btn.menu-btn:hover {
+  border-color: rgba(224, 172, 105, 0.58);
+  background: linear-gradient(180deg, rgba(34, 27, 16, 0.8), rgba(12, 17, 18, 0.72));
+  transform: translateY(-1px);
+}
+
+.menu--v51 .menu__actions .btn.menu-btn.primary {
+  min-height: 56px;
+}
+
+.menu--v51 .menu__actions .btn.menu-btn.ngplus {
+  min-height: 50px;
+}
+
+.menu-btn__label {
+  font-weight: 600;
+  letter-spacing: 0.075em;
+  line-height: 1.25;
+}
+
+.menu-btn__sub {
+  line-height: 1.35;
+  color: rgba(214, 223, 218, 0.64);
+}
+
+.menu--v51 .menu__hero {
+  padding-bottom: 6px;
+}
+
+.menu--v51 .menu__title {
+  text-wrap: balance;
+}
+
+/* ── Bureau : le menu tient sans coupe sous 900 px de haut ── */
+
+@media (min-width: 901px) {
+  .menu--v51 {
+    padding-top: calc(18px + var(--safe-t));
+    padding-bottom: calc(12px + var(--safe-b));
+    gap: 8px;
+  }
+
+  .menu--v51 .menu__layout {
+    padding: 2px 0 4px;
+  }
+
+  .menu--v51 .menu__panel {
+    padding: 11px 12px;
+  }
+
+  .menu--v51 .menu__panel-head {
+    padding-bottom: 6px;
+  }
+
+  .menu--v51 .menu__sep {
+    margin: 7px 4px 5px;
+  }
+
+  .menu--v51 .menu__actions {
+    gap: 6px;
+  }
+
+  .menu--v51 .menu__actions .btn.menu-btn {
+    min-height: 44px;
+    padding: 6px 10px;
+    row-gap: 1px;
+  }
+
+  .menu--v51 .menu__actions .btn.menu-btn.primary {
+    min-height: 52px;
+  }
+
+  .menu--v51 .menu__actions .btn.menu-btn.ngplus {
+    min-height: 46px;
+  }
+
+  .menu-btn__sub {
+    font-size: 0.62rem;
+    line-height: 1.25;
+  }
+}
+
+/* ── Lisibilité mobile (390×844, 360×740) ─────────────────── */
+
+@media (max-width: 640px) {
+  html,
+  body {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .screen {
+    padding-left: calc(14px + var(--safe-l));
+    padding-right: calc(14px + var(--safe-r));
+    padding-bottom: calc(30px + var(--safe-b));
+  }
+
+  .topbar {
+    gap: 8px 10px;
+    margin-bottom: 18px;
+  }
+
+  .topbar__title {
+    font-size: 0.95rem;
+    letter-spacing: 0.11em;
+  }
+
+  .topbar__sub {
+    font-size: 0.56rem;
+    letter-spacing: 0.13em;
+  }
+
+  .page__head h2 {
+    font-size: clamp(1.95rem, 8.6vw, 2.7rem);
+    margin-bottom: 10px;
+  }
+
+  .page__head p {
+    font-size: 0.93rem;
+    line-height: 1.62;
+  }
+
+  .btn {
+    min-height: 46px;
+  }
+
+  .btn.small {
+    min-height: 43px;
+    padding-left: 0.95em;
+    padding-right: 0.95em;
+  }
+
+  .notice {
+    font-size: 0.86rem;
+    line-height: 1.58;
+    padding: 11px 13px;
+  }
+
+  .slot {
+    padding: 13px;
+    gap: 10px;
+  }
+
+  .slot__actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .menu--v51 {
+    padding-top: calc(12px + var(--safe-t));
+  }
+
+  .menu--v51 .menu__layout {
+    padding-top: 2px;
+    gap: 10px;
+  }
+
+  .menu--v51 .menu__eyebrow {
+    font-size: 0.58rem;
+    line-height: 1.5;
+    letter-spacing: 0.16em;
+  }
+
+  .menu--v51 .menu__title {
+    font-size: clamp(2.8rem, 13vw, 4rem);
+    margin-bottom: 8px;
+  }
+
+  .menu--v51 .menu__tagline {
+    font-size: 0.6rem;
+    letter-spacing: 0.18em;
+  }
+
+  .menu--v51 .menu__line {
+    font-size: 0.87rem;
+    line-height: 1.58;
+    -webkit-line-clamp: 4;
+    margin-bottom: 12px;
+  }
+
+  .menu__signal {
+    font-size: 0.54rem;
+    letter-spacing: 0.12em;
+    margin-bottom: 12px;
+  }
+
+  .menu__stats > span {
+    min-width: 68px;
+    padding: 7px 10px;
+  }
+
+  .menu__stats b {
+    font-size: 0.9rem;
+  }
+
+  .menu__stats small {
+    font-size: 0.52rem;
+    letter-spacing: 0.13em;
+  }
+
+  .menu--v51 .menu__panel {
+    padding: 11px;
+    border-radius: 14px;
+  }
+
+  .menu--v51 .menu__actions {
+    gap: 7px;
+  }
+
+  .menu--v51 .menu__actions .btn.menu-btn {
+    min-height: 50px;
+    padding: 9px 11px;
+    column-gap: 8px;
+  }
+
+  .menu--v51 .menu__actions .btn.menu-btn.primary {
+    min-height: 58px;
+  }
+
+  .menu-btn__label {
+    font-size: 0.78rem;
+    letter-spacing: 0.035em;
+  }
+
+  .menu--v51 .menu__actions .btn.primary .menu-btn__sub,
+  .menu--v51 .menu__actions .btn.ngplus .menu-btn__sub {
+    font-size: 0.7rem;
+    line-height: 1.38;
+  }
+
+  .profile-card__actions,
+  .gallery-card__actions,
+  .proj-controls {
+    gap: 7px;
+  }
+
+  .projection-head h2 {
+    font-size: clamp(1.9rem, 8.6vw, 2.6rem);
+  }
+
+  .proj-card__body {
+    padding: 13px 14px 15px;
+  }
+
+  .proj-card__title {
+    font-size: 1.36rem;
+  }
+
+  .n0-choice {
+    padding: 13px 14px;
+  }
+
+  .n0-choice__label {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .btn,
+  .slot,
+  .profile-card,
+  .night-card,
+  .proj-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+body.reduce-motion .screen,
+body.reduce-motion .btn {
+  animation: none !important;
+}

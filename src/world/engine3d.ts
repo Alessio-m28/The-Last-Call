@@ -592,14 +592,14 @@ export class Renderer3D {
     mp.f('uTime', time);
     mp.f('uGlassLayer', GLASS_LAYER);
     const wk = params.weather ?? 0;
-    mp.v3('uWeather', wk === 1 ? 1 : wk === 2 ? 1.25 : 0, wk === 3 ? 1 : wk === 4 ? 1.8 : 0, wk === 2 ? params.flashSky : 0);
+    mp.v3('uWeather', wk === 1 ? 1.05 : wk === 2 ? 1.4 : 0, wk === 3 ? 1 : wk === 4 ? 2.0 : 0, wk === 2 ? params.flashSky : 0);
     mp.f('uSkinned', 0);
     mp.v3('uCamPos', eye[0], eye[1], eye[2]);
     mp.v3('uFogColor', params.fogColor[0], params.fogColor[1], params.fogColor[2]);
     mp.f('uFogDensity', params.fogDensity);
     const amb = params.ambient + params.flashSky * 4.0;
-    mp.v3('uAmbSky', 0.044 * amb + params.flashSky * 0.1, 0.055 * amb + params.flashSky * 0.12, 0.076 * amb + params.flashSky * 0.16);
-    mp.v3('uAmbGround', 0.03 * amb, 0.026 * amb, 0.023 * amb);
+    mp.v3('uAmbSky', 0.048 * amb + params.flashSky * 0.1, 0.06 * amb + params.flashSky * 0.12, 0.086 * amb + params.flashSky * 0.16);
+    mp.v3('uAmbGround', 0.026 * amb, 0.022 * amb, 0.019 * amb);
     mp.tex('uAlbedo', 0, gl.TEXTURE_2D_ARRAY, this.albedoTex);
     mp.tex('uNormalMap', 1, gl.TEXTURE_2D_ARRAY, this.normalTex);
     mp.tex('uORM', 2, gl.TEXTURE_2D_ARRAY, this.ormTex);
