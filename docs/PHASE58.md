@@ -24,7 +24,16 @@ Date : 20 décembre 2026. Version : **5.8.0**. Cache : **`tlc-shell-v5-8-0`** (p
 
 ## 3. Vérification du site déployé
 
-À exécuter après le déploiement GitHub Pages de la version 5.8.0 : service worker `tlc-shell-v5-8-0` et cache unique, 17 fins, nuit 9 jouable, une hypothèse juste et une fausse du Fil rouge, un handicap de la Ligne d'écoute, hors ligne, FR/EN, 0 erreur JS. Les résultats observés seront reportés ici après vérification.
+Vérifié le 20 décembre 2026 sur https://alessio-m28.github.io/The-Last-Call/ après déploiement du commit `6db6bf5` (Chromium headless, script `.cache/pw/online58.mjs`) :
+
+- `sw.js` distant en `service worker v5.8`, `CACHE = 'tlc-shell-v5-8-0'` ; service worker actif sur le scope du site, page contrôlée, `caches.keys()` = `["tlc-shell-v5-8-0"]` uniquement (ancien cache purgé).
+- Menu FR : « LA CHAÎNE DES APPELS — ÉDITION 5.8 », version `5.8.0`, badges 143 entrées / 0 / 72 / 0 / 17 / 10 NUITS, bouton Ligne d'écoute présent.
+- Galerie : 17 cartes, carte `le_fil` présente ; 10 cartes dans le Menu des nuits, nuit 9 débloquée par la nuit 8.
+- Nuit 9 jouée en entier en mode « relier » : « Fin secrète débloquée : Le fil (17 / 17) », `tlc.endings` = `["le_fil"]`, 4 succès `n9_*`, sauvegarde `tlc.night9.v1` `finished` avec 8 appels, 6 indices et 2 cinématiques, sauvegardes 1–7 et nuit 0 sentinelles inchangées.
+- Fil rouge : hypothèse juste `h01` → piste ouverte (classe `is-ok`), hypothèse fausse `h08` → `falseIds` = `["h08"]`, `falseAttempts` = 1, compte à rebours 15 s affiché, bouton de liaison désactivé (classe `is-bad`).
+- Ligne d'écoute : nuit 9 en `sans_journal` terminée (carnet masqué, score 296 pts), score enregistré dans `tlc.listenline.v1`, `completed` = `["sans_journal"]`, succès `sans_journal` débloqué.
+- Hors ligne : rechargement complet avec le contexte réseau coupé → écran des profils, menu et service worker contrôleur opérationnels.
+- EN : « THE CHAIN OF CALLS — EDITION 5.8 », pied de menu anglais, Ligne d'écoute et Menu des nuits en anglais, galerie 17 cartes ; 0 erreur JS.
 
 ## 4. Limites et non vérifié
 
