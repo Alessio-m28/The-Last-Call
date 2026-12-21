@@ -28,7 +28,9 @@ Date : 21 décembre 2026. Version : **6.3.0**. Cache : **`tlc-shell-v6-3-0`**.
 - **Playwright local** : **60 / 60 contrôles OK**, 0 échec, **0 erreur JS** (menu, réglages accessibilité, clavier menus/Dossier/lecteur, Écoute libre 1re/2e/3e écoute, 3 indices cachés, plateau 3/3, Dossier 180 + onglet 2e écoute, galerie 22 fins, fins 21 et 22 par déblocage réel, hors ligne service worker, 360x640, 390x844, 844x390).
 - **Smoke local v6.3** : **17 / 17 OK**, 0 erreur JS (sauvegardes `tlc.*.v1` intactes, 12 nuits, Cauchemar, Nouvelle partie +, La Boucle, 112 succès, crédits v6.3).
 - **Captures** : 6 PNG dans `docs/captures-v6.3/` (menu, Dossier 2e écoute, lecteur couche révélée + indice, plateau 3 hypothèses cachées, réglages accessibilité, mobile 360x640), 0 erreur JS.
-- **Playwright site déployé** : à compléter (contrôles v6.3 + smoke de non-régression + 0 erreur JS).
+- **Déploiement GitHub Pages** (commit `4c085f0`) : `sw.js` distant en cache **`tlc-shell-v6-3-0`** (224 entrées, `second-listen-B8lNJaEZ.js` précaché), SHA-256 tronqué identique au build local pour `sw.js` (`299cb11606dfa7b1`) et `index.html` (`763cb9865275040b`).
+- **Playwright site déployé** (`https://alessio-m28.github.io/The-Last-Call/`) : **60 / 60 contrôles OK**, 0 échec, **0 erreur JS** (mêmes contrôles v6.3, service worker `tlc-shell-v6-3-0` avec 224 entrées, hors ligne, fins 21 et 22, mobile 360x640 / 390x844 / 844x390).
+- **Smoke site déployé** : **17 / 17 OK**, 0 erreur JS (sauvegardes `tlc.*.v1` intactes, 12 nuits, Cauchemar, Nouvelle partie +, La Boucle, 112 succès, crédits v6.3, réglages).
 
 ## 4. Limites non vérifiées
 
