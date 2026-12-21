@@ -41,8 +41,16 @@ Date : 21 décembre 2026. Version : **6.1.0**. Cache : **`tlc-shell-v6-1-0`** (p
 - **Premier écran** (`index-*.js` + `app-*.js` + `profiles-screen-*.js`) : **115 755 octets gzip = 113,04 Ko** (335,0 Ko brut), plafond 114 Ko gzip = 116 736 octets, **marge 981 octets**.
 - **216 fichiers précachés** dans `dist/sw.js` (43 `cine-*.svg` + `n11-*.svg`, `title-v61.svg`, `ending-v61.svg`, chunk `cauchemar-*` JS + CSS inclus).
 - **Validateurs** : `validate-data.ts`, `validate-v42.ts` à `validate-v60.ts` (16 historiques retokenisés) et `validate-v61.ts` (9 groupes) **tous verts** ; `npx tsc --noEmit` et `npm run build` verts.
-- **Playwright local** (`http://127.0.0.1:4173/`) : **31 / 31 contrôles OK**, 0 erreur JS sur la session — menu 6 entrées, page Modes, projection 43 bobines (42 SVG distincts dont 40 nouveaux, tous lus et valides), lecteur de projection avec `cine-prologue_2011.svg` en nuit 0, Galerie filtres 0/6/7/11/toutes, Dossier (accents, ET, `nuit:11`, Effacer), 3 tailles de police, reduce effects, Cauchemar 33/33 jusqu'à la victoire (score 5 188, rang #1, 4 succès, top 10), défaite en nuit 1, sauvegardes `tlc.*.v1` sentinelles intactes, FR/EN.
+- **Playwright local** (`http://127.0.0.1:4173/`) : **32 / 32 contrôles OK**, 0 erreur JS sur la session — menu 6 entrées, page Modes, projection 43 bobines (42 SVG distincts dont 40 nouveaux, tous lus et valides), lecteur de projection avec `cine-prologue_2011.svg` en nuit 0, Galerie filtres 0/6/7/11/toutes, Dossier (accents, ET, `nuit:11`, Effacer), 3 tailles de police, reduce effects, Cauchemar 33/33 jusqu'à la victoire (score 5 208, rang #1, 4 succès, top 10), défaite en nuit 1, sauvegardes `tlc.*.v1` sentinelles intactes, FR/EN, service worker `tlc-shell-v6-1-0` avec 216 fichiers précachés (43 `cine-*.svg` + titre/fin).
+- **Playwright site déployé** (`https://alessio-m28.github.io/The-Last-Call/`, commit `0d880ee`) : **32 / 32 contrôles OK**, 0 erreur JS ; smoke modes historiques **17 / 17 OK** (Cauchemar, Nuit blanche, Ligne d'écoute, Nouvelle partie + — Maîtrise, La Boucle, Archives, Menu des nuits 0–11, Succès & carrière 96, Mode écoute, Sauvegardes, Guide, Histoire, Crédits v6.1, sous-titres/accessibilité FR/EN, sauvegarde sentinelle intacte).
 
 ## 7. Limites
 
 Son non vérifié à l'oreille, GPU réel non testé (Chromium headless logiciel), pas de téléphone réel, relecture anglaise par un natif non faite, durée réelle de jeu non chronométrée, rendu non regardé à l'œil (pas de revue visuelle humaine).
+
+
+## 8. Site déployé
+
+- `https://alessio-m28.github.io/The-Last-Call/sw.js` en **`tlc-shell-v6-1-0`** (service worker v6.1) ; `index.html` en ligne identique octet pour octet au `dist/index.html` du build (empreinte SHA-256 `20e47251932d…`).
+- Service worker actif et page contrôlée dans Chromium : `caches.keys()` = `["tlc-shell-v6-1-0"]` uniquement, **216 fichiers précachés**, `title-v61.svg`, `ending-v61.svg` et les **43 `cine-*.svg`** présents dans le cache.
+- Playwright déployé : **32 / 32 contrôles OK** (dont Cauchemar 33/33, score 5 072, rang #1, 4 succès `cg_*`, top 10 local, défaite nuit 1, 0 erreur JS) ; smoke modes historiques **17 / 17 OK**.
