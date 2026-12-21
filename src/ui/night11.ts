@@ -29,6 +29,7 @@ import {
   type Night11Text,
 } from '../data/night11';
 import { button } from './common';
+import { markCineNight, paintCineArt } from '../core/cine-art';
 
 export interface Night11Options {
   settings: Settings;
@@ -80,6 +81,7 @@ export async function renderNight11(host: HTMLElement, opts: Night11Options): Pr
   };
   Audio.init(opts.settings);
   Audio.music('menu');
+  Audio.setNight(11);
   Audio.ambience_('night');
   Audio.setRain(true);
 
@@ -138,6 +140,9 @@ export async function renderNight11(host: HTMLElement, opts: Night11Options): Pr
       disposeCine = null;
       d();
     }
+    Audio.setNight(11);
+    Audio.ambience_('night');
+    Audio.setRain(true);
     const fresh = emptyNight11State();
     fresh.started = true;
     fresh.stage = 'intro';
@@ -288,7 +293,8 @@ export async function renderNight11(host: HTMLElement, opts: Night11Options): Pr
       countEl.textContent = `${pad2(idx + 1)} / ${pad2(total)}`;
       dots.innerHTML = '';
       def.scenes.forEach((_, i) => dots.appendChild(h('i', { class: i <= idx ? 'on' : '' })));
-      if (scene.art) art.style.backgroundImage = `url('${import.meta.env.BASE_URL}${scene.art}')`;
+      markCineNight(overlay, def.night);
+      paintCineArt(art, id, def.night, scene.art);
       overlay.classList.toggle('red', scene.tone === 'red');
       overlay.classList.toggle('thought', scene.tone === 'dark');
       overlay.classList.toggle('mono', scene.tone === 'mono');
@@ -676,7 +682,10 @@ export async function renderNight11(host: HTMLElement, opts: Night11Options): Pr
       ]),
     ]);
     root.appendChild(wrap);
-    if (isPerfect) Audio.sfx('chime');
+    if (isPerfect) {
+      Audio.ambience_('aube');
+      Audio.sfx('dawn');
+    }
     window.setTimeout(() => (root.querySelector('.n0-replay, .n0-exit') as HTMLElement | null)?.focus({ preventScroll: true }), 0);
   };
 

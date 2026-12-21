@@ -3,8 +3,8 @@
  * Ces constantes permettent au menu principal de s'afficher sans charger les
  * gros blocs de données (appels, Dossier, épilogues, etc.).
  */
-export const GAME_VERSION = '6.0.0';
-export const GAME_CODENAME = 'LA DERNIÈRE NUIT';
+export const GAME_VERSION = '6.1.0';
+export const GAME_CODENAME = "L'ÉDITION DÉFINITIVE";
 
 export const META = {
   version: GAME_VERSION,
@@ -17,7 +17,7 @@ export const META = {
   endingsHistorical: 8,
   boardHypotheses: 21,
   epilogues: 8,
-  achievements: 88,
+  achievements: 96,
   achievementsHistorical: 26,
   interludes: 8,
   interludesHistorical: 6,

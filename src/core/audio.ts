@@ -399,25 +399,32 @@ class AudioEngine {
 
   // ── Ambience ───────────────────────────────────────────────────────────────
 
-  ambience_(kind: 'lobby' | 'night' | 'deep' | 'none' | 'fire' | 'breathing'): void {
+  ambience_(kind: 'lobby' | 'night' | 'deep' | 'none' | 'fire' | 'breathing' | 'cauchemar' | 'aube'): void {
     if (!this.ctx || !this.noiseBuffer) return;
     if (this.ambienceKind === kind) return;
     this.ambienceKind = kind;
     this.ambience?.stop();
     this.ambience = null;
     if (kind === 'none') return;
+    // v6.1 — sous-titres sonores des deux nouvelles nappes (Cauchemar, fin parfaite).
+    if (this.settings.soundSubtitles && (kind === 'cauchemar' || kind === 'aube')) {
+      emitSoundCaption(kind === 'cauchemar' ? 'nappe_cauchemar' : 'nappe_aube');
+    }
 
     const ctx = this.ctx;
     const blend = ctx.createGain();
     blend.gain.value = 0;
-    const baseLevel = kind === 'deep' ? 0.2 : kind === 'fire' ? 0.18 : kind === 'breathing' ? 0.16 : 0.14;
+    const baseLevel = kind === 'deep' ? 0.2 : kind === 'fire' ? 0.18 : kind === 'breathing' ? 0.16 : kind === 'cauchemar' ? 0.21 : kind === 'aube' ? 0.17 : 0.14;
     const spec = nightAudioSpec(this.night || 1);
-    const roomScale = kind === 'fire' || kind === 'breathing' ? 1 : spec.room / 0.13;
-    const level = baseLevel * roomScale * (kind === 'fire' || kind === 'breathing' ? 1 : this.profile.ambienceScale);
-    blend.gain.linearRampToValueAtTime(level, this.now + 1.6);
-    blend.connect(this.ambienceBus ?? this.master!);
     const isFire = kind === 'fire';
     const isBreathing = kind === 'breathing';
+    const isCauchemar = kind === 'cauchemar';
+    const isAube = kind === 'aube';
+    const freeBed = isFire || isBreathing || isCauchemar || isAube;
+    const roomScale = freeBed ? 1 : spec.room / 0.13;
+    const level = baseLevel * roomScale * (freeBed ? 1 : this.profile.ambienceScale);
+    blend.gain.linearRampToValueAtTime(level, this.now + 1.6);
+    blend.connect(this.ambienceBus ?? this.master!);
 
     // Ventilation: filtered noise.
     const air = ctx.createBufferSource();
@@ -425,7 +432,7 @@ class AudioEngine {
     air.loop = true;
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = kind === 'deep' ? 220 : isFire ? 1500 : isBreathing ? 620 : 420;
+    lp.frequency.value = kind === 'deep' ? 220 : isFire ? 1500 : isBreathing ? 620 : isCauchemar ? 160 : isAube ? 2600 : 420;
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
     hp.frequency.value = 60;
@@ -437,12 +444,12 @@ class AudioEngine {
     // Electrical hum.
     const hum = ctx.createOscillator();
     hum.type = 'sawtooth';
-    hum.frequency.value = 50;
+    hum.frequency.value = isAube ? 110 : isCauchemar ? 38 : 50;
     const humF = ctx.createBiquadFilter();
     humF.type = 'lowpass';
     humF.frequency.value = 180;
     const humG = ctx.createGain();
-    humG.gain.value = kind === 'deep' ? 0.05 : isFire ? 0.022 : 0.028;
+    humG.gain.value = kind === 'deep' || isCauchemar ? 0.05 : isFire ? 0.022 : isAube ? 0.006 : 0.028;
     hum.connect(humF);
     humF.connect(humG);
     humG.connect(blend);
@@ -450,12 +457,35 @@ class AudioEngine {
 
     // Slow breathing of the building.
     const lfo = ctx.createOscillator();
-    lfo.frequency.value = isBreathing ? 0.22 : isFire ? 0.15 : 0.07;
+    lfo.frequency.value = isBreathing ? 0.22 : isFire ? 0.15 : isCauchemar ? 0.18 : isAube ? 0.05 : 0.07;
     const lfoGain = ctx.createGain();
     lfoGain.gain.value = 0.03;
     lfo.connect(lfoGain);
     lfoGain.connect(blend.gain);
     lfo.start();
+
+    // v6.1 — voix propre de la nappe Cauchemar (sub pulsé) ou de l'aube (accord clair).
+    const extraOscs: OscillatorNode[] = [];
+    if (isCauchemar || isAube) {
+      const freqs: Array<[number, number, OscillatorType, number]> = isAube
+        ? [[220, 0.014, 'sine', 1800], [330, 0.011, 'sine', 1600], [440, 0.008, 'sine', 1500]]
+        : [[41, 0.03, 'sawtooth', 150]];
+      for (const [fr, gn, type, cutoff] of freqs) {
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.value = fr;
+        const f = ctx.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = cutoff;
+        const g = ctx.createGain();
+        g.gain.value = gn;
+        osc.connect(f);
+        f.connect(g);
+        g.connect(blend);
+        osc.start();
+        extraOscs.push(osc);
+      }
+    }
 
     // Distant keyboard / chair sounds.
     const timer = window.setInterval(
@@ -475,12 +505,23 @@ class AudioEngine {
           if (r < 0.16) this.sfx('whisper');
           return;
         }
+        if (isCauchemar) {
+          if (r < 0.45) this.tone(42 + Math.random() * 8, 0.9, { type: 'sine', gain: 0.03, glide: 32 });
+          else if (r < 0.68) this.sfx('whisper');
+          else if (r < 0.82) this.noise(0.3, 0.025, 220, 'lowpass');
+          return;
+        }
+        if (isAube) {
+          if (r < 0.35) this.tone(660 + Math.random() * 220, 1.4, { type: 'sine', gain: 0.012, dest: this.reverb ?? undefined });
+          else if (r < 0.55) this.tone(440, 1.8, { type: 'sine', gain: 0.01, dest: this.reverb ?? undefined });
+          return;
+        }
         if (r < 0.32) this.noise(0.035, 0.03, 2600, 'bandpass');
         else if (r < 0.55) this.tone(90 + Math.random() * 50, 0.18, { type: 'sine', gain: 0.02 });
         else if (r < 0.62) this.noise(0.5, 0.02, 240, 'lowpass');
         else if (r < 0.66) this.farPhone();
       },
-      kind === 'deep' ? 5200 : isBreathing ? 4200 : isFire ? 2200 : 7600,
+      kind === 'deep' || isCauchemar ? 5200 : isBreathing ? 4200 : isFire ? 2200 : isAube ? 6400 : 7600,
     );
 
     this.ambience = {
@@ -493,6 +534,7 @@ class AudioEngine {
               air.stop();
               hum.stop();
               lfo.stop();
+              for (const osc of extraOscs) osc.stop();
             } catch {
               /* already stopped */
             }
@@ -512,7 +554,7 @@ class AudioEngine {
 
   /** v4.2 — each night has its own background: neon, rain, wind, hum, silence. */
   setNight(night: number): void {
-    const n = Math.max(1, Math.min(6, Math.round(night)));
+    const n = Math.max(1, Math.min(11, Math.round(night)));
     if (this.night === n && this.nightLayers.length) return;
     this.night = n;
     this.buildNightLayers();
@@ -1410,6 +1452,19 @@ class AudioEngine {
       case 'ending':
         this.pad(midi(43), 7, 0.05);
         this.pad(midi(50), 6, 0.035, true);
+        break;
+      case 'nightmare':
+        // v6.1 — cor d'ouverture du Cauchemar : sub grave, souffle, deux tons mineurs.
+        this.tone(46, 2.2, { type: 'sawtooth', gain: 0.05, glide: 32, filter: 260 });
+        this.tone(52, 1.8, { type: 'sine', gain: 0.035, glide: 38 });
+        this.noise(1.4, 0.05, 300, 'lowpass');
+        break;
+      case 'dawn':
+        // v6.1 — accord clair de la fin parfaite « Aube claire ».
+        this.pad(midi(52), 6, 0.04);
+        this.pad(midi(59), 6, 0.03, true);
+        this.pad(midi(64), 5.5, 0.025, true);
+        this.tone(880, 1.2, { type: 'sine', gain: 0.02, dest: this.reverb ?? undefined });
         break;
       default:
         this.noise(0.05, 0.03, 1500, 'bandpass');

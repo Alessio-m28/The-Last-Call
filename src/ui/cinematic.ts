@@ -1,4 +1,5 @@
 import { Audio } from '../core/audio';
+import { cinematicArt, markCineNight } from '../core/cine-art';
 import { t, tr } from '../core/i18n';
 import type { CineFx, CinematicDef, GameState } from '../core/types';
 import { h } from '../core/util';
@@ -95,6 +96,7 @@ export class CinematicView {
         h('div', { class: 'cine__hint', text: t('Touchez ou appuyez sur Espace pour continuer', 'Tap or press Space to continue') }),
       ]),
     ]);
+    markCineNight(this.root, def.night);
     const skip = this.root.querySelector('.cine__skip');
     const doSkip = (e: Event) => {
       e.preventDefault();
@@ -185,7 +187,7 @@ export class CinematicView {
       return;
     }
     if (this.index > 0) this.cut();
-    if (scene.art) this.showArt(scene.art);
+    this.showArt(cinematicArt(this.def.id, scene.art));
     this.root.classList.toggle('red', scene.tone === 'red');
     this.root.classList.toggle('thought', scene.tone === 'dark');
     this.root.classList.toggle('mono', scene.tone === 'mono');

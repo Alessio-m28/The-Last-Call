@@ -274,7 +274,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   const codexSrc = read('src/core/codex.ts');
   const v5Css = read('src/v5.css');
   expect(codexSrc.includes('unlockedRooms') && codexSrc.includes('call_done:') && codexSrc.includes('CODEX_STORAGE_KEY'), 'codex.ts: discovery sources missing');
-  for (const token of ['showCodex', "button('Dossier Bellgrave'", 'codex-blur', "'aria-hidden': 'true'", "'À DÉCOUVRIR'", 'Entrée non découverte', 'data-arrow-nav', "role: 'tablist'", 'codex-tabs', 'codex-grid']) {
+  for (const token of ['showCodex', "t('Dossier', 'Dossier')", 'codex-blur', "'aria-hidden': 'true'", "'À DÉCOUVRIR'", 'Entrée non découverte', 'data-arrow-nav', "role: 'tablist'", 'codex-tabs', 'codex-grid']) {
     expect(menuSrc.includes(token), `menu.ts: codex wiring missing (${token})`);
   }
   for (const token of ['.codex-blur', 'filter: blur(5px)', '.codex-tabs', '.codex-grid', '@media (max-width: 680px)', 'grid-template-columns: 1fr', '.codex-card']) {
@@ -420,7 +420,7 @@ function SETTINGS_CLASS_KEYS_OK(): boolean {
   expect(Object.keys(CLUES).filter((id) => !['opt_cafe_minuit', 'opt_neige_comptait', 'opt_orage_2011', 'opt_bande_zero', 'opt_derniere_sonnerie'].includes(id) && !id.startsWith('mf_') && id !== 'out_ines_pause' && id !== 'out_helene_depot' && !id.startsWith('n11_')).length === 53, '49 historical clues + 4 night 7 clues must stay intact');
   expect(Object.keys(ENDINGS).length === 20 && ENDING_COUNT === 20 && !!ENDINGS.l_emetteur && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins && !!ENDINGS.loop_echo && !!ENDINGS.premier_appel && !!ENDINGS.dernier_operateur && !!ENDINGS.le_fil, '18 endings expected (7 historical + echo_zero + rekindle + 4 Inès + loop_echo + premier_appel + dernier_operateur + le_fil)');
   for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil']) expect(!!ENDINGS[id], `historical ending ${id} missing`);
-  expect(ACHIEVEMENTS.length === 88 && ACHIEVEMENTS.filter((a) => ['missed_first', 'missed_three', 'missed_all', 'board_link', 'board_hypothesis', 'board_stars'].includes(a.id)).length === 6, `80 achievements expected (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v6.0), got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 96 && ACHIEVEMENTS.filter((a) => ['missed_first', 'missed_three', 'missed_all', 'board_link', 'board_hypothesis', 'board_stars'].includes(a.id)).length === 6, `80 achievements expected (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v6.0), got ${ACHIEVEMENTS.length}`);
   expect(Object.keys(RECORDINGS).length === 17, `15 recordings must stay intact, got ${Object.keys(RECORDINGS).length}`);
   expect(Object.keys(DOCS).length === 20, `20 documents expected, got ${Object.keys(DOCS).length}`);
   expect(SAVE_VERSION_CHECK === 1, 'save version must stay 1');
@@ -552,16 +552,16 @@ function SETTINGS_CLASS_KEYS_OK(): boolean {
     [appSrc.includes('openPostlude') && appSrc.includes('PostludeView') && appSrc.includes('POSTLUDES') && appSrc.includes('data-ending-postlude') && appSrc.includes("'Jouer l’épilogue'") && appSrc.includes("'Revoir l’épilogue'"), 'app.ts: playable epilogue wiring missing'],
     [appSrc.includes('exitPostlude') && appSrc.includes('loadPostludeProgress') && appSrc.includes('stateUnlocksPostlude'), 'app.ts: epilogue completion/unlock wiring missing'],
     [postludeSrc.includes('completePostlude') && postludeSrc.includes('this.visited.add') && postludeSrc.includes('buildFinal') && postludeSrc.includes('renderConclusion') && postludeSrc.includes('Rejouer l’épilogue') && postludeSrc.includes('Galerie des fins'), 'postlude.ts: exploration/final choice/replay flow missing'],
-    [menuSrc.includes('showCodex') && menuSrc.includes("button('Dossier Bellgrave'") && menuSrc.includes('collectCodexDiscovery') && menuSrc.includes('persistCodexDiscovery') && menuSrc.includes('readLocalSaveStates'), 'menu.ts: codex wiring missing'],
+    [menuSrc.includes('showCodex') && menuSrc.includes("t('Dossier', 'Dossier')") && menuSrc.includes('collectCodexDiscovery') && menuSrc.includes('persistCodexDiscovery') && menuSrc.includes('readLocalSaveStates'), 'menu.ts: codex wiring missing'],
     [menuSrc.includes('onPostlude') && menuSrc.includes('POSTLUDES[e.id]') && menuSrc.includes('Jouer l’épilogue') && menuSrc.includes('Revoir l’épilogue'), 'menu.ts: epilogue galley buttons missing'],
     [codexSrc.includes('readLocalSaveStates') && codexSrc.includes('persistCodexDiscovery') && codexSrc.includes('codexCardModel'), 'codex.ts: persistence/display helpers missing'],
     [a11ySrc.includes('exposeA11yTestApi') && a11ySrc.includes('__TLC_A11Y__') && a11ySrc.includes('auditA11y'), 'a11y.ts: browser test API missing'],
     [v5Css.includes('.postlude__spot') && v5Css.includes('.ending-card__postlude') && v5Css.includes('.ending__postlude'), 'v5.css: epilogue styles missing'],
-    [swSrc.includes("const CACHE = 'tlc-shell-v6-0-0'"), 'sw.js: cache not bumped to v6.0.0'],
-    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v6-0-0'"), 'pwa.ts: cache version not bumped to v6.0.0'],
-    [pkg.version === '6.0.0', `package.json version is ${pkg.version}, expected 5.8.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v6-1-0'"), 'sw.js: cache not bumped to v6.1.0'],
+    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v6-1-0'"), 'pwa.ts: cache version not bumped to v6.1.0'],
+    [pkg.version === '6.1.0', `package.json version is ${pkg.version}, expected 5.8.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v50.ts'), 'package.json: validate script must run validate-v50.ts'],
-    [htmlSrc.includes('v6.0') && htmlSrc.includes("LA DERNIÈRE NUIT") && htmlSrc.includes('74 appels') && htmlSrc.includes('74 indices') && htmlSrc.includes('20 fins') && htmlSrc.includes('88 succès') && htmlSrc.includes('8 épilogues jouables') && htmlSrc.includes('Dossier Bellgrave') && htmlSrc.includes('169 entrées'), 'index.html: v6.0 meta/counters missing'],
+    [htmlSrc.includes('v6.1') && htmlSrc.includes("L'ÉDITION DÉFINITIVE") && htmlSrc.includes('74 appels') && htmlSrc.includes('74 indices') && htmlSrc.includes('20 fins') && htmlSrc.includes('96 succès') && htmlSrc.includes('8 épilogues jouables') && htmlSrc.includes('Dossier Bellgrave') && htmlSrc.includes('169 entrées'), 'index.html: v6.0 meta/counters missing'],
     [readme.includes('## Nouveautés v5.1') && readme.includes('tlc-shell-v5-1-0') && readme.includes('5.1.0') && readme.includes('validate-v51.ts') && readme.includes('52 appels') && readme.includes('54 indices') && readme.includes('8 fins') && readme.includes('109 entrées'), 'README.md: v5.1 section incomplete'],
     [bible.includes('## 17. v5.1') && bible.includes('PLUS BEAU, PLUS VIVANT') && bible.includes('echo_zero') && bible.includes('6 interludes') && bible.includes('52 appels') && bible.includes('54 indices') && bible.includes('8 fins'), 'docs/bible-narrative.md: section 17 v5.1 missing or incomplete'],
     [readme.includes('v5.0') && readme.includes('ÉDITION DÉFINITIVE') && readme.includes('épilogues jouables') && readme.includes('Dossier Bellgrave') && readme.includes('tlc-shell-v5-1-0') && readme.includes('5.1.0') && readme.includes('validate-v50.ts') && readme.includes('Police lisible') && /sans minutage/i.test(readme) && /sous-titres sonores/i.test(readme) && readme.includes('47 appels') && readme.includes('49 indices') && readme.includes('7 fins') && readme.includes('26 succès'), 'README.md: v5.0 section/documentation incomplete'],

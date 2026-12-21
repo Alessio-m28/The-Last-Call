@@ -9,6 +9,7 @@ import type { EndingDef } from '../core/types';
 export const ENDINGS: Record<string, EndingDef> = {
   disconnect: {
     id: 'disconnect',
+    night: 6,
     title: 'DÉCONNEXION',
     subtitle: 'Vous avez raccroché. La ligne, non.',
     summary: 'Vous arrachez la fiche de la ligne 0 et quittez Bellgrave. La ligne vous retrouve chez vous, un mardi à 02:14.',
@@ -26,6 +27,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   },
   wrongline: {
     id: 'wrongline',
+    night: 6,
     title: 'LA MAUVAISE LIGNE',
     subtitle: 'Ils vous ont proposé de rester. Vous avez accepté.',
     summary: 'Vous remettez le dossier à Kessler et acceptez son poste. Un nouveau visage s’assoit au poste 04.',
@@ -43,6 +45,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   },
   lastmessage: {
     id: 'lastmessage',
+    night: 6,
     title: 'LE DERNIER MESSAGE',
     subtitle: 'Vous avez libéré Ilya. Il manquait une voix.',
     summary: 'Vous rejouez l’appel d’Ilya à sa fille. Il sort du local ; le centre, lui, ne s’éteint pas.',
@@ -60,6 +63,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   },
   relay: {
     id: 'relay',
+    night: 6,
     title: 'LE RELAIS',
     subtitle: 'Vous avez pris la place. Le central vous garde.',
     summary: 'Vous branchez votre voix dans la bâtie et prenez la place de la ligne 0.',
@@ -77,6 +81,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   },
   firstword: {
     id: 'firstword',
+    night: 6,
     title: 'LE PREMIER MOT',
     subtitle: 'Fin secrète — l’appel de 2011 est fermé.',
     summary: 'La meilleure fin : vous dites à l’enfant les mots qu’il attend depuis 2011 et la ligne 0 se ferme.',
@@ -99,6 +104,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   // ── v4.4 — LA PRÉSENCE : deux fins supplémentaires ─────────────────────────
   taken: {
     id: 'taken',
+    night: 6,
     title: 'ELLE A PRIS LE POSTE',
     subtitle: 'Fin mauvaise — la silhouette a gagné.',
     summary: 'La silhouette s’assoit au poste 04 à votre place. La ronde recommence sans vous.',
@@ -118,6 +124,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   },
   vigil: {
     id: 'vigil',
+    night: 6,
     title: 'LA RONDE',
     subtitle: 'Fin cachée — vous l’avez comprise sans la fuir.',
     summary: 'Vous décrochez, appelez Nora par son nom et faites la ronde avec elle jusqu’à l’aube.',
@@ -140,6 +147,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   // ── v5.1 — LE DERNIER APPEL : huitième fin, très difficile ─────────────────
   echo_zero: {
     id: 'echo_zero',
+    night: 6,
     title: 'LE DERNIER APPEL',
     subtitle: 'Fin secrète — la ligne 0 a enfin une voix vivante.',
     summary: 'Vous avez écouté les cinq appels de la ligne 2, réuni les preuves, compris Nora et refait la ronde. Au local technique, vous répondez à la ligne 0 avec vos propres mots : la boucle se referme, et la dernière sonnerie s’éteint.',
@@ -163,6 +171,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   // ── v5.2 — 9e fin : « Le standard rallume » ────────────────────────────────
   rekindle: {
     id: 'rekindle',
+    night: 7,
     title: 'LE STANDARD RALLUME',
     subtitle: 'Vous avez rendu la parole à ceux qui attendaient.',
     summary: 'Au toit, vous tournez la clé du standard. Les six lignes se rallument une à une : le centre 911 répond de nouveau, pour les vivants comme pour ceux qui n’avaient jamais eu de réponse.',
@@ -184,6 +193,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   // ── v5.3 — deux fins alternatives courtes, révélées par le carnet d'Inès ──
   ines_relais: {
     id: 'ines_relais',
+    night: 7,
     title: 'LA VEILLEUSE',
     subtitle: 'Fin alternative d’Inès — trois annotations, une place tenue.',
     summary: 'Inès ne raccroche pas : elle s’assoit à la veilleuse, écrit ce que les appelants ne disent pas, et tient la ligne jusqu’au matin.',
@@ -199,6 +209,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   },
   ines_echo: {
     id: 'ines_echo',
+    night: 7,
     title: 'LA DEUXIÈME VOIX',
     subtitle: 'Fin alternative d’Inès — deux voix sur la même ligne.',
     summary: 'Inès partage la ligne 0 avec Léo : l’un écoute, l’autre répond. La machine ne sait plus à qui parler, et se tait.',
@@ -215,6 +226,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   // ── v5.4 — deux fins alternatives courtes supplémentaires pour Inès ───────
   ines_manques: {
     id: 'ines_manques',
+    night: 7,
     title: 'LES APPELS MANQUÉS',
     subtitle: 'Fin alternative d’Inès — six voix jamais écoutées, enfin rappelées.',
     summary: 'Inès décroche les six appels que personne n’avait pris. Chaque voix repart avec sa phrase ; la ligne 0 cesse de rappeler.',
@@ -230,6 +242,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   },
   ines_temoins: {
     id: 'ines_temoins',
+    night: 7,
     title: 'LES TÉMOINS',
     subtitle: 'Fin alternative d’Inès — trois noms rendus à la nuit.',
     summary: 'Inès nomme les témoins que le centre avait perdus. Le standard les reconnaît, et la ligne 0 apprend à se taire.',
@@ -246,6 +259,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   // ── v5.5 — 14e fin secrète, liée à La Boucle ───────────────────────────────
   loop_echo: {
     id: 'loop_echo',
+    night: 7,
     title: 'LA BOUCLE',
     subtitle: 'Fin secrète — la nuit sans fin se referme sur elle-même.',
     summary: 'Vous tenez douze appels dans La Boucle sans perdre le fil. Au douzième, le standard reconnaît votre voix et raccroche avant vous.',
@@ -265,6 +279,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   // ── v5.6 — 15e fin secrète, liée à la nuit 0 « Le premier appel » ────────────
   premier_appel: {
     id: 'premier_appel',
+    night: 0,
     title: 'LE PREMIER APPEL',
     subtitle: 'Fin secrète — la nuit 0 rouvre la ligne 00.',
     summary: 'Vous avez écouté les six appels de la nuit 0, réuni les sept indices et répondu au dernier appel. Au matin, le standard de 1974 vous rend votre nom.',
@@ -284,6 +299,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   // ── v5.7 — 16e fin secrète, liée à la nuit 8 « Le dernier opérateur » ───────
   dernier_operateur: {
     id: 'dernier_operateur',
+    night: 8,
     title: 'LE DERNIER OPÉRATEUR',
     subtitle: 'Fin secrète — la nuit 8 referme la ligne 0.',
     summary: 'Vous avez tenu la dernière garde du centre 911 de Bellgrave, réuni les six indices et prononcé la formule de relève. À six heures, le bâtiment ferme : la ligne 0 ne sonne plus nulle part.',
@@ -303,6 +319,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   // ── v5.8 — 17e fin secrète, liée à la nuit 9 « Le fil » ────────────────────
   le_fil: {
     id: 'le_fil',
+    night: 9,
     title: 'LE FIL',
     subtitle: 'Fin secrète — la nuit 9 relie toutes les lignes.',
     summary: 'Vous avez suivi le fil laissé par vos appels sortants, réuni les six indices de la nuit 9 et relié les huit lignes au dernier appel. Chaque voix repart vers son numéro : le fil se referme sans casser.',
@@ -322,6 +339,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   // ── v5.9 — 18e fin cachée, liée à la nuit 10 « L'émetteur » ───────────────
   l_emetteur: {
     id: 'l_emetteur',
+    night: 10,
     title: "L'ÉMETTEUR",
     subtitle: 'Fin cachée — la nuit 10 et les sept hypothèses justes du Fil rouge referment la porteuse.',
     summary: "Vous avez terminé la nuit 10 « L'émetteur », réuni les huit indices, relié les sept hypothèses justes du Fil rouge et choisi d'émettre la vérité sur 04,4 MHz. La boucle de Nora se referme sur une voix vivante et SUTURE ne peut plus taire ce qu'elle a entendu en 2011.",
@@ -341,6 +359,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   // ── v6.0 — 19e fin « La dernière nuit » et 20e fin parfaite « Aube claire » ──
   la_derniere_nuit: {
     id: 'la_derniere_nuit',
+    night: 11,
     title: 'LA DERNIÈRE NUIT',
     subtitle: 'Fin secrète — la nuit 11 referme la saison 1.',
     summary: "Vous avez terminé la nuit 11 « La dernière nuit » avec ses huit indices et ses trois cinématiques. Le registre rouge se referme avec ses noms et ses dettes ; la ligne 0 se coupe pour la dernière fois.",
@@ -359,6 +378,7 @@ export const ENDINGS: Record<string, EndingDef> = {
   },
   aube_claire: {
     id: 'aube_claire',
+    night: 11,
     title: 'AUBE CLAIRE',
     subtitle: 'Fin parfaite — la nuit 10 et la nuit 11 réussies sans erreur, le Fil rouge complet.',
     summary: "Vous avez rendu la voix de Nora, relié les sept fils justes, dit votre nom et tenu l'aube. Aucune erreur en nuit 10, aucune en nuit 11 : la boucle, le Fil et la dette SUTURE se referment ensemble.",

@@ -98,10 +98,18 @@ export const NIGHT_AUDIO: Record<number, NightAudioSpec> = {
   4: { label: 'Vent et ronflement', neon: 0.018, rain: 0.01, wind: 0.04, hum: 0.036, room: 0.15 },
   5: { label: 'Presque plus de néons, vent froid', neon: 0.008, rain: 0.004, wind: 0.05, hum: 0.042, room: 0.16 },
   6: { label: 'Silence de la nuit 6', neon: 0, rain: 0, wind: 0, hum: 0.004, room: 0.06 },
+  // v6.1 — chaque nuit suivante a sa propre nappe (nuits 7 à 11).
+  7: { label: 'Nuit blanche : néons glacés et vent ténu', neon: 0.012, rain: 0, wind: 0.022, hum: 0.02, room: 0.1 },
+  8: { label: 'Dernière relève : pluie lourde et ronflement', neon: 0.028, rain: 0.036, wind: 0.018, hum: 0.032, room: 0.14 },
+  9: { label: 'Le fil : ronflement grave et grésillement', neon: 0.01, rain: 0.012, wind: 0.03, hum: 0.048, room: 0.15 },
+  10: { label: 'L’émetteur : porteuse 04,4 et souffle radio', neon: 0.006, rain: 0.008, wind: 0.036, hum: 0.056, room: 0.16 },
+  11: { label: 'La dernière nuit : silence côtier et nappe d’aube', neon: 0.004, rain: 0.02, wind: 0.044, hum: 0.026, room: 0.17 },
 };
 
+export const NIGHT_AUDIO_COUNT = 11;
+
 export function nightAudioSpec(night: number): NightAudioSpec {
-  return NIGHT_AUDIO[Math.max(1, Math.min(6, Math.round(night)))] ?? NIGHT_AUDIO[1];
+  return NIGHT_AUDIO[Math.max(1, Math.min(NIGHT_AUDIO_COUNT, Math.round(night)))] ?? NIGHT_AUDIO[1];
 }
 
 export function nightLayerTotal(spec: NightAudioSpec): number {

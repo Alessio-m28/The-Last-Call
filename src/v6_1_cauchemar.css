@@ -1,0 +1,85 @@
+/* v6.1 — Mode Cauchemar : ambiance sombre, bandeau de handicap, lecture. */
+.cauchemar-screen {
+  --cg-red: #ff6a5a;
+  --cg-amber: #f0c48d;
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(140, 30, 34, 0.22), transparent 55%),
+    radial-gradient(ellipse at 88% 12%, rgba(92, 62, 150, 0.16), transparent 52%),
+    linear-gradient(180deg, #08070b, #0b0a10 55%, #050508);
+}
+.cauchemar-screen .listenline-brand__title {
+  color: var(--cg-red);
+  letter-spacing: 0.18em;
+}
+.cauchemar-screen .nb-card {
+  background: linear-gradient(180deg, rgba(17, 13, 18, 0.94), rgba(8, 8, 11, 0.97));
+  border-color: rgba(255, 106, 90, 0.28);
+}
+.cauchemar-screen .nb-meter--life {
+  border-color: rgba(255, 106, 90, 0.65);
+  color: #ffd4cd;
+}
+.cg-handicap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 106, 90, 0.36);
+  border-left: 4px solid var(--cg-red);
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(52, 18, 20, 0.72), rgba(16, 12, 16, 0.86));
+}
+.cg-handicap__tag {
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  color: #ffb5a8;
+}
+.cg-handicap__desc {
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: #e6d6d2;
+}
+.cg-journal {
+  margin: 0 0 14px;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: #8f8288;
+}
+.cauchemar-screen .nb-progress {
+  color: #f0c48d;
+}
+.cauchemar-screen .nb-excerpt {
+  border-left: 3px solid rgba(240, 196, 141, 0.55);
+  background: linear-gradient(180deg, rgba(22, 16, 20, 0.9), rgba(12, 10, 14, 0.92));
+}
+.cauchemar-screen .nb-option {
+  border-color: rgba(200, 150, 140, 0.24);
+  background: linear-gradient(180deg, rgba(24, 18, 24, 0.92), rgba(12, 10, 14, 0.95));
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+.cauchemar-screen .nb-option:hover,
+.cauchemar-screen .nb-option:focus-visible {
+  border-color: rgba(255, 106, 90, 0.7);
+  transform: translateY(-1px);
+}
+.cauchemar-screen .nb-option.is-correct {
+  border-color: #7fd4a8;
+  background: rgba(30, 64, 48, 0.85);
+}
+.cauchemar-screen .nb-option.is-bad {
+  border-color: var(--cg-red);
+  background: rgba(74, 22, 22, 0.85);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cauchemar-screen .nb-option {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+body.reduce-motion .cauchemar-screen .nb-option,
+body.reduce-effects .cauchemar-screen .nb-option {
+  transition: none !important;
+  transform: none !important;
+}

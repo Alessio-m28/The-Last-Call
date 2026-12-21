@@ -25,6 +25,7 @@ import {
   type Night8Text,
 } from '../data/night8';
 import { button } from './common';
+import { markCineNight, paintCineArt } from '../core/cine-art';
 
 export interface Night8Options {
   settings: Settings;
@@ -66,6 +67,7 @@ export async function renderNight8(host: HTMLElement, opts: Night8Options): Prom
   };
   Audio.init(opts.settings);
   Audio.music('menu');
+  Audio.setNight(8);
   Audio.ambience_('night');
   Audio.setRain(true);
 
@@ -257,7 +259,8 @@ export async function renderNight8(host: HTMLElement, opts: Night8Options): Prom
       countEl.textContent = `${pad2(idx + 1)} / ${pad2(total)}`;
       dots.innerHTML = '';
       def.scenes.forEach((_, i) => dots.appendChild(h('i', { class: i <= idx ? 'on' : '' })));
-      if (scene.art) art.style.backgroundImage = `url('${import.meta.env.BASE_URL}${scene.art}')`;
+      markCineNight(overlay, def.night);
+      paintCineArt(art, id, def.night, scene.art);
       overlay.classList.toggle('red', scene.tone === 'red');
       overlay.classList.toggle('thought', scene.tone === 'dark');
       overlay.classList.toggle('mono', scene.tone === 'mono');

@@ -55,7 +55,7 @@ for (let n = 1; n <= 6; n++) {
   expect(!!NIGHT_AUDIO[n], `night ${n}: missing audio spec`);
   expect(nightAudioSpec(n) === NIGHT_AUDIO[n], `night ${n}: nightAudioSpec mismatch`);
 }
-expect(nightAudioSpec(0) === NIGHT_AUDIO[1] && nightAudioSpec(99) === NIGHT_AUDIO[6], 'nightAudioSpec must clamp to 1..6');
+expect(nightAudioSpec(0) === NIGHT_AUDIO[1] && nightAudioSpec(99) === NIGHT_AUDIO[11], 'nightAudioSpec must clamp to 1..11');
 const nightTotals = [1, 2, 3, 4, 5, 6].map((n) => nightLayerTotal(NIGHT_AUDIO[n]));
 const nightSignatures = new Set(
   [1, 2, 3, 4, 5, 6].map((n) => {

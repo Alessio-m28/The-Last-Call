@@ -255,6 +255,8 @@ export interface EndingDef {
   hint?: string;
   /** v5.5 — souvenir clé affiché dans la galerie des fins. */
   memory?: string;
+  /** v6.1 — nuit de rattachement pour le filtre de la galerie. */
+  night?: number;
 }
 
 export interface Relations {

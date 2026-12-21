@@ -34,6 +34,10 @@ export const SOUND_CAPTIONS: Record<string, string> = {
   ringfar: 'Sonnerie lointaine',
   breath: 'Souffle dans le combiné',
   click: 'Clic',
+  nightmare: 'Cor grave du Cauchemar',
+  dawn: 'Accord clair de l’aube',
+  nappe_cauchemar: 'Nappe du Cauchemar',
+  nappe_aube: 'Nappe de l’aube claire',
 };
 
 /** v5.9 — libellés anglais des sons importants. */
@@ -65,6 +69,10 @@ export const SOUND_CAPTIONS_EN: Record<string, string> = {
   ringfar: 'Distant ringing',
   breath: 'Breath on the handset',
   click: 'Click',
+  nightmare: 'Deep Nightmare horn',
+  dawn: 'Clear dawn chord',
+  nappe_cauchemar: 'Nightmare drone',
+  nappe_aube: 'Clear dawn pad',
 };
 
 export function captionFor(name: string): string {

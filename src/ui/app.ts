@@ -676,7 +676,7 @@ export class App implements Runtime {
           }),
         );
     }
-    const root = h('div', { class: 'ending', role: 'main', 'aria-label': `${t('Fin', 'Ending')} — ${def.title}` });
+    const root = h('div', { class: 'ending ending--v61', role: 'main', 'aria-label': `${t('Fin', 'Ending')} — ${def.title}` });
     const post = POSTLUDES[def.id];
     const postDone = post ? loadPostludeProgress().completed.includes(def.id) : false;
     const postludeSlot = post
@@ -1212,6 +1212,7 @@ export class App implements Runtime {
       onNgPlus: () => void this.startNgPlus(),
       onListenLine: () => void this.startListenLine(),
       onNuitBlaque: () => void this.startNuitBlaque(),
+      onCauchemar: () => void this.startCauchemar(),
       onNewGamePlusMastery: () => void this.startNgPlus(),
       onNewGamePlus: (slot: number, variantId: string, character?: CharacterId) => void this.startNew(slot, variantId, character),
       onContinue: () => void this.continueGame(),
@@ -1362,6 +1363,18 @@ export class App implements Runtime {
         void this.loadMenus().then((m) => m.showMain());
       },
       onComplete: () => this.completeNight('n11'),
+    });
+  }
+
+  /** v6.1 — lance le mode Cauchemar (11 nuits, une vie, indices retirés, handicap aléatoire). */
+  private async startCauchemar(): Promise<void> {
+    const { renderCauchemar } = await import('./cauchemar');
+    this.uiEl.innerHTML = '';
+    renderCauchemar(this.uiEl, {
+      onExit: () => {
+        void this.loadMenus().then((m) => m.showMain());
+      },
+      onAchievement: (id: string) => this.unlockAchievement(id),
     });
   }
 
@@ -3415,7 +3428,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: t('v6.0 — LA DERNIÈRE NUIT', 'v6.0 — THE LAST NIGHT') }),
+          h('span', { text: t('v6.1 — L’ÉDITION DÉFINITIVE', 'v6.1 — THE DEFINITIVE EDITION') }),
           h('span', { text: t('AUDIO WEB SYNTHÉTISÉ', 'SYNTHESISED WEB AUDIO') }),
           h('span', { text: t('SAUVEGARDE LOCALE', 'LOCAL SAVE') }),
         ]),

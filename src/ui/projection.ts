@@ -6,6 +6,7 @@
  * avance rapide de chapitre et reprise. Aucune sauvegarde de nuit n'est lue
  * en écriture ni modifiée.
  */
+import { cinematicArt, markCineNight } from '../core/cine-art';
 import '../v5_6.css';
 import { Audio } from '../core/audio';
 import { ensureContentDictionary, t, tr } from '../core/i18n';
@@ -168,6 +169,7 @@ class ProjectionPlayer {
         h('div', { class: 'cine__hint', text: t('Espace : pause · Entrée : continuer · ←/→ : chapitre', 'Space: pause · Enter: continue · ←/→: chapter') }),
       ]),
     ]);
+    markCineNight(this.root, def.night);
     this.root.addEventListener('click', (e) => {
       if ((e.target as HTMLElement | null)?.closest('button')) return;
       if (this.paused) this.togglePause();
@@ -276,7 +278,7 @@ class ProjectionPlayer {
       return;
     }
     if (this.index > 0) this.cut();
-    if (scene.art) this.showArt(scene.art);
+    this.showArt(cinematicArt(this.def.id, scene.art));
     this.root.classList.toggle('red', scene.tone === 'red');
     this.root.classList.toggle('thought', scene.tone === 'dark');
     this.root.classList.toggle('mono', scene.tone === 'mono');
@@ -462,7 +464,7 @@ export async function renderProjection(host: HTMLElement, opts: ProjectionScreen
         const unlocked = seen.has(def.id);
         const resume = unlocked ? Math.min(projectionPosition(def.id), Math.max(0, def.scenes.length - 1)) : 0;
         const duration = formatProjectionDuration(estimatedCinematicSeconds(def));
-        const art = def.scenes.find((s) => !!s.art)?.art;
+        const art = cinematicArt(def.id, def.scenes.find((s) => !!s.art)?.art);
         const playBtn = unlocked
           ? button(resume > 0 ? t(`Reprendre — ch. ${resume + 1}`, `Resume — ch. ${resume + 1}`) : t('Lire la cinématique', 'Play cutscene'), 'small primary proj-play', () => {
               Audio.sfx('click');

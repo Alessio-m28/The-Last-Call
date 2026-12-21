@@ -1,7 +1,8 @@
 import type { GameState } from '../core/types';
 import { knownTruths } from './truth';
 import { CALLS, CLUES, DOCS, RECORDINGS } from './live';
-import { ENDING_COUNT, NIGHT0_ENDING_ID, NIGHT8_ENDING_ID, NIGHT9_ENDING_ID, NIGHT10_ENDING_ID, NIGHT11_ENDING_ID, NIGHT11_PERFECT_ENDING_ID } from '../core/ending-rules';
+import { ENDING_COUNT, INES_ALL_ENDING_IDS, NIGHT0_ENDING_ID, NIGHT8_ENDING_ID, NIGHT9_ENDING_ID, NIGHT10_ENDING_ID, NIGHT11_ENDING_ID, NIGHT11_PERFECT_ENDING_ID } from '../core/ending-rules';
+import { loadCauchemarStore } from '../core/cauchemar';
 import { loadNight0State, NIGHT0_CLUES_TOTAL, NIGHT0_CINEMATICS_TOTAL } from '../core/night0';
 import { loadNight8State, NIGHT8_CLUES_TOTAL, NIGHT8_CINEMATICS_TOTAL } from '../core/night8';
 import { loadNight9State, NIGHT9_CLUES_TOTAL, NIGHT9_CINEMATICS_TOTAL } from '../core/night9';
@@ -753,5 +754,74 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     description: 'Atteindre 4 000 points en Nouvelle partie +.',
     descriptionEn: 'Reach 4,000 points in New Game +.',
     check: () => loadNgPlusStore().bestScore >= 4000,
+  },
+  // ── v6.1 — huit succès : Cauchemar (4) et secrets liés aux fins (4) ───────
+  {
+    id: 'cg_first',
+    title: 'Premier cauchemar',
+    titleEn: 'First nightmare',
+    description: 'Franchir la nuit 1 en mode Cauchemar, avec une seule vie et les indices retirés des fiches.',
+    descriptionEn: 'Clear Night 1 in Nightmare mode, with one single life and clues removed from the sheets.',
+    check: () => loadCauchemarStore().bestNights >= 1,
+  },
+  {
+    id: 'cg_five',
+    title: 'Cinq nuits sans répit',
+    titleEn: 'Five nights without respite',
+    description: 'Franchir la nuit 5 en mode Cauchemar.',
+    descriptionEn: 'Clear Night 5 in Nightmare mode.',
+    check: () => loadCauchemarStore().bestNights >= 5,
+  },
+  {
+    id: 'cg_eleven',
+    title: 'Onze nuits, une vie',
+    titleEn: 'Eleven nights, one life',
+    description: 'Franchir les onze nuits du Cauchemar en une seule course, sans aucune erreur.',
+    descriptionEn: 'Clear all eleven Nightmare nights in one run, without a single mistake.',
+    check: () => loadCauchemarStore().bestNights >= 11,
+  },
+  {
+    id: 'cg_3000',
+    title: 'Trois mille cauchemars',
+    titleEn: 'Three thousand nightmares',
+    description: 'Atteindre 3 000 points en mode Cauchemar.',
+    descriptionEn: 'Reach 3,000 points in Nightmare mode.',
+    check: () => loadCauchemarStore().bestScore >= 3000,
+  },
+  {
+    id: 'secret_dix_fins',
+    title: 'Dix pages du registre',
+    titleEn: 'Ten pages of the register',
+    description: 'Découvrir dix fins différentes dans la galerie.',
+    descriptionEn: 'Discover ten different endings in the gallery.',
+    secret: true,
+    check: (_state, endings) => new Set(endings).size >= 10,
+  },
+  {
+    id: 'secret_quinze_fins',
+    title: 'Quinze voix',
+    titleEn: 'Fifteen voices',
+    description: 'Découvrir quinze fins différentes dans la galerie.',
+    descriptionEn: 'Discover fifteen different endings in the gallery.',
+    secret: true,
+    check: (_state, endings) => new Set(endings).size >= 15,
+  },
+  {
+    id: 'secret_fins_ines',
+    title: 'Les quatre veilleuses',
+    titleEn: 'The four night lights',
+    description: 'Débloquer les quatre fins alternatives d’Inès.',
+    descriptionEn: 'Unlock all four of Inès’s alternate endings.',
+    secret: true,
+    check: (_state, endings) => INES_ALL_ENDING_IDS.every((id) => endings.includes(id)),
+  },
+  {
+    id: 'secret_couronne',
+    title: 'La couronne de Bellgrave',
+    titleEn: 'The Bellgrave crown',
+    description: 'Réunir « Le dernier appel », « La dernière nuit » et « Aube claire ».',
+    descriptionEn: 'Gather “The Last Call”, “The Last Night” and “Clear Dawn”.',
+    secret: true,
+    check: (_state, endings) => [NIGHT11_PERFECT_ENDING_ID, 'echo_zero', NIGHT11_ENDING_ID].every((id) => endings.includes(id)),
   },
 ];

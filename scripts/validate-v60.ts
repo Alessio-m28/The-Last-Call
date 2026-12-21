@@ -7,7 +7,7 @@
  *    Fil rouge complet, l_emetteur acquis, choix justes), galerie 20 fins, complétion 100 %.
  * 3. Nouvelle partie + : 11 nuits × 3 questions, 4 400 points max, maîtrise par nuit, top 10 local,
  *    sauvegarde séparée tlc.ngplus.v1, reprise de course, appels déjà entendus, 4 succès.
- * 4. 8 nouveaux succès (88), Dossier 169 entrées (26 personnages, 25 lieux, 27 appels, 74 indices,
+ * 4. 8 nouveaux succès (96), Dossier 169 entrées (26 personnages, 25 lieux, 27 appels, 74 indices,
  *    17 bandes), 43 cinématiques, contenus EN des nouveautés.
  * 5. Non-régression : sauvegardes 0–10 et slots intacts, profils isolés, Nuit blanche/La Boucle intactes,
  *    accessibilité (sous-titres FR/EN, reduceFlashing, taille de texte, contraste).
@@ -418,7 +418,7 @@ const seedPerfectNight11 = (over: Partial<ReturnType<typeof emptyNight11State>> 
 
 // ── 4. Succès, Dossier, complétion, EN ───────────────────────────────────────
 {
-  expect(ACHIEVEMENTS.length === 88 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 88, '88 succès uniques');
+  expect(ACHIEVEMENTS.length === 96 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 96, '96 succès uniques');
   const newIds = ['n11_derniere_nuit', 'n11_notebook', 'n11_trois_bobines', 'n11_aube', 'ngplus_first', 'ngplus_all', 'ngplus_mastery', 'ngplus_ten'];
   for (const id of newIds) {
     const a = ACHIEVEMENTS.find((item) => item.id === id);
@@ -432,12 +432,12 @@ const seedPerfectNight11 = (over: Partial<ReturnType<typeof emptyNight11State>> 
   expect(Object.keys(CLUES).length === 74 && Object.keys(RECORDINGS).length === 17 && Object.keys(DOCS).length === 20, 'indices 74, bandes 17, documents 20');
   expect(Object.keys(CINEMATICS).length === 43, `43 cinématiques au total (${Object.keys(CINEMATICS).length})`);
   expect(Object.keys(CALLS).length + NIGHT11_CALL_COUNT === 74, `74 appels au total (${Object.keys(CALLS).length} + ${NIGHT11_CALL_COUNT})`);
-  expect(META.version === '6.0.0' && GAME_VERSION === '6.0.0' && GAME_CODENAME === 'LA DERNIÈRE NUIT', 'META 6.0.0 LA DERNIÈRE NUIT');
-  expect(META.endings === 20 && META.achievements === 88 && META.clues === 74 && META.calls === 74 && META.codexTotal === 169, 'META : 20 fins, 88 succès, 74 indices, 74 appels, 169 entrées');
+  expect(META.version === '6.1.0' && GAME_VERSION === '6.1.0' && GAME_CODENAME === "L'ÉDITION DÉFINITIVE", 'META 6.1.0 LA DERNIÈRE NUIT');
+  expect(META.endings === 20 && META.achievements === 96 && META.clues === 74 && META.calls === 74 && META.codexTotal === 169, 'META : 20 fins, 96 succès, 74 indices, 74 appels, 169 entrées');
   expect(META.codexCharacters === 26 && META.codexPlaces === 25 && META.codexCalls === 27 && META.codexClues === 74 && META.codexRecordings === 17, 'META : compteurs Dossier');
-  expect(COMPLETION_TOTALS.endings === 20 && COMPLETION_TOTALS.achievements === 88 && COMPLETION_TOTALS.clues === 74 && COMPLETION_TOTALS.docs === 20 && COMPLETION_TOTALS.anomalies === 21, 'complétion : totaux 20 fins / 88 succès / 74 indices');
-  expect(completionPercent({ endings: 20, clues: 74, docs: 20, anomalies: 21, achievements: 88 }) === 100, 'complétion : 100 % avec 20 fins, 74 indices, 88 succès');
-  expect(completionPercent({ endings: 19, clues: 74, docs: 20, anomalies: 21, achievements: 88 }) < 100, 'complétion : 19/20 fins < 100 %');
+  expect(COMPLETION_TOTALS.endings === 20 && COMPLETION_TOTALS.achievements === 96 && COMPLETION_TOTALS.clues === 74 && COMPLETION_TOTALS.docs === 20 && COMPLETION_TOTALS.anomalies === 21, 'complétion : totaux 20 fins / 96 succès / 74 indices');
+  expect(completionPercent({ endings: 20, clues: 74, docs: 20, anomalies: 21, achievements: 96 }) === 100, 'complétion : 100 % avec 20 fins, 74 indices, 96 succès');
+  expect(completionPercent({ endings: 19, clues: 74, docs: 20, anomalies: 21, achievements: 96 }) < 100, 'complétion : 19/20 fins < 100 %');
   // Profil avec tout : complétion 100 % (profileCompletion sur stockage isolé).
   mem.clear();
   setActiveProfile(1);
@@ -486,7 +486,7 @@ const seedPerfectNight11 = (over: Partial<ReturnType<typeof emptyNight11State>> 
     const c = CLUES[id];
     expect(!!c && typeof EN_CONTENT[c.title] === 'string' && typeof EN_CONTENT[c.text] === 'string', `Dossier EN indice : ${id}`);
   }
-  ok('88 succès (8 nouveaux), Dossier 169 entrées (26/25/27/74/17), 43 cinématiques, complétion 20 fins / 74 indices / 88 succès = 100 %, EN complet');
+  ok('96 succès (8 nouveaux), Dossier 169 entrées (26/25/27/74/17), 43 cinématiques, complétion 20 fins / 74 indices / 96 succès = 100 %, EN complet');
 }
 
 // ── 5. Non-régression : accessibilité, sauvegardes, profils, modes ───────────
@@ -538,10 +538,10 @@ const seedPerfectNight11 = (over: Partial<ReturnType<typeof emptyNight11State>> 
 {
   const pkg = JSON.parse(read('package.json')) as { version: string };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
-  expect(pkg.version === '6.0.0' && lock.version === '6.0.0' && lock.packages?.['']?.version === '6.0.0', 'package.json/package-lock.json 6.0.0');
-  expect(read('public/sw.js').includes("tlc-shell-v6-0-0") && read('src/core/pwa.ts').includes("tlc-shell-v6-0-0"), 'cache tlc-shell-v6-0-0');
-  expect(read('index.html').includes('v6.0') && read('index.html').includes('La dernière nuit') && read('index.html').includes('Aube claire') && read('index.html').includes('169 entrées') && read('index.html').includes('88 succès') && read('index.html').includes('20 fins'), 'index.html meta v6.0');
-  expect(read('README.md').includes('v6.0') && /Nouveautés v6\.0|LA DERNIÈRE NUIT/.test(read('README.md')), 'README v6.0');
+  expect(pkg.version === '6.1.0' && lock.version === '6.1.0' && lock.packages?.['']?.version === '6.1.0', 'package.json/package-lock.json 6.1.0');
+  expect(read('public/sw.js').includes("tlc-shell-v6-1-0") && read('src/core/pwa.ts').includes("tlc-shell-v6-1-0"), 'cache tlc-shell-v6-1-0');
+  expect(read('index.html').includes('v6.1') && read('index.html').includes('La dernière nuit') && read('index.html').includes('Aube claire') && read('index.html').includes('169 entrées') && read('index.html').includes('96 succès') && read('index.html').includes('20 fins'), 'index.html meta v6.0');
+  expect(read('README.md').includes('v6.1') && /Nouveautés v6\.0|LA DERNIÈRE NUIT/.test(read('README.md')), 'README v6.0');
   expect(read('docs/bible-narrative.md').includes('## 26.') && read('docs/bible-narrative.md').includes('LA DERNIÈRE NUIT'), 'bible §26');
   expect(existsSync('docs/PHASE60.md') && read('docs/PHASE60.md').includes('6.0.0'), 'docs/PHASE60.md');
   ok('version 6.0.0, cache tlc-shell-v6-0-0, index.html, README v6.0, bible §26, docs/PHASE60.md');
@@ -574,7 +574,7 @@ if (existsSync('dist/index.html')) {
     expect(!html.includes(f), `index.html ne doit pas précharger ${f}`);
   }
   const swDist = read('dist/sw.js');
-  expect(swDist.includes('tlc-shell-v6-0-0') && !swDist.includes('tlc-shell-v5-9-0'), 'dist/sw.js : cache v6.0 manquant ou ancien cache présent');
+  expect(swDist.includes('tlc-shell-v6-1-0') && !swDist.includes('tlc-shell-v5-9-0'), 'dist/sw.js : cache v6.0 manquant ou ancien cache présent');
   expect(/night11-[A-Za-z0-9_-]+\.js/.test(swDist) && /ngplus-[A-Za-z0-9_-]+\.js/.test(swDist) && /epilogues-[A-Za-z0-9_-]+\.js/.test(swDist) && /app-en-[A-Za-z0-9_-]+\.js/.test(swDist) && /en-content-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js : chunks nuit 11 / NG+ / épilogues / EN non précachés');
   expect(swDist.includes('n11-hall.svg') && swDist.includes('n11-dawn.svg'), 'dist/sw.js : illustrations nuit 11 non précachées');
   expect(swDist.includes('night10-') && swDist.includes('night9-') && swDist.includes('red-thread-') && swDist.includes('listen-line-') && swDist.includes('night8-') && swDist.includes('archives-') && swDist.includes('outgoing-'), 'dist/sw.js : chunks historiques toujours précachés');
