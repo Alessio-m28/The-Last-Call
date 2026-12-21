@@ -188,6 +188,12 @@ export class CinematicView {
     }
     if (this.index > 0) this.cut();
     this.showArt(cinematicArt(this.def.id, scene.art));
+    // v6.2 — chargement paresseux : seule l'illustration du chapitre suivant est préchargée.
+    const nextScene = scenes[this.index + 1];
+    if (nextScene?.art) {
+      const pre = new Image();
+      pre.src = `${import.meta.env.BASE_URL}${cinematicArt(this.def.id, nextScene.art)}`;
+    }
     this.root.classList.toggle('red', scene.tone === 'red');
     this.root.classList.toggle('thought', scene.tone === 'dark');
     this.root.classList.toggle('mono', scene.tone === 'mono');

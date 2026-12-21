@@ -75,6 +75,11 @@ export const SOUND_CAPTIONS_EN: Record<string, string> = {
   nappe_aube: 'Clear dawn pad',
 };
 
+export function registerSoundCaptions(fr: Record<string, string>, en: Record<string, string>): void {
+  Object.assign(SOUND_CAPTIONS, fr);
+  Object.assign(SOUND_CAPTIONS_EN, en);
+}
+
 export function captionFor(name: string): string {
   if (getLocale() === 'en') return SOUND_CAPTIONS_EN[name] ?? '';
   return SOUND_CAPTIONS[name] ?? '';

@@ -279,6 +279,12 @@ class ProjectionPlayer {
     }
     if (this.index > 0) this.cut();
     this.showArt(cinematicArt(this.def.id, scene.art));
+    // v6.2 — précharge uniquement l'illustration du chapitre suivant (pas les 43 d'un coup).
+    const nextScene = scenes[this.index + 1];
+    if (nextScene?.art) {
+      const pre = new Image();
+      pre.src = `${import.meta.env.BASE_URL}${cinematicArt(this.def.id, nextScene.art)}`;
+    }
     this.root.classList.toggle('red', scene.tone === 'red');
     this.root.classList.toggle('thought', scene.tone === 'dark');
     this.root.classList.toggle('mono', scene.tone === 'mono');
@@ -406,8 +412,11 @@ class ProjectionPlayer {
 export async function renderProjection(host: HTMLElement, opts: ProjectionScreenOptions): Promise<void> {
   await Promise.all([ensureCoreData(), ensureContentDictionary()]);
   let player: ProjectionPlayer | null = null;
+  let listIo: IntersectionObserver | null = null;
 
   const showList = (): void => {
+    listIo?.disconnect();
+    listIo = null;
     if (player) {
       player.destroy();
       player = null;
@@ -488,7 +497,8 @@ export async function renderProjection(host: HTMLElement, opts: ProjectionScreen
           'data-proj-resume': String(resume),
           'aria-label': `${tr(def.title)} — ${shortNight(night)} — ${duration} — ${unlocked ? t('débloquée', 'unlocked') : t('verrouillée', 'locked')}`,
         }, [
-          h('div', { class: 'proj-card__poster', style: art ? `background-image:url('${import.meta.env.BASE_URL}${art}')` : '' }, [
+          // v6.2 — chargement paresseux : l'illustration n'est posée qu'à l'approche du viewport.
+          h('div', { class: 'proj-card__poster', 'data-poster': art ? `${import.meta.env.BASE_URL}${art}` : '' }, [
             h('span', { class: 'proj-card__reel mono', text: `${t('BOBINE', 'REEL')} ${pad2(reelNo)}` }),
             h('span', { class: 'proj-card__duration mono', text: duration }),
           ]),
@@ -521,6 +531,30 @@ export async function renderProjection(host: HTMLElement, opts: ProjectionScreen
     }
     root.appendChild(page);
     host.appendChild(root);
+    // v6.2 — chargement paresseux des illustrations de cinématiques (IntersectionObserver).
+    const posters = Array.from(root.querySelectorAll<HTMLElement>('.proj-card__poster[data-poster]'));
+    const loadPoster = (el: HTMLElement): void => {
+      const src = el.dataset.poster;
+      if (!src || el.dataset.posterLoaded === '1') return;
+      el.dataset.posterLoaded = '1';
+      el.style.backgroundImage = `url("${src}")`;
+    };
+    if ('IntersectionObserver' in window) {
+      listIo = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            loadPoster(entry.target as HTMLElement);
+            listIo?.unobserve(entry.target);
+          }
+        },
+        { rootMargin: '260px 0px' },
+      );
+      posters.forEach((el) => listIo?.observe(el));
+    } else {
+      posters.forEach(loadPoster);
+    }
+    window.addEventListener('pagehide', () => listIo?.disconnect(), { once: true });
     root.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !player) {
         e.preventDefault();

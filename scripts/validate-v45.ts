@@ -276,7 +276,7 @@ function replayState(variant: string, night = 6): GameState {
 
   // Achievements: at least 20, unique, precise actions; all 16 historical ids kept.
   expect(ACHIEVEMENTS.length >= 20, `expected at least 20 achievements, got ${ACHIEVEMENTS.length}`);
-  expect(ACHIEVEMENTS.length === 96, `expected 80 achievements (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v6.0), got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 104, `expected 80 achievements (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v6.0), got ${ACHIEVEMENTS.length}`);
   for (const id of ['night_7_done', 'ending_rekindle', 'time_trial_first', 'time_streak_six', 'time_full_run', 'dossier_cartographer']) {
     expect(ACHIEVEMENTS.some((a) => a.id === id), `v5.2 achievement ${id} missing`);
   }
@@ -481,12 +481,12 @@ function replayState(variant: string, night = 6): GameState {
     [menuSrc.includes('showReplay()') && (menuSrc.includes("button('Nouvelle partie +'") || menuSrc.includes("t('Nouvelle partie +'")) && menuSrc.includes('replay-grid') && menuSrc.includes('data-variation'), 'menu.ts: New Game + chooser missing'],
     [menuSrc.includes('career-band') && menuSrc.includes('career-stat') && menuSrc.includes('FINS VUES') && menuSrc.includes('TEMPS DE JEU'), 'menu.ts: career stats missing'],
     [menuSrc.includes('ending-card__summary') && menuSrc.includes('ending-card__condition') && menuSrc.includes('ending-card__run') && menuSrc.includes('ending-blur') && menuSrc.includes('ending-hint'), 'menu.ts: complete ending gallery missing'],
-    [menuSrc.includes('L’ÉDITION DÉFINITIVE — ÉDITION 6.1') && menuSrc.includes('ENDING_COUNT') && menuSrc.includes('Succès & carrière'), 'menu.ts: footer/counters missing'],
+    [menuSrc.includes('LE CONFORT ET LE SON — ÉDITION 6.2') && menuSrc.includes('ENDING_COUNT') && menuSrc.includes('Succès & carrière'), 'menu.ts: footer/counters missing'],
     [cssSrc.includes('.replay-grid') && cssSrc.includes('.replay-card') && cssSrc.includes('.career-band') && cssSrc.includes('.ending-blur') && cssSrc.includes('.ending-hint') && cssSrc.includes('.ending-afterword') && cssSrc.includes('.btn.ngplus'), 'v4.css: v4.5 styles missing'],
-    [swSrc.includes("const CACHE = 'tlc-shell-v6-1-0'"), 'sw.js: cache not bumped to v6.1.0'],
-    [pkg.version === '6.1.0', `package.json version is ${pkg.version}, expected 5.8.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v6-2-0'"), 'sw.js: cache not bumped to v6.2.0'],
+    [pkg.version === '6.2.0', `package.json version is ${pkg.version}, expected 5.8.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v45.ts'), 'package.json: validate script must run validate-v45'],
-    [htmlSrc.includes('v6.1') && htmlSrc.includes('74 appels') && htmlSrc.includes('74 indices') && htmlSrc.includes('20 fins') && htmlSrc.includes('96 succès') && htmlSrc.includes('Nouvelle partie +'), 'index.html: meta description not updated to v6.0'],
+    [htmlSrc.includes('v6.2') && htmlSrc.includes('74 appels') && htmlSrc.includes('74 indices') && htmlSrc.includes('20 fins') && htmlSrc.includes('104 succès') && htmlSrc.includes('Nouvelle partie +'), 'index.html: meta description not updated to v6.0'],
     [readme.includes('v4.5') && readme.includes('REJOUER') && readme.includes('Nouvelle partie +') && readme.includes('26 succès') && readme.includes('49 indices') && readme.includes('47 appels'), 'README.md: v4.5 section/counters missing'],
     [bible.includes('v4.5') && bible.includes('REJOUER') && bible.includes('Nouvelle partie +') && bible.includes('n6_bonus_nora') && bible.includes('lettre_nora_ines') && bible.includes('DERNIER MESSAGE'), 'docs/bible-narrative.md: v4.5 section missing'],
   ];

@@ -104,6 +104,33 @@ class AudioEngine {
   private resumeCount = 0;
   private resumeFailures = 0;
   private lastResumeReason = '';
+  // v6.2 — moteur différé : nappes par nuit, sons d'appel, réverbération de pièce, panoramique des voix.
+  private v62: { setNight(n: number): void; stop(): void; sfx(name: string): boolean; panFor(speaker: string): number; debug(): Record<string, unknown> } | null = null;
+  private v62Loading = false;
+
+  private ensureV62(): void {
+    if (this.v62 || this.v62Loading || !this.ctx) return;
+    this.v62Loading = true;
+    void import('./audio-engine-v62')
+      .then((m) => {
+        if (!this.ctx || !this.ambienceBus || !this.sfxBus || !this.voiceBus || !this.reverb) return;
+        this.v62 = m.attachAudioV62({
+          ctx: this.ctx,
+          ambienceBus: this.ambienceBus,
+          sfxBus: this.sfxBus,
+          voiceBus: this.voiceBus,
+          reverb: this.reverb,
+          night: () => this.night,
+          scale: () => this.profile.ambienceScale,
+          reduced: () => this.profile.reduced,
+          settings: () => this.settings,
+        });
+        if (this.night > 0) this.v62.setNight(this.night);
+      })
+      .catch(() => {
+        this.v62Loading = false;
+      });
+  }
 
   init(settings: Settings): void {
     this.settings = settings;
@@ -198,6 +225,7 @@ class AudioEngine {
     this.bindLifecycle();
     this.applyVolumes();
     if (this.night > 0) this.buildNightLayers();
+    this.ensureV62();
   }
 
   /** v4.6 — one lifecycle listener set: tab hidden, lock screen, app switch, phone call, bfcache. */
@@ -564,6 +592,8 @@ class AudioEngine {
       this.ambienceKind = '';
       this.ambience_(k);
     }
+    if (this.v62) this.v62.setNight(n);
+    else this.ensureV62();
   }
 
   private stopNightLayers(): void {
@@ -1209,6 +1239,8 @@ class AudioEngine {
     if (!this.ctx) return;
     this.sfxCount += 1;
     this.lastSfx = name;
+    // v6.2 — sons d'appel enrichis (décrocher, raccrocher, tonalités, grésillement, respiration).
+    if (this.v62?.sfx(name)) return;
     switch (name) {
       case 'console_beep':
         this.consoleBeep('key');
@@ -1492,11 +1524,20 @@ class AudioEngine {
                     : 185;
     const jitter = 0.86 + Math.random() * 0.22;
     this.blipCount += 1;
+    // v6.2 — panoramique stéréo des voix (gauche/droite selon le personnage).
+    const voiceOut: AudioNode | undefined = this.voiceBus ?? undefined;
+    let out = voiceOut;
+    if (voiceOut && this.v62 && typeof this.ctx.createStereoPanner === 'function') {
+      const p = this.ctx.createStereoPanner();
+      p.pan.value = this.v62.panFor(speaker);
+      p.connect(voiceOut);
+      out = p;
+    }
     // Two formants make the blip sound like a phone voice, not a beep.
-    this.tone(base * jitter, 0.055, { type: 'triangle', gain: 0.018, dest: this.voiceBus ?? undefined, filter: 1400 });
-    this.tone(base * jitter * 2.02, 0.04, { type: 'sine', gain: 0.007, dest: this.voiceBus ?? undefined, filter: 2200 });
+    this.tone(base * jitter, 0.055, { type: 'triangle', gain: 0.018, dest: out, filter: 1400 });
+    this.tone(base * jitter * 2.02, 0.04, { type: 'sine', gain: 0.007, dest: out, filter: 2200 });
     if ((speaker === 'appelant' || speaker === 'inconnu') && Math.random() < 0.18) {
-      this.noise(0.028, 0.012, 2400, 'bandpass', this.voiceBus ?? undefined);
+      this.noise(0.028, 0.012, 2400, 'bandpass', out);
     }
   }
 
@@ -1533,6 +1574,8 @@ class AudioEngine {
       holdWanted: this.holdWanted,
       lineNoiseWanted: this.lineNoiseWanted,
       lineNoiseMode: this.lineNoiseMode,
+      // v6.2 — état du moteur différé (nappe par nuit, réverbération de pièce, sons d'appel).
+      v62: this.v62?.debug() ?? null,
     };
   }
 
@@ -1558,6 +1601,7 @@ class AudioEngine {
     this.ambience = null;
     this.ambienceKind = '';
     this.stopNightLayers();
+    this.v62?.stop();
     this.night = 0;
     if (this.musicTimer) window.clearInterval(this.musicTimer);
     this.musicTimer = null;

@@ -152,14 +152,14 @@ const resetAll = (): void => {
     expect(!!e && e.secret === true && e.lines.length >= 3 && e.lines.length <= 3 && !!e.title && !!e.subtitle && !!e.summary && !!e.condition && !!e.hint, `ending ${id}: short alternate ending incomplete`);
     expect(!POSTLUDES[id], `ending ${id}: Inès short ending must have no postlude`);
   }
-  expect(ACHIEVEMENTS.length === 96 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 96, `72 unique achievements expected, got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 104 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 104, `72 unique achievements expected, got ${ACHIEVEMENTS.length}`);
   for (const id of V54_ACHIEVEMENT_IDS) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
     expect(!!a && !!a.title && !!a.titleEn && !!a.description && !!a.descriptionEn && typeof a.check === 'function', `v5.4 achievement ${id}: incomplete`);
   }
-  expect(META.version === '6.1.0' && GAME_CODENAME === "L'ÉDITION DÉFINITIVE", 'META version/codename v6.0 mismatch');
+  expect(META.version === '6.2.0' && GAME_CODENAME === "LE CONFORT ET LE SON", 'META version/codename v6.0 mismatch');
   expect(
-    META.calls === 74 && META.clues === 74 && META.endings === 20 && META.achievements === 96 && META.boardHypotheses >= 19 && META.codexTotal === 169 && META.epilogues === 8 && META.nights === 7,
+    META.calls === 74 && META.clues === 74 && META.endings === 20 && META.achievements === 104 && META.boardHypotheses >= 19 && META.codexTotal === 169 && META.epilogues === 8 && META.nights === 7,
     'META v5.4 counters mismatch',
   );
   expect(CODEX_TOTAL === 169 && CODEX_COUNTS.clues === 74 && CODEX_COUNTS.calls === 27 && CODEX_COUNTS.places === 25 && CODEX_COUNTS.characters === 26 && CODEX_COUNTS.recordings === 17, 'codex totals v6.0 mismatch');
@@ -399,25 +399,25 @@ const resetAll = (): void => {
 {
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: Record<string, string> };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
-  expect(pkg.version === '6.1.0' && lock.version === '6.1.0' && lock.packages?.['']?.version === '6.1.0', 'package/lock version must be 5.8.0');
+  expect(pkg.version === '6.2.0' && lock.version === '6.2.0' && lock.packages?.['']?.version === '6.2.0', 'package/lock version must be 5.8.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v54.ts') && (pkg.scripts.validate ?? '').includes('validate-v53.ts'), 'package.json: validate must run validate-v54.ts and historical validators');
   const sw = read('public/sw.js');
   const pwa = read('src/core/pwa.ts');
-  expect(sw.includes("const CACHE = 'tlc-shell-v6-1-0'") && sw.includes('service worker v6.1'), 'sw.js: cache/comment v6.0 missing');
+  expect(sw.includes("const CACHE = 'tlc-shell-v6-2-0'") && sw.includes('service worker v6.2'), 'sw.js: cache/comment v6.0 missing');
   expect(sw.includes("CACHE_PREFIX = 'tlc-shell-'") && sw.includes("new RegExp('^' + escaped(CACHE_PREFIX))") && sw.includes('caches.delete') && sw.includes("addEventListener('activate'"), 'sw.js: old cache purge missing');
-  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v6-1-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v6-1-0');
+  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v6-2-0'"), 'pwa.ts: CACHE_VERSION must be tlc-shell-v6-2-0');
   const html = read('index.html');
-  for (const token of ['v6.1', "L'ÉDITION DÉFINITIVE", '74 appels', '74 indices', '20 fins', '96 succès', '169 entrées', "tableau d'enquête", 'FR/EN', '6 documents illustrés']) {
+  for (const token of ['v6.2', "LE CONFORT ET LE SON", '74 appels', '74 indices', '20 fins', '104 succès', '169 entrées', "tableau d'enquête", 'FR/EN', '6 documents illustrés']) {
     expect(html.toLowerCase().includes(token.toLowerCase()), `index.html: missing ${token}`);
   }
   const readme = read('README.md');
   expect(readme.includes('## Nouveautés v5.4 — TOUT EN ANGLAIS ET LES APPELS MANQUÉS'), 'README.md: v5.4 section missing');
-  for (const token of ['6.1.0', 'tlc-shell-v6-1-0', 'validate-v54.ts', '114 Ko gzip', '74 appels', '74 indices', '20 fins', '96 succès', '169 entrées', '21 déductions', '21 hypothèses', 'appels manqués', "tableau d'enquête", '4 631', 'limites']) {
+  for (const token of ['6.2.0', 'tlc-shell-v6-2-0', 'validate-v54.ts', '114 Ko gzip', '74 appels', '74 indices', '20 fins', '104 succès', '169 entrées', '21 déductions', '21 hypothèses', 'appels manqués', "tableau d'enquête", '4 631', 'limites']) {
     expect(readme.toLowerCase().includes(token.toLowerCase()), `README.md: missing ${token}`);
   }
   const bible = read('docs/bible-narrative.md');
   expect(bible.includes('## 20. v5.4 — TOUT EN ANGLAIS ET LES APPELS MANQUÉS'), 'docs/bible-narrative.md: section 20 v5.4 missing');
-  for (const token of ['tlc-shell-v6-1-0', 'validate-v54.ts', 'ines_manques', 'ines_temoins', 'BOARD_HYPOTHESES', 'missedCluesForProfile', '4 631', '114 Ko gzip', '96 succès', '20 fins', '74 appels', '74 indices', '169 entrées', 'missedCluesForProfile', 'limites']) {
+  for (const token of ['tlc-shell-v6-2-0', 'validate-v54.ts', 'ines_manques', 'ines_temoins', 'BOARD_HYPOTHESES', 'missedCluesForProfile', '4 631', '114 Ko gzip', '104 succès', '20 fins', '74 appels', '74 indices', '169 entrées', 'missedCluesForProfile', 'limites']) {
     expect(bible.toLowerCase().includes(token.toLowerCase()), `docs/bible-narrative.md: missing ${token}`);
   }
   for (const f of ['src/core/board.ts', 'src/core/missed.ts', 'src/core/content-runtime.ts', 'src/ui/board.ts', 'src/ui/missed.ts', 'src/data/calls/missed.ts', 'src/i18n/en-content.ts', 'src/v5_4.css', 'scripts/validate-v54.ts']) {
@@ -433,7 +433,7 @@ const resetAll = (): void => {
     const html = read('dist/index.html');
     const assets = readdirSync('dist/assets');
     const indexMatch = /assets\/(index-[A-Za-z0-9_-]+\.js)/.exec(html);
-    const appFile = assets.find((f) => /^app-.*\.js$/.test(f));
+    const appFile = assets.find((f) => /^app-(?!en-).*\.js$/.test(f));
     const profilesFile = assets.find((f) => /^profiles-screen-.*\.js$/.test(f));
     const menuFile = assets.find((f) => /^menu-.*\.js$/.test(f));
     const enFile = assets.find((f) => /^en-content-.*\.js$/.test(f));
@@ -457,7 +457,7 @@ const resetAll = (): void => {
       expect(assets.some((f) => f.startsWith(`${prefix}-`) && f.endsWith('.js')), `dist/assets: ${prefix} chunk missing`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v6-1-0'), 'dist/sw.js: cache v6.0 missing');
+    expect(swDist.includes('tlc-shell-v6-2-0'), 'dist/sw.js: cache v6.0 missing');
     expect(/en-content-[A-Za-z0-9_-]+\.js/.test(swDist) && /board-[A-Za-z0-9_-]+\.js/.test(swDist) && /missed-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js: lazy v5.4 chunks not precached');
     expect(swDist.includes('art/rooms/salle-calme.svg') && swDist.includes('art/docs/rh_nora.svg'), 'dist/sw.js: illustrations must be precached');
     const precacheCount = swDist.split('"./').length - 1;

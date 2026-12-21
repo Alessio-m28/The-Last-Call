@@ -1,5 +1,5 @@
 /**
- * v5.0 — ÉDITION DÉFINITIVE checks (Node).
+ * v5.0 — LE CONFORT ET LE SON checks (Node).
  *
  * 1. Sept épilogues jouables : structure, textes, sons, choix, durée, cohérence, déblocage.
  * 2. Dossier Bellgrave : 104 entrées, découvertes cumulées, flou des inconnues, mobile.
@@ -420,7 +420,7 @@ function SETTINGS_CLASS_KEYS_OK(): boolean {
   expect(Object.keys(CLUES).filter((id) => !['opt_cafe_minuit', 'opt_neige_comptait', 'opt_orage_2011', 'opt_bande_zero', 'opt_derniere_sonnerie'].includes(id) && !id.startsWith('mf_') && id !== 'out_ines_pause' && id !== 'out_helene_depot' && !id.startsWith('n11_')).length === 53, '49 historical clues + 4 night 7 clues must stay intact');
   expect(Object.keys(ENDINGS).length === 20 && ENDING_COUNT === 20 && !!ENDINGS.l_emetteur && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins && !!ENDINGS.loop_echo && !!ENDINGS.premier_appel && !!ENDINGS.dernier_operateur && !!ENDINGS.le_fil, '18 endings expected (7 historical + echo_zero + rekindle + 4 Inès + loop_echo + premier_appel + dernier_operateur + le_fil)');
   for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil']) expect(!!ENDINGS[id], `historical ending ${id} missing`);
-  expect(ACHIEVEMENTS.length === 96 && ACHIEVEMENTS.filter((a) => ['missed_first', 'missed_three', 'missed_all', 'board_link', 'board_hypothesis', 'board_stars'].includes(a.id)).length === 6, `80 achievements expected (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v6.0), got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 104 && ACHIEVEMENTS.filter((a) => ['missed_first', 'missed_three', 'missed_all', 'board_link', 'board_hypothesis', 'board_stars'].includes(a.id)).length === 6, `80 achievements expected (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v6.0), got ${ACHIEVEMENTS.length}`);
   expect(Object.keys(RECORDINGS).length === 17, `15 recordings must stay intact, got ${Object.keys(RECORDINGS).length}`);
   expect(Object.keys(DOCS).length === 20, `20 documents expected, got ${Object.keys(DOCS).length}`);
   expect(SAVE_VERSION_CHECK === 1, 'save version must stay 1');
@@ -557,15 +557,15 @@ function SETTINGS_CLASS_KEYS_OK(): boolean {
     [codexSrc.includes('readLocalSaveStates') && codexSrc.includes('persistCodexDiscovery') && codexSrc.includes('codexCardModel'), 'codex.ts: persistence/display helpers missing'],
     [a11ySrc.includes('exposeA11yTestApi') && a11ySrc.includes('__TLC_A11Y__') && a11ySrc.includes('auditA11y'), 'a11y.ts: browser test API missing'],
     [v5Css.includes('.postlude__spot') && v5Css.includes('.ending-card__postlude') && v5Css.includes('.ending__postlude'), 'v5.css: epilogue styles missing'],
-    [swSrc.includes("const CACHE = 'tlc-shell-v6-1-0'"), 'sw.js: cache not bumped to v6.1.0'],
-    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v6-1-0'"), 'pwa.ts: cache version not bumped to v6.1.0'],
-    [pkg.version === '6.1.0', `package.json version is ${pkg.version}, expected 5.8.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v6-2-0'"), 'sw.js: cache not bumped to v6.2.0'],
+    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v6-2-0'"), 'pwa.ts: cache version not bumped to v6.2.0'],
+    [pkg.version === '6.2.0', `package.json version is ${pkg.version}, expected 5.8.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v50.ts'), 'package.json: validate script must run validate-v50.ts'],
-    [htmlSrc.includes('v6.1') && htmlSrc.includes("L'ÉDITION DÉFINITIVE") && htmlSrc.includes('74 appels') && htmlSrc.includes('74 indices') && htmlSrc.includes('20 fins') && htmlSrc.includes('96 succès') && htmlSrc.includes('8 épilogues jouables') && htmlSrc.includes('Dossier Bellgrave') && htmlSrc.includes('169 entrées'), 'index.html: v6.0 meta/counters missing'],
+    [htmlSrc.includes('v6.2') && htmlSrc.includes("LE CONFORT ET LE SON") && htmlSrc.includes('74 appels') && htmlSrc.includes('74 indices') && htmlSrc.includes('20 fins') && htmlSrc.includes('104 succès') && htmlSrc.includes('8 épilogues jouables') && htmlSrc.includes('Dossier Bellgrave') && htmlSrc.includes('169 entrées'), 'index.html: v6.0 meta/counters missing'],
     [readme.includes('## Nouveautés v5.1') && readme.includes('tlc-shell-v5-1-0') && readme.includes('5.1.0') && readme.includes('validate-v51.ts') && readme.includes('52 appels') && readme.includes('54 indices') && readme.includes('8 fins') && readme.includes('109 entrées'), 'README.md: v5.1 section incomplete'],
     [bible.includes('## 17. v5.1') && bible.includes('PLUS BEAU, PLUS VIVANT') && bible.includes('echo_zero') && bible.includes('6 interludes') && bible.includes('52 appels') && bible.includes('54 indices') && bible.includes('8 fins'), 'docs/bible-narrative.md: section 17 v5.1 missing or incomplete'],
-    [readme.includes('v5.0') && readme.includes('ÉDITION DÉFINITIVE') && readme.includes('épilogues jouables') && readme.includes('Dossier Bellgrave') && readme.includes('tlc-shell-v5-1-0') && readme.includes('5.1.0') && readme.includes('validate-v50.ts') && readme.includes('Police lisible') && /sans minutage/i.test(readme) && /sous-titres sonores/i.test(readme) && readme.includes('47 appels') && readme.includes('49 indices') && readme.includes('7 fins') && readme.includes('26 succès'), 'README.md: v5.0 section/documentation incomplete'],
-    [bible.includes('## 16. v5.0') && bible.includes('ÉDITION DÉFINITIVE') && bible.includes('épilogues jouables') && bible.includes('Dossier Bellgrave') && /sans minutage/i.test(bible) && /sous-titres sonores/i.test(bible) && /limites/i.test(bible) && bible.includes('47 appels') && bible.includes('49 indices') && bible.includes('7 fins') && bible.includes('26 succès'), 'docs/bible-narrative.md: section 16 v5.0 missing or incomplete'],
+    [readme.includes('v5.0') && readme.includes('LE CONFORT ET LE SON') && readme.includes('épilogues jouables') && readme.includes('Dossier Bellgrave') && readme.includes('tlc-shell-v5-1-0') && readme.includes('5.1.0') && readme.includes('validate-v50.ts') && readme.includes('Police lisible') && /sans minutage/i.test(readme) && /sous-titres sonores/i.test(readme) && readme.includes('47 appels') && readme.includes('49 indices') && readme.includes('7 fins') && readme.includes('26 succès'), 'README.md: v5.0 section/documentation incomplete'],
+    [bible.includes('## 16. v5.0') && bible.includes('LE CONFORT ET LE SON') && bible.includes('épilogues jouables') && bible.includes('Dossier Bellgrave') && /sans minutage/i.test(bible) && /sous-titres sonores/i.test(bible) && /limites/i.test(bible) && bible.includes('47 appels') && bible.includes('49 indices') && bible.includes('7 fins') && bible.includes('26 succès'), 'docs/bible-narrative.md: section 16 v5.0 missing or incomplete'],
     [existsSync('src/data/postludes.ts') && existsSync('src/data/codex.ts') && existsSync('src/core/codex.ts') && existsSync('src/core/postlude.ts') && existsSync('src/core/a11y.ts') && existsSync('src/ui/postlude.ts') && existsSync('src/v5.css'), 'v5.0 source files missing'],
   ];
   for (const [cond, msg] of wiring) expect(cond, msg);

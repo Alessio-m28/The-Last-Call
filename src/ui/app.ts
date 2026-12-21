@@ -3412,6 +3412,17 @@ export class App implements Runtime {
   }
 
   private showBoot(): void {
+    // v6.2 — retour en arrière rapide : le boot déjà vu ne se rejoue pas.
+    if (document.documentElement.classList.contains('from-bfcache')) {
+      Audio.init(this.settings);
+      this.audioReady = true;
+      Audio.applySettings(this.settings);
+      Audio.setNight(1);
+      Audio.music('menu');
+      Audio.ambience_('lobby');
+      Audio.setRain(true);
+      return;
+    }
     const bar = h('i');
     const pct = h('b', { text: '00' });
     const status = h('div', { class: 'boot__status', text: t('INITIALISATION DU CENTRAL', 'INITIALISING THE SWITCHBOARD') });
@@ -3428,7 +3439,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: t('v6.1 — L’ÉDITION DÉFINITIVE', 'v6.1 — THE DEFINITIVE EDITION') }),
+          h('span', { text: t('v6.2 — LE CONFORT ET LE SON', 'v6.2 — COMFORT AND SOUND') }),
           h('span', { text: t('AUDIO WEB SYNTHÉTISÉ', 'SYNTHESISED WEB AUDIO') }),
           h('span', { text: t('SAUVEGARDE LOCALE', 'LOCAL SAVE') }),
         ]),

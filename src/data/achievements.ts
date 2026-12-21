@@ -20,6 +20,8 @@ import { allProfilesUsed, profileGet } from '../core/profile';
 import { missedPlayedCount } from '../core/missed';
 import { loadBoard } from '../core/board';
 import { loadLoopStore } from '../core/loop';
+import { freeListenAchievementIds, loadFreeListenStore } from '../core/free-listen';
+import { audioV62AchievementIds, loadAudioV62Store } from '../core/audio-v62-store';
 
 export interface AchievementDef {
   id: string;
@@ -823,5 +825,70 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     descriptionEn: 'Gather “The Last Call”, “The Last Night” and “Clear Dawn”.',
     secret: true,
     check: (_state, endings) => [NIGHT11_PERFECT_ENDING_ID, 'echo_zero', NIGHT11_ENDING_ID].every((id) => endings.includes(id)),
+  },
+  // ── v6.2 — huit nouveaux succès : écoute libre (3), confort audio (5) ─────
+  {
+    id: 'fl_first',
+    title: 'Premier rappel',
+    titleEn: 'First replay',
+    description: 'Réécouter un premier appel en mode Écoute libre.',
+    descriptionEn: 'Replay a first call in Free listen mode.',
+    check: () => loadFreeListenStore().played.length >= 1,
+  },
+  {
+    id: 'fl_night',
+    title: 'Une nuit au complet',
+    titleEn: 'A whole night',
+    description: 'Écouter tous les appels d’une même nuit en Écoute libre.',
+    descriptionEn: 'Listen to every call of one night in Free listen.',
+    check: () => freeListenAchievementIds(loadFreeListenStore()).includes('fl_night'),
+  },
+  {
+    id: 'fl_all',
+    title: 'Les douze nuits en boucle',
+    titleEn: 'All twelve nights on loop',
+    description: 'Écouter tous les appels des 12 nuits en Écoute libre.',
+    descriptionEn: 'Listen to every call of all 12 nights in Free listen.',
+    check: () => freeListenAchievementIds(loadFreeListenStore()).includes('fl_all'),
+  },
+  {
+    id: 'aud_mix',
+    title: 'Table de mixage',
+    titleEn: 'Mixing desk',
+    description: 'Régler séparément la voix, l’ambiance et les effets sonores.',
+    descriptionEn: 'Adjust voice, ambience and sound effects separately.',
+    check: () => audioV62AchievementIds(loadAudioV62Store()).includes('aud_mix'),
+  },
+  {
+    id: 'aud_mute',
+    title: 'Silence radio',
+    titleEn: 'Radio silence',
+    description: 'Activer la sourdine générale.',
+    descriptionEn: 'Turn on the master mute.',
+    check: () => audioV62AchievementIds(loadAudioV62Store()).includes('aud_mute'),
+  },
+  {
+    id: 'aud_nappes',
+    title: 'Cinq chambres d’écho',
+    titleEn: 'Five echo chambers',
+    description: 'Entendre les nappes dédiées de cinq nuits différentes.',
+    descriptionEn: 'Hear the dedicated pads of five different nights.',
+    check: () => audioV62AchievementIds(loadAudioV62Store()).includes('aud_nappes'),
+  },
+  {
+    id: 'aud_call_sfx',
+    title: 'Décroché, raccroché',
+    titleEn: 'Picked up, hung up',
+    description: 'Entendre les six sons d’appel : décrocher, tonalité, grésillement, respiration, souffle de ligne et raccrocher.',
+    descriptionEn: 'Hear all six call sounds: pickup, dial tone, crackle, breathing, line hiss and hangup.',
+    check: () => audioV62AchievementIds(loadAudioV62Store()).includes('aud_call_sfx'),
+  },
+  {
+    id: 'aud_subs',
+    title: 'Ligne sous-titrée',
+    titleEn: 'Subtitled line',
+    description: 'Entendre un son d’appel avec les sous-titres sonores activés.',
+    descriptionEn: 'Hear a call sound with sound subtitles turned on.',
+    check: () => audioV62AchievementIds(loadAudioV62Store()).includes('aud_subs'),
   },
 ];

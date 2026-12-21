@@ -1,4 +1,5 @@
 import { Audio } from '../core/audio';
+import { audioV62AchievementIds, loadAudioV62Store, markAudioMuted, markAudioTweak } from '../core/audio-v62-store';
 import { SaveSystem } from '../core/save';
 import type { SaveMeta, Settings } from '../core/types';
 import { dateString, durationString, h } from '../core/util';
@@ -332,7 +333,7 @@ export class Menus {
         h('section', { class: 'menu__hero' }, [
           h('div', { class: 'menu__eyebrow', text: 'SURVIVAL HORROR 3D — CENTRE 911 DE BELLGRAVE' }),
           h('h1', { class: 'menu__title' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
-          h('div', { class: 'menu__tagline mono', text: t('L’ÉDITION DÉFINITIVE — ÉDITION 6.1', 'THE DEFINITIVE EDITION — EDITION 6.1') }),
+          h('div', { class: 'menu__tagline mono', text: t('LE CONFORT ET LE SON — ÉDITION 6.2', 'COMFORT AND SOUND — EDITION 6.2') }),
           h('p', {
             class: 'menu__line',
             text: 'Bellgrave, 23 h 00. Un enfant a appelé pendant l’incendie de 2011. Personne n’a décroché. Quinze ans plus tard, il prend le poste. La ligne est toujours ouverte.',
@@ -372,7 +373,7 @@ export class Menus {
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: t('THE LAST CALL — v6.1 L’ÉDITION DÉFINITIVE · 20 FINS, 96 SUCCÈS, CAUCHEMAR, ACCESSIBILITÉ · NIGHTMARE CUT 3D', 'THE LAST CALL — v6.1 THE DEFINITIVE EDITION · 20 ENDINGS, 96 ACHIEVEMENTS, NIGHTMARE, ACCESSIBILITY · NIGHTMARE CUT 3D') }),
+        h('span', { text: t('THE LAST CALL — v6.2 LE CONFORT ET LE SON · 20 FINS, 104 SUCCÈS, ÉCOUTE LIBRE, AUDIO SÉPARÉ, ACCESSIBILITÉ · NIGHTMARE CUT 3D', 'THE LAST CALL — v6.2 COMFORT AND SOUND · 20 ENDINGS, 104 ACHIEVEMENTS, FREE LISTEN, SEPARATE AUDIO, ACCESSIBILITY · NIGHTMARE CUT 3D') }),
         h('span', { text: `${t('FINS', 'ENDINGS')} ${found.length} / ${ENDING_COUNT}` }),
         h('span', { text: `${t('SUCCÈS', 'ACHIEVEMENTS')} ${achievements.length} / ${META.achievements}` }),
         h('span', { text: `${t('ANOMALIES', 'ANOMALIES')} ${anomalyTotal} / ${ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT}` }),
@@ -450,6 +451,8 @@ export class Menus {
     archivesBtn.setAttribute('data-menu-archives', '1');
     const projectionBtn = decorate(button(t('Salle de projection', 'Projection room'), '', () => void this.showProjection()), t('Revoyez les 43 cinématiques illustrées : pause, chapitres, reprise', 'Replay all 43 illustrated cutscenes: pause, chapters, resume'), t('CINÉMATHÈQUE', 'CUTSCENES'), '▷');
     const listenBtn = decorate(button(t('Mode écoute', 'Listen mode'), '', () => void this.showListen()), t('Relire les bandes avec sous-titres, pause et vitesse', 'Replay tapes with subtitles, pause and speed'), `${META.codexRecordings} ${t('bandes', 'tapes')}`, '♫');
+    const freeListenBtn = decorate(button(t('Écoute libre', 'Free listen'), '', () => void this.showFreeListen()), t('Rejouez n’importe quel appel des 12 nuits depuis le Dossier : transcription, son, progression par nuit, hors ligne', 'Replay any call of the 12 nights from the Dossier: transcript, sound, progress per night, offline'), t('12 NUITS', '12 NIGHTS'), '☊');
+    freeListenBtn.setAttribute('data-menu-freelisten', '1');
     const loadBtn = decorate(button(t('Sauvegardes', 'Saves'), '', () => this.showSlots('load')), t('Charger une sauvegarde locale', 'Load a local save'), '', '▤');
     const achBtn = decorate(button(t('Succès & carrière', 'Achievements & career'), '', () => void this.showAchievements()), t('Progression, statistiques et records', 'Progress, statistics and records'), `${achievements.length} / ${META.achievements}`, '★');
     const guideBtn = decorate(button(t('Guide du poste 04', 'Desk 04 guide'), '', () => this.actions.onGuide()), t('Aide, commandes, conseils de nuit', 'Help, controls, night tips'), '', '?');
@@ -457,7 +460,7 @@ export class Menus {
     const creditsBtn = decorate(button(t('Crédits', 'Credits'), '', () => this.showCredits()), t('Générique et mentions', 'Credits and notices'), '', '·');
 
     page.appendChild(section(t('DÉFIS', 'CHALLENGES'), [cauchemarBtn, nuitBlaqueBtn, ngMasteryBtn, listenLineBtn, loopBtn]));
-    page.appendChild(section(t('NUITS, ARCHIVES & SAUVEGARDES', 'NIGHTS, ARCHIVES & SAVES'), [nightsBtn, ...(n7Btn ? [n7Btn] : []), archivesBtn, projectionBtn, listenBtn, loadBtn]));
+    page.appendChild(section(t('NUITS, ARCHIVES & SAUVEGARDES', 'NIGHTS, ARCHIVES & SAVES'), [nightsBtn, ...(n7Btn ? [n7Btn] : []), archivesBtn, freeListenBtn, projectionBtn, listenBtn, loadBtn]));
     page.appendChild(section(t('AIDE & COMPLÉMENTS', 'HELP & EXTRAS'), [achBtn, guideBtn, storyBtn, creditsBtn]));
     root.appendChild(page);
     this.present(root);
@@ -1250,6 +1253,22 @@ export class Menus {
     this.present(root);
   }
 
+  /** v6.2 — mode Écoute libre : n'importe quel appel des 12 nuits, transcription, son, progression. */
+  async showFreeListen(initialCallId?: string, fromCodex = false): Promise<void> {
+    this.stopMenuAmbience();
+    this.host.innerHTML = '';
+    Audio.music('menu');
+    const { renderFreeListen } = await import('./free-listen');
+    await renderFreeListen(this.host, {
+      initialCallId,
+      onBack: () => {
+        if (fromCodex) void this.showCodex('calls');
+        else this.showMain();
+      },
+      onAchievement: (id) => this.actions.onAchievement?.(id),
+    });
+  }
+
   /** v5.7 — mode Archives : réécoute des appels entendus, sous-titres, annotation, saut au Dossier. */
   async showArchives(initialCallId?: string): Promise<void> {
     this.stopMenuAmbience();
@@ -1356,10 +1375,15 @@ export class Menus {
     const redThreadTab = { key: 'redthread' as const, label: t('Fil rouge', 'Red thread'), total: 10 };
     const allTabs: Array<{ key: CodexTabKey; label: string; total: number }> = [...entryTabs, planTab, anomalyTab, boardTab, missedTab, outgoingTab, redThreadTab];
     const root = h('div', { class: 'screen codex-screen' });
+    const codexFlBtn = button(t('Écoute libre', 'Free listen'), 'ghost small codex-freelisten-btn', () => {
+      Audio.sfx('click');
+      void this.showFreeListen(undefined, true);
+    });
+    codexFlBtn.dataset.codexFreelisten = '1';
     root.appendChild(
       h('div', { class: 'topbar' }, [
         h('div', { class: 'topbar__brand' }, [h('span', { class: 'topbar__title', text: t('DOSSIER BELLGRAVE', 'BELLGRAVE DOSSIER') }), h('span', { class: 'topbar__sub', text: 'THE LAST CALL' })]),
-        button(t('Retour', 'Back'), 'ghost small', () => this.showMain()),
+        h('div', { class: 'btn-row topbar__actions' }, [codexFlBtn, button(t('Retour', 'Back'), 'ghost small', () => this.showMain())]),
       ]),
     );
     const page = h('div', { class: 'page codex-page' });
@@ -1380,6 +1404,19 @@ export class Menus {
         h('div', { class: 'codex-summary__big' }, [h('b', { text: String(discovery.total) }), h('span', { text: ` / ${total} ${t('entrées découvertes', 'entries discovered')}` })]),
         h('div', { class: 'codex-summary__bar', 'aria-hidden': 'true' }, [h('i', { style: `width:${Math.round((discovery.total / total) * 100)}%` })]),
         h('div', { class: 'codex-summary__counts mono small' }, [...entryTabs, anomalyTab, boardTab, missedTab, outgoingTab].map((tb) => h('span', { 'data-codex-count': tb.key, text: `${tb.label} ${foundSets[tb.key].size} / ${tb.total}` }))),
+      ]),
+    );
+    // v6.2 — Écoute libre accessible directement depuis le Dossier (tous les appels des 12 nuits).
+    const codexFlOpen = button(t('Ouvrir l’écoute libre', 'Open free listen'), 'primary small', () => {
+      Audio.sfx('click');
+      void this.showFreeListen(undefined, true);
+    });
+    codexFlOpen.dataset.codexFreelistenOpen = '1';
+    page.appendChild(
+      h('div', { class: 'notice codex-freelisten-note', 'data-codex-freelisten-note': '1' }, [
+        h('strong', { text: t('Écoute libre. ', 'Free listen. ') }),
+        h('span', { text: t('Rejouez n’importe quel appel des 12 nuits, même sans sauvegarde : transcription, son et progression par nuit, hors ligne. ', 'Replay any call of the 12 nights, even without a save: transcript, sound and progress per night, offline. ') }),
+        codexFlOpen,
       ]),
     );
     const tabbar = h('div', { class: 'codex-tabs', role: 'tablist', 'aria-label': t('Sections du dossier Bellgrave', 'Bellgrave dossier sections'), 'data-arrow-nav': '1' });
@@ -1707,16 +1744,24 @@ export class Menus {
     const page = h('div', { class: 'page' });
     page.appendChild(h('div', { class: 'page__head' }, [h('h2', { text: 'Paramètres' }), h('p', { text: 'Le son fait partie du jeu. Un casque rend les silences plus nets.' })]));
     const form = h('div', { class: 'settings' });
+    const unlockAudio = (): void => {
+      for (const id of audioV62AchievementIds(loadAudioV62Store())) this.actions.onAchievement?.(id);
+    };
 
+    // v6.2 — voix, ambiance et effets séparés, avec sourdine dédiée.
     const slider = (label: string, key: 'master' | 'music' | 'sfx' | 'ambience' | 'voice', hint?: string) => {
       const value = h('span', { class: 'mono small', text: `${Math.round(this.settings[key] * 100)} %` });
-      const input = h('input', { class: 'range', type: 'range', min: '0', max: '100', step: '1', value: String(Math.round(this.settings[key] * 100)), 'aria-label': label }) as HTMLInputElement;
+      const input = h('input', { class: 'range', type: 'range', min: '0', max: '100', step: '1', value: String(Math.round(this.settings[key] * 100)), 'aria-label': label, 'data-audio-slider': key }) as HTMLInputElement;
       input.addEventListener('input', () => {
         this.settings[key] = Number(input.value) / 100;
         value.textContent = `${input.value} %`;
         this.actions.onSettings(this.settings);
+        if (key === 'voice' || key === 'ambience' || key === 'sfx') {
+          markAudioTweak(key);
+          unlockAudio();
+        }
       });
-      return h('div', { class: 'setting-row' }, [
+      return h('div', { class: 'setting-row', 'data-setting': key }, [
         h('div', { class: 'label' }, [label, hint ? h('small', { text: hint }) : null]),
         h('div', {}, [input, value]),
       ]);
@@ -1724,9 +1769,9 @@ export class Menus {
 
     form.appendChild(slider('Volume général', 'master'));
     form.appendChild(slider('Musique', 'music', 'Boucles discrètes du menu et de la tension'));
-    form.appendChild(slider('Effets sonores', 'sfx', 'Téléphones, pas, portes, bruits du bâtiment'));
-    form.appendChild(slider('Ambiance', 'ambience', 'Néon, pluie, vent et bourdonnements propres à chaque nuit'));
-    form.appendChild(slider('Voix', 'voice', 'Souffles et textures vocales. Aucune voix n’est enregistrée : le jeu est intégralement écrit.'));
+    form.appendChild(slider('Effets sonores', 'sfx', 'Téléphones, sons d’appel, pas, portes, bruits du bâtiment'));
+    form.appendChild(slider('Ambiance', 'ambience', 'Nappes dédiées à chaque nuit : néon, pluie, vent et bourdonnements'));
+    form.appendChild(slider('Voix', 'voice', 'Voix des appels (panoramique stéréo) et textures vocales. Aucune voix n’est enregistrée.'));
 
     const toggleRow = (
       label: string,
@@ -1748,18 +1793,23 @@ export class Menus {
     ) => {
       const input = h('input', { type: 'checkbox', disabled }) as HTMLInputElement;
       input.checked = !!this.settings[key];
+      input.dataset.setting = key;
       input.addEventListener('change', () => {
         (this.settings as unknown as Record<string, boolean>)[key] = input.checked;
         this.actions.onSettings(this.settings);
+        if (key === 'muted' && input.checked) {
+          markAudioMuted();
+          unlockAudio();
+        }
       });
-      return h('div', { class: 'setting-row' }, [
+      return h('div', { class: 'setting-row', 'data-setting': key }, [
         h('div', { class: 'label' }, [label, h('small', { text: hint })]),
         h('label', { class: `check${disabled ? ' disabled' : ''}` }, [input, h('span', { text: disabled ? 'Indisponible sur cet appareil' : onText })]),
       ]);
     };
 
     form.appendChild(
-      toggleRow('Couper tout le son', 'Coupe la musique, les effets et les ambiances. Le jeu reste jouable.', 'muted', 'Son coupé'),
+      toggleRow('Couper tout le son', 'Sourdine : coupe la musique, les effets et les ambiances. Le jeu reste jouable.', 'muted', 'Son coupé'),
     );
     form.appendChild(
       toggleRow('Audio réduit (mobile)', 'Moins de voix simultanées, pas de réverbération ni d’effets aléatoires.', 'reducedAudio', 'Activé'),
@@ -2039,7 +2089,7 @@ export class Menus {
     );
     const page = h('div', { class: 'page credits' });
     page.append(
-      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v6.1 L’Édition définitive · Nightmare Cut' })]),
+      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v6.2 Le confort et le son · Nightmare Cut' })]),
       h('div', {}, [
         h('h3', { text: 'Conception & écriture' }),
         h('p', { text: 'Scénario original, personnages, douze nuits (de la nuit 0 à la nuit 11) et vingt fins écrits pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),

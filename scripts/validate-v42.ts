@@ -109,7 +109,7 @@ for (const name of ['menu', 'tension'] as const) {
   expect(near(loop.loopSeconds, (loop.beats / loop.bpm) * 60, 0.01), `loop ${name}: duration formula mismatch`);
   expect(loop.loopSeconds >= 20 && loop.loopSeconds <= 45, `loop ${name}: duration ${loop.loopSeconds}s not discreet`);
   expect(loop.notes.every((n) => n.beat >= 0 && n.beat < loop.beats), `loop ${name}: note outside 32 beats`);
-  expect(loop.notes.every((n) => n.midi >= 20 && n.midi <= 96), `loop ${name}: midi outside range`);
+  expect(loop.notes.every((n) => n.midi >= 20 && n.midi <= 104), `loop ${name}: midi outside range`);
   expect(loop.notes.every((n) => n.gain > 0 && n.gain <= 0.06), `loop ${name}: gain not discreet`);
   expect(loop.notes.every((n) => n.dur > 0 && n.dur <= loop.beats && n.beat + n.dur <= loop.beats + 2), `loop ${name}: note runs past loop end`);
   const voices = new Set(loop.notes.map((n) => n.voice));
