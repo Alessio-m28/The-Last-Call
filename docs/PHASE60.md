@@ -23,7 +23,7 @@ Les modes historiques (Nuit blanche, La Boucle, nuit 9, nuit 10) restent inchang
   - Session C (FR, sans `l_emetteur`) : option « Tenir l'aube » absente, 19e fin seule, `aube_claire` absente.
   - Session D (FR, Nouvelle partie +) : règles 11 nuits / 33 écoutes / 100 pts / top 10, 33 réponses justes, score **4 400**, maîtrise **100 %**, 11 nuits, badges déjà entendu (8) et nouveau (25), top 10 à 1 entrée, 4 succès `ngplus_*`, `tlc.ngplus.v1` séparé, reprise de la course après rechargement sur l'écoute 2 avec 100 pts, sauvegardes anciennes intactes.
   - Session E (EN) : menu THE LAST NIGHT / 20 ENDINGS / Mastery, accueil, cinématique et briefing EN, nuit 11 complète jusqu'à `aube_claire` « CLEAR DAWN », écran règles et première écoute de Nouvelle partie + en anglais.
-- **Site déployé** : à compléter après exécution.
+- **Site déployé** (`https://alessio-m28.github.io/The-Last-Call/`, commit `7e3a2fd`) : `sw.js` distant en **`tlc-shell-v6-0-0`** (service worker v6.0), `index.html` en ligne identique octet pour octet au `dist/index.html` du build (3 034 octets, `index-DHpcfppA.js`), service worker actif et page contrôlée, `caches.keys()` = `["tlc-shell-v6-0-0"]` uniquement, illustrations `n11-dawn.svg`, `n11-hall.svg`, `n11-studio.svg`, `n11-thread.svg` précachées, 167 fichiers précachés. **Playwright sur le site déployé : 44 / 44 contrôles OK**, 0 erreur JS sur les 5 sessions (mêmes parcours FR/EN : nuit 11 parfaite → `aube_claire`, 19e fin avec erreur et sans `l_emetteur`, Nouvelle partie + 4 400 pts / 100 % / reprise, anciennes sauvegardes intactes).
 
 ## Limites
 
