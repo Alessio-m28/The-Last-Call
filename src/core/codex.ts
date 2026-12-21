@@ -16,6 +16,7 @@ import { loadNight8State } from './night8';
 import { loadNight0State } from './night0';
 import { loadNight9State } from './night9';
 import { loadNight10State } from './night10';
+import { loadNight11State } from './night11';
 
 export const CODEX_STORAGE_KEY = 'tlc.codex.v1';
 /** v5.2 — le plan interactif a été consulté (débloque le succès Cartographe). */
@@ -156,12 +157,12 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
     for (const l of s.lines ?? []) texts.push(l);
     for (const n of s.notes ?? []) texts.push(n);
   }
-  for (const c of clues) if (!(c in CLUES)) clues.delete(c);
-  for (const r of recordings) if (!(r in RECORDINGS)) recordings.delete(r);
-  for (const c of calls) if (!(c in CALLS)) calls.delete(c);
-  for (const d of docs) if (!(d in DOCS)) docs.delete(d);
   // Seuls les appels marquants du dossier sont listés.
   const notableCallIds = new Set(CODEX_CALLS.map((c) => c.id));
+  for (const c of clues) if (!(c in CLUES)) clues.delete(c);
+  for (const r of recordings) if (!(r in RECORDINGS)) recordings.delete(r);
+  for (const c of calls) if (!(c in CALLS) && !notableCallIds.has(c)) calls.delete(c);
+  for (const d of docs) if (!(d in DOCS)) docs.delete(d);
 
   const flagAny = (prefix: string) => [...flags].some((f) => f === prefix || f.startsWith(prefix));
   const hasText = (prefix: string) => texts.some((t) => t === prefix || t.startsWith(prefix));
@@ -173,6 +174,8 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   let n9Clues: string[] = [];
   let n10Calls: string[] = [];
   let n10Clues: string[] = [];
+  let n11Calls: string[] = [];
+  let n11Clues: string[] = [];
   try {
     n8Calls = loadNight8State().callsDone;
     n0Calls = loadNight0State().callsDone;
@@ -183,9 +186,13 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
     const st10 = loadNight10State();
     n10Calls = st10.callsDone;
     n10Clues = st10.clues;
+    const st11 = loadNight11State();
+    n11Calls = st11.callsDone;
+    n11Clues = st11.clues;
   } catch {
     /* stockage indisponible */
   }
+  for (const c of [...n8Calls, ...n0Calls, ...n9Calls, ...n10Calls, ...n11Calls]) calls.add(c);
 
   const characters = new Set<string>();
   if (hasState || seenEndings.size > 0) characters.add('leo');
@@ -237,6 +244,9 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   if (n10Calls.includes('n10_c05') || n10Calls.includes('n10_c08') || n10Clues.includes('n10_nora_emission') || ending('l_emetteur')) characters.add('nora_emission');
   if (n10Calls.includes('n10_c07') || n10Clues.includes('n10_verite_suture') || ending('l_emetteur')) characters.add('directeur_suture');
   if (n10Calls.includes('n10_c03') || n10Clues.includes('n10_antenne_relais')) characters.add('antenniste');
+  // v6.0 — personnages et lieux de la nuit 11 « La dernière nuit ».
+  if (n11Calls.includes('n11_c09') || n11Clues.includes('n11_nom_dit') || ending('la_derniere_nuit') || ending('aube_claire')) characters.add('nora_derniere_ligne');
+  if (n11Calls.includes('n11_c01') || n11Calls.includes('n11_c05') || n11Clues.includes('n11_ilya_passe') || ending('la_derniere_nuit') || ending('aube_claire')) characters.add('leo_derniere_nuit');
 
   const places = new Set<string>(rooms);
   // v5.7 — lieux des appels sortants et de la nuit 8.
@@ -249,6 +259,8 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   if (n10Calls.includes('n10_c03') || n10Calls.includes('n10_c01') || ending('l_emetteur')) places.add('antenne_bellgrave');
   if (n10Calls.includes('n10_c01') || n10Calls.includes('n10_c06') || ending('l_emetteur')) places.add('studio_044');
   if (n10Calls.includes('n10_c03') || n10Calls.includes('n10_c08') || ending('l_emetteur')) places.add('relais_mireval');
+  if (n11Calls.includes('n11_c01') || n11Clues.includes('n11_dossier_final') || ending('la_derniere_nuit') || ending('aube_claire')) places.add('hall_derniere_nuit');
+  if (n11Calls.includes('n11_c07') || n11Calls.includes('n11_c08') || n11Clues.includes('n11_nuit_incendie') || ending('aube_claire')) places.add('cage_tilleuls_2011');
 
   const stored = normalizeCodexStored(input.stored);
   const mergedClues = uniq([...clues, ...stored.clues]);

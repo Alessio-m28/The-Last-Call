@@ -1,0 +1,109 @@
+/* v6.0 — NUIT 11 « LA DERNIÈRE NUIT » : mise en scène, choix et fin parfaite. */
+.night0[data-night11-screen] .n0-stage--cine .n0-title,
+.night0[data-night11-screen] .n0-eyebrow {
+  letter-spacing: 0.06em;
+}
+.night0[data-night11-screen] .n0-call__tag {
+  white-space: nowrap;
+}
+.night0[data-night11-screen] .n0-secret {
+  border-color: rgba(255, 176, 80, 0.55);
+}
+.night0[data-night11-screen] .n0-choice.n11-choice--aube {
+  border-color: rgba(255, 214, 140, 0.75);
+  box-shadow: 0 0 0 1px rgba(255, 214, 140, 0.25), 0 0 22px rgba(255, 200, 120, 0.12);
+}
+.night0[data-night11-screen] .n0-choice.n11-choice--wrong {
+  border-color: rgba(160, 70, 60, 0.45);
+}
+.n11-done {
+  position: relative;
+  overflow: hidden;
+}
+.n11-done__bg {
+  filter: saturate(0.95) brightness(0.72);
+  transform: scale(1.03);
+  transition: transform 1.2s ease, filter 1.2s ease;
+}
+.n11-ending--perfect .n11-done__bg {
+  filter: saturate(1.05) brightness(0.92);
+  transform: scale(1);
+}
+.n11-done__rays {
+  position: absolute;
+  inset: -20% -10% auto 30%;
+  height: 120%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 70% 18%, rgba(255, 219, 160, 0.35), transparent 58%);
+  mix-blend-mode: screen;
+}
+.n11-ending--perfect .n0-title {
+  color: #ffe3b0;
+  text-shadow: 0 0 28px rgba(255, 200, 120, 0.35);
+}
+.n11-ending--last .n0-title {
+  color: #e6b77b;
+}
+.n11-perfect {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 18px;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 214, 140, 0.4);
+  border-left: 3px solid #ffd48a;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(30, 22, 14, 0.82), rgba(10, 14, 18, 0.72));
+  animation: n11-perfect-in 0.7s ease both;
+}
+.n11-perfect__line {
+  margin: 0;
+  line-height: 1.55;
+  color: #f4e6cf;
+}
+.n11-perfect__seal {
+  display: inline-block;
+  margin: 2px 0 12px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 214, 140, 0.55);
+  color: #ffe3b0;
+  letter-spacing: 0.08em;
+  font-size: 0.74rem;
+}
+@keyframes n11-perfect-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+body.reduce-flashing .night0[data-night11-screen] .cine__flicker,
+body.reduce-flashing .night0[data-night11-screen] .n0-cine,
+body.reduce-flashing .n11-perfect,
+body.reduce-flashing .n11-done__rays {
+  animation: none !important;
+}
+body.reduce-motion .n11-done__bg {
+  transition: none;
+}
+@media (max-width: 640px) {
+  .night0[data-night11-screen] .n0-call__tag {
+    white-space: normal;
+  }
+  .n11-perfect {
+    padding: 12px 13px;
+  }
+}
+body.reduce-effects .n11-done__bg,
+body.reduce-effects .n11-done__rays,
+body.reduce-effects .n11-perfect {
+  animation: none !important;
+  transition: none !important;
+  filter: none;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .n11-done__bg,
+  .n11-perfect,
+  .n11-done__rays {
+    animation: none !important;
+    transition: none !important;
+  }
+}

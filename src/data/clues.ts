@@ -392,6 +392,56 @@ export const CLUES: Record<string, ClueDef> = {
     title: 'La plainte étouffée',
     text: 'Hélène Ferrand avait signalé une lampe dans l’escalier de service des Tilleuls le 14 mars 2011. SUTURE lui a fait signer une décharge contre le silence et versé 3 000 euros. Sa plainte n’a jamais été enregistrée.',
   },
+  // ── v6.0 — huit indices de la nuit 11 « La dernière nuit » ─────────────────
+  n11_dossier_final: {
+    id: 'n11_dossier_final',
+    title: 'Le dossier de la dernière nuit',
+    text: 'Claire Delcourt a retrouvé une chemise SUTURE jamais archivée : « Bellgrave — clôture de site, nuit du 22 au 23 novembre 2026 ». Elle prévoit dix appels et une voix à rendre.',
+    secret: true,
+  },
+  n11_maelle_verite: {
+    id: 'n11_maelle_verite',
+    title: 'Ce que Maëlle demande',
+    text: 'Maëlle Voss ne veut pas entendre la voix de Nora : elle veut savoir ce que SUTURE a fait de la sienne, et pourquoi personne n’a répondu à Ilya pendant trois mois.',
+    secret: true,
+  },
+  n11_voix_rendue: {
+    id: 'n11_voix_rendue',
+    title: 'La voix rendue',
+    text: 'La porteuse ne garde une voix que si quelqu’un la rend. Rendre la voix de Nora à Maëlle coupe la boucle mieux que n’importe quel interrupteur.',
+    secret: true,
+  },
+  n11_ilya_passe: {
+    id: 'n11_ilya_passe',
+    title: 'Le passé d’Ilya',
+    text: 'Ilya Voss a connu Nora Vasseur au standard en 2011. C’est lui qui a confié Léo, six ans, à Hélène Ferrand la nuit de l’incendie. Il n’a jamais cessé de payer cette dette.',
+    secret: true,
+  },
+  n11_fil_relie: {
+    id: 'n11_fil_relie',
+    title: 'Sept fils, un registre',
+    text: 'Relier les sept hypothèses justes ne referme pas le Fil rouge : cela le transforme en preuve. Couper le registre efface les noms, pas la dette.',
+    secret: true,
+  },
+  n11_nuit_incendie: {
+    id: 'n11_nuit_incendie',
+    title: 'La nuit de l’incendie',
+    text: 'Le 14 mars 2011, Nora a appelé le 911 depuis les Tilleuls. Ilya a répondu, puis SUTURE a coupé la ligne. Nora est morte en tenant la porte de la cage d’escalier pour laisser sortir Léo.',
+    secret: true,
+  },
+  n11_nom_dit: {
+    id: 'n11_nom_dit',
+    title: 'Le nom du joueur',
+    text: 'Léo Vasseur a passé sa vie à répondre aux appels des autres. Dire son nom et celui de sa mère sur la dernière ligne, c’est accepter d’être quelqu’un, pas seulement un opérateur.',
+    secret: true,
+  },
+  n11_derniere_page: {
+    id: 'n11_derniere_page',
+    title: 'La dernière page',
+    text: 'La dernière page du registre rouge n’est pas écrite. Elle se remplit au choix : tourner la page pour clore la nuit, ou tenir l’aube pour refermer la saison sans dette.',
+    secret: true,
+  },
+
 };
 
 export const CLUE_ORDER = Object.keys(CLUES);

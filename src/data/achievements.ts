@@ -1,12 +1,15 @@
 import type { GameState } from '../core/types';
 import { knownTruths } from './truth';
 import { CALLS, CLUES, DOCS, RECORDINGS } from './live';
-import { ENDING_COUNT, NIGHT0_ENDING_ID, NIGHT8_ENDING_ID, NIGHT9_ENDING_ID, NIGHT10_ENDING_ID } from '../core/ending-rules';
+import { ENDING_COUNT, NIGHT0_ENDING_ID, NIGHT8_ENDING_ID, NIGHT9_ENDING_ID, NIGHT10_ENDING_ID, NIGHT11_ENDING_ID, NIGHT11_PERFECT_ENDING_ID } from '../core/ending-rules';
 import { loadNight0State, NIGHT0_CLUES_TOTAL, NIGHT0_CINEMATICS_TOTAL } from '../core/night0';
 import { loadNight8State, NIGHT8_CLUES_TOTAL, NIGHT8_CINEMATICS_TOTAL } from '../core/night8';
 import { loadNight9State, NIGHT9_CLUES_TOTAL, NIGHT9_CINEMATICS_TOTAL } from '../core/night9';
 import { loadNight10State, NIGHT10_CLUES_TOTAL, NIGHT10_CINEMATICS_TOTAL } from '../core/night10';
 import { loadNuitBlaqueStore } from '../core/nuit-blanche';
+import { loadNight11State, NIGHT11_CLUES_TOTAL, NIGHT11_CINEMATICS_TOTAL } from '../core/night11';
+import { loadNgPlusStore } from '../core/ngplus';
+import { NGPLUS_NIGHTS_COUNT } from './ngplus';
 import { listenHandicapCompleted } from '../core/listen-line';
 import { loadOutgoingStore, OUTGOING_TOTAL } from '../core/outgoing';
 import { loadArchiveStore, ARCHIVE_MIN_NOTES_FOR_ACHIEVEMENT } from '../core/call-archives';
@@ -684,5 +687,71 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     description: 'Atteindre 3 000 points en mode Nuit blanche.',
     descriptionEn: 'Reach 3,000 points in White Night mode.',
     check: () => loadNuitBlaqueStore().bestScore >= 3000,
+  },
+  // ── v6.0 — huit succès : nuit 11 (4), Nouvelle partie + (4) ───────────────
+  {
+    id: 'n11_derniere_nuit',
+    title: 'La dernière nuit',
+    titleEn: 'The last night',
+    description: 'Terminer la nuit 11 « La dernière nuit ».',
+    descriptionEn: 'Complete Night 11 “The Last Night”.',
+    check: (_state, endings) => loadNight11State().finished || endings.includes(NIGHT11_ENDING_ID),
+  },
+  {
+    id: 'n11_notebook',
+    title: 'Carnet de la dernière nuit',
+    titleEn: 'Last-night notebook',
+    description: 'Réunir les huit indices de la nuit 11.',
+    descriptionEn: 'Gather all eight clues in Night 11.',
+    check: () => loadNight11State().clues.length >= NIGHT11_CLUES_TOTAL,
+  },
+  {
+    id: 'n11_trois_bobines',
+    title: 'Les trois bobines de la dernière nuit',
+    titleEn: 'The three last-night reels',
+    description: 'Voir les trois cinématiques de la nuit 11.',
+    descriptionEn: 'Watch all three Night 11 cutscenes.',
+    check: () => loadNight11State().cinematics.length >= NIGHT11_CINEMATICS_TOTAL,
+  },
+  {
+    id: 'n11_aube',
+    title: 'Aube claire',
+    titleEn: 'Clear dawn',
+    description: 'Débloquer la 20e fin parfaite « Aube claire ».',
+    descriptionEn: 'Unlock the 20th perfect ending, “Clear Dawn”.',
+    secret: true,
+    check: (_state, endings) => endings.includes(NIGHT11_PERFECT_ENDING_ID),
+  },
+  {
+    id: 'ngplus_first',
+    title: 'Connaissances acquises',
+    titleEn: 'Knowledge kept',
+    description: 'Terminer une nuit en Nouvelle partie +.',
+    descriptionEn: 'Clear one night in New Game +.',
+    check: () => loadNgPlusStore().scores.some((e) => e.nightsCleared >= 1) || loadNgPlusStore().masteryByNight['1'] !== undefined,
+  },
+  {
+    id: 'ngplus_all',
+    title: 'Les onze nuits rejouées',
+    titleEn: 'All eleven nights replayed',
+    description: 'Terminer les onze nuits de la Nouvelle partie + en une course.',
+    descriptionEn: 'Complete all eleven New Game + nights in one run.',
+    check: () => loadNgPlusStore().scores.some((e) => e.nightsCleared >= NGPLUS_NIGHTS_COUNT),
+  },
+  {
+    id: 'ngplus_mastery',
+    title: 'Maîtrise absolue',
+    titleEn: 'Absolute mastery',
+    description: 'Atteindre 100 % de maîtrise en Nouvelle partie +.',
+    descriptionEn: 'Reach 100% mastery in New Game +.',
+    check: () => loadNgPlusStore().bestMastery >= 100,
+  },
+  {
+    id: 'ngplus_ten',
+    title: 'Quatre mille points',
+    titleEn: 'Four thousand points',
+    description: 'Atteindre 4 000 points en Nouvelle partie +.',
+    descriptionEn: 'Reach 4,000 points in New Game +.',
+    check: () => loadNgPlusStore().bestScore >= 4000,
   },
 ];

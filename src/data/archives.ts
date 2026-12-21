@@ -385,6 +385,43 @@ export const RECORDINGS: Record<string, RecordingDef> = {
     optional: true,
     note: 'Piste isolée sous l’appel de l’enfant. Aucune voix de femme n’a été enregistrée ce soir-là sur cette ligne.',
   },
+  // ── v6.0 — deux bandes de la nuit 11 « La dernière nuit » ──────────────────
+  rec_n11_voix_rendue: {
+    id: 'rec_n11_voix_rendue',
+    title: 'Bande de service — la voix rendue',
+    date: '23 novembre 2026',
+    time: '02:40',
+    duration: '1 min 48',
+    source: 'Studio de secours — sortie de la porteuse 04,4 MHz',
+    night: 11,
+    lines: [
+      { t: '00:00', who: 'Système', text: 'Porteuse 04,4 MHz. Dernière boucle en cours.' },
+      { t: '00:14', who: 'Voix de Nora', text: 'Ici Nora, je suis au standard, quelqu’un m’entend ?' },
+      { t: '00:31', who: 'Standard', text: 'La voix se détache de la porteuse. Elle ne répète pas : elle dit merci, et se tait.' },
+      { t: '01:02', who: 'Léo', text: 'Léo Vasseur. Mon fils. Alors la dernière ligne ne sera pas une boucle : ce sera une réponse.' },
+      { t: '01:35', who: 'Système', text: 'Porteuse close. Le relais de Mireval est froid.' },
+    ],
+    clue: 'n11_voix_rendue',
+    secret: true,
+  },
+  rec_n11_cloture_suture: {
+    id: 'rec_n11_cloture_suture',
+    title: 'Bande SUTURE — clôture de site',
+    date: '22 novembre 2026',
+    time: '23:02',
+    duration: '1 min 12',
+    source: 'Archives municipales — chemise « Bellgrave, clôture de site »',
+    night: 11,
+    lines: [
+      { t: '00:00', who: 'Claire Delcourt', text: 'Chemise SUTURE jamais archivée. « Bellgrave — clôture de site, nuit du 22 au 23 novembre 2026 ».' },
+      { t: '00:22', who: 'Voix SUTURE', text: 'Dix appels à traiter. Trois décisions. Une voix à rendre.' },
+      { t: '00:47', who: 'Claire Delcourt', text: 'La dernière page du registre rouge n’est pas écrite. Elle se remplit au choix.' },
+      { t: '01:05', who: 'Système', text: 'Fin de la bande. Dossier classé sans mention SUTURE.' },
+    ],
+    clue: 'n11_dossier_final',
+    secret: true,
+  },
+
 };
 
 export const DOCS: Record<string, DocDef> = {

@@ -36,6 +36,7 @@ import { loadNight0State, night0InProgress, night0Unlocked } from '../core/night
 import { loadNight8State, night8InProgress, night8Unlocked } from '../core/night8';
 import { loadNight9State, night9InProgress, night9Unlocked } from '../core/night9';
 import { loadNight10State, night10InProgress, night10Unlocked } from '../core/night10';
+import { loadNight11State, night11InProgress, night11Unlocked } from '../core/night11';
 
 export interface MenuActions {
   onNewGame: (slot: number, character?: CharacterId) => void;
@@ -68,6 +69,11 @@ export interface MenuActions {
   onNight10?: () => void;
   /** v5.9 — mode autonome « Nuit blanche » (10 nuits, une vie de fiche, top 10 local). */
   onNuitBlaque?: () => void;
+  /** v6.0 — lancer la nuit 11 « La dernière nuit » (sauvegarde séparée). */
+  onNight11?: () => void;
+  /** v6.0 — mode autonome « Nouvelle partie + » (11 nuits, maîtrise, top 10 local). */
+  onNgPlus?: () => void;
+  onNewGamePlusMastery?: () => void;
   onGuide: () => void;
   onCredits: () => void;
   onMainMenu: () => void;
@@ -296,11 +302,13 @@ export class Menus {
     listenLineBtn.setAttribute('data-menu-listenline', '1');
     const nuitBlaqueBtn = decorate(button(t('Nuit blanche', 'White Night'), '', () => this.actions.onNuitBlaque?.()), t('Enchaînez dix nuits avec une seule vie de fiche, un score global et un classement local top 10', 'Chain ten nights with a single sheet life, an overall score and a local top 10'), t('NOUVEAU — DÉFI 10 NUITS', 'NEW — 10-NIGHT RUN'), '✦');
     nuitBlaqueBtn.setAttribute('data-menu-nuitblanche', '1');
+    const ngMasteryBtn = decorate(button(t('Nouvelle partie + — Maîtrise', 'New Game + — Mastery'), '', () => this.actions.onNgPlus?.()), t('Rejouez les 11 nuits (1 à 11) avec les connaissances acquises : appels déjà entendus signalés, score de maîtrise par nuit et top 10 local', 'Replay all 11 nights (1 to 11) with the knowledge you have acquired: heard calls flagged, per-night mastery score and local top 10'), t('NOUVEAU — 11 NUITS', 'NEW — 11 NIGHTS'), '✦');
+    ngMasteryBtn.setAttribute('data-menu-ngplus', '1');
     const loopBtn = decorate(button(t('La Boucle', 'The Loop'), '', () => void this.showLoop()), t('Nuit sans fin : mémoire qui se dégrade, score et classement local', 'Endless night: memory breaks down, score and local leaderboard'), t('HORS PARCOURS', 'SIDE MODE'), '∞');
     const projectionBtn = decorate(button(t('Salle de projection', 'Projection room'), '', () => void this.showProjection()), t('Revoyez les cinématiques : pause, chapitres, reprise', 'Replay cutscenes: pause, chapters, resume'), t('CINÉMATHÈQUE', 'CUTSCENES'), '▷');
     const archivesBtn = decorate(button(t('Archives — appels', 'Archives — calls'), '', () => void this.showArchives()), t('Réécoutez les appels déjà entendus : sous-titres, annotation de l’indice, saut vers le Dossier', 'Replay heard calls: subtitles, clue annotation, jump to the Dossier'), t('MODE ARCHIVES', 'ARCHIVE MODE'), '◉');
     archivesBtn.setAttribute('data-menu-archives', '1');
-    const nightsBtn = decorate(button(t('Menu des nuits', 'Night menu'), '', () => this.showNights()), t('Nuit 0, nuits 1 à 7, nuit 8, nuit 9 et nuit 10 — L’émetteur, sauvegardes', 'Night 0, nights 1–7, Night 8, Night 9 and Night 10 — The Transmitter, saves'), t('11 NUITS', '11 NIGHTS'), '☰');
+    const nightsBtn = decorate(button(t('Menu des nuits', 'Night menu'), '', () => this.showNights()), t('Nuit 0, nuits 1 à 7, nuit 8, nuit 9, nuit 10 et nuit 11 — La dernière nuit, sauvegardes', 'Night 0, nights 1–7, Night 8, Night 9, Night 10 and Night 11 — The Last Night, saves'), t('12 NUITS', '12 NIGHTS'), '☰');
     contBtn.dataset.primaryAction = 'continue';
     const activeProfile = getProfile(getActiveProfileId());
     const anomalyTotal = loadAnomalyJournal().length;
@@ -330,7 +338,7 @@ export class Menus {
         h('section', { class: 'menu__hero' }, [
           h('div', { class: 'menu__eyebrow', text: 'SURVIVAL HORROR 3D — CENTRE 911 DE BELLGRAVE' }),
           h('h1', { class: 'menu__title' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
-          h('div', { class: 'menu__tagline mono', text: t('L’ÉMETTEUR — ÉDITION 5.9', 'THE TRANSMITTER — EDITION 5.9') }),
+          h('div', { class: 'menu__tagline mono', text: t('LA DERNIÈRE NUIT — ÉDITION 6.0', 'THE LAST NIGHT — EDITION 6.0') }),
           h('p', {
             class: 'menu__line',
             text: 'Bellgrave, 23 h 00. Un enfant a appelé pendant l’incendie de 2011. Personne n’a décroché. Quinze ans plus tard, il prend le poste. La ligne est toujours ouverte.',
@@ -381,13 +389,14 @@ export class Menus {
             projectionBtn,
             listenLineBtn,
             nuitBlaqueBtn,
+            ngMasteryBtn,
             loopBtn,
             creditsBtn,
           ]),
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: t('THE LAST CALL — v5.9 L’ÉMETTEUR · 18 FINS, NUIT 10, NUIT BLANCHE, ACCESSIBILITÉ · NIGHTMARE CUT 3D', 'THE LAST CALL — v5.9 THE TRANSMITTER · 18 ENDINGS, NIGHT 10, WHITE NIGHT, ACCESSIBILITY · NIGHTMARE CUT 3D') }),
+        h('span', { text: t('THE LAST CALL — v6.0 LA DERNIÈRE NUIT · 20 FINS, NUIT 11, NOUVELLE PARTIE +, ACCESSIBILITÉ · NIGHTMARE CUT 3D', 'THE LAST CALL — v6.0 THE LAST NIGHT · 20 ENDINGS, NIGHT 11, NEW GAME +, ACCESSIBILITY · NIGHTMARE CUT 3D') }),
         h('span', { text: `${t('FINS', 'ENDINGS')} ${found.length} / ${ENDING_COUNT}` }),
         h('span', { text: `${t('SUCCÈS', 'ACHIEVEMENTS')} ${achievements.length} / ${META.achievements}` }),
         h('span', { text: `${t('ANOMALIES', 'ANOMALIES')} ${anomalyTotal} / ${ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT}` }),
@@ -830,6 +839,9 @@ export class Menus {
     const unlocked10 = night10Unlocked();
     const st10 = loadNight10State();
     const inProgress10 = night10InProgress();
+    const unlocked11 = night11Unlocked();
+    const st11 = loadNight11State();
+    const inProgress11 = night11InProgress();
     const endings = this.readEndings();
     const night7Open = endings.includes('echo_zero');
     const root = h('div', {
@@ -849,7 +861,7 @@ export class Menus {
     const page = h('div', { class: 'page nights-page' });
     page.appendChild(
       h('div', { class: 'page__head' }, [
-        h('h2', { text: t('Onze nuits. Une seule ligne.', 'Eleven nights. One line.') }),
+        h('h2', { text: t('Douze nuits. Une seule ligne.', 'Twelve nights. One line.') }),
         h('p', {
           text: t(
             'La nuit 0 se joue avant la nuit 1 et se déverrouille après l’avoir terminée. Sa sauvegarde est séparée des six nuits classiques.',
@@ -1094,6 +1106,56 @@ export class Menus {
         ]),
         h('p', { class: 'night-card__status', 'data-night10-status': '1', text: status10 }),
         h('div', { class: 'night-card__actions' }, [launch10]),
+      ]),
+    );
+    // v6.0 — Nuit 11 « La dernière nuit »
+    const status11 = !unlocked11
+      ? t('Verrouillée — terminez la nuit 10 pour la déverrouiller.', 'Locked — finish Night 10 to unlock it.')
+      : inProgress11
+        ? t(`En cours — appel ${Math.min(st11.callIndex + 1, 10)} / 10, ${st11.clues.length} / 8 indices.`, `In progress — call ${Math.min(st11.callIndex + 1, 10)} / 10, ${st11.clues.length} / 8 clues.`)
+        : st11.finished
+          ? t(`Terminée — ${st11.callsDone.length} / 10 appels, ${st11.clues.length} / 8 indices, ${st11.errors} erreur(s).`, `Complete — ${st11.callsDone.length} / 10 calls, ${st11.clues.length} / 8 clues, ${st11.errors} mistake(s).`)
+          : t('Débloquée — 25 à 35 min, sauvegarde séparée.', 'Unlocked — 25 to 35 min, separate save.');
+    const launch11 = unlocked11
+      ? button(inProgress11 ? t('Reprendre la nuit 11', 'Resume Night 11') : st11.finished ? t('Rejouer la nuit 11', 'Replay Night 11') : t('Lancer la nuit 11', 'Start Night 11'), 'primary small night11-launch', () => {
+          Audio.sfx('click');
+          this.actions.onNight11?.();
+        })
+      : h('button', {
+          class: 'btn night11-launch',
+          type: 'button',
+          disabled: 'disabled',
+          'aria-disabled': 'true',
+          'data-night11-locked': '1',
+          'data-locked-reason': t('Terminez la nuit 10', 'Finish Night 10'),
+          text: t('Verrouillée — finir la nuit 10', 'Locked — finish Night 10'),
+        });
+    (launch11 as HTMLElement).dataset.night11Launch = '1';
+    page.appendChild(
+      h('article', {
+        class: 'night-card night-card--eleven',
+        'data-night-card': '11',
+        'data-night11-unlocked': unlocked11 ? '1' : '0',
+      }, [
+        h('div', { class: 'night-card__head' }, [
+          h('span', { class: 'night-card__no mono', text: 'NUIT 11' }),
+          h('span', { class: `tag mono${unlocked11 ? ' amber' : ''}`, text: !unlocked11 ? t('VERROUILLÉE', 'LOCKED') : inProgress11 ? t('EN COURS', 'IN PROGRESS') : st11.finished ? t('TERMINÉE', 'COMPLETE') : t('DÉBLOQUÉE', 'UNLOCKED') }),
+        ]),
+        h('h3', { class: 'night-card__title', text: t('La dernière nuit', 'The Last Night') }),
+        h('p', {
+          class: 'night-card__desc',
+          text: t(
+            'Conclusion de la saison 1 : dix appels, huit indices, trois cinématiques, trois choix décisifs (émetteur, Fil, passé) et un choix final conditionnel. Deux fins : « La dernière nuit » (19e) et la fin parfaite « Aube claire » (20e), qui exige les nuits 10 et 11 sans erreur.',
+            'Season 1 conclusion: ten calls, eight clues, three cutscenes, three decisive choices (transmitter, Thread, past) and a conditional final choice. Two endings: “The Last Night” (19th) and the perfect ending “Clear Dawn” (20th), which requires Nights 10 and 11 without a mistake.',
+          ),
+        }),
+        h('div', { class: 'night-card__meta mono' }, [
+          h('span', { text: '22–23 novembre 2026' }),
+          h('span', { text: t('25–35 min', '25–35 min') }),
+          h('span', { text: t('Sauvegarde séparée', 'Separate save') }),
+        ]),
+        h('p', { class: 'night-card__status', 'data-night11-status': '1', text: status11 }),
+        h('div', { class: 'night-card__actions' }, [launch11]),
       ]),
     );
     page.appendChild(
@@ -1829,7 +1891,7 @@ export class Menus {
     );
     const page = h('div', { class: 'page credits' });
     page.append(
-      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v5.9 L’Émetteur · Nightmare Cut' })]),
+      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v6.0 La dernière nuit · Nightmare Cut' })]),
       h('div', {}, [
         h('h3', { text: 'Conception & écriture' }),
         h('p', { text: 'Scénario original, personnages, sept nuits (dont la nuit blanche secrète) et treize fins écrits pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),

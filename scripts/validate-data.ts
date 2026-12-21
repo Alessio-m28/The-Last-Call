@@ -25,6 +25,7 @@ import {
   INTERLUDE_ORDER,
 } from '../src/data/index';
 import { CLUES, SECRET_REQUIRED } from '../src/data/clues';
+import { NIGHT11_CALLS } from '../src/data/night11';
 import { DEDUCTIONS } from '../src/data/deductions';
 import { getConvoFor } from '../src/data/convos';
 import { availableEndingIds, echoZeroUnlocked, ECHO_ZERO_FLAGS, OPTIONAL_CALL_CLUES } from '../src/data/endings';
@@ -193,7 +194,7 @@ for (const [id, convo] of Object.entries(CONVOS)) {
 
 for (const [id, rec] of Object.entries(RECORDINGS)) {
   if (rec.id !== id) fail(`Recording key ${id} != id ${rec.id}`);
-  if (rec.night < 1 || rec.night > 7) fail(`rec ${id}: bad night`);
+  if (rec.night < 1 || rec.night > 11) fail(`rec ${id}: bad night`);
   if (!rec.lines.length) fail(`rec ${id}: no lines`);
   if (rec.clue && !CLUES[rec.clue]) fail(`rec ${id}: unknown clue "${rec.clue}"`);
 }
@@ -754,7 +755,7 @@ if (missingSecret.length) {
 }
 if (!state.flags['heard_rec:rec_2011_appel']) fail('secret ending: rec_2011_appel never heard');
 if (!state.flags['ilya_found']) fail('secret ending: ilya_found never set');
-if (Object.keys(ENDINGS).length !== 18) fail(`expected 18 endings (8 historiques + rekindle v5.2 + 4 fins Inès v5.3-v5.4 + loop_echo v5.5 + premier_appel v5.6 + dernier_operateur v5.7 + le_fil v5.9 + l_emetteur v5.9), got ${Object.keys(ENDINGS).length}`);
+if (Object.keys(ENDINGS).length !== 20) fail(`expected 20 endings (8 historiques + rekindle v5.2 + 4 fins Inès v5.3-v5.4 + loop_echo v5.5 + premier_appel v5.6 + dernier_operateur v5.7 + le_fil v5.9 + l_emetteur v5.9 + la_derniere_nuit v6.0 + aube_claire v6.0), got ${Object.keys(ENDINGS).length}`);
 for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil', 'echo_zero']) {
   if (!ENDINGS[id]) fail(`missing ending "${id}"`);
 }
@@ -866,6 +867,10 @@ for (const inspectId of INSPECT_IDS) {
     for (const view of def.rotation ?? []) scanEffectClues(view.effect, `inspect ${inspectId}/${view.label} (${label})`);
     scanEffectClues(def.take?.effect, `inspect ${inspectId}/take (${label})`);
   }
+}
+// v6.0 — indices de la nuit 11 « La dernière nuit ».
+for (const call of NIGHT11_CALLS) {
+  for (const clueId of call.clues) noteClue(clueId, `call ${call.id}`);
 }
 // v5.7 — indices obtenus par les appels sortants (Dossier / HUD).
 for (const o of OUTGOING_NUMBERS) noteClue(o.clueId, `outgoing ${o.id}`);

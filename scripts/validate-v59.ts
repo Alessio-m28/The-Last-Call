@@ -1,13 +1,13 @@
 /**
- * v5.9 — L'ÉMETTEUR (Node).
+ * v6.0 — LA DERNIÈRE NUIT (Node).
  *
  * 1. Nuit 10 « L'émetteur » : 9 appels, 8 indices, 2 cinématiques, choix final émettre/éteindre, FR/EN.
  * 2. 18e fin cachée l_emetteur : exige nuit 10 finie, 8 indices, choix « emettre » et les 7 hypothèses justes du Fil rouge.
  * 3. Mode Nuit blanche : 10 nuits × 3 questions, 20 s, score max 5 200, une seule vie, top 10 local, 4 succès.
  * 4. Accessibilité : taille de texte, contraste renforcé, sous-titres FR/EN des sons importants, clavier/aria, reduceFlashing.
- * 5. 8 nouveaux succès (80), galerie 18 fins, complétion 18/66/24/23/80, Dossier 150 entrées (24/23/22/66/15).
+ * 5. 8 nouveaux succès (80), galerie 20 fins, complétion 20/74/26/25/88, Dossier 169 entrées (26/25/27/74/17).
  * 6. Non-régression : sauvegardes 1–9, nuit 0 et nuit 8 intactes, stockages isolés et par profil.
- * 7. Version 5.9.0, cache tlc-shell-v5-9-0, README §v5.9, bible §25, docs/PHASE59.md.
+ * 7. Version 6.0.0, cache tlc-shell-v6-0-0, README §v6.0, bible §26, docs/PHASE60.md.
  * 8. Premier écran < 114 Ko gzip, chunks nuit 10 / Nuit blanche / épilogues / EN séparés et précachés.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -169,15 +169,15 @@ mem.clear();
     }
   }
   for (const f of ['src/data/night10.ts', 'src/core/night10.ts', 'src/ui/night10.ts', 'src/v5_9_night10.css', 'src/v5_9_nuitblanche.css', 'src/i18n/parts/en-night10.ts', 'src/i18n/app-en.ts']) {
-    expect(existsSync(f), `fichier v5.9 manquant : ${f}`);
+    expect(existsSync(f), `fichier v6.0 manquant : ${f}`);
   }
   ok(`nuit 10 « L'émetteur » : ${NIGHT10_CALL_COUNT} appels, ${NIGHT10_CLUE_COUNT} indices, ${NIGHT10_CINE_COUNT} cinématiques, choix final émettre/éteindre, FR/EN`);
 }
 
 // ── 2. 18e fin cachée et Fil rouge ───────────────────────────────────────────
 {
-  expect(ENDING_COUNT === 18, '18 fins attendues');
-  expect(Object.keys(ENDINGS).length === 18, 'galerie : 18 entrées de fin');
+  expect(ENDING_COUNT === 20, '20 fins attendues');
+  expect(Object.keys(ENDINGS).length === 20, 'galerie : 18 entrées de fin');
   expect(!!ENDINGS[NIGHT10_ENDING_ID] && ENDINGS[NIGHT10_ENDING_ID].secret === true, 'fin l_emetteur présente et secrète');
   expect(NIGHT10_ENDING_ID === 'l_emetteur', 'identifiant de la 18e fin');
   expect(!availableEndingIds(newGame('leo', DEFAULT_SETTINGS)).includes('l_emetteur'), 'la 18e fin n’est jamais proposée à la finale principale');
@@ -330,14 +330,14 @@ mem.clear();
 
 // ── 5. Succès, galerie, complétion, Dossier ──────────────────────────────────
 {
-  expect(ACHIEVEMENTS.length === 80 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 80, '80 succès uniques');
+  expect(ACHIEVEMENTS.length === 88 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 88, '88 succès uniques');
   const newIds = ['n10_emetteur', 'n10_notebook', 'n10_reels', 'n10_secret', 'nb_first', 'nb_five', 'nb_ten', 'nb_3000'];
   for (const id of newIds) {
     const a = ACHIEVEMENTS.find((item) => item.id === id);
     expect(!!a, `succès ${id} manquant`);
     if (a) expect(a.title.length > 0 && a.description.length > 0 && (a.titleEn ?? '').length > 0 && (a.descriptionEn ?? '').length > 0, `succès ${id} : FR/EN`);
   }
-  expect(NIGHT10_ACHIEVEMENT_IDS.length === 4 && NUIT_BLANCHE_ACHIEVEMENT_IDS.length === 4, '4 + 4 succès v5.9');
+  expect(NIGHT10_ACHIEVEMENT_IDS.length === 4 && NUIT_BLANCHE_ACHIEVEMENT_IDS.length === 4, '4 + 4 succès v6.0');
   for (const id of [...NIGHT10_ACHIEVEMENT_IDS, ...NUIT_BLANCHE_ACHIEVEMENT_IDS]) expect(ACHIEVEMENTS.some((a) => a.id === id), `succès ${id} absent du catalogue`);
   // Succès nuit 10 par sauvegarde dédiée.
   mem.clear();
@@ -347,15 +347,15 @@ mem.clear();
   const got = refreshNight10Achievements();
   expect(got.includes('n10_emetteur') && got.includes('n10_notebook') && got.includes('n10_reels') && got.includes('n10_secret'), 'succès nuit 10 débloqués après la fin');
   expect(refreshNight10Achievements().length === 0, 'succès nuit 10 idempotents');
-  expect(META.endings === 18 && META.achievements === 80 && META.codexTotal === 150 && META.version === '5.9.0', 'META 5.9 : 18 fins, 80 succès, 150 entrées');
-  expect(CODEX_TOTAL === 150 && CODEX_COUNTS.characters === 24 && CODEX_COUNTS.places === 23 && CODEX_COUNTS.clues === 66 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.recordings === 15, 'Dossier : 150 entrées (24/23/22/66/15)');
-  expect(CODEX_CHARACTERS.length === 24 && CODEX_PLACES.length === 23 && CODEX_CALLS.length === 22, 'Dossier : listes à jour');
-  expect(Object.keys(CLUES).length === 66 && Object.keys(RECORDINGS).length === 15 && Object.keys(DOCS).length === 20, 'indices/bandes/documents historiques inchangés');
+  expect(META.endings === 20 && META.achievements === 88 && META.codexTotal === 169 && META.version === '6.0.0', 'META 5.9 : 20 fins, 88 succès, 169 entrées');
+  expect(CODEX_TOTAL === 169 && CODEX_COUNTS.characters === 26 && CODEX_COUNTS.places === 25 && CODEX_COUNTS.clues === 74 && CODEX_COUNTS.calls === 27 && CODEX_COUNTS.recordings === 17, 'Dossier : 169 entrées (26/25/27/74/17)');
+  expect(CODEX_CHARACTERS.length === 26 && CODEX_PLACES.length === 25 && CODEX_CALLS.length === 27, 'Dossier : listes à jour');
+  expect(Object.keys(CLUES).length === 74 && Object.keys(RECORDINGS).length === 17 && Object.keys(DOCS).length === 20, 'indices/bandes/documents historiques inchangés');
   for (const id of ['emetteur', 'nora_emission', 'directeur_suture', 'antenniste']) expect(CODEX_CHARACTERS.some((c) => c.id === id), `personnage Dossier ${id}`);
   for (const id of ['antenne_bellgrave', 'studio_044', 'relais_mireval']) expect(CODEX_PLACES.some((p) => p.id === id), `lieu Dossier ${id}`);
-  expect(Object.keys(CINEMATICS).length === 40, '40 cinématiques au total');
-  expect(COMPLETION_TOTALS.endings === 18 && COMPLETION_TOTALS.achievements === 80 && COMPLETION_TOTALS.clues === 66 && COMPLETION_TOTALS.docs === 20 && COMPLETION_TOTALS.anomalies === 21, 'complétion : totaux 18 fins / 80 succès / 66 indices');
-  expect(completionPercent({ endings: 18, clues: 66, docs: 20, anomalies: 21, achievements: 80 }) === 100 && profileCompletion(1).overall >= 0, 'complétion : calcul 18 fins sur 18 = 100 %');
+  expect(Object.keys(CINEMATICS).length === 43, '43 cinématiques au total');
+  expect(COMPLETION_TOTALS.endings === 20 && COMPLETION_TOTALS.achievements === 88 && COMPLETION_TOTALS.clues === 74 && COMPLETION_TOTALS.docs === 20 && COMPLETION_TOTALS.anomalies === 21, 'complétion : totaux 20 fins / 88 succès / 74 indices');
+  expect(completionPercent({ endings: 20, clues: 74, docs: 20, anomalies: 21, achievements: 88 }) === 100 && profileCompletion(1).overall >= 0, 'complétion : calcul 20 fins sur 18 = 100 %');
   const profile = loadProfilesStore();
   expect(!!profile.profiles, 'profils lisibles');
   // Fin 18 enregistrée dans la galerie du profil après déblocage.
@@ -373,7 +373,7 @@ mem.clear();
     expect(!!entry && [entry.name, entry.floor, entry.text].every((v) => typeof EN_CONTENT[v] === 'string' && EN_CONTENT[v].length > 0), `Dossier EN manquant (lieu) : ${id}`);
   }
   void CALLS; void profileSummary; void completionPercent; void profileSetFor;
-  ok('80 succès (dont 8 nouveaux), galerie 18 fins, complétion 18/66/24/23/80, Dossier 150 entrées (24 personnages, 23 lieux)');
+  ok('88 succès (dont 8 nouveaux), galerie 20 fins, complétion 20/74/26/25/88, Dossier 169 entrées (26 personnages, 25 lieux)');
 }
 
 // ── 6. Non-régression : sauvegardes et isolation ─────────────────────────────
@@ -392,7 +392,7 @@ mem.clear();
   saveNight10State({ ...emptyNight10State(), started: true, finished: true, stage: 'done', callIndex: 9, clues: Object.keys(NIGHT10_CLUES), callsDone: NIGHT10_CALLS.map((c) => c.id), cinematics: ['n10_intro', 'n10_outro'], choices: { n10_final: 'emettre' } });
   completeNight10ForUi();
   completeNuitBlaqueRun({ score: 3000, nights: 10, correct: 27, total: 30, endedAtNight: 10, victory: true }, 5000);
-  for (const k of keys) expect(mem.getItem(k) === before[k], `sauvegarde historique modifiée par la v5.9 : ${k}`);
+  for (const k of keys) expect(mem.getItem(k) === before[k], `sauvegarde historique modifiée par la v6.0 : ${k}`);
   // Isolation par profil.
   setActiveProfile(2);
   expect(loadNight10State().clues.length === 0 && loadNight10State().finished === false, 'nuit 10 isolée par profil');
@@ -414,40 +414,40 @@ mem.clear();
 {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  expect(pkg.version === '5.9.0' && lock.version === '5.9.0' && lock.packages?.['']?.version === '5.9.0', 'package/lock version 5.9.0');
-  expect((pkg.scripts.validate ?? '').includes('validate-v59.ts') && (pkg.scripts.validate ?? '').includes('validate-v58.ts') && (pkg.scripts.validate ?? '').includes('validate-v42.ts'), 'package.json : validate câble v5.9 et les validateurs historiques');
-  expect(GAME_VERSION === '5.9.0' && META.version === '5.9.0' && GAME_CODENAME === "L'ÉMETTEUR", 'META version/codename v5.9');
+  expect(pkg.version === '6.0.0' && lock.version === '6.0.0' && lock.packages?.['']?.version === '6.0.0', 'package/lock version 6.0.0');
+  expect((pkg.scripts.validate ?? '').includes('validate-v60.ts') && (pkg.scripts.validate ?? '').includes('validate-v58.ts') && (pkg.scripts.validate ?? '').includes('validate-v42.ts'), 'package.json : validate câble v6.0 et les validateurs historiques');
+  expect(GAME_VERSION === '6.0.0' && META.version === '6.0.0' && GAME_CODENAME === "LA DERNIÈRE NUIT", 'META version/codename v6.0');
   const sw = read('public/sw.js');
-  expect(sw.includes("const CACHE = 'tlc-shell-v5-9-0'") && sw.includes('service worker v5.9'), 'sw.js : cache/commentaire v5.9');
-  expect(read('src/core/pwa.ts').includes("CACHE_VERSION = 'tlc-shell-v5-9-0'"), 'pwa.ts : CACHE_VERSION v5.9');
-  expect(!sw.includes('tlc-shell-v5-8-0'), 'sw.js : ancien cache v5.8 retiré');
+  expect(sw.includes("const CACHE = 'tlc-shell-v6-0-0'") && sw.includes('service worker v6.0'), 'sw.js : cache/commentaire v6.0');
+  expect(read('src/core/pwa.ts').includes("CACHE_VERSION = 'tlc-shell-v6-0-0'"), 'pwa.ts : CACHE_VERSION v6.0');
+  expect(!sw.includes('tlc-shell-v5-9-0'), 'sw.js : ancien cache v5.8 retiré');
   const menuSrc = read('src/ui/menu.ts');
-  expect(menuSrc.includes('ÉDITION 5.9') && menuSrc.includes('v5.9') && menuSrc.includes('18 FINS') && menuSrc.includes('NUIT BLANCHE') && menuSrc.includes('NIGHTMARE CUT 3D'), 'menu.ts : tagline/footer v5.9');
+  expect(menuSrc.includes('ÉDITION 6.0') && menuSrc.includes('v6.0') && menuSrc.includes('20 FINS') && menuSrc.includes('NUIT BLANCHE') && menuSrc.includes('NIGHTMARE CUT 3D'), 'menu.ts : tagline/footer v6.0');
   const html = read('index.html');
-  for (const token of ['v5.9', "L'ÉMETTEUR", 'Nuit 10', "L'émetteur", 'Nuit blanche', '150 entrées', '24 personnages', '23 lieux', '18 fins', '80 succès', '66 indices', '64 appels', '40 cinématiques', '11 nuits', 'clignotants', 'sous-titres des sons importants']) {
+  for (const token of ['v6.0', "LA DERNIÈRE NUIT", 'Nuit 10', "L'émetteur", 'Nuit blanche', '169 entrées', '26 personnages', '25 lieux', '20 fins', '88 succès', '74 indices', '74 appels', '43 cinématiques', '12 nuits', 'clignotants', 'sous-titres des sons importants']) {
     expect(html.toLowerCase().includes(token.toLowerCase()), `index.html : ${token} manquant`);
   }
   const readme = read('README.md');
-  expect(readme.includes("## Nouveautés v5.9 — L'ÉMETTEUR"), 'README.md : section v5.9 manquante');
-  for (const token of ['5.9.0', 'tlc-shell-v5-9-0', 'validate-v59.ts', 'nuit 10', 'nuit blanche', '18 fins', '80 succès', '150 entrées', '66 indices', '114 Ko gzip', 'limites']) {
+  expect(readme.includes("## Nouveautés v6.0 — LA DERNIÈRE NUIT"), 'README.md : section v6.0 manquante');
+  for (const token of ['6.0.0', 'tlc-shell-v6-0-0', 'validate-v60.ts', 'nuit 10', 'nuit blanche', '20 fins', '88 succès', '169 entrées', '74 indices', '114 Ko gzip', 'limites']) {
     expect(readme.toLowerCase().includes(token.toLowerCase()), `README.md : ${token} manquant`);
   }
   const bible = read('docs/bible-narrative.md');
-  expect(bible.includes("## 25. v5.9 — L'ÉMETTEUR"), 'docs/bible-narrative.md : section 25 v5.9 manquante');
-  for (const token of ['5.9.0', 'tlc-shell-v5-9-0', 'validate-v59.ts', 'nuit 10', 'nuit blanche', '18 fins', '80 succès', '150 entrées', '66 indices', 'l_emetteur', 'limites']) {
+  expect(bible.includes("## 26. v6.0 — LA DERNIÈRE NUIT"), 'docs/bible-narrative.md : section 26 v6.0 manquante');
+  for (const token of ['6.0.0', 'tlc-shell-v6-0-0', 'validate-v60.ts', 'nuit 10', 'nuit blanche', '20 fins', '88 succès', '169 entrées', '74 indices', 'l_emetteur', 'limites']) {
     expect(bible.toLowerCase().includes(token.toLowerCase()), `docs/bible-narrative.md : ${token} manquant`);
   }
-  expect(existsSync('docs/PHASE59.md'), 'docs/PHASE59.md manquant');
-  if (existsSync('docs/PHASE59.md')) {
-    const phase = read('docs/PHASE59.md');
-    for (const token of ['v5.9', '5.9.0', 'tlc-shell-v5-9-0', 'validate-v59.ts', 'nuit 10', 'nuit blanche', '18 fins', '80 succès', '150 entrées', '114 Ko gzip', 'limites']) {
-      expect(phase.toLowerCase().includes(token.toLowerCase()), `docs/PHASE59.md : ${token} manquant`);
+  expect(existsSync('docs/PHASE60.md'), 'docs/PHASE60.md manquant');
+  if (existsSync('docs/PHASE60.md')) {
+    const phase = read('docs/PHASE60.md');
+    for (const token of ['v6.0', '6.0.0', 'tlc-shell-v6-0-0', 'validate-v60.ts', 'nuit 10', 'nuit blanche', '20 fins', '88 succès', '169 entrées', '114 Ko gzip', 'limites']) {
+      expect(phase.toLowerCase().includes(token.toLowerCase()), `docs/PHASE60.md : ${token} manquant`);
     }
   }
-  for (const f of ['src/data/night10.ts', 'src/core/night10.ts', 'src/ui/night10.ts', 'src/v5_9_night10.css', 'src/data/nuit-blanche.ts', 'src/core/nuit-blanche.ts', 'src/ui/nuit-blanche.ts', 'src/v5_9_nuitblanche.css', 'src/i18n/parts/en-night10.ts', 'src/i18n/app-en.ts', 'scripts/validate-v59.ts', 'docs/PHASE59.md']) {
-    expect(existsSync(f), `fichier v5.9 manquant : ${f}`);
+  for (const f of ['src/data/night10.ts', 'src/core/night10.ts', 'src/ui/night10.ts', 'src/v5_9_night10.css', 'src/data/nuit-blanche.ts', 'src/core/nuit-blanche.ts', 'src/ui/nuit-blanche.ts', 'src/v5_9_nuitblanche.css', 'src/i18n/parts/en-night10.ts', 'src/i18n/app-en.ts', 'scripts/validate-v60.ts', 'docs/PHASE60.md']) {
+    expect(existsSync(f), `fichier v6.0 manquant : ${f}`);
   }
-  ok('version 5.9.0, cache tlc-shell-v5-9-0, validate-v59 câblé, README §v5.9, bible §25, docs/PHASE59.md');
+  ok('version 6.0.0, cache tlc-shell-v6-0-0, validate-v59 câblé, README §v6.0, bible §26, docs/PHASE60.md');
 }
 
 // ── 8. Premier écran < 114 Ko gzip, chunks séparés et précachés ──────────────
@@ -463,7 +463,7 @@ mem.clear();
     const appEnFile = assets.find((f) => /^app-en-.*\.js$/.test(f));
     const epiloguesFile = assets.find((f) => /^epilogues-.*\.js$/.test(f));
     const night10Files = assets.filter((f) => /^night10-.*\.(js|css)$/.test(f));
-    const blancFiles = assets.filter((f) => /^nuit-blanche-.*\.(js|css)$/.test(f));
+    const blancFiles = assets.filter((f) => /^(nuit-blanche|v5_9_nuitblanche)-.*\.(js|css)$/.test(f));
     const night9Files = assets.filter((f) => /^night9-.*\.(js|css)$/.test(f));
     expect(!!indexMatch && !!appFile && !!profilesFile && !!enFile, 'chunks du premier écran manquants');
     expect(!!appEnFile && !!epiloguesFile, 'chunks app-en / epilogues séparés manquants');
@@ -481,7 +481,7 @@ mem.clear();
       expect(!html.includes(f), `index.html ne doit pas précharger ${f}`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v5-9-0') && !swDist.includes('tlc-shell-v5-8-0'), 'dist/sw.js : cache v5.9 manquant ou ancien cache présent');
+    expect(swDist.includes('tlc-shell-v6-0-0') && !swDist.includes('tlc-shell-v5-9-0'), 'dist/sw.js : cache v6.0 manquant ou ancien cache présent');
     expect(/night10-[A-Za-z0-9_-]+\.js/.test(swDist) && /nuit-blanche-[A-Za-z0-9_-]+\.js/.test(swDist) && /epilogues-[A-Za-z0-9_-]+\.js/.test(swDist) && /app-en-[A-Za-z0-9_-]+\.js/.test(swDist) && /en-content-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js : chunks nuit 10 / Nuit blanche / épilogues / EN non précachés');
     expect(swDist.includes('night9-') && swDist.includes('red-thread-') && swDist.includes('listen-line-') && swDist.includes('night8-') && swDist.includes('archives-') && swDist.includes('outgoing-'), 'dist/sw.js : chunks historiques toujours précachés');
     const precacheCount = swDist.split('"./').length - 1;

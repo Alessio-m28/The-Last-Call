@@ -88,7 +88,7 @@ for (const id of ['enfant_2011', 'nora_vasseur', 'photo_mere', 'lettre_ilya', 'd
   expect(!!CLUES[id]?.secret || !!CLUES[id]?.optional, `existing clue "${id}" changed`);
 }
 expect(Object.keys(DOCS).length >= 18, `expected at least 18 documents (18 v4.3 + 1 caché v4.5), got ${Object.keys(DOCS).length}`);
-expect(Object.keys(RECORDINGS).length === 15, `expected 16 recordings, got ${Object.keys(RECORDINGS).length}`);
+expect(Object.keys(RECORDINGS).length === 17, `expected 16 recordings, got ${Object.keys(RECORDINGS).length}`);
 for (const id of ['lettre_demission_voss', 'maintenance_ascenseur', 'lettre_interne']) {
   expect(!!DOCS[id], `missing new document "${id}"`);
   expect(DOCS[id]?.body.length > 200, `document "${id}" is too short`);
@@ -309,9 +309,9 @@ const wiring: Array<[boolean, string]> = [
   [rooms3dSrc.includes("case 'mailbox':") && rooms3dSrc.includes("case 'elevator':") && rooms3dSrc.includes("case 'magnetoscope':") && rooms3dSrc.includes("case 'postit':"), 'rooms3d.ts: new props missing'],
   [rooms3dSrc.includes("'mailbox'") && rooms3dSrc.includes("'elevator'") && rooms3dSrc.includes('state.flags.ambient_postit'), 'rooms3d.ts: wall props/post-it conditional missing'],
   [roomsSrc.includes("id: 'vestiaire'") && roomsSrc.includes("id: 'palier'") && roomsSrc.includes("id: 'sous_sol'"), 'rooms.ts: new rooms missing'],
-  [swSrc.includes("const CACHE = 'tlc-shell-v5-9-0'"), 'sw.js: cache not bumped to v5.9.0'],
-  [pkg.version === '5.9.0', `package.json version is ${pkg.version}, expected 5.8.0`],
-  [htmlSrc.includes('v5.9') && htmlSrc.includes('64 appels') && htmlSrc.includes('66 indices') && htmlSrc.includes('18 fins') && htmlSrc.includes('80 succès'), 'index.html: meta description not updated to v5.9'],
+  [swSrc.includes("const CACHE = 'tlc-shell-v6-0-0'"), 'sw.js: cache not bumped to v6.0.0'],
+  [pkg.version === '6.0.0', `package.json version is ${pkg.version}, expected 5.8.0`],
+  [htmlSrc.includes('v6.0') && htmlSrc.includes('74 appels') && htmlSrc.includes('74 indices') && htmlSrc.includes('20 fins') && htmlSrc.includes('88 succès'), 'index.html: meta description not updated to v6.0'],
 ];
 for (const [cond, msg] of wiring) expect(cond, msg);
 ok(`${wiring.length} wiring checks across app, runner, scene, view, rooms3d, rooms, sw, package and index`);

@@ -216,7 +216,7 @@ const HISTORICAL_ENDINGS_SIG = [
 // ── 3. Huitième fin cachée echo_zero ─────────────────────────────────────────
 
 {
-  expect(Object.keys(ENDINGS).length === 18 && ENDING_COUNT === 18, `expected 18 endings, got ${Object.keys(ENDINGS).length}/${ENDING_COUNT}`);
+  expect(Object.keys(ENDINGS).length === 20 && ENDING_COUNT === 20, `expected 18 endings, got ${Object.keys(ENDINGS).length}/${ENDING_COUNT}`);
   expect(Object.keys(ENDINGS)[7] === 'echo_zero', 'echo_zero must be the 8th ending in gallery order');
   for (const [id, title, minLines] of HISTORICAL_ENDINGS_SIG) {
     const e = ENDINGS[id];
@@ -376,7 +376,7 @@ const HISTORICAL_ENDINGS_SIG = [
     'Sauvegardes',
     'L’histoire jusqu’ici',
     'Crédits',
-    'L’ÉMETTEUR — ÉDITION 5.9',
+    'LA DERNIÈRE NUIT — ÉDITION 6.0',
     'Continuer',
     'Nouvelle partie',
     'Nouvelle partie +',
@@ -453,12 +453,12 @@ const HISTORICAL_ENDINGS_SIG = [
 
 {
   expect(Object.keys(CALLS).length === 64 && Object.values(CALLS).filter((c) => !c.optional).length === 53 && Object.values(CALLS).filter((c) => c.missed === true).length === 6, 'calls: 64 total (58 historical + 6 missed) with 53 non-optional required');
-  expect(Object.keys(CLUES).length === 66 && Object.keys(CLUES).filter((id) => !OPTIONAL_CALL_CLUES.includes(id as never) && !id.startsWith('mf_') && id !== 'out_ines_pause' && id !== 'out_helene_depot').length === 53, 'clues: 66 total (60 historical + 6 missed) with 53 non-optional required');
-  expect(Object.keys(ENDINGS).length === 18 && !!ENDINGS.l_emetteur && HISTORICAL_ENDINGS.every((id) => !!ENDINGS[id]) && !!ENDINGS.dernier_operateur && !!ENDINGS.le_fil && !!ENDINGS.echo_zero && !!ENDINGS.rekindle && !!ENDINGS.ines_relais && !!ENDINGS.ines_echo && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins && !!ENDINGS.loop_echo && !!ENDINGS.premier_appel, 'endings: 17 total with 7 historical + echo_zero + rekindle + 4 Inès + loop_echo + premier_appel + dernier_operateur + le_fil required');
-  expect(ACHIEVEMENTS.length === 80 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 80, '80 achievements expected (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v5.9)');
+  expect(Object.keys(CLUES).length === 74 && Object.keys(CLUES).filter((id) => !OPTIONAL_CALL_CLUES.includes(id as never) && !id.startsWith('mf_') && id !== 'out_ines_pause' && id !== 'out_helene_depot' && !id.startsWith('n11_')).length === 53, 'clues: 66 total (60 historical + 6 missed) with 53 non-optional required');
+  expect(Object.keys(ENDINGS).length === 20 && !!ENDINGS.l_emetteur && HISTORICAL_ENDINGS.every((id) => !!ENDINGS[id]) && !!ENDINGS.dernier_operateur && !!ENDINGS.le_fil && !!ENDINGS.echo_zero && !!ENDINGS.rekindle && !!ENDINGS.ines_relais && !!ENDINGS.ines_echo && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins && !!ENDINGS.loop_echo && !!ENDINGS.premier_appel, 'endings: 17 total with 7 historical + echo_zero + rekindle + 4 Inès + loop_echo + premier_appel + dernier_operateur + le_fil required');
+  expect(ACHIEVEMENTS.length === 88 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 88, '80 achievements expected (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v6.0)');
   expect(Object.keys(POSTLUDES).length === 8, '8 epilogues expected');
-  expect(Object.keys(RECORDINGS).length === 15 && Object.keys(DOCS).length === 20, '15 recordings and 20 documents expected');
-  expect(CODEX_COUNTS.clues === 66 && CODEX_COUNTS.characters === 24 && CODEX_COUNTS.places === 23 && CODEX_COUNTS.calls === 22 && CODEX_COUNTS.recordings === 15 && CODEX_TOTAL === 150, `codex must total 150, got ${CODEX_TOTAL}`);
+  expect(Object.keys(RECORDINGS).length === 17 && Object.keys(DOCS).length === 20, '15 recordings and 20 documents expected');
+  expect(CODEX_COUNTS.clues === 74 && CODEX_COUNTS.characters === 26 && CODEX_COUNTS.places === 25 && CODEX_COUNTS.calls === 27 && CODEX_COUNTS.recordings === 17 && CODEX_TOTAL === 169, `codex must total 150, got ${CODEX_TOTAL}`);
   expect(12 + 12 + 16 + 49 + 15 === 104, 'historical codex entries must stay 104');
 
   // v5.0 save (format 1) still validates, checksums and restores untouched, including new flags/clues.
@@ -509,20 +509,20 @@ const HISTORICAL_ENDINGS_SIG = [
   const readme = read('README.md');
   const bible = read('docs/bible-narrative.md');
   const wiring: Array<[boolean, string]> = [
-    [swSrc.includes("const CACHE = 'tlc-shell-v5-9-0'") && swSrc.includes('service worker v5.9') && swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))"), 'sw.js: cache v5.9 or old-cache purge missing'],
-    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v5-9-0'"), 'pwa.ts: cache v5.9 missing'],
-    [pkg.version === '5.9.0', `package.json version is ${pkg.version}, expected 5.8.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v6-0-0'") && swSrc.includes('service worker v6.0') && swSrc.includes("const CACHE_PREFIX = 'tlc-shell-'") && swSrc.includes("new RegExp('^' + escaped(CACHE_PREFIX))"), 'sw.js: cache v6.0 or old-cache purge missing'],
+    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v6-0-0'"), 'pwa.ts: cache v6.0 missing'],
+    [pkg.version === '6.0.0', `package.json version is ${pkg.version}, expected 5.8.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v51.ts') && (pkg.scripts.validate ?? '').includes('validate-v50.ts'), 'package.json: validate script must run v5.0 and v5.1 validators'],
     [
-      htmlSrc.includes('v5.9') &&
-        htmlSrc.includes("L'ÉMETTEUR") &&
-        htmlSrc.includes('64 appels') &&
-        htmlSrc.includes('66 indices') &&
-        htmlSrc.includes('18 fins') &&
+      htmlSrc.includes('v6.0') &&
+        htmlSrc.includes("LA DERNIÈRE NUIT") &&
+        htmlSrc.includes('74 appels') &&
+        htmlSrc.includes('74 indices') &&
+        htmlSrc.includes('20 fins') &&
         htmlSrc.includes('8 épilogues jouables') &&
         htmlSrc.includes('8 interludes') &&
-        htmlSrc.includes('150 entrées') &&
-        htmlSrc.includes('80 succès'),
+        htmlSrc.includes('169 entrées') &&
+        htmlSrc.includes('88 succès'),
       'index.html: v5.2 meta/counters missing',
     ],
     [

@@ -1208,8 +1208,11 @@ export class App implements Runtime {
       onNight8: () => void this.startNight8(),
       onNight9: () => void this.startNight9(),
       onNight10: () => void this.startNight10(),
+      onNight11: () => void this.startNight11(),
+      onNgPlus: () => void this.startNgPlus(),
       onListenLine: () => void this.startListenLine(),
       onNuitBlaque: () => void this.startNuitBlaque(),
+      onNewGamePlusMastery: () => void this.startNgPlus(),
       onNewGamePlus: (slot: number, variantId: string, character?: CharacterId) => void this.startNew(slot, variantId, character),
       onContinue: () => void this.continueGame(),
       onStory: () => this.showStory(),
@@ -1348,9 +1351,36 @@ export class App implements Runtime {
     });
   }
 
+  /** v6.0 — lance la nuit 11 « La dernière nuit » (module et sauvegarde séparés). */
+  private async startNight11(): Promise<void> {
+    await ensureCoreData();
+    const { renderNight11 } = await import('./night11');
+    this.uiEl.innerHTML = '';
+    await renderNight11(this.uiEl, {
+      settings: this.settings,
+      onExit: () => {
+        void this.loadMenus().then((m) => m.showMain());
+      },
+      onComplete: () => this.completeNight('n11'),
+    });
+  }
+
+  /** v6.0 — lance la Nouvelle partie + (11 nuits, maîtrise, top 10 local, sauvegarde séparée). */
+  private async startNgPlus(): Promise<void> {
+    await ensureCoreData();
+    const { renderNgPlus } = await import('./ngplus');
+    this.uiEl.innerHTML = '';
+    renderNgPlus(this.uiEl, {
+      onExit: () => {
+        void this.loadMenus().then((m) => m.showMain());
+      },
+      onAchievement: (id: string) => this.unlockAchievement(id),
+    });
+  }
+
   /** v5.8/v5.9 — fin des nuits scénarisées : fin secrète, succès et galerie, sans toucher aux sauvegardes. */
-  private async completeNight(kind: 'n8' | 'n9' | 'n10'): Promise<string | void> {
-    let res: { ready: boolean; isNew: boolean; unlocked: string[]; finalChoice?: string; missingThread?: number; missingClues?: number };
+  private async completeNight(kind: 'n8' | 'n9' | 'n10' | 'n11'): Promise<string | void> {
+    let res: { ready: boolean; isNew: boolean; unlocked: string[]; finalChoice?: string; missingThread?: number; missingClues?: number; perfectReady?: boolean; perfectNew?: boolean; errors?: number; n10Flawless?: boolean };
     if (kind === 'n8') {
       const m = await import('../core/night8');
       const ready = m.night8SecretReady();
@@ -1359,8 +1389,10 @@ export class App implements Runtime {
       const m = await import('../core/night9');
       const ready = m.night9SecretReady();
       res = { ready, isNew: ready ? m.unlockNight9Ending() : false, unlocked: m.refreshNight9Achievements() };
-    } else {
+    } else if (kind === 'n10') {
       res = await (await import('../core/night10')).completeNight10ForUi();
+    } else {
+      res = await (await import('../core/night11')).completeNight11ForUi();
     }
     this.endings = this.readEndings();
     this.achievements = this.readAchievements();
@@ -1370,6 +1402,34 @@ export class App implements Runtime {
       if (a) this.toast(t('Succès débloqué', 'Achievement unlocked'), en ? (a.titleEn ?? a.title) : a.title, 'secret');
     }
     if (res.unlocked.length) Audio.sfx('chime');
+    if (kind === 'n11') {
+      if (res.perfectReady) {
+        if (res.perfectNew) {
+          this.toast(t('Fin parfaite débloquée : Aube claire (20 / 20)', 'Perfect ending unlocked: Clear Dawn (20 / 20)'), t('La galerie est complète : 20 fins sur 20, 100 %.', 'The gallery is complete: 20 endings out of 20, 100%.'), 'secret');
+          Audio.sfx('chime');
+          return t('Fin parfaite débloquée : Aube claire (20 / 20). Galerie complète, 20 / 20 (100 %).', 'Perfect ending unlocked: Clear Dawn (20 / 20). Gallery complete, 20 / 20 (100%).');
+        }
+        return t('Fin parfaite « Aube claire » — déjà dans la galerie (20 / 20).', 'Perfect ending “Clear Dawn” — already in the gallery (20 / 20).');
+      }
+      if (res.ready) {
+        if (res.isNew) {
+          this.toast(t('Fin secrète débloquée : La dernière nuit (19 / 20)', 'Secret ending unlocked: The Last Night (19 / 20)'), t('La galerie passe à 19 fins sur 20.', 'The gallery reaches 19 endings out of 20.'), 'secret');
+          Audio.sfx('chime');
+          return t('Fin secrète débloquée : La dernière nuit (19 / 20).', 'Secret ending unlocked: The Last Night (19 / 20).');
+        }
+        return t('Fin secrète « La dernière nuit » — déjà dans la galerie (19 / 20).', 'Secret ending “The Last Night” — already in the gallery (19 / 20).');
+      }
+      if (res.finalChoice === 'aube') {
+        return t(
+          `Fin parfaite non débloquée : ${res.errors ?? 0} erreur(s) en nuit 11 ; il faut aussi la nuit 10 sans erreur, les 7 hypothèses justes et les trois choix décisifs justes.`,
+          `Perfect ending not unlocked: ${res.errors ?? 0} mistake(s) in Night 11; Nights 10 also had to be flawless, with all 7 true hypotheses and the three right decisive choices.`,
+        );
+      }
+      return t(
+        `Fin secrète non débloquée : ${res.missingClues ?? 0} indice(s) et ${res.missingThread ?? 0} hypothèse(s) juste(s) du Fil rouge manquent dans le Dossier.`,
+        `Secret ending not unlocked: ${res.missingClues ?? 0} clue(s) and ${res.missingThread ?? 0} true Red Thread hypothesis(es) are missing from the Dossier.`,
+      );
+    }
     if (!res.ready) {
       if (kind !== 'n10') return undefined;
       if (res.finalChoice !== 'emettre') {
@@ -3355,7 +3415,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: t('v5.9 — L’ÉMETTEUR', 'v5.9 — THE TRANSMITTER') }),
+          h('span', { text: t('v6.0 — LA DERNIÈRE NUIT', 'v6.0 — THE LAST NIGHT') }),
           h('span', { text: t('AUDIO WEB SYNTHÉTISÉ', 'SYNTHESISED WEB AUDIO') }),
           h('span', { text: t('SAUVEGARDE LOCALE', 'LOCAL SAVE') }),
         ]),

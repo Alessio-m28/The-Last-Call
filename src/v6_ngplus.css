@@ -1,0 +1,86 @@
+/* v6.0 — NOUVELLE PARTIE + : maîtrise par nuit, badges d'appels entendus. */
+.np-mastery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.np-mastery-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid rgba(120, 150, 165, 0.25);
+  border-radius: 10px;
+  background: rgba(10, 16, 20, 0.55);
+  font-size: 0.82rem;
+}
+.np-mastery-card.is-partial {
+  border-color: rgba(230, 183, 123, 0.45);
+}
+.np-mastery-card.is-full {
+  border-color: rgba(255, 214, 140, 0.8);
+  background: linear-gradient(135deg, rgba(60, 42, 20, 0.65), rgba(12, 16, 18, 0.6));
+}
+.np-mastery-night {
+  color: #e6b77b;
+  font-weight: 700;
+}
+.np-mastery-pct {
+  color: #f4e6cf;
+}
+.np-call-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0 6px;
+}
+.np-call-badge,
+.np-heard,
+.np-new {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  border: 1px solid rgba(120, 150, 165, 0.35);
+}
+.np-heard {
+  color: #ffe3b0;
+  border-color: rgba(255, 214, 140, 0.65);
+  background: rgba(255, 200, 120, 0.1);
+}
+.np-new {
+  color: #9fb8c7;
+  opacity: 0.85;
+}
+body.reduce-flashing .ngplus-screen .nb-feedback {
+  animation: none !important;
+}
+.np-option {
+  width: 100%;
+  text-align: left;
+  border-radius: 10px;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.12s ease;
+}
+.np-option:hover,
+.np-option:focus-visible {
+  border-color: rgba(255, 214, 140, 0.75);
+  background: rgba(255, 200, 120, 0.08);
+}
+.np-option:active {
+  transform: translateY(1px);
+}
+body.reduce-motion .np-option,
+body.reduce-effects .np-option {
+  transition: none;
+  transform: none;
+}
+body.reduce-flashing .np-heard {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .np-option {
+    transition: none;
+  }
+}

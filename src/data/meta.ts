@@ -3,30 +3,30 @@
  * Ces constantes permettent au menu principal de s'afficher sans charger les
  * gros blocs de données (appels, Dossier, épilogues, etc.).
  */
-export const GAME_VERSION = '5.9.0';
-export const GAME_CODENAME = "L'ÉMETTEUR";
+export const GAME_VERSION = '6.0.0';
+export const GAME_CODENAME = 'LA DERNIÈRE NUIT';
 
 export const META = {
   version: GAME_VERSION,
-  calls: 64,
+  calls: 74,
   callsHistorical: 52,
   missedCalls: 6,
-  clues: 66,
+  clues: 74,
   cluesHistorical: 54,
-  endings: 18,
+  endings: 20,
   endingsHistorical: 8,
   boardHypotheses: 21,
   epilogues: 8,
-  achievements: 80,
+  achievements: 88,
   achievementsHistorical: 26,
   interludes: 8,
   interludesHistorical: 6,
-  codexTotal: 150,
-  codexCharacters: 24,
-  codexPlaces: 23,
-  codexCalls: 22,
-  codexClues: 66,
-  codexRecordings: 15,
+  codexTotal: 169,
+  codexCharacters: 26,
+  codexPlaces: 25,
+  codexCalls: 27,
+  codexClues: 74,
+  codexRecordings: 17,
   nights: 7,
   nightsClassic: 6,
 } as const;

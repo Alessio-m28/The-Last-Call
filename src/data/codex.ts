@@ -173,6 +173,19 @@ export const CODEX_CHARACTERS: CodexCharacter[] = [
     role: 'Entretien du toit et du relais de Mireval — nuit 10',
     text: "L’antenniste qui a installé le relais de Mireval en 2011. Il explique dans l’appel 3 de la nuit 10 que l’antenne du toit relaie la porteuse 04,4 MHz jusque dans toutes les lignes du centre. Son boîtier est soudé : impossible de le couper à la main.",
   },
+  // ── v6.0 — nouveaux personnages (nuit 11 « La dernière nuit ») ─────────────
+  {
+    id: 'nora_derniere_ligne',
+    name: 'Nora Vasseur — dernière ligne',
+    role: 'Voix rendue — nuit 11, 02 h 14',
+    text: "Sur la dernière ligne de la nuit 11, la voix de Nora n’est plus une boucle : elle demande à Léo qui il est. Elle ne veut pas qu’il réponde comme un opérateur, mais qu’il dise son nom et le sien.",
+  },
+  {
+    id: 'leo_derniere_nuit',
+    name: 'Léo Vasseur — dernière nuit',
+    role: 'Opérateur du poste 04 — conclusion de la saison 1',
+    text: "Léo a grandi aux Tilleuls ; Nora a tenu la porte de l’escalier pour le laisser sortir en 2011, et Ilya l’a confié à Hélène Ferrand. La nuit 11 lui demande de rendre la voix, de relier les sept fils justes et de dire son nom.",
+  },
 ];
 
 export const CODEX_PLACES: CodexPlace[] = [
@@ -316,6 +329,19 @@ export const CODEX_PLACES: CodexPlace[] = [
     name: 'Relais de Mireval',
     floor: 'Colline de Mireval — hors du centre — nuit 10',
     text: "Vieille antenne SUTURE sur la colline de Mireval, reliée au toit du centre 911. Elle reçoit la porteuse 04,4 MHz et la renvoie plus fort. Yanis la voit s’allumer depuis la route dans l’appel 3 de la nuit 10 ; elle s’éteint à 02 h 00 quand la boucle se referme.",
+  },
+  // ── v6.0 — nouveaux lieux (nuit 11 « La dernière nuit ») ───────────────────
+  {
+    id: 'hall_derniere_nuit',
+    name: 'Hall du centre 911 — 23 h 02',
+    floor: 'Rez-de-chaussée du centre 911 — nuit 11',
+    text: "Le hall du centre 911 garde une lumière allumée au-dessus du poste 04 pendant la nuit 11. C’est là que le standard noir sonne une dernière fois, avant que la dernière ligne ne se coupe à 02 h 40.",
+  },
+  {
+    id: 'cage_tilleuls_2011',
+    name: 'Cage d’escalier des Tilleuls — 2011',
+    floor: 'Résidence des Tilleuls — 14 mars 2011 — nuit 11',
+    text: "La porte de la cage d’escalier des Tilleuls était bloquée par un meuble la nuit de l’incendie. Nora Vasseur l’a tenue ouverte avec tout son poids pour laisser sortir Léo, six ans. La caméra 3 de la nuit 11 montre cet instant.",
   },
 ];
 
@@ -474,4 +500,41 @@ export const CODEX_CALLS: CodexCall[] = [
     from: 'Le standard',
     text: 'Le standard parle avec toutes les voix qu’il a gardées. Il propose un dernier choix : tourner la clé et rallumer, ou redescendre et laisser la nuit blanche se refermer.',
   },
+  // ── v6.0 — appels marquants de la nuit 11 « La dernière nuit » ────────────
+  {
+    id: 'n11_c01',
+    title: 'Le dossier de clôture',
+    night: 11,
+    from: 'Claire Delcourt — archives municipales',
+    text: "Claire Delcourt découvre une chemise SUTURE « Bellgrave — clôture de site, nuit du 22 au 23 novembre 2026 ». Elle annonce dix appels et une voix à rendre.",
+  },
+  {
+    id: 'n11_c03',
+    title: 'Décision : l’émetteur',
+    night: 11,
+    from: 'L’émetteur — dernière porteuse',
+    text: "La dernière porteuse attend une décision : rendre la voix de Nora à Maëlle pour refermer la boucle, ou la garder pour soi. Rendre la voix est le choix juste.",
+  },
+  {
+    id: 'n11_c06',
+    title: 'Décision : le Fil',
+    night: 11,
+    from: 'Salle du fil — registre rouge',
+    text: "Le registre rouge est ouvert sur sa dernière page. Relier les sept fils justes transforme le Fil rouge en preuve ; couper le registre efface les noms sans refermer la dette.",
+  },
+  {
+    id: 'n11_c09',
+    title: 'Décision : votre nom',
+    night: 11,
+    from: 'Nora Vasseur — dernière ligne',
+    text: "Nora demande à Léo qui il est, pas le numéro du poste mais lui. Dire son nom et celui de Nora ouvre la dernière page ; rester anonyme ferme l’aube.",
+  },
+  {
+    id: 'n11_c10',
+    title: 'La dernière page',
+    night: 11,
+    from: 'Le standard — dernière ligne',
+    text: "Dernière ligne de la saison 1. Tourner la page clôt la nuit ; tenir l’aube, choix visible seulement avec la nuit 10 parfaite et le Fil rouge complet, referme la saison sans dette.",
+  },
+
 ];

@@ -338,6 +338,43 @@ export const ENDINGS: Record<string, EndingDef> = {
     ],
     secret: true,
   },
+  // ── v6.0 — 19e fin « La dernière nuit » et 20e fin parfaite « Aube claire » ──
+  la_derniere_nuit: {
+    id: 'la_derniere_nuit',
+    title: 'LA DERNIÈRE NUIT',
+    subtitle: 'Fin secrète — la nuit 11 referme la saison 1.',
+    summary: "Vous avez terminé la nuit 11 « La dernière nuit » avec ses huit indices et ses trois cinématiques. Le registre rouge se referme avec ses noms et ses dettes ; la ligne 0 se coupe pour la dernière fois.",
+    condition: "Terminer la nuit 11 « La dernière nuit » avec les 8 indices, les 3 cinématiques et le choix final « Tourner la page » (ou le choix de l'aube sans en remplir toutes les conditions).",
+    hint: "La nuit 11 s'ouvre après la nuit 10. Écoutez les dix appels, réunissez les huit indices, regardez les trois cinématiques et allez au bout de la dernière ligne.",
+    memory: "Le 23 novembre 2026 au matin, le centre 911 de Bellgrave n'a plus de standard. Sur le bureau du poste 04, une fiche neuve porte une seule phrase : « La nuit est finie. »",
+    lines: [
+      "02 h 40. La dernière ligne se coupe. Le standard noir s'éteint pièce par pièce, comme un bâtiment qui s'endort.",
+      "Dans le registre rouge, les sept hypothèses justes et les trois fausses restent recopiées côte à côte. La saison 1 s'arrête là, avec ses noms et ses dettes.",
+      "Maëlle Voss reçoit la bande de service par Claire Delcourt. Ilya Voss sort du local technique sans se retourner. Aucun d'eux ne demande à la porteuse de revenir.",
+      "Sur la colline, le relais de Mireval achève de refroidir. Le ciel de Bellgrave pâlit sans que la boucle se referme tout à fait : il reste une page blanche dans le registre.",
+      "Vous posez le combiné. Pour la première fois depuis quinze ans, personne ne répond à votre place. Le centre 911 n'appartient plus à la nuit.",
+      "Au matin, une femme de la mairie ferme le portail du parking. Sur la grille, une affiche dit que le site est « fermé pour clôture de saison ». Personne ne sait encore ce que la saison suivante gardera de vous.",
+    ],
+    secret: true,
+  },
+  aube_claire: {
+    id: 'aube_claire',
+    title: 'AUBE CLAIRE',
+    subtitle: 'Fin parfaite — la nuit 10 et la nuit 11 réussies sans erreur, le Fil rouge complet.',
+    summary: "Vous avez rendu la voix de Nora, relié les sept fils justes, dit votre nom et tenu l'aube. Aucune erreur en nuit 10, aucune en nuit 11 : la boucle, le Fil et la dette SUTURE se referment ensemble.",
+    condition: "Réussir la nuit 10 sans erreur (8 indices, 2 cinématiques, « Émettre », Fil rouge complet) puis la nuit 11 sans erreur (8 indices, 3 cinématiques, choix « Rendre la voix », « Relier les sept fils justes », « Dire votre nom » et choix final « Tenir l'aube »).",
+    hint: "La 20e fin exige la perfection : les sept hypothèses justes du Fil rouge, la 18e fin « L'émetteur » déjà obtenue, puis chaque choix décisif juste et aucun faux pas dans la nuit 11.",
+    memory: "Le 23 novembre 2026, à 07 h 12, le soleil se lève sur Bellgrave. Léo Vasseur sort du centre 911 sans badge, sans ligne ouverte, et avec son nom.",
+    lines: [
+      "Vous rendez la voix de Nora à Maëlle. La boucle se détache de la porteuse comme un fil qu'on dénoue, sans arracher la page.",
+      "Dans la salle du fil, vous reliez les sept hypothèses justes. Le registre rouge se referme sur une preuve, pas sur une dette : chaque nom y est écrit au clair.",
+      "Sur la dernière ligne, vous dites votre nom et celui de votre mère. « Léo Vasseur. Mon fils. Alors la dernière ligne ne sera pas une boucle : ce sera une réponse. »",
+      "Vous tenez l'aube. La porteuse 04,4 MHz se tait, le relais de Mireval est froid, et pour la première fois la lumière entre dans la salle du fil.",
+      "Maëlle Voss écoute la voix de Nora une dernière fois, puis rend la bande à sa mère. Ilya Voss pose sa main sur l'épaule de Léo. Claire Delcourt classe le dossier « clôture de site » sans mention SUTURE.",
+      "07 h 12. Léo sort du centre 911. Le soleil se lève sur Bellgrave. Vingt fins, vingt pages : la saison 1 est refermée sans dette, et la dernière nuit appartient enfin au jour.",
+    ],
+    secret: true,
+  },
 };
 
 export * from '../core/ending-rules';
