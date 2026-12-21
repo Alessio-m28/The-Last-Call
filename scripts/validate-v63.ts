@@ -1,17 +1,17 @@
 /**
- * v6.3 — LA DEUXIÈME ÉCOUTE et l'accessibilité (Node).
+ * v6.4 — LA DEUXIÈME ÉCOUTE et l'accessibilité (Node).
  *
  * 1. Deuxième écoute : 105 couches cachées FR/EN (une par appel), révélation à la 2e écoute,
  *    indices cachés, stockage tlc.secondeecoute.v1 par profil, isolation des sauvegardes.
- * 2. Dossier 180 entrées (dont 8 fiches 2e écoute) + 3 indices cachés utilisables au plateau
- *    (24 hypothèses), collecte et fusion.
+ * 2. Dossier 190 entrées (dont 8 fiches 2e écoute) + 3 indices cachés utilisables au plateau
+ *    (26 hypothèses), collecte et fusion.
  * 3. Fins 21 « La deuxième écoute » et 22 « Double aube » (parfaite exigeante) : conditions
  *    strictes via indices cachés + hypothèses cachées, choix finaux nuit 11, déblocage testé.
  * 4. Accessibilité : 4 tailles de texte, contraste, dyslexie, clavier complet, animations et
  *    tremblements réduits, persistance tlc.settings.v1, stockage tlc.a11y.v1.
  * 5. 8 nouveaux succès (112 au total), complétion 100 %, META à jour.
- * 6. Non-régression : 12 nuits, 22 fins, 77 indices, modes et sauvegardes tlc.*.v1 intacts.
- * 7. Version 6.3.0, cache tlc-shell-v6-3-0, README, docs/PHASE63.md, bible §29.
+ * 6. Non-régression : 12 nuits, 24 fins, 83 indices, modes et sauvegardes tlc.*.v1 intacts.
+ * 7. Version 6.3.0, cache tlc-shell-v6-4-0, README, docs/PHASE63.md, bible §29.
  * 8. Build : premier écran < 114 Ko gzip, chunks différés, précache ≥ 224, 43 SVG.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -282,10 +282,10 @@ const seedGreatN10 = (): void => {
   ok('deuxième écoute : 105 couches FR/EN distinctes (souffle, hésitation, mot à l’envers, silence, écho, bruit), 1re écoute verrouillée / 2e écoute révélée, 3 indices cachés uniques, tlc.secondeecoute.v1 par profil, succès progressifs, sauvegardes intactes');
 }
 
-// ── 2. Dossier 180 entrées + indices cachés et plateau (24 hypothèses) ─────────
+// ── 2. Dossier 190 entrées + indices cachés et plateau (26 hypothèses) ─────────
 {
-  expect(Object.keys(CLUES).length === 77, `77 indices attendus (${Object.keys(CLUES).length})`);
-  expect(DEDUCTIONS.length === 24 && BOARD_HYPOTHESES.length === 24, `24 hypothèses au plateau attendues (${DEDUCTIONS.length}/${BOARD_HYPOTHESES.length})`);
+  expect(Object.keys(CLUES).length === 83, `83 indices attendus (${Object.keys(CLUES).length})`);
+  expect(DEDUCTIONS.length === 26 && BOARD_HYPOTHESES.length === 26, `26 hypothèses au plateau attendues (${DEDUCTIONS.length}/${BOARD_HYPOTHESES.length})`);
   const hiddenClues = SECOND_LISTEN_CLUE_IDS as readonly string[];
   const hiddenHyps = SECOND_LISTEN_HYPOTHESIS_IDS as readonly string[];
   for (const id of hiddenHyps) {
@@ -315,9 +315,9 @@ const seedGreatN10 = (): void => {
   saveBoard(board);
   expect(loadBoard().validated.length === 3 && secondListenHiddenHypotheses(), 'board : 3 hypothèses cachées validées et enregistrées');
   expect(board.stars === 3 && board.mistakes === 0, 'board : 3 étoiles, aucune faute sur les hypothèses cachées');
-  expect(CODEX_COUNTS.characters === 26 && CODEX_COUNTS.places === 25 && CODEX_COUNTS.calls === 27 && CODEX_COUNTS.clues === 77 && CODEX_COUNTS.recordings === 17 && CODEX_COUNTS.secondlisten === 8, 'CODEX_COUNTS : 26/25/27/77/17/8');
-  expect(CODEX_TOTAL === 180, `Dossier : 180 entrées attendues (${CODEX_TOTAL})`);
-  expect(META.codexTotal === 180 && META.boardHypotheses === 24, 'META Dossier 180 / 24 hypothèses');
+  expect(CODEX_COUNTS.characters === 26 && CODEX_COUNTS.places === 27 && CODEX_COUNTS.calls === 29 && CODEX_COUNTS.clues === 83 && CODEX_COUNTS.recordings === 17 && CODEX_COUNTS.secondlisten === 8, 'CODEX_COUNTS : 26/25/27/77/17/8');
+  expect(CODEX_TOTAL === 190, `Dossier : 190 entrées attendues (${CODEX_TOTAL})`);
+  expect(META.codexTotal === 190 && META.boardHypotheses === 26, 'META Dossier 180 / 26 hypothèses');
   // collectCodexDiscovery fusionne les indices et couches de la 2e écoute.
   saveSecondListenStore(emptySecondListenStore());
   const s0 = emptySecondListenStore();
@@ -338,12 +338,12 @@ const seedGreatN10 = (): void => {
   saveSecondListenStore(emptySecondListenStore());
   saveBoard(emptyBoard());
   mem.setItem('tlc.codex.v1', JSON.stringify(emptyCodexStored()));
-  ok('Dossier 180 entrées (26+25+27+77+17+8 fiches 2e écoute), onglet 2e écoute avec registre 105 couches, 3 indices cachés fusionnés, 3 nouvelles hypothèses du plateau (24) testées et validées');
+  ok('Dossier 190 entrées (26+25+27+77+17+8 fiches 2e écoute), onglet 2e écoute avec registre 105 couches, 3 indices cachés fusionnés, 3 nouvelles hypothèses du plateau (24) testées et validées');
 }
 
 // ── 3. Fins 21 « La deuxième écoute » et 22 « Double aube » ───────────────────
 {
-  expect(Object.keys(ENDINGS).length === 22 && ENDING_COUNT === 22, `22 fins attendues (${Object.keys(ENDINGS).length}/${ENDING_COUNT})`);
+  expect(Object.keys(ENDINGS).length === 24 && ENDING_COUNT === 24, `24 fins attendues (${Object.keys(ENDINGS).length}/${ENDING_COUNT})`);
   for (const id of [NIGHT11_SECOND_ENDING_ID, NIGHT11_DOUBLE_ENDING_ID]) {
     expect(!!ENDINGS[id], `fin ${id} absente de ENDINGS`);
     const def = ENDINGS[id];
@@ -362,7 +362,7 @@ const seedGreatN10 = (): void => {
   expect(!!cDouble && cDouble.requiresHiddenClues === true && cDouble.requiresHiddenBoard === true && cDouble.requiresPerfect === true && cDouble.requiresThread === true && cDouble.requiresN10Flawless === true, 'choix 22e fin : conditions exigeantes requises');
   expect(!!n11?.nodes.find((n) => n.id === 'b3') && !!n11?.nodes.find((n) => n.id === 'b4'), 'nœuds b3/b4 des fins 21/22 absents');
   const rules = read('src/core/ending-rules.ts');
-  expect(rules.includes("'seconde_ecoute'") && rules.includes("'aube_double'") && rules.includes('ENDING_COUNT = 22'), 'ending-rules : IDs 21/22 / ENDING_COUNT 22');
+  expect(rules.includes("'seconde_ecoute'") && rules.includes("'aube_double'") && rules.includes('ENDING_COUNT = 24'), 'ending-rules : IDs 21/22 / ENDING_COUNT 22');
   const uiN11 = read('src/ui/night11.ts');
   for (const token of ['requiresHiddenClues', 'requiresHiddenBoard', 'night11DecisiveOk', 'aube_double', 'seconde_ecoute', 'data-n11-double', 'data-n11-second', 'DOUBLE AUBE', 'LA DEUXIÈME ÉCOUTE', '22 / 22']) {
     expect(uiN11.includes(token), `UI nuit 11 : ${token} manquant`);
@@ -525,8 +525,8 @@ function awaitCheck(v: string | null): void {
 
 // ── 5. 8 nouveaux succès (112 au total), complétion 100 %, META ───────────────
 {
-  expect(ACHIEVEMENTS.length === 112, `112 succès attendus (${ACHIEVEMENTS.length})`);
-  expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size === 112, 'identifiants de succès dupliqués');
+  expect(ACHIEVEMENTS.length === 120, `120 succès attendus (${ACHIEVEMENTS.length})`);
+  expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size === 120, 'identifiants de succès dupliqués');
   expect(ACHIEVEMENTS.every((a) => a.title.length > 0 && a.description.length > 0), 'succès : textes FR incomplets');
   const newIds = [...SECOND_LISTEN_ACHIEVEMENT_IDS, ...A11Y_V63_ACHIEVEMENT_IDS];
   expect(newIds.length === 8 && new Set(newIds).size === 8, '8 nouveaux succès attendus');
@@ -536,12 +536,12 @@ function awaitCheck(v: string | null): void {
     expect(!!def?.titleEn && !!def?.descriptionEn, `nouveau succès sans traduction EN : ${id}`);
   }
   expect(SECOND_LISTEN_ACHIEVEMENT_IDS.length === 6 && A11Y_V63_ACHIEVEMENT_IDS.length === 2, '6 succès Deuxième écoute + 2 succès accessibilité');
-  expect(META.achievements === 112 && META.endings === 22 && META.clues === 77 && META.boardHypotheses === 24 && META.codexTotal === 180, 'META : 112 / 22 / 77 / 24 / 180');
-  expect(COMPLETION_TOTALS.achievements === 112 && COMPLETION_TOTALS.endings === 22 && COMPLETION_TOTALS.clues === 77, 'COMPLETION_TOTALS à jour');
-  expect(completionPercent({ endings: 22, clues: 77, docs: 20, anomalies: 21, achievements: 112 }) === 100, 'complétion 100 % (22/77/20/21/112)');
+  expect(META.achievements === 120 && META.endings === 24 && META.clues === 83 && META.boardHypotheses === 26 && META.codexTotal === 190, 'META : 112 / 22 / 77 / 24 / 180');
+  expect(COMPLETION_TOTALS.achievements === 120 && COMPLETION_TOTALS.endings === 24 && COMPLETION_TOTALS.clues === 83, 'COMPLETION_TOTALS à jour');
+  expect(completionPercent({ endings: 24, clues: 83, docs: 20, anomalies: 21, achievements: 120 }) === 100, 'complétion 100 % (22/77/20/21/112)');
   expect(completionPercent({ endings: 20, clues: 74, docs: 20, anomalies: 21, achievements: 104 }) < 100, 'complétion : anciens seuils < 100 %');
   const prof = read('src/core/profile.ts');
-  expect(prof.includes('Math.min(endings, 22) / 22') && prof.includes('Math.min(clues, 77) / 77') && prof.includes('Math.min(achievements, 112) / 112'), 'profileSummary : plafonds 22 / 77 / 112');
+  expect(prof.includes('Math.min(endings, 24) / 24') && prof.includes('Math.min(clues, 83) / 83') && prof.includes('Math.min(achievements, 120) / 120'), 'profileSummary : plafonds 22 / 77 / 112');
   // Conditions : fausses avant, vraies après.
   mem.clear();
   setActiveProfile(1);
@@ -586,14 +586,14 @@ function awaitCheck(v: string | null): void {
   profileSetFor(1, 'tlc.anomalies.v1', JSON.stringify(Array.from({ length: 21 }, (_, i) => ({ id: `an_${i}` }))));
   profileSetFor(1, 'tlc.achievements', JSON.stringify(ACHIEVEMENTS.map((a) => a.id)));
   const comp = profileCompletion(1);
-  expect(comp.overall === 100 && comp.endings === 22 && comp.clues === 77 && comp.achievements === 112, `profil complet : ${JSON.stringify(comp)}`);
+  expect(comp.overall === 100 && comp.endings === 24 && comp.clues === 83 && comp.achievements === 120, `profil complet : ${JSON.stringify(comp)}`);
   expect(profileSummary(1).completion === 100, `profileSummary à 100 % (${profileSummary(1).completion})`);
   saveSecondListenStore(emptySecondListenStore());
   saveA11yV63Store(emptyA11yV63Store());
-  ok('112 succès (8 nouveaux FR/EN : sl_first, sl_ten, sl_night, sl_all, sl_clues, sl_ending, a11y_text4, a11y_comfort), conditions testées avant/après, complétion 100 % sur 22/77/20/21/112, profil plafonné, META à jour');
+  ok('120 succès (8 nouveaux FR/EN : sl_first, sl_ten, sl_night, sl_all, sl_clues, sl_ending, a11y_text4, a11y_comfort), conditions testées avant/après, complétion 100 % sur 22/77/20/21/112, profil plafonné, META à jour');
 }
 
-// ── 6. Non-régression : 12 nuits, 22 fins, modes et sauvegardes tlc.*.v1 ──────
+// ── 6. Non-régression : 12 nuits, 24 fins, modes et sauvegardes tlc.*.v1 ──────
 {
   mem.clear();
   setActiveProfile(1);
@@ -615,10 +615,10 @@ function awaitCheck(v: string | null): void {
   recordSecondListenListen('n1_c01', 1, 11, 'sl_souffle');
   recordSecondListenListen('n1_c01', 1, 11, 'sl_souffle');
   recordA11ySettings({ ...DEFAULT_SETTINGS, textSize: 'xs', reduceShake: true });
-  for (const [k, v] of Object.entries(sentinels)) expect(mem.getItem(k) === v, `sauvegarde historique modifiée par la v6.3 : ${k}`);
-  expect(mem.getItem('tlc.secondeecoute.v1') !== null && mem.getItem('tlc.a11y.v1') !== null, 'stockages v6.3 dédiés non écrits');
-  expect(Object.keys(ENDINGS).length === 22 && Object.keys(CLUES).length === 77 && Object.keys(RECORDINGS).length === 17, 'contenu : 22 fins / 77 indices / 17 bandes');
-  expect(META.calls === 74 && META.nights === 7 && Object.keys(NIGHT11_CLUES).length === 8, 'contenu historique 74 appels / 7 nuits / 8 indices nuit 11');
+  for (const [k, v] of Object.entries(sentinels)) expect(mem.getItem(k) === v, `sauvegarde historique modifiée par la v6.4 : ${k}`);
+  expect(mem.getItem('tlc.secondeecoute.v1') !== null && mem.getItem('tlc.a11y.v1') !== null, 'stockages v6.4 dédiés non écrits');
+  expect(Object.keys(ENDINGS).length === 24 && Object.keys(CLUES).length === 83 && Object.keys(RECORDINGS).length === 17, 'contenu : 24 fins / 83 indices / 17 bandes');
+  expect(META.calls === 74 && META.nights === 7 && Object.keys(NIGHT11_CLUES).length === 8, 'contenu historique 80 appels / 7 nuits / 8 indices nuit 11');
   expect(catalogIds.length === 105 && Object.keys(SECOND_LAYERS).length === 105, '12 nuits / 105 appels en écoute libre');
   expect(Object.keys(SOUND_CAPTIONS).every((k) => !!SOUND_CAPTIONS_EN[k]), 'sous-titres sonores FR/EN intacts');
   for (const f of ['src/ui/nuit-blanche.ts', 'src/ui/listen-line.ts', 'src/ui/cauchemar.ts', 'src/ui/loop.ts', 'src/ui/free-listen.ts', 'src/ui/archives.ts', 'src/ui/ngplus.ts', 'src/ui/profiles-screen.ts', 'src/ui/night0.ts', 'src/ui/night8.ts', 'src/ui/night9.ts', 'src/ui/night10.ts', 'src/ui/night11.ts', 'src/i18n/en-content.ts', 'src/core/audio-engine-v62.ts', 'src/core/free-listen.ts']) {
@@ -627,25 +627,25 @@ function awaitCheck(v: string | null): void {
   expect(Object.keys(EN_CONTENT).length > 1000, 'contenu EN historique présent');
   expect(read('src/core/audio.ts').includes('attachAudioV62') && read('src/core/audio.ts').includes('this.v62?.sfx(name)'), 'audio v6.2 toujours câblé');
   expect(loadProfilesStore().profiles.length >= 1, 'profils intacts');
-  ok('non-régression : 12 nuits (0–11), 105 appels, 22 fins, 77 indices, 17 bandes, Écoute libre/audio v6.2, Nuit blanche/Cauchemar/Ligne d’écoute/La Boucle/Archives/NG+/profils/FR-EN, sauvegardes tlc.*.v1 intactes');
+  ok('non-régression : 12 nuits (0–11), 105 appels, 24 fins, 83 indices, 17 bandes, Écoute libre/audio v6.2, Nuit blanche/Cauchemar/Ligne d’écoute/La Boucle/Archives/NG+/profils/FR-EN, sauvegardes tlc.*.v1 intactes');
 }
 
 // ── 7. Version 6.3.0, cache, documentation ────────────────────────────────────
 {
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: { validate: string } };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
-  expect(pkg.version === '6.3.0' && lock.version === '6.3.0' && lock.packages?.['']?.version === '6.3.0', 'package.json/package-lock.json 6.3.0');
+  expect(pkg.version === '6.4.0' && lock.version === '6.4.0' && lock.packages?.['']?.version === '6.4.0', 'package.json/package-lock.json 6.3.0');
   expect(pkg.scripts.validate.includes('validate-v63.ts'), 'validate-v63.ts non câblé dans npm run validate');
-  expect(META.version === '6.3.0' && GAME_VERSION === '6.3.0' && GAME_CODENAME === 'LA DEUXIÈME ÉCOUTE', 'META 6.3.0 / LA DEUXIÈME ÉCOUTE');
-  expect(META.achievements === 112 && META.endings === 22 && META.clues === 77 && META.codexTotal === 180 && META.boardHypotheses === 24, 'META compteurs 112/22/77/180/24');
-  expect(read('public/sw.js').includes('tlc-shell-v6-3-0') && read('src/core/pwa.ts').includes('tlc-shell-v6-3-0'), 'cache tlc-shell-v6-3-0');
-  if (existsSync('dist/sw.js')) expect(read('dist/sw.js').includes("const CACHE = 'tlc-shell-v6-3-0'"), 'dist/sw.js : cache tlc-shell-v6-3-0');
+  expect(META.version === '6.4.0' && GAME_VERSION === '6.4.0' && GAME_CODENAME === "LE PLATEAU D'ENQUÊTE", 'META 6.3.0 / LA DEUXIÈME ÉCOUTE');
+  expect(META.achievements === 120 && META.endings === 24 && META.clues === 83 && META.codexTotal === 190 && META.boardHypotheses === 26, 'META compteurs 112/22/77/180/24');
+  expect(read('public/sw.js').includes('tlc-shell-v6-4-0') && read('src/core/pwa.ts').includes('tlc-shell-v6-4-0'), 'cache tlc-shell-v6-4-0');
+  if (existsSync('dist/sw.js')) expect(read('dist/sw.js').includes("const CACHE = 'tlc-shell-v6-4-0'"), 'dist/sw.js : cache tlc-shell-v6-4-0');
   const html = read('index.html');
-  for (const token of ['v6.3', 'LA DEUXIÈME ÉCOUTE', '112 succès', '180 entrées', '22 fins', '77 indices', '24 hypothèses', '105 couches', '4 tailles de texte', 'Deuxième écoute', 'tlc.secondeecoute.v1', 'tlc-shell-v6-3-0', '360x640', '390x844', '844x390', '43 illustrations', 'Cauchemar', 'Nouvelle partie +', 'Écoute libre', '74 appels']) {
+  for (const token of ['v6.4', 'LA DEUXIÈME ÉCOUTE', '120 succès', '190 entrées', '24 fins', '83 indices', '26 hypothèses', '105 couches', '4 tailles de texte', 'Deuxième écoute', 'tlc.secondeecoute.v1', 'tlc-shell-v6-4-0', '360x640', '390x844', '844x390', '43 illustrations', 'Cauchemar', 'Nouvelle partie +', 'Écoute libre', '80 appels']) {
     expect(html.includes(token), `index.html : « ${token} » manquant`);
   }
   const readme = read('README.md');
-  for (const token of ['Nouveautés v6.3', 'LA DEUXIÈME ÉCOUTE', 'tlc-shell-v6-3-0', '112 succès', 'validate-v63.ts', 'Deuxième écoute', 'tlc.secondeecoute.v1', '180 entrées', '22 fins', '77 indices', '105 couches', '4 tailles', 'tremblements', 'clavier', '114 Ko gzip', 'limites', '360x640', '390x844', '844x390']) {
+  for (const token of ['Nouveautés v6.4', 'LA DEUXIÈME ÉCOUTE', 'tlc-shell-v6-4-0', '120 succès', 'validate-v63.ts', 'Deuxième écoute', 'tlc.secondeecoute.v1', '190 entrées', '24 fins', '83 indices', '105 couches', '4 tailles', 'tremblements', 'clavier', '114 Ko gzip', 'limites', '360x640', '390x844', '844x390']) {
     expect(readme.toLowerCase().includes(token.toLowerCase()), `README.md : « ${token} » manquant`);
   }
   expect(existsSync('docs/PHASE63.md'), 'docs/PHASE63.md manquant');
@@ -656,11 +656,11 @@ function awaitCheck(v: string | null): void {
     }
   }
   const bible = read('docs/bible-narrative.md');
-  expect(bible.includes('## 29.') && bible.includes('v6.3'), 'bible §29 v6.3 manquant');
-  for (const token of ['6.3.0', 'tlc-shell-v6-3-0', 'validate-v63.ts', '112 succès', '180 entrées', '22 fins', '105', 'seconde_ecoute', 'aube_double', 'reduceShake', '224 fichiers', 'limites']) {
+  expect(bible.includes('## 29.') && bible.includes('v6.4'), 'bible §29 v6.4 manquant');
+  for (const token of ['6.4.0', 'tlc-shell-v6-4-0', 'validate-v63.ts', '120 succès', '190 entrées', '24 fins', '105', 'seconde_ecoute', 'aube_double', 'reduceShake', '224 fichiers', 'limites']) {
     expect(bible.toLowerCase().includes(token.toLowerCase()), `docs/bible-narrative.md : « ${token} » manquant`);
   }
-  ok('version 6.3.0, cache tlc-shell-v6-3-0, index.html, README v6.3, docs/PHASE63.md, bible §29');
+  ok('version 6.3.0, cache tlc-shell-v6-4-0, index.html, README v6.4, docs/PHASE63.md, bible §29');
 }
 
 // ── 8. Build : premier écran < 114 Ko gzip, chunks différés, précache ─────────
@@ -677,16 +677,16 @@ if (existsSync('dist/index.html')) {
   const menuCss = assets.find((f) => /^menu-.*\.css$/.test(f));
   const indexCss = assets.find((f) => /^index-.*\.css$/.test(f));
   expect(!!indexMatch && !!appFile && !!profilesFile, 'chunks du premier écran manquants');
-  expect(!!secondLazy && !!a11yLazy && !!freeLazy && !!freeCss && !!menuCss && !!indexCss, 'chunks/CSS v6.3 (second-listen, a11y-v63, free-listen, menu, index) manquants');
+  expect(!!secondLazy && !!a11yLazy && !!freeLazy && !!freeCss && !!menuCss && !!indexCss, 'chunks/CSS v6.4 (second-listen, a11y-v63, free-listen, menu, index) manquants');
   const gz = (f: string): number => gzipSync(readFileSync(`dist/assets/${f}`)).length;
   const raw = (f: string): number => readFileSync(`dist/assets/${f}`).length;
   const firstFiles = [indexMatch?.[1], appFile, profilesFile].filter(Boolean) as string[];
   expect(firstFiles.length === 3, 'fichiers du premier écran introuvables');
-  expect(!firstFiles.includes(secondLazy ?? '') && !firstFiles.includes(a11yLazy ?? '') && !firstFiles.includes(freeLazy ?? ''), 'les modules v6.3 ne doivent pas être dans le premier écran');
+  expect(!firstFiles.includes(secondLazy ?? '') && !firstFiles.includes(a11yLazy ?? '') && !firstFiles.includes(freeLazy ?? ''), 'les modules v6.4 ne doivent pas être dans le premier écran');
   const firstGzip = firstFiles.reduce((s, f) => s + gz(f), 0);
   const firstRaw = firstFiles.reduce((s, f) => s + raw(f), 0);
   expect(firstGzip < 114 * 1024, `premier chargement ${firstGzip} octets gzip ≥ 114 Ko (${114 * 1024})`);
-  expect(!html.includes(secondLazy ?? '\u0000') && !html.includes(a11yLazy ?? '\u0000') && !html.includes(freeLazy ?? '\u0000'), 'index.html ne doit pas précharger les modules v6.3');
+  expect(!html.includes(secondLazy ?? '\u0000') && !html.includes(a11yLazy ?? '\u0000') && !html.includes(freeLazy ?? '\u0000'), 'index.html ne doit pas précharger les modules v6.4');
   const swDist = existsSync('dist/sw.js') ? read('dist/sw.js') : '';
   const pm = swDist.match(/PRECACHE\s*=\s*(\[[^\]]*\])/);
   let precacheCount = 0;

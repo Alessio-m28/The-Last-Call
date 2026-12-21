@@ -128,7 +128,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   expect(normalizeSettings({ autoQuality: false }).autoQuality === false, 'explicit autoQuality false must be kept');
   expect(normalizeSettings({ autoQuality: 'non' as unknown as boolean }).autoQuality === true, 'invalid autoQuality must fall back to true');
   const pwa = getPwaState();
-  expect(pwa.cacheVersion === 'tlc-shell-v6-3-0', `PWA cache version is ${pwa.cacheVersion}`);
+  expect(pwa.cacheVersion === 'tlc-shell-v6-4-0', `PWA cache version is ${pwa.cacheVersion}`);
   expect(pwa.updateReady === false && isUpdateReady() === false && applyUpdate() === false, 'no update must be announced or applied at start');
   expect(pwa.message.includes('Hors ligne') || pwa.message.includes('hors ligne'), 'PWA state must explain offline availability');
   ok('réglages & PWA: autoQuality par défaut/normalisé (anciennes options), état PWA initial sans mise à jour automatique');
@@ -239,7 +239,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 // ── 6. Service worker : précache complet, mise à jour explicite ──────────────
 
 function swChecks(sw: string, label: string, dist: boolean): string[] {
-  expect(sw.includes("const CACHE = 'tlc-shell-v6-3-0'"), `${label}: cache must be tlc-shell-v6-3-0`);
+  expect(sw.includes("const CACHE = 'tlc-shell-v6-4-0'"), `${label}: cache must be tlc-shell-v6-4-0`);
   expect(sw.includes("addEventListener('install'"), `${label}: install handler missing`);
   expect(sw.includes("const UPDATE_MESSAGE = 'SKIP_WAITING'"), `${label}: explicit update message missing`);
   const installBlock = sw.slice(sw.indexOf("addEventListener('install'"), sw.indexOf("addEventListener('activate'"));
@@ -400,7 +400,7 @@ function countHover(css: string, guarded = false): { total: number; unguarded: n
   const wiring: Array<[boolean, string]> = [
     [perfSrc.includes('export class PerformanceGovernor') && perfSrc.includes("mobileFps: 30") && perfSrc.includes("desktopFps: 60") && perfSrc.includes('recoverWindows: 8'), 'performance.ts: governor API incomplete'],
     [layoutSrc.includes('export function auditLayoutSnapshots') && layoutSrc.includes('document-wider-than-screen') && layoutSrc.includes('button-too-small') && layoutSrc.includes('double-scroll') && layoutSrc.includes('export function collectLayoutSnapshot'), 'layout.ts: phone audit API incomplete'],
-    [pwaSrc.includes('registerServiceWorker') && pwaSrc.includes('applyUpdate') && pwaSrc.includes('SKIP_WAITING') && pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v6-3-0'"), 'pwa.ts: PWA lifecycle incomplete'],
+    [pwaSrc.includes('registerServiceWorker') && pwaSrc.includes('applyUpdate') && pwaSrc.includes('SKIP_WAITING') && pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v6-4-0'"), 'pwa.ts: PWA lifecycle incomplete'],
     [viteSrc.includes('offlinePrecache') && viteSrc.includes('__TLC_PRECACHE__') && viteSrc.includes('cache.addAll') === false && viteSrc.includes('tlc-precache'), 'vite.config.ts: build-time precache plugin missing'],
     [sceneSrc.includes('new PerformanceGovernor') && sceneSrc.includes('targetFps: this.touchMode ? PERFORMANCE_TARGETS.mobileFps : PERFORMANCE_TARGETS.desktopFps') && sceneSrc.includes('debugPerfSample(fps: number)') && sceneSrc.includes('resetPerf(): void') && sceneSrc.includes('onAutoQuality'), 'scene.ts: performance governor not wired'],
     [viewSrc.includes('debugPerfSample(fps: number)') && viewSrc.includes('perfStats()') && viewSrc.includes('resetPerf(): void'), 'view.ts: performance diagnostics not exposed'],
@@ -412,12 +412,12 @@ function countHover(css: string, guarded = false): { total: number; unguarded: n
     [saveSrc.includes('freeze(state: GameState): boolean') && saveSrc.includes('this.saveLocal(state)'), 'save.ts: SaveSystem.freeze missing'],
     [audioSrc.includes('bindLifecycle()') && audioSrc.includes('suspendForBackground()') && audioSrc.includes('resumeFromBackground(') && audioSrc.includes('restartLifecycleAudio()') && audioSrc.includes('ringWanted') && audioSrc.includes('lineNoiseWanted') && audioSrc.includes('holdWanted'), 'audio.ts: mobile audio lifecycle incomplete'],
     [menuSrc.includes('mountUpdateBanner') && menuSrc.includes('refreshUpdateBanner') && menuSrc.includes('onPwaChange') && menuSrc.includes('applyUpdate'), 'menu.ts: update banner not wired'],
-    [menuSrc.includes('autoQuality') && menuSrc.includes('Qualité automatique') && menuSrc.includes('LA DEUXIÈME ÉCOUTE — ÉDITION 6.3'), 'menu.ts: auto-quality setting/footer missing'],
+    [menuSrc.includes('autoQuality') && menuSrc.includes('Qualité automatique') && menuSrc.includes('LE PLATEAU D’ENQUÊTE — ÉDITION 6.4'), 'menu.ts: auto-quality setting/footer missing'],
     [deskSrc.includes('desk-rotate') && deskSrc.includes('rotateHintDismissed') && deskSrc.includes('scrollCallBody') && deskSrc.includes("'Premier indice'") && deskSrc.includes("'Seconde bande'"), 'desk.ts: landscape hint, call scroll or labelled selects missing'],
-    [swSrc.includes("const CACHE = 'tlc-shell-v6-3-0'"), 'sw.js: cache not bumped to tlc-shell-v6-3-0'],
-    [pkg.version === '6.3.0', `package.json version is ${pkg.version}, expected 5.8.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v6-4-0'"), 'sw.js: cache not bumped to tlc-shell-v6-4-0'],
+    [pkg.version === '6.4.0', `package.json version is ${pkg.version}, expected 5.8.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v45.ts') && (pkg.scripts.validate ?? '').includes('validate-v46.ts') && (pkg.scripts.validate ?? '').includes('validate-v50.ts'), 'package.json: validate script must run v4.5, v4.6 and v5.0 validators'],
-    [htmlSrc.includes('v6.3') && htmlSrc.includes('74 appels') && htmlSrc.includes('77 indices') && htmlSrc.includes('22 fins') && htmlSrc.includes('8 épilogues jouables') && htmlSrc.includes('112 succès') && htmlSrc.includes('8 interludes'), 'index.html: v6.0 meta/counters missing'],
+    [htmlSrc.includes('v6.4') && htmlSrc.includes('80 appels') && htmlSrc.includes('83 indices') && htmlSrc.includes('24 fins') && htmlSrc.includes('8 épilogues jouables') && htmlSrc.includes('120 succès') && htmlSrc.includes('8 interludes'), 'index.html: v6.0 meta/counters missing'],
     [readme.includes('v4.6') && readme.includes('MOBILE') && readme.includes('Hors ligne') === true && /hors ligne/i.test(readme) && readme.includes('390') && readme.includes('360') && readme.includes('44') && /30 images par seconde|30 i\/s|30 fps/i.test(readme) && readme.includes('47 appels') && readme.includes('49 indices') && readme.includes('7 fins') && readme.includes('26 succès'), 'README.md: v4.6 mobile/offline section missing'],
     [readme.includes('Limites') || readme.includes('limites'), 'README.md: v4.6 limits missing'],
     [bible.includes('## 15. v4.6') && bible.includes('MOBILE ET HORS LIGNE') && /hors ligne/i.test(bible) && /limites/i.test(bible) && bible.includes('47 appels') && bible.includes('49 indices') && bible.includes('7 fins') && bible.includes('26 succès'), 'docs/bible-narrative.md: section 15 v4.6 missing or incomplete'],

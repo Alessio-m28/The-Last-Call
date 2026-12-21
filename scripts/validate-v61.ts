@@ -1,9 +1,9 @@
 /**
- * v6.3 — LA DEUXIÈME ÉCOUTE (Node).
+ * v6.4 — LA DEUXIÈME ÉCOUTE (Node).
  *
  * 1. 43 illustrations vectorielles de cinématiques (une par cinématique, aucune scène sans image),
  *    title-v61.svg, ending-v61.svg, 16 motifs, SVG valides, aucun raster ni base64.
- * 2. Ambiance par nuit : EndingDef.night sur les 22 fins, classes/attributs CSS par nuit,
+ * 2. Ambiance par nuit : EndingDef.night sur les 24 fins, classes/attributs CSS par nuit,
  *    transitions, réduction des effets, écrans de titre/fin et fonds Dossier/carnet.
  * 3. Menu 6 entrées (Jouer, Continuer, Galerie, Dossier, Modes, Réglages), page Modes, Galerie
  *    filtrable par nuit, Dossier avec recherche fine, trois tailles de police.
@@ -13,7 +13,7 @@
  *    complétion 100 %, profil plafonné à 112.
  * 6. Audio : nappes dédiées nuits 1–11, ambiances cauchemar/aube, sfx nightmare/dawn, sous-titres FR/EN.
  * 7. Non-régression : sauvegardes tlc.*.v1, Nuit blanche, La Boucle, NG+, profils, accessibilité.
- * 8. Version 6.3.0, cache tlc-shell-v6-3-0, README v6.3, docs/PHASE61.md, bible §27.
+ * 8. Version 6.3.0, cache tlc-shell-v6-4-0, README v6.4, docs/PHASE61.md, bible §27.
  * 9. Build : premier écran < 114 Ko gzip, chunk Cauchemar, 43 SVG + titre/fin précachés.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -150,7 +150,7 @@ mem.clear();
   expect(css.includes('cineArtIn') && css.includes('art-in'), 'CSS : transition animée des illustrations');
   expect(css.includes('prefers-reduced-motion'), 'CSS : prefers-reduced-motion manquant');
   expect(css.includes('body.reduce-motion') && css.includes('body.reduce-effects') && css.includes('body.reduce-flashing'), 'CSS : réglages de réduction non respectés');
-  expect(css.includes('.menu--v61') && css.includes('.ending--v61') && css.includes('title-v61.svg') === false, 'CSS : écrans de titre/fin v6.3');
+  expect(css.includes('.menu--v61') && css.includes('.ending--v61') && css.includes('title-v61.svg') === false, 'CSS : écrans de titre/fin v6.4');
   expect(read('src/ui/menu.ts').includes('title-v61.svg') && read('src/ui/app.ts').includes('ending--v61'), 'écrans de titre/fin redessinés non câblés');
   expect(css.includes('.codex-page') && css.includes('repeating-linear-gradient') && (css.includes('.journal') || css.includes('.carnet-v51')), 'CSS : fonds Dossier/carnet retravaillés');
   expect(css.includes('.call__body') && css.includes('72ch') && css.includes('68ch'), 'CSS : lecture des appels confortable');
@@ -162,7 +162,7 @@ mem.clear();
   const main = read('src/main.ts');
   expect(main.includes("v6_1_definitive.css"), 'v6_1_definitive.css non importé dans main.ts');
   expect(read('src/ui/cauchemar.ts').includes("v6_1_cauchemar.css"), 'v6_1_cauchemar.css non importé');
-  ok('CSS v6.3 : 12 ambiances de nuit, transitions, poussière, réductions (4 modes), titre/fin, fonds, lecture 68–72 ch, 3 tailles');
+  ok('CSS v6.4 : 12 ambiances de nuit, transitions, poussière, réductions (4 modes), titre/fin, fonds, lecture 68–72 ch, 3 tailles');
 }
 
 // ── 3. Interface : menu 6 entrées, Modes, Galerie, Dossier, réglages ─────────
@@ -284,8 +284,8 @@ mem.clear();
 
 // ── 5. Succès : 112, 8 nouveaux, 4 secrets liés aux fins ─────────────────────
 {
-  expect(ACHIEVEMENTS.length === 112, `112 succès attendus (${ACHIEVEMENTS.length})`);
-  expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size === 112, 'identifiants de succès dupliqués');
+  expect(ACHIEVEMENTS.length === 120, `120 succès attendus (${ACHIEVEMENTS.length})`);
+  expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size === 120, 'identifiants de succès dupliqués');
   expect(ACHIEVEMENTS.every((a) => a.title.length > 0 && a.description.length > 0), 'succès : textes FR incomplets');
   const newIds = ['cg_first', 'cg_five', 'cg_eleven', 'cg_3000', 'secret_dix_fins', 'secret_quinze_fins', 'secret_fins_ines', 'secret_couronne'];
   for (const id of newIds) {
@@ -298,8 +298,8 @@ mem.clear();
   for (const id of ['secret_dix_fins', 'secret_quinze_fins', 'secret_fins_ines', 'secret_couronne']) {
     expect(secrets.some((a) => a.id === id), `succès secret manquant : ${id}`);
   }
-  expect(META.achievements === 112, 'META.achievements doit valoir 112');
-  expect(completionPercent({ endings: 22, clues: 77, docs: 20, anomalies: 21, achievements: 112 }) === 100, 'complétion 100 % avec 112 succès');
+  expect(META.achievements === 120, 'META.achievements doit valoir 112');
+  expect(completionPercent({ endings: 24, clues: 83, docs: 20, anomalies: 21, achievements: 120 }) === 100, 'complétion 100 % avec 120 succès');
   // Conditions des secrets liées aux fins.
   const state = newGame(1, DEFAULT_SETTINGS);
   const find = (id: string): (s: typeof state, e: string[]) => boolean => ACHIEVEMENTS.find((a) => a.id === id)!.check;
@@ -308,11 +308,11 @@ mem.clear();
   expect(find('secret_quinze_fins')(state, endingIds.slice(0, 15)) === true && find('secret_quinze_fins')(state, endingIds.slice(0, 14)) === false, 'secret_quinze_fins : seuil 15 fins');
   expect(find('secret_fins_ines')(state, [...INES_ALL_ENDING_IDS]) === true && find('secret_fins_ines')(state, [...INES_ALL_ENDING_IDS].slice(0, 3)) === false, 'secret_fins_ines : les 4 fins d’Inès');
   expect(find('secret_couronne')(state, ['echo_zero', 'la_derniere_nuit', 'aube_claire']) === true && find('secret_couronne')(state, ['echo_zero', 'la_derniere_nuit']) === false, 'secret_couronne : echo_zero + la_derniere_nuit + aube_claire');
-  expect(ENDING_COUNT === 22 && Object.keys(ENDINGS).length === 22, '22 fins attendues');
+  expect(ENDING_COUNT === 24 && Object.keys(ENDINGS).length === 24, '24 fins attendues');
   expect(find('cg_eleven')(state, []) === false, 'cg_eleven inactif sans cauchemar gagné');
-  // Dossier : 180 entrées.
-  expect(CODEX_TOTAL === 180 && CODEX_COUNTS.characters === 26 && CODEX_COUNTS.places === 25 && CODEX_COUNTS.calls === 27 && CODEX_COUNTS.clues === 77 && CODEX_COUNTS.recordings === 17, 'Dossier : 180 entrées attendues');
-  ok('112 succès (8 nouveaux, 4 secrets liés aux fins testés : 10/15 fins, 4 fins d’Inès, couronne), complétion 100 %, Dossier 180 entrées');
+  // Dossier : 190 entrées.
+  expect(CODEX_TOTAL === 190 && CODEX_COUNTS.characters === 26 && CODEX_COUNTS.places === 27 && CODEX_COUNTS.calls === 29 && CODEX_COUNTS.clues === 83 && CODEX_COUNTS.recordings === 17, 'Dossier : 190 entrées attendues');
+  ok('120 succès (8 nouveaux, 4 secrets liés aux fins testés : 10/15 fins, 4 fins d’Inès, couronne), complétion 100 %, Dossier 190 entrées');
 }
 
 // ── 6. Audio : nappes 1–11, cauchemar/aube, sous-titres ──────────────────────
@@ -371,12 +371,12 @@ mem.clear();
   for (const [k, v] of Object.entries(sentinels)) expect(mem.getItem(k) === v, `sauvegarde historique modifiée par le Cauchemar : ${k}`);
   expect(mem.getItem('tlc.cauchemar.v1') !== null, 'Cauchemar : sauvegarde séparée non écrite');
   const profilesSrc = read('src/core/profile.ts');
-  expect(profilesSrc.includes('112') || profilesSrc.includes('ACHIEVEMENTS.length'), 'plafond de profil non mis à jour pour 112 succès');
+  expect(profilesSrc.includes('120') || profilesSrc.includes('ACHIEVEMENTS.length'), 'plafond de profil non mis à jour pour 120 succès');
   expect(read('src/core/cauchemar.ts').includes('CAUCHEMAR_STORAGE_KEY') && read('src/data/cauchemar.ts').includes("'tlc.cauchemar.v1'"), 'Cauchemar : clé de stockage dédiée');
   for (const f of ['src/ui/nuit-blanche.ts', 'src/ui/listen-line.ts', 'src/ui/loop.ts', 'src/ui/archives.ts', 'src/ui/ngplus.ts', 'src/ui/profiles-screen.ts', 'src/i18n/en-content.ts']) {
     expect(existsSync(f), `fichier historique manquant : ${f}`);
   }
-  expect(Object.keys(CALLS).length === 64 && META.calls === 74 && Object.keys(CLUES).length === 77 && Object.keys(RECORDINGS).length === 17, 'contenu historique 74 appels / 77 indices / 17 bandes');
+  expect(Object.keys(CALLS).length === 64 && META.calls === 74 && Object.keys(CLUES).length === 83 && Object.keys(RECORDINGS).length === 17, 'contenu historique 80 appels / 83 indices / 17 bandes');
   expect(Object.keys(EN_CONTENT).length > 1000, 'contenu EN historique présent');
   ok('sauvegardes tlc.*.v1 sentinelles intactes, Cauchemar isolé, Nuit blanche/La Boucle/NG+/Archives/profils/EN présents');
 }
@@ -385,16 +385,16 @@ mem.clear();
 {
   const pkg = JSON.parse(read('package.json')) as { version: string };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
-  expect(pkg.version === '6.3.0' && lock.version === '6.3.0' && lock.packages?.['']?.version === '6.3.0', 'package.json/package-lock.json 6.3.0');
-  expect(META.version === '6.3.0' && META.achievements === 112, 'META 6.3.0 / 112 succès');
-  expect(read('public/sw.js').includes("tlc-shell-v6-3-0") && read('src/core/pwa.ts').includes("tlc-shell-v6-3-0"), 'cache tlc-shell-v6-3-0');
+  expect(pkg.version === '6.4.0' && lock.version === '6.4.0' && lock.packages?.['']?.version === '6.4.0', 'package.json/package-lock.json 6.3.0');
+  expect(META.version === '6.4.0' && META.achievements === 120, 'META 6.3.0 / 120 succès');
+  expect(read('public/sw.js').includes("tlc-shell-v6-4-0") && read('src/core/pwa.ts').includes("tlc-shell-v6-4-0"), 'cache tlc-shell-v6-4-0');
   const html = read('index.html');
-  for (const token of ['v6.3', 'Cauchemar', '112 succès', '43 illustrations', 'tlc.cauchemar.v1']) expect(html.includes(token), `index.html : « ${token} » manquant`);
+  for (const token of ['v6.4', 'Cauchemar', '120 succès', '43 illustrations', 'tlc.cauchemar.v1']) expect(html.includes(token), `index.html : « ${token} » manquant`);
   const readme = read('README.md');
-  expect(/Nouveautés v6\.2/.test(readme) && readme.includes('tlc-shell-v6-3-0') && readme.includes('43 illustrations'), 'README v6.3');
+  expect(/Nouveautés v6\.2/.test(readme) && readme.includes('tlc-shell-v6-4-0') && readme.includes('43 illustrations'), 'README v6.4');
   expect(existsSync('docs/PHASE61.md') && read('docs/PHASE61.md').includes('6.1.0'), 'docs/PHASE61.md');
   expect(read('docs/bible-narrative.md').includes('## 27.'), 'bible §27');
-  ok('version 6.3.0, cache tlc-shell-v6-3-0, index.html, README v6.3, bible §27, docs/PHASE61.md');
+  ok('version 6.3.0, cache tlc-shell-v6-4-0, index.html, README v6.4, bible §27, docs/PHASE61.md');
 }
 
 // ── 9. Build : premier écran et chunks précachés ────────────────────────────
@@ -419,9 +419,9 @@ if (existsSync('dist/index.html')) {
     if (/^(cauchemar|menu|night11|ngplus|app-en|en-content|epilogues)-/.test(f)) expect(!html.includes(f), `index.html ne doit pas précharger ${f}`);
   }
   const swDist = read('dist/sw.js');
-  expect(swDist.includes('tlc-shell-v6-3-0') && !swDist.includes('tlc-shell-v6-0-0'), 'dist/sw.js : cache v6.3 manquant ou ancien cache présent');
+  expect(swDist.includes('tlc-shell-v6-4-0') && !swDist.includes('tlc-shell-v6-0-0'), 'dist/sw.js : cache v6.4 manquant ou ancien cache présent');
   expect(/cauchemar-[A-Za-z0-9_-]+\.js/.test(swDist) && /cauchemar-[A-Za-z0-9_-]+\.css/.test(swDist), 'dist/sw.js : chunk Cauchemar non précaché');
-  expect(swDist.includes('title-v61.svg') && swDist.includes('ending-v61.svg'), 'dist/sw.js : écrans titre/fin v6.3 non précachés');
+  expect(swDist.includes('title-v61.svg') && swDist.includes('ending-v61.svg'), 'dist/sw.js : écrans titre/fin v6.4 non précachés');
   let svgCached = 0;
   for (const id of Object.keys(CINEMATICS)) if (swDist.includes(`cine-${id}.svg`)) svgCached += 1;
   expect(svgCached === 43, `dist/sw.js : ${svgCached}/43 illustrations cine-*.svg précachées`);

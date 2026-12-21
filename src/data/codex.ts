@@ -343,6 +343,19 @@ export const CODEX_PLACES: CodexPlace[] = [
     floor: 'Résidence des Tilleuls — 14 mars 2011 — nuit 11',
     text: "La porte de la cage d’escalier des Tilleuls était bloquée par un meuble la nuit de l’incendie. Nora Vasseur l’a tenue ouverte avec tout son poids pour laisser sortir Léo, six ans. La caméra 3 de la nuit 11 montre cet instant.",
   },
+  // ── v6.4 — deux nouveaux lieux (nuit 13 « La relève ») ─────────────────────
+  {
+    id: 'poste_15',
+    name: 'Le poste 15 — standard neuf',
+    floor: 'Salle des opérateurs du centre 911 — nuit 13',
+    text: "Standard neuf installé pour la garde de la nuit 13. Le poste 15 décroche seul toutes les cinq minutes et répète « Relève en attente, ne pas quitter le poste ». Sa voix vient d’une ligne branchée en dérivation, pas du standard neuf.",
+  },
+  {
+    id: 'quai_relève',
+    name: 'Le quai de la relève',
+    floor: 'Arrière du centre 911 — nuit 13',
+    text: "Quai de service derrière le centre 911, où les fiches de garde changent de main. Hélène Ferrand y trouve une pancarte « Relève » et le mot TILLEULS enfin écrit à l’endroit, après la Deuxième écoute.",
+  },
 ];
 
 export const CODEX_CALLS: CodexCall[] = [
@@ -536,5 +549,19 @@ export const CODEX_CALLS: CodexCall[] = [
     from: 'Le standard — dernière ligne',
     text: "Dernière ligne de la saison 1. Tourner la page clôt la nuit ; tenir l’aube, choix visible seulement avec la nuit 10 parfaite et le Fil rouge complet, referme la saison sans dette.",
   },
-
+  // ── v6.4 — appels marquants de la nuit 13 « La relève » ────────────────────
+  {
+    id: 'n13_c02',
+    title: 'Le souffle sous la relève',
+    night: 13,
+    from: 'Berthe Lemoine — ligne 0',
+    text: "Berthe Lemoine demande d’écouter avant de répondre : quelqu’un respire avant elle. Avec les trois indices cachés de la Deuxième écoute, le souffle, l’hésitation sur le prénom et le mot à l’envers révèlent que la relève réécoute au lieu de remplacer.",
+  },
+  {
+    id: 'n13_c06',
+    title: 'La relève',
+    night: 13,
+    from: 'Le poste 15 — dernière ligne',
+    text: "À 05 h 57, le poste 15 demande de rendre le combiné à voix haute. Prendre la relève ouvre la 23e fin ; reprendre le fil corrigé n’est possible que si une déduction fausse a été reconnue et corrigée pendant la nuit, pour la 24e fin « Le fil réparé ».",
+  },
 ];

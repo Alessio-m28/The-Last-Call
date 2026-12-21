@@ -186,6 +186,8 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   let n10Clues: string[] = [];
   let n11Calls: string[] = [];
   let n11Clues: string[] = [];
+  let n13Calls: string[] = [];
+  let n13Clues: string[] = [];
   try {
     n8Calls = loadNight8State().callsDone;
     n0Calls = loadNight0State().callsDone;
@@ -199,10 +201,16 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
     const st11 = loadNight11State();
     n11Calls = st11.callsDone;
     n11Clues = st11.clues;
+    // v6.4 — la nuit 13 rejoint le Dossier (lecture légère pour ne pas charger son contenu ici).
+    const raw13 = profileGet('tlc.night13.v1');
+    const st13 = raw13 ? (JSON.parse(raw13) as { callsDone?: unknown; clues?: unknown }) : null;
+    n13Calls = Array.isArray(st13?.callsDone) ? (st13!.callsDone as string[]) : [];
+    n13Clues = Array.isArray(st13?.clues) ? (st13!.clues as string[]) : [];
+    for (const id of n13Clues) clues.add(id);
   } catch {
     /* stockage indisponible */
   }
-  for (const c of [...n8Calls, ...n0Calls, ...n9Calls, ...n10Calls, ...n11Calls]) calls.add(c);
+  for (const c of [...n8Calls, ...n0Calls, ...n9Calls, ...n10Calls, ...n11Calls, ...n13Calls]) calls.add(c);
 
   const characters = new Set<string>();
   if (hasState || seenEndings.size > 0) characters.add('leo');
@@ -271,6 +279,9 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   if (n10Calls.includes('n10_c03') || n10Calls.includes('n10_c08') || ending('l_emetteur')) places.add('relais_mireval');
   if (n11Calls.includes('n11_c01') || n11Clues.includes('n11_dossier_final') || ending('la_derniere_nuit') || ending('aube_claire')) places.add('hall_derniere_nuit');
   if (n11Calls.includes('n11_c07') || n11Calls.includes('n11_c08') || n11Clues.includes('n11_nuit_incendie') || ending('aube_claire')) places.add('cage_tilleuls_2011');
+  // v6.4 — lieux de la nuit 13 « La relève ».
+  if (n13Calls.includes('n13_c01') || n13Calls.includes('n13_c04') || n13Calls.includes('n13_c06') || n13Clues.includes('n13_voix_poste15') || ending('relais_tenu') || ending('fil_repare')) places.add('poste_15');
+  if (n13Calls.includes('n13_c03') || n13Calls.includes('n13_c05') || n13Clues.includes('n13_tilleuls_relais') || ending('relais_tenu') || ending('fil_repare')) places.add('quai_relève');
 
   const stored = normalizeCodexStored(input.stored);
   const mergedClues = uniq([...clues, ...stored.clues]);

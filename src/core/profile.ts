@@ -336,7 +336,7 @@ export function profileSummary(id: ProfileId): ProfileSummary {
   const second = profileJson<{ clues?: unknown }>(id, 'tlc.secondeecoute.v1', {});
   const clues = new Set([...arr(career.uniqueClues), ...arr(codex.clues), ...arr(missed.clues), ...arr(second.clues)]).size;
   const docs = new Set(arr(codex.docs)).size;
-  const completion = Math.round((Math.min(endings, 22) / 22 + Math.min(clues, 77) / 77 + Math.min(docs, 20) / 20 + Math.min(anomalies, 21) / 21 + Math.min(achievements, 112) / 112) / 5 * 100);
+  const completion = Math.round((Math.min(endings, 24) / 24 + Math.min(clues, 83) / 83 + Math.min(docs, 20) / 20 + Math.min(anomalies, 21) / 21 + Math.min(achievements, 120) / 120) / 5 * 100);
   let hasSave = false;
   const storage = ls();
   if (storage) {

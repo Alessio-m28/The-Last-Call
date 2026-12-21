@@ -8,10 +8,9 @@
  * rapporte une étoile, sauvegardée par profil. Valider sans fil coûte aussi
  * un indice. Module pur, testable dans Node, stockage par profil.
  */
-import { profileGet, profileSet } from './profile';
 import { DEDUCTIONS } from '../data/deductions';
-
-export const BOARD_STORE_KEY = 'tlc.board.v1';
+import { deductionUsesFalseClue, doubtConsequence, falseCluesIn } from './doubt';
+import { emptyBoard, pairKey, normalizeBoard as normalizeBoardStore, loadBoardStore, saveBoardStore, type BoardState } from './board-store';
 
 export interface BoardHypothesis {
   id: string;
@@ -32,60 +31,22 @@ export const BOARD_HYPOTHESES: BoardHypothesis[] = DEDUCTIONS.map((d) => ({
   stars: 1,
 }));
 
-export interface BoardState {
-  version: 1;
-  /** Paires reliées par un fil, encodées `a|b` (ordre alphabétique). */
-  links: string[];
-  /** Hypothèses validées (étoiles acquises). */
-  validated: string[];
-  /** Hypothèses tentées sans fil (ratées). */
-  failed: string[];
-  /** Indices brûlés par une faute : retirés du tableau. */
-  spent: string[];
-  /** Étoiles sauvegardées pour ce profil. */
-  stars: number;
-  mistakes: number;
-}
+export { BOARD_STORE_KEY, emptyBoard, pairKey, boardAchievementFlags } from './board-store';
+export type { BoardState } from './board-store';
 
-export function emptyBoard(): BoardState {
-  return { version: 1, links: [], validated: [], failed: [], spent: [], stars: 0, mistakes: 0 };
-}
+const BOARD_IDS = new Set(BOARD_HYPOTHESES.map((h) => h.id));
 
-export function pairKey(a: string, b: string): string {
-  return [a, b].sort().join('|');
-}
-
+/** Normalise un état de plateau (hypothèses inconnues écartées). */
 export function normalizeBoard(raw: unknown): BoardState {
-  const out = emptyBoard();
-  if (!raw || typeof raw !== 'object') return out;
-  const r = raw as Partial<BoardState>;
-  const uniq = (v: unknown): string[] => [...new Set((Array.isArray(v) ? v : []).filter((x): x is string => typeof x === 'string' && !!x))];
-  const hypIds = new Set(BOARD_HYPOTHESES.map((h) => h.id));
-  out.links = uniq(r.links).filter((k) => k.split('|').length === 2);
-  out.validated = uniq(r.validated).filter((id) => hypIds.has(id));
-  out.failed = uniq(r.failed).filter((id) => hypIds.has(id));
-  out.spent = uniq(r.spent);
-  out.mistakes = typeof r.mistakes === 'number' && Number.isFinite(r.mistakes) ? Math.max(0, Math.floor(r.mistakes)) : 0;
-  const computed = out.validated.length;
-  out.stars = typeof r.stars === 'number' && Number.isFinite(r.stars) ? Math.max(computed, Math.floor(r.stars)) : computed;
-  return out;
+  return normalizeBoardStore(raw, BOARD_IDS);
 }
 
 export function loadBoard(): BoardState {
-  try {
-    const raw = profileGet(BOARD_STORE_KEY);
-    return normalizeBoard(raw ? JSON.parse(raw) : null);
-  } catch {
-    return emptyBoard();
-  }
+  return loadBoardStore(BOARD_IDS);
 }
 
 export function saveBoard(board: BoardState): void {
-  try {
-    profileSet(BOARD_STORE_KEY, JSON.stringify(normalizeBoard(board)));
-  } catch {
-    /* ignore */
-  }
+  saveBoardStore(normalizeBoard(board));
 }
 
 /** Hypothèses disponibles pour les indices possédés (les deux fiches connues). */
@@ -106,11 +67,15 @@ export function hypothesisForPair(a: string, b: string): BoardHypothesis | undef
 
 export interface BoardActionResult {
   ok: boolean;
-  kind: 'link' | 'exists' | 'mistake' | 'validated' | 'invalid' | 'already';
+  kind: 'link' | 'exists' | 'mistake' | 'validated' | 'invalid' | 'already' | 'doubt' | 'corrected';
   hypothesis?: BoardHypothesis;
   spent?: string;
   starGain?: number;
   message?: string;
+  /** v6.4 — indice(s) faux à l'origine du doute (révélés seulement après la déduction). */
+  falseClues?: string[];
+  /** v6.4 — conséquence narrative visible. */
+  narrative?: { fr: string; en: string };
 }
 
 /**
@@ -158,10 +123,50 @@ export function validateHypothesis(board: BoardState, hypId: string, owned: stri
     if (!board.failed.includes(hypId)) board.failed.push(hypId);
     return { ok: true, kind: 'mistake', hypothesis: hyp, spent: hyp.b };
   }
+  // v6.4 — mode Doute : une déduction appuyée sur un indice faux perd la piste.
+  // Pas d'étoile tant qu'elle n'est pas corrigée ; le dialogue narratif est visible.
+  if (deductionUsesFalseClue(hyp.a, hyp.b)) {
+    if (!board.doubted.includes(hypId)) board.doubted.push(hypId);
+    return {
+      ok: true,
+      kind: 'doubt',
+      hypothesis: hyp,
+      falseClues: falseCluesIn(hyp.a, hyp.b),
+      narrative: doubtConsequence(hyp.a, hyp.b),
+    };
+  }
   board.validated.push(hypId);
   board.failed = board.failed.filter((id) => id !== hypId);
   board.stars += hyp.stars;
   return { ok: true, kind: 'validated', hypothesis: hyp, starGain: hyp.stars };
+}
+
+/**
+ * v6.4 — retour en arrière : corrige une déduction fragile (indice faux
+ * reconnu). La piste est rétablie, l'hypothèse rejoint les validées et
+ * rapporte son étoile.
+ */
+export function correctDoubtfulHypothesis(board: BoardState, hypId: string, owned: string[]): BoardActionResult {
+  const hyp = BOARD_HYPOTHESES.find((h) => h.id === hypId);
+  if (!hyp) return { ok: false, kind: 'invalid' };
+  if (board.validated.includes(hypId)) return { ok: false, kind: 'already', hypothesis: hyp };
+  if (!board.doubted.includes(hypId)) return { ok: false, kind: 'invalid', hypothesis: hyp };
+  const usable = new Set(availableClues(board, owned));
+  if (!usable.has(hyp.a) || !usable.has(hyp.b)) return { ok: false, kind: 'invalid', hypothesis: hyp };
+  board.doubted = board.doubted.filter((id) => id !== hypId);
+  if (!board.corrected.includes(hypId)) board.corrected.push(hypId);
+  if (!board.validated.includes(hypId)) board.validated.push(hypId);
+  board.failed = board.failed.filter((id) => id !== hypId);
+  board.stars += hyp.stars;
+  return { ok: true, kind: 'corrected', hypothesis: hyp, starGain: hyp.stars };
+}
+
+export function doubtedHypotheses(board: BoardState): BoardHypothesis[] {
+  return BOARD_HYPOTHESES.filter((h) => board.doubted.includes(h.id));
+}
+
+export function correctedHypotheses(board: BoardState): BoardHypothesis[] {
+  return BOARD_HYPOTHESES.filter((h) => board.corrected.includes(h.id));
 }
 
 /** Étoiles totales du tableau (sauvegardées). */
@@ -174,14 +179,7 @@ export function resetBoardProgress(board: BoardState): BoardState {
   const fresh = emptyBoard();
   fresh.validated = [...board.validated];
   fresh.stars = board.stars;
+  fresh.corrected = [...board.corrected];
   return fresh;
 }
 
-/** Succès v5.4 liés au tableau (à appeler après une action, avec grantProfileAchievement). */
-export function boardAchievementFlags(board: BoardState): { link: boolean; hypothesis: boolean; stars: boolean } {
-  return {
-    link: board.links.length >= 1,
-    hypothesis: board.validated.length >= 1,
-    stars: board.stars >= 5,
-  };
-}

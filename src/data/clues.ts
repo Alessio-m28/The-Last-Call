@@ -460,6 +460,38 @@ export const CLUES: Record<string, ClueDef> = {
     text: 'À la fin de l’appel de Claire Delcourt, le grésillement joue un mot à l’envers : « SLEULLIT ». Remis à l’endroit, c’est « TILLEULS » — et sous la buée du registre, deux lettres se lisent : « LIEZ ».',
     secret: true,
   },
+  // ── v6.4 — six indices de la nuit 13 « La relève » (dont deux indices faux) ──
+  n13_relais_ordre: {
+    id: 'n13_relais_ordre',
+    title: 'L’ordre de relève',
+    text: 'Le nouveau standard de Bellgrave a été livré avec une fiche de relève : « Poste 15 — prendre la ligne 0 sans la rallumer, dix minutes par appel, rendre le combiné à la fin de la garde. ».',
+  },
+  n13_souffle_relais: {
+    id: 'n13_souffle_relais',
+    title: 'Le souffle de la relève',
+    text: 'Sous la voix de la première appelante, un souffle régulier précède chaque phrase. C’est le même souffle que celui de Berthe Lemoine à la deuxième écoute : la ligne 0 écoute avant de répondre.',
+    secret: true,
+  },
+  n13_faux_relais: {
+    id: 'n13_faux_relais',
+    title: 'La rumeur du relais',
+    text: 'Un technicien affirme que la relève passe par le relais de Mireval, resté allumé depuis 2011, et qu’il suffit d’y couper le courant pour libérer le poste 15. Aucune fiche technique ne confirme cette version.',
+  },
+  n13_voix_poste15: {
+    id: 'n13_voix_poste15',
+    title: 'La voix du poste 15',
+    text: 'Toutes les cinq minutes, le poste 15 décroche seul et une voix de femme annonce : « Relève en attente, ne pas quitter le poste. » La voix vient d’une ligne branchée en dérivation, pas du standard neuf.',
+  },
+  n13_tilleuls_relais: {
+    id: 'n13_tilleuls_relais',
+    title: 'Les Tilleuls répondent',
+    text: 'Un appel depuis les Tilleuls se présente comme « le quai de la relève ». Derrière la voix, le mot TILLEULS est prononcé à l’endroit : quelqu’un a remis le mot à l’envers de la Deuxième écoute dans le bon sens.',
+  },
+  n13_heure_relève: {
+    id: 'n13_heure_relève',
+    title: '05 h 58, l’heure de la relève',
+    text: 'Toutes les fiches de garde du centre 911 indiquent 05 h 58, l’heure où le standard de 1974 rendait le combiné. La relève n’est pas un nouveau poste : c’est une place qu’on rend à voix haute.',
+  },
 };
 
 export const CLUE_ORDER = Object.keys(CLUES);

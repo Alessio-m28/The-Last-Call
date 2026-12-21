@@ -218,6 +218,23 @@ export const DEDUCTIONS: DeductionDef[] = [
     text: 'La ligne respire avant de parler et parle à l’envers après avoir raccroché. Les deux couches viennent du même standard : la deuxième écoute n’ajoute pas un bruit, elle révèle une voix qui attendait la seconde écoute.',
     stress: 3,
   },
+  // ── v6.4 — recoupements de la nuit 13 « La relève » (dont un appuyé sur un indice faux) ──
+  {
+    id: 'n13_rumeur_poste15',
+    a: 'n13_faux_relais',
+    b: 'n13_voix_poste15',
+    title: 'Le relais qui parle',
+    text: 'La rumeur du relais et la voix du poste 15 semblent désigner le même coupable : Mireval. En réalité, la voix vient d’une ligne en dérivation dans le centre, et le relais est froid depuis quatre mois. Cette déduction appuie une piste fausse : le dialogue change tant qu’elle n’est pas corrigée.',
+    stress: 2,
+  },
+  {
+    id: 'n13_souffle_tilleuls',
+    a: 'n13_souffle_relais',
+    b: 'n13_tilleuls_relais',
+    title: 'La relève réécoute les Tilleuls',
+    text: 'Le souffle qui précède Berthe et le mot TILLEULS remis à l’endroit sortent de la même ligne : la relève ne remplace pas les voix de la Deuxième écoute, elle les réécoute pour les rendre droites.',
+    stress: 2,
+  },
 ];
 
 function requirementMet(req: ChoiceRequirement | undefined, state?: GameState): boolean {

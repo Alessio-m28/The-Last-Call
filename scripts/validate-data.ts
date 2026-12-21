@@ -27,6 +27,7 @@ import {
 import { CLUES, SECRET_REQUIRED } from '../src/data/clues';
 import { SECOND_LAYERS } from '../src/data/second-listen';
 import { NIGHT11_CALLS } from '../src/data/night11';
+import { NIGHT13_CALLS } from '../src/data/night13';
 import { DEDUCTIONS } from '../src/data/deductions';
 import { getConvoFor } from '../src/data/convos';
 import { availableEndingIds, echoZeroUnlocked, ECHO_ZERO_FLAGS, OPTIONAL_CALL_CLUES } from '../src/data/endings';
@@ -756,7 +757,7 @@ if (missingSecret.length) {
 }
 if (!state.flags['heard_rec:rec_2011_appel']) fail('secret ending: rec_2011_appel never heard');
 if (!state.flags['ilya_found']) fail('secret ending: ilya_found never set');
-if (Object.keys(ENDINGS).length !== 22) fail(`expected 22 endings (20 historiques + seconde_ecoute v6.3 + aube_double v6.3), got ${Object.keys(ENDINGS).length}`);
+if (Object.keys(ENDINGS).length !== 24) fail(`expected 24 endings (20 historiques + seconde_ecoute/aube_double v6.4 + relais_tenu/fil_repare v6.4), got ${Object.keys(ENDINGS).length}`);
 for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil', 'echo_zero']) {
   if (!ENDINGS[id]) fail(`missing ending "${id}"`);
 }
@@ -873,7 +874,11 @@ for (const inspectId of INSPECT_IDS) {
 for (const call of NIGHT11_CALLS) {
   for (const clueId of call.clues) noteClue(clueId, `call ${call.id}`);
 }
-// v6.3 — indices cachés révélés à la 2e écoute d'un appel (Écoute libre).
+// v6.4 — indices de la nuit 13 « La relève ».
+for (const call of NIGHT13_CALLS) {
+  for (const clueId of call.clues) noteClue(clueId, `call ${call.id}`);
+}
+// v6.4 — indices cachés révélés à la 2e écoute d'un appel (Écoute libre).
 for (const layer of Object.values(SECOND_LAYERS)) if (layer.clueId) noteClue(layer.clueId, `second listen ${layer.callId}`);
 // v5.7 — indices obtenus par les appels sortants (Dossier / HUD).
 for (const o of OUTGOING_NUMBERS) noteClue(o.clueId, `outgoing ${o.id}`);

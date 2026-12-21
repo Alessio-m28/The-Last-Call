@@ -435,6 +435,44 @@ export const ENDINGS: Record<string, EndingDef> = {
     ],
     secret: true,
   },
+  // ── v6.4 — 23e fin « La relève » et 24e fin « Le fil réparé » (nuit 13) ────
+  relais_tenu: {
+    id: 'relais_tenu',
+    night: 13,
+    title: 'LA RELÈVE',
+    subtitle: 'Fin secrète — le poste 15 rend le combiné à 05 h 58.',
+    summary: "Vous avez tenu la garde de la nuit 13 : six appels, six indices, et le poste 15 rendu à voix haute. Le centre 911 de Bellgrave rouvre sur le jour, et quelqu'un d'autre prendra la prochaine relève.",
+    condition: "Terminer la nuit 13 « La relève » avec les 6 appels, les 6 indices et le choix final « Prendre la relève » à 05 h 58.",
+    hint: "La nuit 13 s'ouvre après la nuit 11. Écoutez les six appels, réunissez les six indices et prenez la relève au dernier appel.",
+    memory: "À 05 h 58, le poste 15 rend le combiné. Sur le quai, une pancarte neuve dit « Relève » — et le mot TILLEULS est enfin écrit à l'endroit.",
+    lines: [
+      "05 h 58. Vous posez le combiné du poste 15 sans le raccrocher tout à fait : vous le rendez, comme la fiche le demande, à voix haute.",
+      "« Relève prise. » La ligne 0 répète la phrase avec votre voix, puis se tait. Le standard neuf affiche une garde terminée, six appels classés, six indices au carnet.",
+      "Sur le quai de la relève, Hélène Ferrand tient la pancarte. Le mot TILLEULS n'est plus à l'envers : quelqu'un a réécouté les trois couches cachées et les a remises debout.",
+      "Dans la salle des opérateurs, le poste 04 reste éteint. Le poste 15, lui, garde une fiche neuve où votre nom est écrit au crayon : « a tenu la garde sans rallumer la ligne ».",
+      "Vous sortez par la porte de verre. Bellgrave s'éveille, les fenêtres s'allument une à une. Derrière vous, le standard ne sonne plus : il attend simplement quelqu'un pour la prochaine nuit.",
+    ],
+    secret: true,
+  },
+  fil_repare: {
+    id: 'fil_repare',
+    night: 13,
+    title: 'LE FIL RÉPARÉ',
+    subtitle: 'Fin réparée — une déduction fausse a été reconnue et corrigée en cours de nuit.',
+    summary: "Vous avez suivi la rumeur du relais, vu la piste se perdre et le dialogue changer, puis vous êtes revenu sur votre déduction. En corrigeant le fil avant 05 h 58, vous avez refermé le doute : le poste 15 se tait sans dette.",
+    condition: "Pendant la nuit 13, suivre la piste de la rumeur du relais puis choisir « Revenir sur la déduction et vérifier la rumeur » (doute corrigé), réunir les 6 indices et choisir « Reprendre le fil corrigé » au dernier appel.",
+    hint: "Un indice de la nuit 13 est faux. Le panneau de fiabilité le signale sans le nommer : suivez la piste fragile, perdez le fil, puis revenez en arrière pour corriger la déduction. La 24e fin n'existe que si le doute a été réparé pendant la garde.",
+    memory: "Sur la fiche de garde, la ligne barrée de la piste Mireval porte une mention ajoutée à la main : « indice faux reconnu, fil réparé à 00 h 43 ».",
+    lines: [
+      "00 h 41. Vous suivez la rumeur du relais. Le poste 15 décroche seul : « Relève refusée. » La piste se perd, le dialogue change, la voix ne vous parle plus comme à un opérateur.",
+      "Vous connaissez ce goût : celui d'une fiche qui brûle. Sauf qu'ici, le plateau laisse une porte ouverte. Vous revenez sur votre déduction, vous vérifiez la rumeur, et le fil se répare sous vos doigts.",
+      "La rumeur du relais était l'indice faux. Le poste 15 ne se branche pas sur Mireval : il tient par une ligne en dérivation, la même que celle de la Deuxième écoute, celle qui respire avant de répondre.",
+      "05 h 58. Vous ne vous contentez pas de rendre le combiné : vous reprenez le fil corrigé. Chaque indice fragile est remis à sa place, chaque déduction fausse est barrée d'un trait net.",
+      "Le standard neuf affiche alors une ligne que personne n'avait programmée : « Doute réparé. Relève acceptée sans dette. » Le poste 15 se tait, et rien ne reste accroché à la ligne.",
+      "Sur le quai, Hélène regarde la pancarte. Le mot TILLEULS tient droit dans le vent. Vous savez maintenant pourquoi la relève n'était pas un nouveau poste : c'était une erreur qu'on accepte de corriger avant de partir.",
+    ],
+    secret: true,
+  },
 };
 
 export * from '../core/ending-rules';

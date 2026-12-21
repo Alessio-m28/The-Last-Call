@@ -46,6 +46,7 @@ import { loadNight8State, night8InProgress, night8Unlocked } from '../core/night
 import { loadNight9State, night9InProgress, night9Unlocked } from '../core/night9';
 import { loadNight10State, night10InProgress, night10Unlocked } from '../core/night10';
 import { loadNight11State, night11InProgress, night11Unlocked } from '../core/night11';
+import { loadNight13State, night13InProgress, night13Unlocked } from '../core/night13';
 
 export interface MenuActions {
   onNewGame: (slot: number, character?: CharacterId) => void;
@@ -80,6 +81,8 @@ export interface MenuActions {
   onNuitBlaque?: () => void;
   /** v6.0 — lancer la nuit 11 « La dernière nuit » (sauvegarde séparée). */
   onNight11?: () => void;
+  /** v6.4 — lancer la nuit 13 « La relève » (sauvegarde séparée). */
+  onNight13?: () => void;
   /** v6.0 — mode autonome « Nouvelle partie + » (11 nuits, maîtrise, top 10 local). */
   onNgPlus?: () => void;
   onNewGamePlusMastery?: () => void;
@@ -341,7 +344,7 @@ export class Menus {
         h('section', { class: 'menu__hero' }, [
           h('div', { class: 'menu__eyebrow', text: 'SURVIVAL HORROR 3D — CENTRE 911 DE BELLGRAVE' }),
           h('h1', { class: 'menu__title' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
-          h('div', { class: 'menu__tagline mono', text: t('LA DEUXIÈME ÉCOUTE — ÉDITION 6.3', 'THE SECOND LISTEN — EDITION 6.3') }),
+          h('div', { class: 'menu__tagline mono', text: t('LE PLATEAU D’ENQUÊTE — ÉDITION 6.4', 'THE INVESTIGATION BOARD — EDITION 6.4') }),
           h('p', {
             class: 'menu__line',
             text: 'Bellgrave, 23 h 00. Un enfant a appelé pendant l’incendie de 2011. Personne n’a décroché. Quinze ans plus tard, il prend le poste. La ligne est toujours ouverte.',
@@ -381,7 +384,7 @@ export class Menus {
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: t('THE LAST CALL — v6.3 LA DEUXIÈME ÉCOUTE · 22 FINS, 112 SUCCÈS, DEUXIÈME ÉCOUTE, ACCESSIBILITÉ · NIGHTMARE CUT 3D', 'THE LAST CALL — v6.3 THE SECOND LISTEN · 22 ENDINGS, 112 ACHIEVEMENTS, SECOND LISTEN, ACCESSIBILITY · NIGHTMARE CUT 3D') }),
+        h('span', { text: t('THE LAST CALL — v6.4 LE PLATEAU D’ENQUÊTE · 24 FINS, 120 SUCCÈS, PLATEAU, DOUTE, NUIT 13 · NIGHTMARE CUT 3D', 'THE LAST CALL — v6.4 THE INVESTIGATION BOARD · 24 ENDINGS, 120 ACHIEVEMENTS, BOARD, DOUBT, NIGHT 13 · NIGHTMARE CUT 3D') }),
         h('span', { text: `${t('FINS', 'ENDINGS')} ${found.length} / ${ENDING_COUNT}` }),
         h('span', { text: `${t('SUCCÈS', 'ACHIEVEMENTS')} ${achievements.length} / ${META.achievements}` }),
         h('span', { text: `${t('ANOMALIES', 'ANOMALIES')} ${anomalyTotal} / ${ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT}` }),
@@ -454,7 +457,7 @@ export class Menus {
     const n7Btn = night7Open
       ? decorate(button(t('Nuit 7 — La nuit blanche', 'Night 7 — The White Night'), 'night7', () => this.showSlots('night7')), t('Nuit bonus secrète — débloquée après la fin 8', 'Secret bonus night — unlocked after ending 8'), t('SECRÈTE', 'SECRET'), '❄')
       : null;
-    const nightsBtn = decorate(button(t('Menu des nuits', 'Night menu'), '', () => this.showNights()), t('Nuit 0, nuits 1 à 7, nuit 8, nuit 9, nuit 10 et nuit 11 — La dernière nuit, sauvegardes', 'Night 0, nights 1–7, Night 8, Night 9, Night 10 and Night 11 — The Last Night, saves'), t('12 NUITS', '12 NIGHTS'), '☰');
+    const nightsBtn = decorate(button(t('Menu des nuits', 'Night menu'), '', () => this.showNights()), t('Nuit 0, nuits 1 à 7, nuit 8, nuit 9, nuit 10, nuit 11 — La dernière nuit et nuit 13 — La relève, sauvegardes', 'Night 0, nights 1–7, Night 8, Night 9, Night 10, Night 11 — The Last Night and Night 13 — The Relief, saves'), t('13 NUITS', '13 NIGHTS'), '☰');
     const archivesBtn = decorate(button(t('Archives — appels', 'Archives — calls'), '', () => void this.showArchives()), t('Réécoutez les appels déjà entendus : sous-titres, annotation de l’indice, saut vers le Dossier', 'Replay heard calls: subtitles, clue annotation, jump to the Dossier'), t('MODE ARCHIVES', 'ARCHIVE MODE'), '◉');
     archivesBtn.setAttribute('data-menu-archives', '1');
     const projectionBtn = decorate(button(t('Salle de projection', 'Projection room'), '', () => void this.showProjection()), t('Revoyez les 43 cinématiques illustrées : pause, chapitres, reprise', 'Replay all 43 illustrated cutscenes: pause, chapters, resume'), t('CINÉMATHÈQUE', 'CUTSCENES'), '▷');
@@ -935,6 +938,9 @@ export class Menus {
     const unlocked11 = night11Unlocked();
     const st11 = loadNight11State();
     const inProgress11 = night11InProgress();
+    const unlocked13 = night13Unlocked();
+    const st13 = loadNight13State();
+    const inProgress13 = night13InProgress();
     const endings = this.readEndings();
     const night7Open = endings.includes('echo_zero');
     const root = h('div', {
@@ -954,7 +960,7 @@ export class Menus {
     const page = h('div', { class: 'page nights-page' });
     page.appendChild(
       h('div', { class: 'page__head' }, [
-        h('h2', { text: t('Douze nuits. Une seule ligne.', 'Twelve nights. One line.') }),
+        h('h2', { text: t('Treize nuits. Une seule ligne.', 'Thirteen nights. One line.') }),
         h('p', {
           text: t(
             'La nuit 0 se joue avant la nuit 1 et se déverrouille après l’avoir terminée. Sa sauvegarde est séparée des six nuits classiques.',
@@ -1251,6 +1257,56 @@ export class Menus {
         h('div', { class: 'night-card__actions' }, [launch11]),
       ]),
     );
+    // v6.4 — Nuit 13 « La relève »
+    const status13 = !unlocked13
+      ? t('Verrouillée — terminez la nuit 11 pour la déverrouiller.', 'Locked — finish Night 11 to unlock it.')
+      : inProgress13
+        ? t(`En cours — appel ${Math.min(st13.callIndex + 1, 6)} / 6, ${st13.clues.length} / 6 indices.`, `In progress — call ${Math.min(st13.callIndex + 1, 6)} / 6, ${st13.clues.length} / 6 clues.`)
+        : st13.finished
+          ? t(`Terminée — ${st13.callsDone.length} / 6 appels, ${st13.clues.length} / 6 indices, doute ${st13.doubtCorrected ? 'corrigé' : 'non corrigé'}.`, `Complete — ${st13.callsDone.length} / 6 calls, ${st13.clues.length} / 6 clues, doubt ${st13.doubtCorrected ? 'repaired' : 'not repaired'}.`)
+          : t('Débloquée — 6 appels, 6 indices, 2 lieux, 2 fins, sauvegarde séparée.', 'Unlocked — 6 calls, 6 clues, 2 places, 2 endings, separate save.');
+    const launch13 = unlocked13
+      ? button(inProgress13 ? t('Reprendre la nuit 13', 'Resume Night 13') : st13.finished ? t('Rejouer la nuit 13', 'Replay Night 13') : t('Lancer la nuit 13', 'Start Night 13'), 'primary small night13-launch', () => {
+          Audio.sfx('click');
+          this.actions.onNight13?.();
+        })
+      : h('button', {
+          class: 'btn night13-launch',
+          type: 'button',
+          disabled: 'disabled',
+          'aria-disabled': 'true',
+          'data-night13-locked': '1',
+          'data-locked-reason': t('Terminez la nuit 11', 'Finish Night 11'),
+          text: t('Verrouillée — finir la nuit 11', 'Locked — finish Night 11'),
+        });
+    (launch13 as HTMLElement).dataset.night13Launch = '1';
+    page.appendChild(
+      h('article', {
+        class: `night-card night-card--thirteen${unlocked13 ? ' is-unlocked' : ' is-locked'}`,
+        'data-night-card': '13',
+        'data-night13-unlocked': unlocked13 ? '1' : '0',
+      }, [
+        h('div', { class: 'night-card__head' }, [
+          h('span', { class: 'night-card__no mono', text: 'NUIT 13' }),
+          h('span', { class: `tag mono${unlocked13 ? ' amber' : ''}`, text: !unlocked13 ? t('VERROUILLÉE', 'LOCKED') : inProgress13 ? t('EN COURS', 'IN PROGRESS') : st13.finished ? t('TERMINÉE', 'COMPLETE') : t('DÉBLOQUÉE', 'UNLOCKED') }),
+        ]),
+        h('h3', { class: 'night-card__title', text: t('La relève', 'The Relief') }),
+        h('p', {
+          class: 'night-card__desc',
+          text: t(
+            'Après la saison 1, le centre rouvre pour une garde : six appels, six indices, deux nouveaux lieux (le poste 15 et le quai de la relève) et une piste qui s’appuie sur les trois indices cachés de la Deuxième écoute. Un indice est faux : une déduction fragile peut être corrigée en cours de nuit. Deux fins : « La relève » (23e) et « Le fil réparé » (24e, seulement si le doute a été corrigé).',
+            'After season 1, the centre reopens for one shift: six calls, six clues, two new places (desk 15 and the relief quay) and a lead based on the three hidden clues of the Second Listen. One clue is false: a fragile deduction can be repaired during the night. Two endings: “The Relief” (23rd) and “The Repaired Thread” (24th, only if the doubt was repaired).',
+          ),
+        }),
+        h('div', { class: 'night-card__meta mono' }, [
+          h('span', { text: '14–15 mars 2027' }),
+          h('span', { text: t('15–25 min', '15–25 min') }),
+          h('span', { text: t('Sauvegarde séparée', 'Separate save') }),
+        ]),
+        h('p', { class: 'night-card__status', 'data-night13-status': '1', text: status13 }),
+        h('div', { class: 'night-card__actions' }, [launch13]),
+      ]),
+    );
     page.appendChild(
       h('div', { class: 'btn-row', style: 'margin-top:22px' }, [
         button(t('Sauvegardes', 'Saves'), 'ghost small', () => this.showSlots('load')),
@@ -1380,7 +1436,7 @@ export class Menus {
     ];
     const planTab = { key: 'plan' as const, label: t('Plan', 'Map'), total: mapMod.MAP_ROOM_IDS.length };
     const anomalyTab = { key: 'anomalies' as const, label: t('Anomalies', 'Anomalies'), total: ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT };
-    const boardTab = { key: 'board' as const, label: t('Tableau', 'Board'), total: boardMod.BOARD_HYPOTHESES.length };
+    const boardTab = { key: 'board' as const, label: t('Plateau', 'Board'), total: boardMod.BOARD_HYPOTHESES.length };
     const missedTab = { key: 'missed' as const, label: t('Appels manqués', 'Missed calls'), total: missedUiMod ? 6 : 6 };
     const outgoingTab = { key: 'outgoing' as const, label: t('Sortants', 'Outgoing'), total: outgoingDataMod.OUTGOING_COUNT };
     const redThreadTab = { key: 'redthread' as const, label: t('Fil rouge', 'Red thread'), total: 10 };
@@ -1660,7 +1716,7 @@ export class Menus {
           h('strong', { text: t('Deuxième écoute. ', 'Second listen. ') }),
           h('span', {
             text: t(
-              'Chaque appel des 12 nuits cache une couche que la première écoute ne donne pas. Rouvrez un appel dans l’Écoute libre : à la 2e écoute, la couche se révèle ici et à l’écran. Trois couches portent un indice caché utilisable dans le plateau d’enquête (§ Tableau) et ouvrent les 21e et 22e fins.',
+              'Chaque appel des 12 nuits cache une couche que la première écoute ne donne pas. Rouvrez un appel dans l’Écoute libre : à la 2e écoute, la couche se révèle ici et à l’écran. Trois couches portent un indice caché utilisable dans le plateau d’enquête (§ Plateau) et ouvrent les 21e et 22e fins.',
               'Every call of the 12 nights hides a layer the first listen does not give. Open a call again in Free listen: on the 2nd listen, the layer is revealed here and on screen. Three layers carry a hidden clue usable on the investigation board (§ Board) and open the 21st and 22nd endings.',
             ),
           }),
@@ -2222,10 +2278,10 @@ export class Menus {
     );
     const page = h('div', { class: 'page credits' });
     page.append(
-      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v6.3 La deuxième écoute · Nightmare Cut' })]),
+      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v6.4 Le plateau d’enquête · Nightmare Cut' })]),
       h('div', {}, [
         h('h3', { text: 'Conception & écriture' }),
-        h('p', { text: 'Scénario original, personnages, douze nuits (de la nuit 0 à la nuit 11), vingt-deux fins et 105 couches cachées de la Deuxième écoute écrites pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),
+        h('p', { text: 'Scénario original, personnages, treize nuits (de la nuit 0 à la nuit 11, puis la nuit 13 « La relève »), vingt-quatre fins, 105 couches cachées de la Deuxième écoute, le plateau d’enquête et le mode Doute écrits pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),
       ]),
       h('div', {}, [
         h('h3', { text: 'Programmation' }),

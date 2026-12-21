@@ -3,7 +3,7 @@
  * attribution des succès liés. Module pur (localStorage seulement).
  */
 import { profileGet, profileSet } from './profile';
-import { boardAchievementFlags, loadBoard } from './board';
+import { boardAchievementFlags, loadBoardStore } from './board-store';
 
 export const MISSED_STORE_KEY = 'tlc.missed.v1';
 export const MISSED_CALL_IDS = ['mf_n1_ferrand', 'mf_n2_milo', 'mf_n3_delcourt', 'mf_n4_technicien', 'mf_n5_ilya', 'mf_n6_nora'] as const;
@@ -144,7 +144,7 @@ export function refreshV54Achievements(): string[] {
     ['missed_all', missed >= 6],
   ];
   try {
-    const flags = boardAchievementFlags(loadBoard());
+    const flags = boardAchievementFlags(loadBoardStore());
     checks.push(['board_link', flags.link], ['board_hypothesis', flags.hypothesis], ['board_stars', flags.stars]);
   } catch {
     /* ignore */

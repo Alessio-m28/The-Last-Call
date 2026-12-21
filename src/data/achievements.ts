@@ -24,6 +24,8 @@ import { freeListenAchievementIds, loadFreeListenStore } from '../core/free-list
 import { audioV62AchievementIds, loadAudioV62Store } from '../core/audio-v62-store';
 import { loadSecondListenStore, secondListenAchievementIds } from '../core/second-listen';
 import { a11yV63AchievementIds, loadA11yV63Store } from '../core/a11y-v63';
+import { loadPlateauState, plateauAchievementIds } from '../core/plateau';
+import { loadNight13State, night13AchievementIds } from '../core/night13';
 
 export interface AchievementDef {
   id: string;
@@ -957,5 +959,70 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     description: 'Réunir contraste élevé, police dyslexie, réduction des animations et réduction des tremblements.',
     descriptionEn: 'Combine high contrast, dyslexia font, reduced animations and reduced screen shake.',
     check: () => a11yV63AchievementIds(loadA11yV63Store()).includes('a11y_comfort'),
+  },
+  // ── v6.4 — huit nouveaux succès : plateau (3), doute (1), nuit 13 (4) ──────
+  {
+    id: 'pl_zoom',
+    title: 'Liège sans frontières',
+    titleEn: 'Borderless cork',
+    description: 'Zoomer ou déplacer le plateau d’enquête : la vue est enregistrée dans tlc.plateau.v1.',
+    descriptionEn: 'Zoom or pan the investigation board: the view is saved in tlc.plateau.v1.',
+    check: () => plateauAchievementIds(loadPlateauState()).includes('pl_zoom'),
+  },
+  {
+    id: 'pl_layout',
+    title: 'Chaque fiche à sa place',
+    titleEn: 'Every card in its place',
+    description: 'Déplacer une fiche sur le liège et enregistrer sa disposition.',
+    descriptionEn: 'Move a card on the cork board and save its layout.',
+    check: () => plateauAchievementIds(loadPlateauState()).includes('pl_layout'),
+  },
+  {
+    id: 'pl_theme',
+    title: 'Cinq fils de lecture',
+    titleEn: 'Five reading threads',
+    description: 'Regrouper les fiches du plateau par thème.',
+    descriptionEn: 'Group the board’s cards by theme.',
+    check: () => plateauAchievementIds(loadPlateauState()).includes('pl_theme'),
+  },
+  {
+    id: 'doute_corrige',
+    title: 'Le fil réparé',
+    titleEn: 'The repaired thread',
+    description: 'Reconnaître une déduction appuyée sur un indice faux et revenir en arrière pour la corriger.',
+    descriptionEn: 'Recognise a deduction supported by a false clue and step back to repair it.',
+    check: () => plateauAchievementIds(loadPlateauState(), loadNight13State().doubtCorrected).includes('doute_corrige'),
+  },
+  {
+    id: 'n13_relais',
+    title: 'La relève',
+    titleEn: 'The relief',
+    description: 'Terminer la nuit 13 « La relève ».',
+    descriptionEn: 'Complete Night 13 “The Relief”.',
+    check: () => night13AchievementIds(loadNight13State()).includes('n13_relais'),
+  },
+  {
+    id: 'n13_six',
+    title: 'Six appels, une garde',
+    titleEn: 'Six calls, one shift',
+    description: 'Classer les six appels de la nuit 13.',
+    descriptionEn: 'File all six calls of Night 13.',
+    check: () => night13AchievementIds(loadNight13State()).includes('n13_six'),
+  },
+  {
+    id: 'n13_indices',
+    title: 'Le carnet de relève',
+    titleEn: 'The relief notebook',
+    description: 'Réunir les six indices de la nuit 13, dont deux indices fragiles.',
+    descriptionEn: 'Gather all six clues of Night 13, including two fragile clues.',
+    check: () => night13AchievementIds(loadNight13State()).includes('n13_indices'),
+  },
+  {
+    id: 'n13_fin',
+    title: 'Vingt-quatre pages',
+    titleEn: 'Twenty-four pages',
+    description: 'Débloquer la 23e fin « La relève » ou la 24e fin « Le fil réparé ».',
+    descriptionEn: 'Unlock the 23rd ending “The Relief” or the 24th ending “The Repaired Thread”.',
+    check: (_state, endings) => night13AchievementIds(loadNight13State(), endings).includes('n13_fin'),
   },
 ];

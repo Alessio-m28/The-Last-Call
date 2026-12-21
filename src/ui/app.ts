@@ -1209,6 +1209,7 @@ export class App implements Runtime {
       onNight9: () => void this.startNight9(),
       onNight10: () => void this.startNight10(),
       onNight11: () => void this.startNight11(),
+      onNight13: () => void this.startNight13(),
       onNgPlus: () => void this.startNgPlus(),
       onListenLine: () => void this.startListenLine(),
       onNuitBlaque: () => void this.startNuitBlaque(),
@@ -1366,6 +1367,21 @@ export class App implements Runtime {
     });
   }
 
+  /** v6.4 — lance la nuit 13 « La relève » (module et sauvegarde séparés). */
+  private async startNight13(): Promise<void> {
+    await ensureCoreData();
+    const { renderNight13 } = await import('./night13');
+    this.uiEl.innerHTML = '';
+    await renderNight13(this.uiEl, {
+      settings: this.settings,
+      onExit: () => {
+        void this.loadMenus().then((m) => m.showMain());
+      },
+      onAchievement: (id: string) => this.unlockAchievement(id),
+      onComplete: () => this.completeNight('n13'),
+    });
+  }
+
   /** v6.1 — lance le mode Cauchemar (11 nuits, une vie, indices retirés, handicap aléatoire). */
   private async startCauchemar(): Promise<void> {
     const { renderCauchemar } = await import('./cauchemar');
@@ -1392,8 +1408,8 @@ export class App implements Runtime {
   }
 
   /** v5.8/v5.9 — fin des nuits scénarisées : fin secrète, succès et galerie, sans toucher aux sauvegardes. */
-  private async completeNight(kind: 'n8' | 'n9' | 'n10' | 'n11'): Promise<string | void> {
-    let res: { ready: boolean; isNew: boolean; unlocked: string[]; finalChoice?: string; missingThread?: number; missingClues?: number; perfectReady?: boolean; perfectNew?: boolean; errors?: number; n10Flawless?: boolean; message?: string; toastTitle?: string; toastBody?: string; chime?: boolean };
+  private async completeNight(kind: 'n8' | 'n9' | 'n10' | 'n11' | 'n13'): Promise<string | void> {
+    let res: { ready: boolean; isNew: boolean; unlocked: string[]; finalChoice?: string; missingThread?: number; missingClues?: number; perfectReady?: boolean; perfectNew?: boolean; repairedReady?: boolean; repairedNew?: boolean; doubtCorrected?: boolean; callsDone?: number; errors?: number; n10Flawless?: boolean; message?: string; toastTitle?: string; toastBody?: string; chime?: boolean };
     if (kind === 'n8') {
       const m = await import('../core/night8');
       const ready = m.night8SecretReady();
@@ -1404,8 +1420,10 @@ export class App implements Runtime {
       res = { ready, isNew: ready ? m.unlockNight9Ending() : false, unlocked: m.refreshNight9Achievements() };
     } else if (kind === 'n10') {
       res = await (await import('../core/night10')).completeNight10ForUi();
-    } else {
+    } else if (kind === 'n11') {
       res = await (await import('../core/night11')).completeNight11ForUi();
+    } else {
+      res = await (await import('../core/night13')).completeNight13ForUi();
     }
     this.endings = this.readEndings();
     this.achievements = this.readAchievements();
@@ -1415,7 +1433,7 @@ export class App implements Runtime {
       if (a) this.toast(t('Succès débloqué', 'Achievement unlocked'), en ? (a.titleEn ?? a.title) : a.title, 'secret');
     }
     if (res.unlocked.length) Audio.sfx('chime');
-    if (kind === 'n11') {
+    if (kind === 'n11' || kind === 'n13') {
       if (res.toastTitle) this.toast(res.toastTitle, res.toastBody ?? '', 'secret');
       if (res.chime) Audio.sfx('chime');
       return res.message ?? '';
@@ -3416,7 +3434,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: t('v6.3 — LA DEUXIÈME ÉCOUTE', 'v6.3 — SECOND LISTEN') }),
+          h('span', { text: t('v6.4 — LE PLATEAU D’ENQUÊTE', 'v6.4 — THE INVESTIGATION BOARD') }),
           h('span', { text: t('AUDIO WEB SYNTHÉTISÉ', 'SYNTHESISED WEB AUDIO') }),
           h('span', { text: t('SAUVEGARDE LOCALE', 'LOCAL SAVE') }),
         ]),
