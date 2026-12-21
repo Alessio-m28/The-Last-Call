@@ -25,6 +25,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dyslexiaFont: false,
   /** v5.0 — coupe grain, secousses et flashs. */
   reduceEffects: false,
+  /** v6.3 — réduit spécifiquement les tremblements d'écran. */
+  reduceShake: false,
   /** v5.9 — réduit les effets clignotants et stroboscopiques. */
   reduceFlashing: false,
   /** v5.0 — les appels attendent le joueur, sans compte à rebours. */
@@ -42,11 +44,12 @@ export const DEFAULT_SETTINGS: Settings = {
 /** Classes et attributs appliqués au document pour chaque réglage (v5.0, testé). */
 export function settingsDomState(s: Settings): { html: string[]; body: string[] } {
   return {
-    html: [s.textSize === 'l' ? 'text-l' : s.textSize === 'xl' ? 'text-xl' : ''].filter(Boolean),
+    html: [s.textSize === 'xs' ? 'text-xs' : s.textSize === 'l' ? 'text-l' : s.textSize === 'xl' ? 'text-xl' : ''].filter(Boolean),
     body: [
-      s.textSize === 'l' ? 'text-l' : s.textSize === 'xl' ? 'text-xl' : '',
+      s.textSize === 'xs' ? 'text-xs' : s.textSize === 'l' ? 'text-l' : s.textSize === 'xl' ? 'text-xl' : '',
       s.reduceMotion ? 'reduce-motion' : '',
       s.reduceEffects ? 'reduce-effects' : '',
+      s.reduceShake ? 'reduce-shake' : '',
       s.reduceFlashing ? 'reduce-flashing' : '',
       s.highContrast ? 'high-contrast' : '',
       s.captionSize === 'l' ? 'captions-l' : s.captionSize === 'xl' ? 'captions-xl' : '',
@@ -98,13 +101,14 @@ export function normalizeSettings(raw: Partial<Settings> | null | undefined, opt
     // v4.6 — older settings do not have the field: automatic quality is on by default.
     autoQuality: merged.autoQuality !== false,
     reduceMotion: merged.reduceMotion === true,
-    // v5.0 — « s » (Petit, v2.0) devient « m » (Normal) ; « l » et « xl » sont conservés.
-    textSize: merged.textSize === 'l' || merged.textSize === 'xl' ? merged.textSize : 'm',
+    // v5.0 — « s » (Petit, v2.0) devient « m » (Normal) ; v6.3 ajoute « xs » et conserve « l » et « xl ».
+    textSize: merged.textSize === 'xs' || merged.textSize === 'l' || merged.textSize === 'xl' ? merged.textSize : 'm',
     highContrast: merged.highContrast === true,
     gore: merged.gore !== false,
     // v5.0 — les réglages absents des sauvegardes v4.6 prennent des valeurs sûres.
     dyslexiaFont: merged.dyslexiaFont === true,
     reduceEffects: merged.reduceEffects === true,
+    reduceShake: merged.reduceShake === true,
     reduceFlashing: merged.reduceFlashing === true,
     untimedMode: merged.untimedMode === true,
     soundSubtitles: merged.soundSubtitles === true,

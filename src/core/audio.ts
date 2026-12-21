@@ -59,6 +59,7 @@ class AudioEngine {
     gore: true,
     dyslexiaFont: false,
     reduceEffects: false,
+    reduceShake: false,
     reduceFlashing: false,
     untimedMode: false,
     soundSubtitles: false,

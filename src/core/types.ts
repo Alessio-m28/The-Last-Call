@@ -332,7 +332,7 @@ export interface GameState {
   anomalyClues?: string[];
 }
 
-export type TextSize = 'm' | 'l' | 'xl';
+export type TextSize = 'xs' | 'm' | 'l' | 'xl';
 
 export interface Settings {
   master: number;
@@ -363,6 +363,8 @@ export interface Settings {
   dyslexiaFont: boolean;
   /** v5.0 — réduit le grain, les secousses et les flashs. */
   reduceEffects: boolean;
+  /** v6.3 — réduit spécifiquement les tremblements d'écran. */
+  reduceShake: boolean;
   /** v5.9 — réduit spécifiquement les effets clignotants et stroboscopiques. */
   reduceFlashing: boolean;
   /** v5.0 — les appels attendent le joueur, sans compte à rebours. */

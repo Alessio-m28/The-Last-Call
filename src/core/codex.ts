@@ -17,6 +17,7 @@ import { loadNight0State } from './night0';
 import { loadNight9State } from './night9';
 import { loadNight10State } from './night10';
 import { loadNight11State } from './night11';
+import { loadSecondListenStore, SECOND_LISTEN_NOTABLE_CALLS } from './second-listen';
 
 export const CODEX_STORAGE_KEY = 'tlc.codex.v1';
 /** v5.2 — le plan interactif a été consulté (débloque le succès Cartographe). */
@@ -33,6 +34,8 @@ export interface CodexStored {
 }
 
 export interface CodexDiscovery extends CodexStored {
+  /** v6.3 — couches de la Deuxième écoute classées au Dossier (8 fiches). */
+  layers: string[];
   /** Nombre total d'entrées découvertes, toutes sections confondues. */
   total: number;
 }
@@ -50,9 +53,11 @@ export const CODEX_COUNTS = {
   calls: CODEX_CALLS.length,
   clues: Object.keys(CLUES).length,
   recordings: Object.keys(RECORDINGS).length,
+  secondlisten: SECOND_LISTEN_NOTABLE_CALLS.length,
 };
 
-export const CODEX_TOTAL = CODEX_COUNTS.characters + CODEX_COUNTS.places + CODEX_COUNTS.calls + CODEX_COUNTS.clues + CODEX_COUNTS.recordings;
+export const CODEX_TOTAL =
+  CODEX_COUNTS.characters + CODEX_COUNTS.places + CODEX_COUNTS.calls + CODEX_COUNTS.clues + CODEX_COUNTS.recordings + CODEX_COUNTS.secondlisten;
 
 export function emptyCodexStored(): CodexStored {
   return { characters: [], places: [], calls: [], clues: [], recordings: [], docs: [] };
@@ -121,10 +126,15 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
   const flags = new Set<string>();
   const clues = new Set<string>(input.uniqueClues ?? []);
   // v5.4 — les indices gagnés par les appels manqués rejoignent le Dossier.
+  let secondLayers: string[] = [];
   try {
     for (const id of missedCluesForProfile()) clues.add(id);
     // v5.7 — les indices gagnés par les appels sortants rejoignent le Dossier.
     for (const id of outgoingCluesForProfile()) clues.add(id);
+    // v6.3 — les indices et couches de la Deuxième écoute rejoignent le Dossier.
+    const sl = loadSecondListenStore();
+    for (const id of sl.clues) clues.add(id);
+    secondLayers = sl.revealed.filter((id) => (SECOND_LISTEN_NOTABLE_CALLS as readonly string[]).includes(id));
   } catch {
     /* stockage indisponible */
   }
@@ -277,6 +287,7 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
     clues: mergedClues,
     recordings: mergedRecordings,
     docs: mergedDocs,
+    layers: uniq(secondLayers),
     total: 0,
   };
   discovery.total =
@@ -284,7 +295,8 @@ export function collectCodexDiscovery(input: CodexInput): CodexDiscovery {
     discovery.places.length +
     discovery.calls.length +
     discovery.clues.length +
-    discovery.recordings.length;
+    discovery.recordings.length +
+    discovery.layers.length;
   return discovery;
 }
 

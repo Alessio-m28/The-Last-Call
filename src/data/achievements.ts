@@ -22,6 +22,8 @@ import { loadBoard } from '../core/board';
 import { loadLoopStore } from '../core/loop';
 import { freeListenAchievementIds, loadFreeListenStore } from '../core/free-listen';
 import { audioV62AchievementIds, loadAudioV62Store } from '../core/audio-v62-store';
+import { loadSecondListenStore, secondListenAchievementIds } from '../core/second-listen';
+import { a11yV63AchievementIds, loadA11yV63Store } from '../core/a11y-v63';
 
 export interface AchievementDef {
   id: string;
@@ -890,5 +892,70 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     description: 'Entendre un son d’appel avec les sous-titres sonores activés.',
     descriptionEn: 'Hear a call sound with sound subtitles turned on.',
     check: () => audioV62AchievementIds(loadAudioV62Store()).includes('aud_subs'),
+  },
+  // ── v6.3 — huit nouveaux succès : deuxième écoute (6) et accessibilité (2) ──
+  {
+    id: 'sl_first',
+    title: 'Seconde ligne',
+    titleEn: 'Second line',
+    description: 'Révéler une première couche cachée en réécoutant un appel une deuxième fois.',
+    descriptionEn: 'Reveal a first hidden layer by listening to a call a second time.',
+    check: () => secondListenAchievementIds(loadSecondListenStore()).includes('sl_first'),
+  },
+  {
+    id: 'sl_ten',
+    title: 'Dix couches',
+    titleEn: 'Ten layers',
+    description: 'Révéler la couche cachée de dix appels différents.',
+    descriptionEn: 'Reveal the hidden layer of ten different calls.',
+    check: () => secondListenAchievementIds(loadSecondListenStore()).includes('sl_ten'),
+  },
+  {
+    id: 'sl_night',
+    title: 'La nuit en double',
+    titleEn: 'A night twice over',
+    description: 'Révéler toutes les couches cachées d’une même nuit.',
+    descriptionEn: 'Reveal every hidden layer of a single night.',
+    check: () => secondListenAchievementIds(loadSecondListenStore()).includes('sl_night'),
+  },
+  {
+    id: 'sl_all',
+    title: 'Les cent cinq couches',
+    titleEn: 'All one hundred and five layers',
+    description: 'Révéler les 105 couches cachées des appels des 12 nuits.',
+    descriptionEn: 'Reveal all 105 hidden layers of the calls across the 12 nights.',
+    check: () => secondListenAchievementIds(loadSecondListenStore()).includes('sl_all'),
+  },
+  {
+    id: 'sl_clues',
+    title: 'Ce que la ligne taisait',
+    titleEn: 'What the line kept quiet',
+    description: 'Découvrir les trois indices cachés de la Deuxième écoute.',
+    descriptionEn: 'Discover the three hidden clues of the Second Listen.',
+    check: () => secondListenAchievementIds(loadSecondListenStore()).includes('sl_clues'),
+  },
+  {
+    id: 'sl_ending',
+    title: 'La ligne a parlé deux fois',
+    titleEn: 'The line spoke twice',
+    description: 'Débloquer la 21e fin « La deuxième écoute » ou la 22e fin « Double aube ».',
+    descriptionEn: 'Unlock the 21st ending “The Second Listen” or the 22nd ending “Double Dawn”.',
+    check: () => secondListenAchievementIds(loadSecondListenStore()).includes('sl_ending'),
+  },
+  {
+    id: 'a11y_text4',
+    title: 'Quatre tailles, un seul jeu',
+    titleEn: 'Four sizes, one game',
+    description: 'Essayer les quatre tailles de texte : petit, normal, grand et très grand.',
+    descriptionEn: 'Try all four text sizes: small, normal, large and extra large.',
+    check: () => a11yV63AchievementIds(loadA11yV63Store()).includes('a11y_text4'),
+  },
+  {
+    id: 'a11y_comfort',
+    title: 'Confort visuel complet',
+    titleEn: 'Full visual comfort',
+    description: 'Réunir contraste élevé, police dyslexie, réduction des animations et réduction des tremblements.',
+    descriptionEn: 'Combine high contrast, dyslexia font, reduced animations and reduced screen shake.',
+    check: () => a11yV63AchievementIds(loadA11yV63Store()).includes('a11y_comfort'),
   },
 ];

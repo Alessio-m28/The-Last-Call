@@ -11,7 +11,9 @@
 import { getActiveProfileId, profileGetFor, profileSetFor, type ProfileId } from './profile';
 import { loadNight10State } from './night10';
 import { loadRedThread, RED_THREAD_TRUE_IDS } from './red-thread';
-import { NIGHT11_ENDING_ID, NIGHT11_PERFECT_ENDING_ID } from './ending-rules';
+import { NIGHT10_ENDING_ID, NIGHT11_DOUBLE_ENDING_ID, NIGHT11_ENDING_ID, NIGHT11_PERFECT_ENDING_ID, NIGHT11_SECOND_ENDING_ID } from './ending-rules';
+import { secondListenEndingReady, secondListenPerfectCoreReady } from './second-listen';
+import { t } from './i18n';
 
 export const NIGHT11_STORAGE_KEY = 'tlc.night11.v1';
 /** Doit rester synchronisé avec src/data/night11.ts (testé par validate-v60). */
@@ -20,7 +22,7 @@ export const NIGHT11_CLUES_TOTAL = 8;
 export const NIGHT11_CINEMATICS_TOTAL = 3;
 
 export type Night11Stage = 'intro' | 'briefing' | 'calls' | 'mid' | 'outro' | 'done';
-export type Night11Final = 'page' | 'aube';
+export type Night11Final = 'page' | 'aube' | 'ecoute' | 'double';
 export type Night11Decisive = 'emetteur' | 'fil' | 'passe';
 
 export interface Night11State {
@@ -207,6 +209,43 @@ export function unlockNight11PerfectEnding(profileId: ProfileId = getActiveProfi
   return addEnding(NIGHT11_PERFECT_ENDING_ID, profileId);
 }
 
+/** v6.3 — 21e fin : nuit 11 terminée avec le choix « écoute » et les 3 indices cachés. */
+export function night11SecondListenReady(profileId: ProfileId = getActiveProfileId()): boolean {
+  const st = loadNight11State(profileId);
+  return (
+    st.finished &&
+    st.clues.length >= NIGHT11_CLUES_TOTAL &&
+    st.cinematics.length >= NIGHT11_CINEMATICS_TOTAL &&
+    st.choices.n11_final === 'ecoute' &&
+    secondListenEndingReady(profileId)
+  );
+}
+
+/** v6.3 — 22e fin parfaite exigeante : indices + hypothèses cachés, nuits 10 et 11 parfaites. */
+export function night11DoubleAubeReady(profileId: ProfileId = getActiveProfileId()): boolean {
+  const st = loadNight11State(profileId);
+  return (
+    st.finished &&
+    st.clues.length >= NIGHT11_CLUES_TOTAL &&
+    st.cinematics.length >= NIGHT11_CINEMATICS_TOTAL &&
+    st.errors === 0 &&
+    st.choices.n11_final === 'double' &&
+    night11DecisiveOk(st) &&
+    night10Flawless(profileId) &&
+    redThreadComplete11() &&
+    endingList(profileId).includes(NIGHT10_ENDING_ID) &&
+    secondListenPerfectCoreReady(profileId)
+  );
+}
+
+export function unlockNight11SecondListenEnding(profileId: ProfileId = getActiveProfileId()): boolean {
+  return addEnding(NIGHT11_SECOND_ENDING_ID, profileId);
+}
+
+export function unlockNight11DoubleAubeEnding(profileId: ProfileId = getActiveProfileId()): boolean {
+  return addEnding(NIGHT11_DOUBLE_ENDING_ID, profileId);
+}
+
 export function refreshNight11Achievements(profileId: ProfileId = getActiveProfileId()): string[] {
   const st = loadNight11State(profileId);
   const endings = endingList(profileId);
@@ -215,6 +254,7 @@ export function refreshNight11Achievements(profileId: ProfileId = getActiveProfi
     ['n11_notebook', st.clues.length >= NIGHT11_CLUES_TOTAL],
     ['n11_trois_bobines', st.cinematics.length >= NIGHT11_CINEMATICS_TOTAL],
     ['n11_aube', endings.includes(NIGHT11_PERFECT_ENDING_ID)],
+    ['sl_ending', endings.includes(NIGHT11_SECOND_ENDING_ID) || endings.includes(NIGHT11_DOUBLE_ENDING_ID)],
   ];
   const unlocked: string[] = [];
   let current: string[] = [];
@@ -243,37 +283,124 @@ export function refreshNight11Achievements(profileId: ProfileId = getActiveProfi
 export interface Night11CompletionResult {
   ready: boolean;
   perfectReady: boolean;
+  secondReady: boolean;
+  doubleReady: boolean;
   isNew: boolean;
   perfectNew: boolean;
+  secondNew: boolean;
+  doubleNew: boolean;
   unlocked: string[];
   finalChoice: string | undefined;
   errors: number;
   missingThread: number;
   missingClues: number;
   n10Flawless: boolean;
+  /** Message prêt à afficher, calculé dans ce module différé. */
+  message: string;
+  toastTitle?: string;
+  toastBody?: string;
+  chime: boolean;
 }
 
-/** Boucle de fin de nuit 11 pour l'interface : 19e fin, 20e fin parfaite, succès et manques. */
+/** Boucle de fin de nuit 11 pour l'interface : 19e à 22e fins, succès et manques. */
 export function completeNight11ForUi(profileId: ProfileId = getActiveProfileId()): Night11CompletionResult {
   const st = loadNight11State(profileId);
   const ready = night11SecretReady(profileId);
   const isNew = ready ? unlockNight11Ending(profileId) : false;
   const perfectReady = ready && night11PerfectReady(profileId);
   const perfectNew = perfectReady ? unlockNight11PerfectEnding(profileId) : false;
+  const secondReady = night11SecondListenReady(profileId);
+  const secondNew = secondReady ? unlockNight11SecondListenEnding(profileId) : false;
+  const doubleReady = night11DoubleAubeReady(profileId);
+  const doubleNew = doubleReady ? unlockNight11DoubleAubeEnding(profileId) : false;
   const unlocked = refreshNight11Achievements(profileId);
   const solved = loadRedThread().solved;
   const missingThread = RED_THREAD_TRUE_IDS.filter((id) => !solved.includes(id)).length;
   const missingClues = Math.max(0, NIGHT11_CLUES_TOTAL - st.clues.length);
+  let message: string;
+  let toastTitle: string | undefined;
+  let toastBody: string | undefined;
+  let chime = false;
+  if (doubleReady) {
+    toastTitle = t('Fin parfaite débloquée : Double aube (22 / 22)', 'Perfect ending unlocked: Double Dawn (22 / 22)');
+    toastBody = t('La galerie est complète : 22 fins sur 22, 100 %.', 'The gallery is complete: 22 endings out of 22, 100%.');
+    chime = doubleNew;
+    message = doubleNew
+      ? t('Fin parfaite débloquée : Double aube (22 / 22). Galerie complète, 22 / 22 (100 %).', 'Perfect ending unlocked: Double Dawn (22 / 22). Gallery complete, 22 / 22 (100%).')
+      : t('Fin parfaite « Double aube » — déjà dans la galerie (22 / 22).', 'Perfect ending “Double Dawn” — already in the gallery (22 / 22).');
+  } else if (secondReady) {
+    toastTitle = t('Fin secrète débloquée : La deuxième écoute (21 / 22)', 'Secret ending unlocked: The Second Listen (21 / 22)');
+    toastBody = t('La galerie passe à 21 fins sur 22.', 'The gallery reaches 21 endings out of 22.');
+    chime = secondNew;
+    message = secondNew
+      ? t('Fin secrète débloquée : La deuxième écoute (21 / 22).', 'Secret ending unlocked: The Second Listen (21 / 22).')
+      : t('Fin secrète « La deuxième écoute » — déjà dans la galerie (21 / 22).', 'Secret ending “The Second Listen” — already in the gallery (21 / 22).');
+  } else if (perfectReady) {
+    toastTitle = t('Fin parfaite débloquée : Aube claire (20 / 22)', 'Perfect ending unlocked: Clear Dawn (20 / 22)');
+    toastBody = t('La galerie passe à 20 fins sur 22.', 'The gallery reaches 20 endings out of 22.');
+    chime = perfectNew;
+    message = perfectNew
+      ? t('Fin parfaite débloquée : Aube claire (20 / 22).', 'Perfect ending unlocked: Clear Dawn (20 / 22).')
+      : t('Fin parfaite « Aube claire » — déjà dans la galerie (20 / 22).', 'Perfect ending “Clear Dawn” — already in the gallery (20 / 22).');
+  } else if (ready) {
+    toastTitle = t('Fin secrète débloquée : La dernière nuit (19 / 22)', 'Secret ending unlocked: The Last Night (19 / 22)');
+    toastBody = t('La galerie passe à 19 fins sur 22.', 'The gallery reaches 19 endings out of 22.');
+    chime = isNew;
+    message = isNew
+      ? t('Fin secrète débloquée : La dernière nuit (19 / 22).', 'Secret ending unlocked: The Last Night (19 / 22).')
+      : t('Fin secrète « La dernière nuit » — déjà dans la galerie (19 / 22).', 'Secret ending “The Last Night” — already in the gallery (19 / 22).');
+  } else if (st.choices.n11_final === 'double') {
+    const missingHidden = secondListenEndingReady(profileId) ? 0 : 3 - loadSecondListenClueCount(profileId);
+    const boardMissing = secondListenPerfectCoreReady(profileId) ? 0 : 1;
+    message = t(
+      `Fin parfaite exigeante non débloquée : ${missingHidden} indice(s) caché(s) et ${boardMissing} série d’hypothèses cachées manquent, ou une condition de perfection des nuits 10 et 11 n’est pas remplie.`,
+      `Demanding perfect ending not unlocked: ${missingHidden} hidden clue(s) and ${boardMissing} hidden hypothesis set are missing, or a Night 10/11 perfection condition is unmet.`,
+    );
+  } else if (st.choices.n11_final === 'ecoute') {
+    message = t(
+      `Fin secrète non débloquée : ${3 - loadSecondListenClueCount(profileId)} indice(s) caché(s) de la Deuxième écoute manquent dans le Dossier.`,
+      `Secret ending not unlocked: ${3 - loadSecondListenClueCount(profileId)} Second Listen hidden clue(s) are missing from the Dossier.`,
+    );
+  } else if (st.choices.n11_final === 'aube') {
+    message = t(
+      `Fin parfaite non débloquée : ${st.errors} erreur(s) en nuit 11 ; il faut aussi la nuit 10 sans erreur, les 7 hypothèses justes et les trois choix décisifs justes.`,
+      `Perfect ending not unlocked: ${st.errors} mistake(s) in Night 11; Night 10 also had to be flawless, with all 7 true hypotheses and the three right decisive choices.`,
+    );
+  } else {
+    message = t(
+      `Fin secrète non débloquée : ${missingClues} indice(s) et ${missingThread} hypothèse(s) juste(s) du Fil rouge manquent dans le Dossier.`,
+      `Secret ending not unlocked: ${missingClues} clue(s) and ${missingThread} true Red Thread hypothesis(es) are missing from the Dossier.`,
+    );
+  }
   return {
     ready,
     perfectReady,
+    secondReady,
+    doubleReady,
     isNew,
     perfectNew,
+    secondNew,
+    doubleNew,
     unlocked,
     finalChoice: st.choices.n11_final,
     errors: st.errors,
     missingThread,
     missingClues,
     n10Flawless: night10Flawless(profileId),
+    message,
+    toastTitle,
+    toastBody,
+    chime,
   };
+}
+
+function loadSecondListenClueCount(profileId: ProfileId): number {
+  try {
+    const raw = profileGetFor(profileId, 'tlc.secondeecoute.v1');
+    const parsed = raw ? (JSON.parse(raw) as { clues?: unknown }) : null;
+    const list = Array.isArray(parsed?.clues) ? parsed.clues : [];
+    return list.filter((x): x is string => x === 'sl_souffle' || x === 'sl_hesitation' || x === 'sl_mot_inverse').length;
+  } catch {
+    return 0;
+  }
 }

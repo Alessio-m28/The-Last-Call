@@ -37,6 +37,11 @@ body.high-contrast select:focus-visible {
 
 /* ── Tailles de texte : Normal / Grand / Très grand ───────── */
 
+html.text-xs,
+body.text-xs {
+  font-size: 14px;
+}
+
 html.text-l {
   font-size: 18px;
 }
@@ -192,6 +197,22 @@ body.reduce-effects .sound-captions,
 body.reduce-effects .postlude__spot,
 body.reduce-effects .codex-tab {
   transition: none !important;
+}
+
+/* v6.3 — réduction ciblée des tremblements d'écran. */
+body.reduce-shake .shake,
+body.reduce-shake .fx-shake,
+body.reduce-shake .cine.fx-shake,
+body.reduce-shake .dlg-layer.fx-shake .dlg,
+body.reduce-shake .menu__title,
+body.reduce-shake .ending,
+body.reduce-shake .postlude {
+  animation: none !important;
+  transform: none !important;
+}
+
+body.reduce-shake .jumpscare__img {
+  animation: none !important;
 }
 
 /* ── Mode sans minutage ───────────────────────────────────── */

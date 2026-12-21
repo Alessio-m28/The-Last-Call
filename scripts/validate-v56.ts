@@ -243,7 +243,7 @@ const savesIntact = (): boolean => Object.entries(SENTINELS).every(([k, v]) => m
 {
   resetAll();
   seedSaves();
-  expect(ENDING_COUNT === 20 && Object.keys(ENDINGS).length === 20 && NIGHT0_ENDING_ID === 'premier_appel' && ENDINGS.premier_appel.id === 'premier_appel', '15e fin premier_appel');
+  expect(ENDING_COUNT === 22 && Object.keys(ENDINGS).length === 22 && NIGHT0_ENDING_ID === 'premier_appel' && ENDINGS.premier_appel.id === 'premier_appel', '15e fin premier_appel');
   const e = ENDINGS.premier_appel;
   expect(e.secret === true && e.lines.length === 6 && !!e.title && !!e.subtitle && !!e.summary && !!e.condition && !!e.hint && !!e.memory, 'métadonnées de la 15e fin');
   expect(!!EN_CONTENT[e.title] && !!EN_CONTENT[e.subtitle] && !!EN_CONTENT[e.summary] && !!EN_CONTENT[e.condition] && !!EN_CONTENT[e.hint] && !!EN_CONTENT[e.memory], '15e fin : traductions EN');
@@ -279,7 +279,7 @@ const savesIntact = (): boolean => Object.entries(SENTINELS).every(([k, v]) => m
 // ── 4. Six succès v5.6, galerie 16 fins et complétion 64 succès ─────────────────
 {
   resetAll();
-  expect(ACHIEVEMENTS.length === 104 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 104, `104 succès uniques attendus, got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 112 && new Set(ACHIEVEMENTS.map((a) => a.id)).size === 112, `112 succès uniques attendus, got ${ACHIEVEMENTS.length}`);
   expect(NIGHT0_ACHIEVEMENT_IDS.length === 6, '6 ids de succès v5.6');
   for (const id of NIGHT0_ACHIEVEMENT_IDS) {
     const a = ACHIEVEMENTS.find((x) => x.id === id);
@@ -288,9 +288,9 @@ const savesIntact = (): boolean => Object.entries(SENTINELS).every(([k, v]) => m
   }
   const secret = ACHIEVEMENTS.find((a) => a.id === 'n0_secret');
   expect(!!secret && secret.secret === true && secret.check(newGame(1, DEFAULT_SETTINGS), ['premier_appel']) === true && secret.check(newGame(1, DEFAULT_SETTINGS), []) === false, 'n0_secret dépend de premier_appel');
-  expect(COMPLETION_TOTALS.endings === 20 && COMPLETION_TOTALS.clues === 74 && COMPLETION_TOTALS.docs === 20 && COMPLETION_TOTALS.anomalies === 21 && COMPLETION_TOTALS.achievements === 104, 'COMPLETION_TOTALS 20/74/20/21/104');
+  expect(COMPLETION_TOTALS.endings === 22 && COMPLETION_TOTALS.clues === 77 && COMPLETION_TOTALS.docs === 20 && COMPLETION_TOTALS.anomalies === 21 && COMPLETION_TOTALS.achievements === 112, 'COMPLETION_TOTALS 22/77/20/21/112');
   expect(completionPercent({ endings: 0, clues: 0, docs: 0, anomalies: 0, achievements: 0 }) === 0, 'complétion 0');
-  expect(completionPercent({ endings: 20, clues: 74, docs: 20, anomalies: 21, achievements: 104 }) === 100, 'complétion 100');
+  expect(completionPercent({ endings: 22, clues: 77, docs: 20, anomalies: 21, achievements: 112 }) === 100, 'complétion 100');
   profileSetFor(1, 'tlc.endings', JSON.stringify(Object.keys(ENDINGS)));
   profileSetFor(1, 'tlc.achievements', JSON.stringify(ACHIEVEMENTS.map((a) => a.id)));
   profileSetFor(1, 'tlc.career.v1', JSON.stringify({ version: 1, runsCompleted: 3, nightsCompleted: [1, 2, 3, 4, 5, 6, 7], uniqueClues: Object.keys(CLUES), endingRecords: [], playSeconds: 1 }));
@@ -298,8 +298,8 @@ const savesIntact = (): boolean => Object.entries(SENTINELS).every(([k, v]) => m
   profileSetFor(1, 'tlc.anomalies.v1', JSON.stringify(Array.from({ length: 21 }, (_, i) => ({ id: `an_${i}`, night: 1, at: i }))));
   const comp = profileCompletion(1);
   const sum = profileSummary(1);
-  expect(comp.endings === 20 && comp.clues === 74 && comp.docs === 20 && comp.anomalies === 21 && comp.achievements === 104 && comp.overall === 100, `profil complet : ${JSON.stringify(comp)}`);
-  expect(sum.completion === 100 && sum.endings === 20 && sum.achievements === 104, 'profileSummary à 100 %');
+  expect(comp.endings === 22 && comp.clues === 77 && comp.docs === 20 && comp.anomalies === 21 && comp.achievements === 112 && comp.overall === 100, `profil complet : ${JSON.stringify(comp)}`);
+  expect(sum.completion === 100 && sum.endings === 22 && sum.achievements === 112, 'profileSummary à 100 %');
   ok(`succès : 6 nouveaux FR/EN (56 au total) ; galerie 16 fins ; complétion 15/64/20/21/56 = 100 %`);
 }
 
@@ -332,27 +332,27 @@ const savesIntact = (): boolean => Object.entries(SENTINELS).every(([k, v]) => m
 {
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: Record<string, string> };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
-  expect(pkg.version === '6.2.0' && lock.version === '6.2.0' && lock.packages?.['']?.version === '6.2.0', 'package/lock version must be 5.8.0');
+  expect(pkg.version === '6.3.0' && lock.version === '6.3.0' && lock.packages?.['']?.version === '6.3.0', 'package/lock version must be 5.8.0');
   expect((pkg.scripts.validate ?? '').includes('validate-v56.ts') && (pkg.scripts.validate ?? '').includes('validate-v55.ts'), 'package.json: validate-v56.ts câblé');
   const sw = read('public/sw.js');
   const pwa = read('src/core/pwa.ts');
-  expect(sw.includes("const CACHE = 'tlc-shell-v6-2-0'") && sw.includes('service worker v6.2'), 'sw.js: cache/commentaire v6.0');
+  expect(sw.includes("const CACHE = 'tlc-shell-v6-3-0'") && sw.includes('service worker v6.3'), 'sw.js: cache/commentaire v6.0');
   expect(sw.includes("CACHE_PREFIX = 'tlc-shell-'") && sw.includes('caches.delete') && sw.includes("addEventListener('activate'"), 'sw.js: purge des anciens caches');
-  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v6-2-0'"), 'pwa.ts: CACHE_VERSION tlc-shell-v6-2-0');
-  expect(GAME_VERSION === '6.2.0' && GAME_CODENAME === "LE CONFORT ET LE SON" && META.version === '6.2.0' && META.endings === 20 && META.achievements === 104 && META.calls === 74 && META.clues === 74 && META.codexTotal === 169, 'META v6.0');
+  expect(pwa.includes("CACHE_VERSION = 'tlc-shell-v6-3-0'"), 'pwa.ts: CACHE_VERSION tlc-shell-v6-3-0');
+  expect(GAME_VERSION === '6.3.0' && GAME_CODENAME === "LA DEUXIÈME ÉCOUTE" && META.version === '6.3.0' && META.endings === 22 && META.achievements === 112 && META.calls === 74 && META.clues === 77 && META.codexTotal === 180, 'META v6.0');
   const html = read('index.html');
-  for (const token of ['v6.2', "LE CONFORT ET LE SON", '74 appels', '74 indices', '20 fins', '104 succès', '169 entrées', 'salle de projection', 'nuit 0', '8 épilogues jouables', '8 interludes', '6 documents illustrés', 'FR/EN', 'Nouvelle partie +']) {
+  for (const token of ['v6.3', "LA DEUXIÈME ÉCOUTE", '74 appels', '77 indices', '22 fins', '112 succès', '180 entrées', 'salle de projection', 'nuit 0', '8 épilogues jouables', '8 interludes', '6 documents illustrés', 'FR/EN', 'Nouvelle partie +']) {
     expect(html.toLowerCase().includes(token.toLowerCase()), `index.html: missing ${token}`);
   }
   const readme = read('README.md');
   expect(readme.includes('## Nouveautés v5.6 — SALLE DE PROJECTION, NUIT 0 ET FINITION'), 'README.md: section v5.6 manquante');
-  for (const token of ['6.2.0', 'tlc-shell-v6-2-0', 'validate-v56.ts', '114 Ko gzip', '20 fins', '104 succès', '74 appels', '74 indices', '169 entrées', '21 hypothèses', 'salle de projection', 'nuit 0', 'premier_appel', 'tlc.projection.v1', 'tlc.night0.v1', 'limites']) {
+  for (const token of ['6.3.0', 'tlc-shell-v6-3-0', 'validate-v56.ts', '114 Ko gzip', '22 fins', '112 succès', '74 appels', '77 indices', '180 entrées', '24 hypothèses', 'salle de projection', 'nuit 0', 'premier_appel', 'tlc.projection.v1', 'tlc.night0.v1', 'limites']) {
     expect(readme.toLowerCase().includes(token.toLowerCase()), `README.md: missing ${token}`);
   }
   expect(readme.includes('## Nouveautés v5.5 — LA BOUCLE') && readme.includes('tlc-shell-v5-5-0'), 'README.md: section v5.5 historique conservée');
   const bible = read('docs/bible-narrative.md');
   expect(bible.includes('## 22. v5.6 — SALLE DE PROJECTION, NUIT 0 ET FINITION'), 'docs/bible-narrative.md: section 22 v5.6 manquante');
-  for (const token of ['6.2.0', 'tlc-shell-v6-2-0', 'validate-v56.ts', '114 Ko gzip', '20 fins', '104 succès', 'premier_appel', 'tlc.night0.v1', 'tlc.projection.v1', 'limites']) {
+  for (const token of ['6.3.0', 'tlc-shell-v6-3-0', 'validate-v56.ts', '114 Ko gzip', '22 fins', '112 succès', 'premier_appel', 'tlc.night0.v1', 'tlc.projection.v1', 'limites']) {
     expect(bible.toLowerCase().includes(token.toLowerCase()), `docs/bible-narrative.md: missing ${token}`);
   }
   for (const f of ['src/core/projection.ts', 'src/ui/projection.ts', 'src/v5_6.css', 'src/core/night0.ts', 'src/data/night0.ts', 'src/ui/night0.ts', 'src/v5_6_night0.css', 'src/i18n/parts/en-night0.ts', 'src/v5_6_ui.css', 'docs/captures-v5.6/monde-3d-avant-apres.jpg', 'scripts/validate-v56.ts']) {
@@ -387,7 +387,7 @@ const savesIntact = (): boolean => Object.entries(SENTINELS).every(([k, v]) => m
       expect(!html.includes(f), `index.html ne doit pas précharger ${f}`);
     }
     const swDist = read('dist/sw.js');
-    expect(swDist.includes('tlc-shell-v6-2-0'), 'dist/sw.js : cache v6.0 manquant');
+    expect(swDist.includes('tlc-shell-v6-3-0'), 'dist/sw.js : cache v6.0 manquant');
     expect(/night0-[A-Za-z0-9_-]+\.js/.test(swDist) && /projection-[A-Za-z0-9_-]+\.js/.test(swDist) && /en-content-[A-Za-z0-9_-]+\.js/.test(swDist), 'dist/sw.js : chunks nuit 0 / projection / en-content non précachés');
     const precacheCount = swDist.split('"./').length - 1;
     expect(precacheCount >= 125, `dist/sw.js : ${precacheCount} fichiers précachés < 125`);

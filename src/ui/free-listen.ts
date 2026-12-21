@@ -6,6 +6,7 @@
  * la nuit, hors ligne (tout est précaché par le service worker).
  */
 import '../v6_2_free.css';
+import '../v6_3_sl.css';
 import { announce, bindScreenBack } from '../core/a11y';
 import { Audio } from '../core/audio';
 import { audioV62AchievementIds, loadAudioV62Store } from '../core/audio-v62-store';
@@ -17,7 +18,16 @@ import {
 } from '../core/free-listen';
 import { getLocale, t, translateText } from '../core/i18n';
 import { h } from '../core/util';
-import { CALLS, ensureAllCalls } from '../data/live';
+import {
+  SECOND_LISTEN_LAYERS_TOTAL,
+  loadSecondListenStore,
+  recordSecondListenListen,
+  secondListenAchievementIds,
+  secondListenClueCount,
+  secondListenRevealed,
+} from '../core/second-listen';
+import { SECOND_LAYER_KIND_LABELS, secondLayerFor } from '../data/second-listen';
+import { CALLS, CLUES, ensureAllCalls } from '../data/live';
 import { NIGHT0_CALLS } from '../data/night0';
 import { NIGHT8_CALLS } from '../data/night8';
 import { NIGHT9_CALLS } from '../data/night9';
@@ -160,13 +170,15 @@ export async function renderFreeListen(host: HTMLElement, opts: FreeListenUiOpti
   for (let n = 0; n <= 11; n++) byNight.set(n, []);
   for (const call of catalog) byNight.get(call.night)?.push(call);
   let store: FreeListenStore = loadFreeListenStore();
+  let slStore = loadSecondListenStore();
   let filter: 'all' | number = 'all';
   let playerKey: ((e: KeyboardEvent) => void) | null = null;
   let playerStop: (() => void) | null = null;
   let activeCallId: string | null = null;
 
   const unlockAll = (): void => {
-    const ids = [...freeListenAchievementIds(store), ...audioV62AchievementIds(loadAudioV62Store())];
+    slStore = loadSecondListenStore();
+    const ids = [...freeListenAchievementIds(store), ...audioV62AchievementIds(loadAudioV62Store()), ...secondListenAchievementIds(slStore)];
     for (const id of ids) opts.onAchievement?.(id);
   };
 
@@ -232,6 +244,7 @@ export async function renderFreeListen(host: HTMLElement, opts: FreeListenUiOpti
         h('span', { class: 'small dim', text: t('appels écoutés en écoute libre', 'calls listened to in free listen') }),
       ]),
       h('div', { class: 'fl-bar', 'aria-hidden': 'true' }, [h('i', { style: `width:${catalog.length ? Math.round((done / catalog.length) * 100) : 0}%` })]),
+      h('div', { class: 'fl-overall__sl mono', 'data-sl-overall': '1', text: `${t('Deuxième écoute', 'Second listen')} : ${slStore.revealed.length} / ${SECOND_LISTEN_LAYERS_TOTAL} ${t('couches révélées', 'layers revealed')} · ${secondListenClueCount(slStore)} / 3 ${t('indices cachés', 'hidden clues')}` }),
     );
   };
 
@@ -281,19 +294,22 @@ export async function renderFreeListen(host: HTMLElement, opts: FreeListenUiOpti
           h('h3', { class: 'fl-group__head mono', text: `${nightLabel(n, true)} · ${doneCount}/${list.length} ${t('écoutés', 'listened')}` }),
           ...list.map((call) => {
             const heard = store.played.includes(call.id);
+            const slRevealed = secondListenRevealed(slStore, call.id);
             const openBtn = button(t('Écouter', 'Listen'), 'small primary fl-open', () => openPlayer(call, openBtn));
             openBtn.dataset.flOpen = call.id;
-            openBtn.setAttribute('aria-label', `${t('Écouter', 'Listen')} ${call.title} — ${call.lines.length} ${t('lignes', 'lines')}`);
+            openBtn.setAttribute('aria-label', `${t('Écouter', 'Listen')} ${call.title} — ${call.lines.length} ${t('lignes', 'lines')}${slRevealed ? ` — ${t('couche révélée', 'layer revealed')}` : ''}`);
             return h('article', {
-              class: `fl-card${heard ? ' is-done' : ''}`,
+              class: `fl-card${heard ? ' is-done' : ''}${slRevealed ? ' is-sl-revealed' : ''}`,
               role: 'listitem',
               'data-fl-call': call.id,
               'data-fl-night': String(call.night),
               'data-fl-done': heard ? '1' : '0',
+              'data-sl-revealed': slRevealed ? '1' : '0',
             }, [
               h('div', { class: 'fl-card__head' }, [
                 h('span', { class: 'tag amber mono', text: nightLabel(call.night) }),
                 heard ? h('span', { class: 'tag fl-done-tag', text: t('ÉCOUTÉ', 'LISTENED') }) : null,
+                h('span', { class: 'tag fl-card__sl mono', 'data-sl-card': call.id, text: slRevealed ? t('2e ÉCOUTE ✓', '2nd LISTEN ✓') : t('2e ÉCOUTE', '2nd LISTEN') }),
                 h('span', { class: 'mono small dim', text: `${call.lines.length} ${t('lignes', 'lines')}` }),
               ]),
               h('h4', { class: 'fl-card__title', text: call.title }),
@@ -309,6 +325,10 @@ export async function renderFreeListen(host: HTMLElement, opts: FreeListenUiOpti
   const openPlayer = (call: FreeListenCall, trigger: HTMLElement | null): void => {
     cleanupPlayer(true);
     const nightTotal = (byNight.get(call.night) ?? []).length;
+    const layer = secondLayerFor(call.id);
+    const slResult = recordSecondListenListen(call.id, call.night, nightTotal, layer?.clueId);
+    slStore = slResult.store;
+    const revealed = secondListenRevealed(slStore, call.id);
     store = recordFreeListenCall(call.id, call.night, nightTotal, catalog.length);
     activeCallId = call.id;
     filter = filter === 'all' || filter === call.night ? filter : call.night;
@@ -419,14 +439,50 @@ export async function renderFreeListen(host: HTMLElement, opts: FreeListenUiOpti
       log.appendChild(el);
     });
 
+    const loc = getLocale();
+    const layerText = layer ? (loc === 'en' ? layer.en : layer.fr) : '';
+    const layerKind = layer ? (() => { const k = SECOND_LAYER_KIND_LABELS[layer.kind]; return t(k.fr, k.en); })() : '';
+    const clueDef = layer?.clueId ? CLUES[layer.clueId] : undefined;
+    const layerBox = h('div', {
+      class: `sl-layer${revealed ? ' is-revealed' : ''}`,
+      'data-sl-layer': call.id,
+      'data-sl-reveal': revealed ? '1' : '0',
+      'data-sl-listen': String(slResult.listenCount),
+      role: 'region',
+      'aria-label': revealed ? t('Deuxième écoute — couche révélée', 'Second listen — layer revealed') : t('Deuxième écoute — couche cachée', 'Second listen — hidden layer'),
+    }, [
+      h('div', { class: 'sl-layer__eyebrow mono' }, [
+        h('span', { text: revealed ? t('DEUXIÈME ÉCOUTE · COUCHE RÉVÉLÉE', 'SECOND LISTEN · LAYER REVEALED') : t('COUCHE CACHÉE', 'HIDDEN LAYER') }),
+        layerKind ? h('span', { class: 'tag amber', text: layerKind }) : null,
+        h('span', { class: 'mono small dim', text: `${t('ÉCOUTE', 'LISTEN')} ${Math.min(slResult.listenCount, 2)} / 2` }),
+      ]),
+      revealed
+        ? h('p', { class: 'sl-layer__text', 'data-sl-text': call.id, text: layerText })
+        : h('p', { class: 'sl-layer__hint', text: t('Réécoutez cet appel une deuxième fois pour révéler ce que la ligne retient.', 'Replay this call a second time to reveal what the line holds back.') }),
+      revealed && clueDef && layer?.clueId
+        ? h('div', { class: 'sl-layer__clue', 'data-sl-clue': layer.clueId }, [
+            h('b', { text: `${t('Indice caché', 'Hidden clue')} — ${translateText(clueDef.title)}` }),
+            h('p', { text: translateText(clueDef.text) }),
+            h('small', {
+              'data-sl-clue-new': slResult.newClues.includes(layer.clueId) ? '1' : '0',
+              text: slResult.newClues.includes(layer.clueId)
+                ? t('Nouvel indice ajouté au Dossier — utilisable dans le plateau d’enquête.', 'New clue added to the Dossier — usable on the investigation board.')
+                : t('Indice caché du Dossier — utilisable dans le plateau d’enquête.', 'Hidden Dossier clue — usable on the investigation board.'),
+            }),
+          ])
+        : null,
+    ]);
     const closeBtn = button(t('Fermer ✕', 'Close ✕'), 'ghost small fl-close', () => closePlayer(trigger));
     const player = h('section', {
       class: 'fl-player',
       role: 'dialog',
       'aria-modal': 'false',
       'aria-label': `${t('Écoute libre', 'Free listen')} — ${call.title}`,
+      'aria-keyshortcuts': 'Space ArrowLeft ArrowRight Home End Escape',
       'data-fl-player': call.id,
       'data-fl-player-night': String(call.night),
+      'data-sl-listen': String(slResult.listenCount),
+      'data-sl-reveal': revealed ? '1' : '0',
       tabindex: '-1',
     }, [
       h('div', { class: 'fl-player__head' }, [
@@ -437,23 +493,38 @@ export async function renderFreeListen(host: HTMLElement, opts: FreeListenUiOpti
         closeBtn,
       ]),
       h('div', { class: 'fl-player__meta' }, [progress]),
-      h('div', { class: 'fl-player__controls' }, [prevBtn, playBtn, nextBtn, counter]),
+      layerBox,
+      h('div', { class: 'fl-player__controls', 'data-arrow-nav': '1' }, [prevBtn, playBtn, nextBtn, counter]),
       log,
       h('div', { class: 'fl-player__foot' }, [
-        h('span', { class: 'small dim', text: t('Transcription, voix et sons d’appel · disponible hors ligne.', 'Transcript, voices and call sounds · available offline.') }),
+        h('span', { class: 'small dim', text: t('Transcription, voix et sons d’appel · couche cachée à la 2e écoute · disponible hors ligne.', 'Transcript, voices and call sounds · hidden layer on 2nd listen · available offline.') }),
         button(t('Retour à la liste', 'Back to list'), 'ghost small fl-close-bottom', () => closePlayer(trigger)),
       ]),
     ]);
     playerKey = (e: KeyboardEvent): void => {
+      const target = e.target as HTMLElement | null;
+      const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
         closePlayer(trigger);
-      } else if ((e.key === ' ' || e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !(e.target instanceof HTMLButtonElement)) {
+      } else if (typing) {
+        return;
+      } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        if (e.key === 'ArrowRight') go(idx + 1);
-        else if (e.key === 'ArrowLeft') go(idx - 1);
-        else togglePlay();
+        go(idx + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        go(idx - 1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        go(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        go(call.lines.length - 1);
+      } else if (e.key === ' ' && !(target instanceof HTMLButtonElement)) {
+        e.preventDefault();
+        togglePlay();
       }
     };
     document.addEventListener('keydown', playerKey, true);
@@ -464,7 +535,15 @@ export async function renderFreeListen(host: HTMLElement, opts: FreeListenUiOpti
       stopPlayback(false);
     };
     paint();
-    announce(`${t('Écoute libre', 'Free listen')} : ${call.title}. ${call.lines.length} ${t('lignes.', 'lines.')}`);
+    const listenNo = Math.min(slResult.listenCount, 2);
+    if (revealed) {
+      const clueMsg = slResult.newClues.length && clueDef
+        ? ` ${t('Nouvel indice caché :', 'New hidden clue:')} ${translateText(clueDef.title)}.`
+        : '';
+      announce(`${t('Écoute libre', 'Free listen')} : ${call.title}. ${t('Écoute', 'Listen')} ${listenNo} / 2. ${t('Deuxième écoute — couche révélée :', 'Second listen — layer revealed:')} ${layerText}${clueMsg}`);
+    } else {
+      announce(`${t('Écoute libre', 'Free listen')} : ${call.title}. ${t('Écoute', 'Listen')} ${listenNo} / 2. ${t('Couche cachée — réécoutez cet appel une deuxième fois.', 'Hidden layer — replay this call a second time.')}`);
+    }
     window.setTimeout(() => {
       player.scrollIntoView({ block: 'start' });
       player.focus({ preventScroll: true });
@@ -493,8 +572,8 @@ export async function renderFreeListen(host: HTMLElement, opts: FreeListenUiOpti
       h('h2', { text: t('Écoute libre.', 'Free listen.') }),
       h('p', {
         text: t(
-          'Rejouez n’importe lequel des appels des 12 nuits, même sans sauvegarde : transcription complète, voix et sons d’appel, nappe de la nuit et progression conservée par nuit. Tout fonctionne hors ligne.',
-          'Replay any call of the 12 nights, even without a save: full transcript, voices and call sounds, night pad and progress kept per night. Everything works offline.',
+          'Rejouez n’importe lequel des appels des 12 nuits, même sans sauvegarde : transcription complète, voix et sons d’appel, nappe de la nuit et progression conservée par nuit. À la 2e écoute d’un même appel, sa couche cachée se révèle à l’écran ; trois d’entre elles portent un indice caché pour le plateau. Tout fonctionne hors ligne.',
+          'Replay any call of the 12 nights, even without a save: full transcript, voices and call sounds, night pad and progress kept per night. On the 2nd listen to the same call, its hidden layer is revealed on screen; three of them carry a hidden clue for the board. Everything works offline.',
         ),
       }),
       overall,

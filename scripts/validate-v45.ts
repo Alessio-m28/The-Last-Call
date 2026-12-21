@@ -84,7 +84,7 @@ function replayState(variant: string, night = 6): GameState {
   expect(REPLAY_VARIANT_COUNT === 7, `expected 7 replay echoes, got ${REPLAY_VARIANT_COUNT}`);
   expect(REPLAY_ENDING_ORDER.length === 7 && Object.keys(REPLAY_VARIANTS).length === 7, 'replay variants map/order mismatch');
   // v5.1 — les 7 fins historiques gardent leur écho ; la 8e fin cachée (echo_zero) n'en a pas.
-  for (const ending of Object.keys(ENDINGS).filter((id) => id !== 'echo_zero' && id !== 'rekindle' && id !== 'ines_relais' && id !== 'ines_echo' && id !== 'ines_manques' && id !== 'ines_temoins' && id !== 'loop_echo' && id !== 'premier_appel' && id !== 'dernier_operateur' && id !== 'le_fil' && id !== 'l_emetteur' && id !== 'la_derniere_nuit' && id !== 'aube_claire')) {
+  for (const ending of Object.keys(ENDINGS).filter((id) => id !== 'echo_zero' && id !== 'rekindle' && id !== 'ines_relais' && id !== 'ines_echo' && id !== 'ines_manques' && id !== 'ines_temoins' && id !== 'loop_echo' && id !== 'premier_appel' && id !== 'dernier_operateur' && id !== 'le_fil' && id !== 'l_emetteur' && id !== 'la_derniere_nuit' && id !== 'aube_claire' && id !== 'seconde_ecoute' && id !== 'aube_double')) {
     expect(REPLAY_ENDING_ORDER.includes(ending as never), `ending ${ending}: no New Game + echo`);
   }
   expect(!REPLAY_ENDING_ORDER.includes('echo_zero' as never), 'v5.1 hidden ending must not alter the 7 historical echoes');
@@ -276,7 +276,7 @@ function replayState(variant: string, night = 6): GameState {
 
   // Achievements: at least 20, unique, precise actions; all 16 historical ids kept.
   expect(ACHIEVEMENTS.length >= 20, `expected at least 20 achievements, got ${ACHIEVEMENTS.length}`);
-  expect(ACHIEVEMENTS.length === 104, `expected 80 achievements (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v6.0), got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 112, `expected 80 achievements (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v6.0), got ${ACHIEVEMENTS.length}`);
   for (const id of ['night_7_done', 'ending_rekindle', 'time_trial_first', 'time_streak_six', 'time_full_run', 'dossier_cartographer']) {
     expect(ACHIEVEMENTS.some((a) => a.id === id), `v5.2 achievement ${id} missing`);
   }
@@ -313,7 +313,7 @@ function replayState(variant: string, night = 6): GameState {
   expect(Object.keys(DOCS).length === 20 && check('all_docs', docs), 'all_docs must unlock with all 20 documents');
   const everyClue = newGame(1, DEFAULT_SETTINGS);
   everyClue.clues = Object.keys(CLUES);
-  expect(Object.keys(CLUES).length === 74 && check('all_clues', everyClue), 'all_clues must unlock with all 66 clues');
+  expect(Object.keys(CLUES).length === 77 && check('all_clues', everyClue), 'all_clues must unlock with all 66 clues');
   const replay = replayState('disconnect');
   expect(check('replay_started', replay), 'replay_started must unlock in New Game +');
   const bonusDone = newGame(1, DEFAULT_SETTINGS);
@@ -481,12 +481,12 @@ function replayState(variant: string, night = 6): GameState {
     [menuSrc.includes('showReplay()') && (menuSrc.includes("button('Nouvelle partie +'") || menuSrc.includes("t('Nouvelle partie +'")) && menuSrc.includes('replay-grid') && menuSrc.includes('data-variation'), 'menu.ts: New Game + chooser missing'],
     [menuSrc.includes('career-band') && menuSrc.includes('career-stat') && menuSrc.includes('FINS VUES') && menuSrc.includes('TEMPS DE JEU'), 'menu.ts: career stats missing'],
     [menuSrc.includes('ending-card__summary') && menuSrc.includes('ending-card__condition') && menuSrc.includes('ending-card__run') && menuSrc.includes('ending-blur') && menuSrc.includes('ending-hint'), 'menu.ts: complete ending gallery missing'],
-    [menuSrc.includes('LE CONFORT ET LE SON — ÉDITION 6.2') && menuSrc.includes('ENDING_COUNT') && menuSrc.includes('Succès & carrière'), 'menu.ts: footer/counters missing'],
+    [menuSrc.includes('LA DEUXIÈME ÉCOUTE — ÉDITION 6.3') && menuSrc.includes('ENDING_COUNT') && menuSrc.includes('Succès & carrière'), 'menu.ts: footer/counters missing'],
     [cssSrc.includes('.replay-grid') && cssSrc.includes('.replay-card') && cssSrc.includes('.career-band') && cssSrc.includes('.ending-blur') && cssSrc.includes('.ending-hint') && cssSrc.includes('.ending-afterword') && cssSrc.includes('.btn.ngplus'), 'v4.css: v4.5 styles missing'],
-    [swSrc.includes("const CACHE = 'tlc-shell-v6-2-0'"), 'sw.js: cache not bumped to v6.2.0'],
-    [pkg.version === '6.2.0', `package.json version is ${pkg.version}, expected 5.8.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v6-3-0'"), 'sw.js: cache not bumped to v6.3.0'],
+    [pkg.version === '6.3.0', `package.json version is ${pkg.version}, expected 5.8.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v45.ts'), 'package.json: validate script must run validate-v45'],
-    [htmlSrc.includes('v6.2') && htmlSrc.includes('74 appels') && htmlSrc.includes('74 indices') && htmlSrc.includes('20 fins') && htmlSrc.includes('104 succès') && htmlSrc.includes('Nouvelle partie +'), 'index.html: meta description not updated to v6.0'],
+    [htmlSrc.includes('v6.3') && htmlSrc.includes('74 appels') && htmlSrc.includes('77 indices') && htmlSrc.includes('22 fins') && htmlSrc.includes('112 succès') && htmlSrc.includes('Nouvelle partie +'), 'index.html: meta description not updated to v6.0'],
     [readme.includes('v4.5') && readme.includes('REJOUER') && readme.includes('Nouvelle partie +') && readme.includes('26 succès') && readme.includes('49 indices') && readme.includes('47 appels'), 'README.md: v4.5 section/counters missing'],
     [bible.includes('v4.5') && bible.includes('REJOUER') && bible.includes('Nouvelle partie +') && bible.includes('n6_bonus_nora') && bible.includes('lettre_nora_ines') && bible.includes('DERNIER MESSAGE'), 'docs/bible-narrative.md: v4.5 section missing'],
   ];

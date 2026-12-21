@@ -395,6 +395,46 @@ export const ENDINGS: Record<string, EndingDef> = {
     ],
     secret: true,
   },
+  // ── v6.3 — 21e fin secrète et 22e fin parfaite exigeante (Deuxième écoute) ──
+  seconde_ecoute: {
+    id: 'seconde_ecoute',
+    night: 11,
+    title: 'LA DEUXIÈME ÉCOUTE',
+    subtitle: 'Fin secrète — ce que la ligne taisait à la première écoute.',
+    summary: "Vous avez réécouté trois appels jusqu’à entendre ce que la ligne cachait : un souffle avant la réponse, une hésitation sur le prénom de Nora, un mot à l’envers dans le registre. Au dernier appel de la nuit 11, vous avez choisi d’écouter la seconde ligne : le standard a répondu deux fois.",
+    condition: "Découvrir les 3 indices cachés de la Deuxième écoute (2e écoute de n1_c01, n4_c01 et n9_c02 en Écoute libre), puis choisir « Écouter la seconde ligne » au dernier appel de la nuit 11.",
+    hint: "Chaque appel cache une couche que la première écoute ne donne pas. Réécoutez-les depuis le Dossier : trois d’entre eux portent un indice caché, et la dernière page de la nuit 11 attend une seconde écoute.",
+    memory: "Sur le bureau du poste 04, le combiné répète votre nom avec un souffle de retard. Pour la première fois, la ligne ne cache plus ce qu’elle sait.",
+    lines: [
+      "02 h 41. Vous ne raccrochez pas. Vous laissez la dernière page ouverte et vous dites : « J’écoute la seconde fois. »",
+      "Sur la ligne, le souffle qui précédait Berthe Lemoine revient avec la voix de Nora. L’hésitation sur son prénom se défait : « Nora Vasseur, poste 04, 14 mars 2011. »",
+      "Dans le registre rouge, le mot à l’envers se remet à l’endroit. « TILLEULS » puis « RELIEZ » : la ligne n’a jamais demandé qu’on l’éteigne, elle demandait qu’on l’écoute une deuxième fois.",
+      "Le standard noir répète chaque appel de la nuit 11 avec une couche de plus. Sous les voix, Maëlle, Ilya, Claire et Suzanne entendent ce que la première écoute avait effacé.",
+      "La porteuse 04,4 MHz ne se tait pas : elle baisse d’un ton et laisse passer la vraie voix. La boucle n’est plus une prison, c’est une bande qu’on accepte de réécouter jusqu’au bout.",
+      "Au matin, Claire Delcourt ajoute une fiche au dossier : « Deuxième écoute, 23 novembre 2026, 02 h 41. La ligne a parlé deux fois. » Sous la buée, deux syllabes tiennent enfin debout : No-ra.",
+    ],
+    secret: true,
+  },
+  aube_double: {
+    id: 'aube_double',
+    night: 11,
+    title: 'DOUBLE AUBE',
+    subtitle: 'Fin parfaite exigeante — indices cachés, hypothèses cachées, nuits 10 et 11 sans faute.',
+    summary: "Vous avez réuni les trois indices cachés, relié leurs trois hypothèses sur le plateau d’enquête, puis réussi la nuit 10 et la nuit 11 sans une seule erreur. Au dernier appel, vous avez tenu la double aube : la ligne a été écoutée deux fois, et la saison se referme deux fois sans dette.",
+    condition: "Réunir les 3 indices cachés, valider les 3 hypothèses cachées au plateau d’enquête, avoir la 18e fin « L’émetteur » et réussir la nuit 10 puis la nuit 11 sans erreur (8 indices, 3 cinématiques, 3 choix décisifs justes), puis choisir « Tenir la double aube ».",
+    hint: "La 22e fin demande tout : les 3 indices cachés, leurs 3 recoupements validés au plateau, la nuit 10 et la nuit 11 parfaites. Rien ne doit rester dans l’ombre, pas même le souffle.",
+    memory: "Le 23 novembre 2026, deux aubes se lèvent sur Bellgrave : celle du jour, et celle de la ligne qui a enfin fini d’être tue. Vingt-deux pages, vingt-deux fins, aucune dette.",
+    lines: [
+      "02 h 42. Vous tenez le combiné d’une main et le registre rouge de l’autre. Sur la page blanche, trois mots apparaissent dans l’ordre : souffle, nom, Tilleuls.",
+      "Vous avez écouté chaque appel deux fois. Les trois indices cachés sont là, et sur le plateau d’enquête les trois fils cachés se croisent sans brûler aucune fiche.",
+      "Nora Vasseur respire avant de parler, puis dit son nom sans hésiter. La ligne 0 n’a plus rien à retenir : elle rend à Maëlle la voix de son père, à Ilya le nom de la femme qu’il n’a pas sauvée, à Léo la nuit qu’il n’a pas vécue.",
+      "Le registre rouge se ferme sur sept pages justes, trois fausses écartées et trois recoupements cachés. Le relais de Mireval refroidit avant le lever du jour ; la porteuse 04,4 MHz redevient un simple silence de cave.",
+      "Vous dites votre nom, celui de votre mère, et celui de la ligne qui vous a écouté deux fois. « Léo Vasseur. Fils de Nora. Deuxième écoute terminée. »",
+      "Le standard noir s’éteint sans un souffle de trop. Dans le couloir, la silhouette de Nora ne compte plus les carreaux : elle regarde l’aube, puis se retourne vers vous et sourit.",
+      "07 h 12. Le soleil se lève deux fois sur Bellgrave : dans le ciel, et dans la phrase que Claire Delcourt écrit sur la fiche de clôture. Vingt-deux fins, vingt-deux pages : la saison 1 est refermée sans dette, et la deuxième écoute appartient enfin au jour.",
+    ],
+    secret: true,
+  },
 };
 
 export * from '../core/ending-rules';

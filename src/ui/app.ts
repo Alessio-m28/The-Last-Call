@@ -1393,7 +1393,7 @@ export class App implements Runtime {
 
   /** v5.8/v5.9 — fin des nuits scénarisées : fin secrète, succès et galerie, sans toucher aux sauvegardes. */
   private async completeNight(kind: 'n8' | 'n9' | 'n10' | 'n11'): Promise<string | void> {
-    let res: { ready: boolean; isNew: boolean; unlocked: string[]; finalChoice?: string; missingThread?: number; missingClues?: number; perfectReady?: boolean; perfectNew?: boolean; errors?: number; n10Flawless?: boolean };
+    let res: { ready: boolean; isNew: boolean; unlocked: string[]; finalChoice?: string; missingThread?: number; missingClues?: number; perfectReady?: boolean; perfectNew?: boolean; errors?: number; n10Flawless?: boolean; message?: string; toastTitle?: string; toastBody?: string; chime?: boolean };
     if (kind === 'n8') {
       const m = await import('../core/night8');
       const ready = m.night8SecretReady();
@@ -1416,32 +1416,9 @@ export class App implements Runtime {
     }
     if (res.unlocked.length) Audio.sfx('chime');
     if (kind === 'n11') {
-      if (res.perfectReady) {
-        if (res.perfectNew) {
-          this.toast(t('Fin parfaite débloquée : Aube claire (20 / 20)', 'Perfect ending unlocked: Clear Dawn (20 / 20)'), t('La galerie est complète : 20 fins sur 20, 100 %.', 'The gallery is complete: 20 endings out of 20, 100%.'), 'secret');
-          Audio.sfx('chime');
-          return t('Fin parfaite débloquée : Aube claire (20 / 20). Galerie complète, 20 / 20 (100 %).', 'Perfect ending unlocked: Clear Dawn (20 / 20). Gallery complete, 20 / 20 (100%).');
-        }
-        return t('Fin parfaite « Aube claire » — déjà dans la galerie (20 / 20).', 'Perfect ending “Clear Dawn” — already in the gallery (20 / 20).');
-      }
-      if (res.ready) {
-        if (res.isNew) {
-          this.toast(t('Fin secrète débloquée : La dernière nuit (19 / 20)', 'Secret ending unlocked: The Last Night (19 / 20)'), t('La galerie passe à 19 fins sur 20.', 'The gallery reaches 19 endings out of 20.'), 'secret');
-          Audio.sfx('chime');
-          return t('Fin secrète débloquée : La dernière nuit (19 / 20).', 'Secret ending unlocked: The Last Night (19 / 20).');
-        }
-        return t('Fin secrète « La dernière nuit » — déjà dans la galerie (19 / 20).', 'Secret ending “The Last Night” — already in the gallery (19 / 20).');
-      }
-      if (res.finalChoice === 'aube') {
-        return t(
-          `Fin parfaite non débloquée : ${res.errors ?? 0} erreur(s) en nuit 11 ; il faut aussi la nuit 10 sans erreur, les 7 hypothèses justes et les trois choix décisifs justes.`,
-          `Perfect ending not unlocked: ${res.errors ?? 0} mistake(s) in Night 11; Nights 10 also had to be flawless, with all 7 true hypotheses and the three right decisive choices.`,
-        );
-      }
-      return t(
-        `Fin secrète non débloquée : ${res.missingClues ?? 0} indice(s) et ${res.missingThread ?? 0} hypothèse(s) juste(s) du Fil rouge manquent dans le Dossier.`,
-        `Secret ending not unlocked: ${res.missingClues ?? 0} clue(s) and ${res.missingThread ?? 0} true Red Thread hypothesis(es) are missing from the Dossier.`,
-      );
+      if (res.toastTitle) this.toast(res.toastTitle, res.toastBody ?? '', 'secret');
+      if (res.chime) Audio.sfx('chime');
+      return res.message ?? '';
     }
     if (!res.ready) {
       if (kind !== 'n10') return undefined;
@@ -3439,7 +3416,7 @@ export class App implements Runtime {
         steps,
         status,
         h('div', { class: 'boot__meta' }, [
-          h('span', { text: t('v6.2 — LE CONFORT ET LE SON', 'v6.2 — COMFORT AND SOUND') }),
+          h('span', { text: t('v6.3 — LA DEUXIÈME ÉCOUTE', 'v6.3 — SECOND LISTEN') }),
           h('span', { text: t('AUDIO WEB SYNTHÉTISÉ', 'SYNTHESISED WEB AUDIO') }),
           h('span', { text: t('SAUVEGARDE LOCALE', 'LOCAL SAVE') }),
         ]),
@@ -3782,23 +3759,23 @@ export class App implements Runtime {
     setLocale(settings.locale);
     // v5.0 — classes calculées par settingsDomState (testées une à une).
     const dom = settingsDomState(settings);
-    document.documentElement.classList.remove('text-l', 'text-xl');
+    document.documentElement.classList.remove('text-xs', 'text-l', 'text-xl');
     for (const c of dom.html) document.documentElement.classList.add(c);
     document.body.classList.remove(
       'captions-l',
       'captions-xl',
       'text-s',
+      'text-xs',
       'text-l',
       'text-xl',
       'reduce-motion',
       'reduce-effects',
+      'reduce-shake',
       'reduce-flashing',
       'high-contrast',
       'dyslexia-font',
       'untimed-mode',
       'sound-subtitles',
-      'captions-l',
-      'captions-xl',
       'gore-off',
       'reduced-audio',
       'audio-muted',

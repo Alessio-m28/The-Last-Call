@@ -38,7 +38,9 @@ export type CanonicalEndingId =
   | 'le_fil'
   | 'l_emetteur'
   | 'la_derniere_nuit'
-  | 'aube_claire';
+  | 'aube_claire'
+  | 'seconde_ecoute'
+  | 'aube_double';
 
 /** The secret ending needs the five optional clues, the full tape and Ilya. */
 export function secretEndingUnlocked(state: GameState): boolean {
@@ -93,7 +95,7 @@ export function echoZeroUnlocked(state: GameState): boolean {
   );
 }
 
-export const ENDING_COUNT = 20;
+export const ENDING_COUNT = 22;
 
 /** v5.5 — 14e fin secrète, débloquée uniquement depuis La Boucle. */
 export const LOOP_ENDING_ID = 'loop_echo';
@@ -110,6 +112,10 @@ export const NIGHT10_ENDING_ID = 'l_emetteur';
 export const NIGHT11_ENDING_ID = 'la_derniere_nuit';
 /** v6.0 — 20e fin « parfaite » : nuits 10 et 11 sans erreur, Fil rouge complet, choix justes. */
 export const NIGHT11_PERFECT_ENDING_ID = 'aube_claire';
+/** v6.3 — 21e fin secrète : les 3 indices cachés de la Deuxième écoute + choix « écouter » en nuit 11. */
+export const NIGHT11_SECOND_ENDING_ID = 'seconde_ecoute';
+/** v6.3 — 22e fin parfaite exigeante : indices cachés, 3 hypothèses cachées validées, nuits 10 et 11 parfaites. */
+export const NIGHT11_DOUBLE_ENDING_ID = 'aube_double';
 
 /**
  * v5.2 — 9e fin « Le standard rallume » : uniquement à l'issue de la nuit 7,

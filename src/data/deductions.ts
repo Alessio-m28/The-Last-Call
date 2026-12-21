@@ -193,6 +193,30 @@ export const DEDUCTIONS: DeductionDef[] = [
     title: 'Nora n’a jamais raccroché',
     text: 'Nora Vasseur a appelé à 02 h 14 et sa main droite est restée soudée au combiné. Elle n’a pas raccroché pendant l’incendie : elle a tenu la ligne jusqu’au bout, et elle demande aujourd’hui qu’on ne laisse pas Léo seul devant le combiné.',
     stress: 3,
+  },  // ── v6.3 — trois recoupements issus des indices cachés de la deuxième écoute ──
+  {
+    id: 'sl_souffle_hesitation',
+    a: 'sl_souffle',
+    b: 'sl_hesitation',
+    title: 'La voix étouffée avant le nom',
+    text: 'Le souffle qui précède Berthe Lemoine et l’hésitation sur « No… ra » sortent de la même ligne. Quelqu’un respirait avant chaque appel et retenait le prénom de Nora : la ligne 0 gardait sa voix en réserve.',
+    stress: 2,
+  },
+  {
+    id: 'sl_hesitation_mot',
+    a: 'sl_hesitation',
+    b: 'sl_mot_inverse',
+    title: 'Nora relie les Tilleuls',
+    text: 'Le prénom effacé et « TILLEULS » lu à l’envers se répondent : Nora n’a jamais quitté la ligne des Tilleuls. Le mot inversé n’est pas un défaut de bande, c’est un ordre adressé à celui qui écoute : reliez.',
+    stress: 2,
+  },
+  {
+    id: 'sl_mot_souffle',
+    a: 'sl_mot_inverse',
+    b: 'sl_souffle',
+    title: 'La ligne respire deux fois',
+    text: 'La ligne respire avant de parler et parle à l’envers après avoir raccroché. Les deux couches viennent du même standard : la deuxième écoute n’ajoute pas un bruit, elle révèle une voix qui attendait la seconde écoute.',
+    stress: 3,
   },
 ];
 

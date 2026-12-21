@@ -1,5 +1,13 @@
+import '../v6_3_sl.css';
 import { Audio } from '../core/audio';
 import { audioV62AchievementIds, loadAudioV62Store, markAudioMuted, markAudioTweak } from '../core/audio-v62-store';
+import { a11yV63AchievementIds, loadA11yV63Store, recordA11ySettings } from '../core/a11y-v63';
+import {
+  SECOND_LISTEN_LAYERS_TOTAL,
+  SECOND_LISTEN_NOTABLE_CALLS,
+  loadSecondListenStore,
+  secondListenClueCount,
+} from '../core/second-listen';
 import { SaveSystem } from '../core/save';
 import type { SaveMeta, Settings } from '../core/types';
 import { dateString, durationString, h } from '../core/util';
@@ -94,7 +102,7 @@ export class Menus {
   private settingsScreen: (() => void) | null = null;
   private ringTimer: number | null = null;
   private pendingReplay: string | null = null;
-  private codexTab: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing' | 'redthread' = 'characters';
+  private codexTab: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'secondlisten' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing' | 'redthread' = 'characters';
   private pendingCharacter: CharacterId = 'leo';
 
   /** v5.0 — point d'entrée commun des écrans : rôle main, annonce, Échap, focus utile. */
@@ -333,7 +341,7 @@ export class Menus {
         h('section', { class: 'menu__hero' }, [
           h('div', { class: 'menu__eyebrow', text: 'SURVIVAL HORROR 3D — CENTRE 911 DE BELLGRAVE' }),
           h('h1', { class: 'menu__title' }, [h('span', { text: 'THE LAST' }), h('span', { text: 'CALL' })]),
-          h('div', { class: 'menu__tagline mono', text: t('LE CONFORT ET LE SON — ÉDITION 6.2', 'COMFORT AND SOUND — EDITION 6.2') }),
+          h('div', { class: 'menu__tagline mono', text: t('LA DEUXIÈME ÉCOUTE — ÉDITION 6.3', 'THE SECOND LISTEN — EDITION 6.3') }),
           h('p', {
             class: 'menu__line',
             text: 'Bellgrave, 23 h 00. Un enfant a appelé pendant l’incendie de 2011. Personne n’a décroché. Quinze ans plus tard, il prend le poste. La ligne est toujours ouverte.',
@@ -368,12 +376,12 @@ export class Menus {
         ]),
         h('section', { class: 'menu__panel', 'aria-label': t('Actions du menu principal', 'Main menu actions') }, [
           h('div', { class: 'menu__panel-head' }, [h('span', { class: 'mono', text: t('POSTE 04 — MENU PRINCIPAL', 'DESK 04 — MAIN MENU') }), h('span', { class: 'mono dim', text: `v${META.version.replace(/\.0$/, '')}` })]),
-          h('div', { class: 'menu__actions menu__primary menu__six' }, [playBtn, contBtn, galleryBtn, dossierBtn, modesBtn, settingsBtn]),
+          h('div', { class: 'menu__actions menu__primary menu__six', 'data-arrow-nav': '1' }, [playBtn, contBtn, galleryBtn, dossierBtn, modesBtn, settingsBtn]),
           h('p', { class: 'menu__six-note small dim', text: t('Six entrées : jouer, continuer, explorer la galerie et le dossier, choisir un mode, régler l’affichage et le son.', 'Six entries: play, continue, explore the gallery and dossier, pick a mode, tune display and sound.') }),
         ]),
       ]),
       h('div', { class: 'menu__footer' }, [
-        h('span', { text: t('THE LAST CALL — v6.2 LE CONFORT ET LE SON · 20 FINS, 104 SUCCÈS, ÉCOUTE LIBRE, AUDIO SÉPARÉ, ACCESSIBILITÉ · NIGHTMARE CUT 3D', 'THE LAST CALL — v6.2 COMFORT AND SOUND · 20 ENDINGS, 104 ACHIEVEMENTS, FREE LISTEN, SEPARATE AUDIO, ACCESSIBILITY · NIGHTMARE CUT 3D') }),
+        h('span', { text: t('THE LAST CALL — v6.3 LA DEUXIÈME ÉCOUTE · 22 FINS, 112 SUCCÈS, DEUXIÈME ÉCOUTE, ACCESSIBILITÉ · NIGHTMARE CUT 3D', 'THE LAST CALL — v6.3 THE SECOND LISTEN · 22 ENDINGS, 112 ACHIEVEMENTS, SECOND LISTEN, ACCESSIBILITY · NIGHTMARE CUT 3D') }),
         h('span', { text: `${t('FINS', 'ENDINGS')} ${found.length} / ${ENDING_COUNT}` }),
         h('span', { text: `${t('SUCCÈS', 'ACHIEVEMENTS')} ${achievements.length} / ${META.achievements}` }),
         h('span', { text: `${t('ANOMALIES', 'ANOMALIES')} ${anomalyTotal} / ${ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT}` }),
@@ -1312,7 +1320,7 @@ export class Menus {
     this.present(view.root);
   }
 
-  async showCodex(tab?: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing' | 'redthread', focusId?: string): Promise<void> {
+  async showCodex(tab?: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'secondlisten' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing' | 'redthread', focusId?: string): Promise<void> {
     if (tab) this.codexTab = tab;
     const [codexMod, planMod, mapMod, anomaliesMod, boardMod, missedMod, outgoingMod, outgoingDataMod, boardUiMod, missedUiMod, outgoingUiMod] = await Promise.all([
       import('../core/codex'),
@@ -1345,14 +1353,16 @@ export class Menus {
       stored,
     });
     persistCodexDiscovery(discovery);
+    const secondStore = loadSecondListenStore();
     const roomIds = new Set(mapMod.MAP_ROOM_IDS);
-    type CodexTabKey = 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing' | 'redthread';
+    type CodexTabKey = 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'secondlisten' | 'plan' | 'anomalies' | 'board' | 'missed' | 'outgoing' | 'redthread';
     const foundSets: Record<CodexTabKey, Set<string>> = {
       characters: new Set(discovery.characters),
       places: new Set(discovery.places),
       calls: new Set(discovery.calls),
       clues: new Set(discovery.clues),
       recordings: new Set(discovery.recordings),
+      secondlisten: new Set(discovery.layers),
       plan: new Set(discovery.places.filter((id) => roomIds.has(id))),
       anomalies: new Set(anomalyJournal.map((e) => e.id)),
       board: new Set(boardState.validated),
@@ -1360,12 +1370,13 @@ export class Menus {
       outgoing: new Set(outgoingStore.called),
       redthread: new Set<string>(),
     };
-    const entryTabs: Array<{ key: 'characters' | 'places' | 'calls' | 'clues' | 'recordings'; label: string; total: number }> = [
+    const entryTabs: Array<{ key: 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'secondlisten'; label: string; total: number }> = [
       { key: 'characters', label: t('Personnages', 'Characters'), total: CODEX_COUNTS.characters },
       { key: 'places', label: t('Lieux', 'Places'), total: CODEX_COUNTS.places },
       { key: 'calls', label: t('Appels', 'Calls'), total: CODEX_COUNTS.calls },
       { key: 'clues', label: t('Indices', 'Clues'), total: CODEX_COUNTS.clues },
       { key: 'recordings', label: t('Bandes', 'Tapes'), total: CODEX_COUNTS.recordings },
+      { key: 'secondlisten', label: t('2e écoute', '2nd listen'), total: CODEX_COUNTS.secondlisten },
     ];
     const planTab = { key: 'plan' as const, label: t('Plan', 'Map'), total: mapMod.MAP_ROOM_IDS.length };
     const anomalyTab = { key: 'anomalies' as const, label: t('Anomalies', 'Anomalies'), total: ANOMALY_NIGHTS.length * ANOMALIES_PER_NIGHT };
@@ -1423,7 +1434,7 @@ export class Menus {
     allTabs.forEach((tb) => {
       const on = this.codexTab === tb.key;
       const b = h('button', {
-        class: `codex-tab${on ? ' on' : ''}${tb.key === 'plan' ? ' codex-tab--plan' : ''}${tb.key === 'anomalies' ? ' codex-tab--anomalies' : ''}${tb.key === 'board' ? ' codex-tab--board' : ''}${tb.key === 'missed' ? ' codex-tab--missed' : ''}${tb.key === 'outgoing' ? ' codex-tab--outgoing' : ''}${tb.key === 'redthread' ? ' codex-tab--redthread' : ''}`,
+        class: `codex-tab${on ? ' on' : ''}${tb.key === 'secondlisten' ? ' codex-tab--secondlisten' : ''}${tb.key === 'plan' ? ' codex-tab--plan' : ''}${tb.key === 'anomalies' ? ' codex-tab--anomalies' : ''}${tb.key === 'board' ? ' codex-tab--board' : ''}${tb.key === 'missed' ? ' codex-tab--missed' : ''}${tb.key === 'outgoing' ? ' codex-tab--outgoing' : ''}${tb.key === 'redthread' ? ' codex-tab--redthread' : ''}`,
         type: 'button',
         role: 'tab',
         id: `codex-tab-${tb.key}`,
@@ -1562,6 +1573,99 @@ export class Menus {
       order(clues, (c) => foundSets.clues.has(c.id)).forEach((c, i) => {
         grid.appendChild(card({ id: c.id, found: foundSets.clues.has(c.id), no: i, title: c.title, sub: c.secret ? t('Indice secret', 'Secret clue') : t('Indice du carnet', 'Notebook clue'), body: c.text, tags: c.optional ? ['SECRET'] : [], hint: t('Explorez, écoutez les bandes et décidez pour trouver cet indice.', 'Explore, listen to tapes and decide to find this clue.') }));
       });
+    } else if (section === 'secondlisten') {
+      // v6.3 — Deuxième écoute : 8 fiches classées + registre complet des 105 couches.
+      const { SECOND_LAYERS, SECOND_LAYER_KIND_LABELS } = await import('../data/second-listen');
+      const { buildFreeListenCatalog } = await import('./free-listen');
+      const catalog = await buildFreeListenCatalog();
+      const revealedCount = secondStore.revealed.length;
+      const clueCount = secondListenClueCount(secondStore);
+      const openSl = button(t('Ouvrir l’écoute libre', 'Open free listen'), 'primary small', () => {
+        Audio.sfx('click');
+        void this.showFreeListen(undefined, true);
+      });
+      openSl.dataset.codexSecondListenOpen = '1';
+      grid.appendChild(
+        h('div', { class: 'codex-sl-progress', 'data-sl-codex-progress': '1' }, [
+          h('span', {}, [
+            h('b', { text: `${revealedCount} / ${SECOND_LISTEN_LAYERS_TOTAL}` }),
+            h('span', { text: ` ${t('couches révélées', 'layers revealed')} · ` }),
+            h('b', { text: `${clueCount} / 3` }),
+            h('span', { text: ` ${t('indices cachés', 'hidden clues')}` }),
+          ]),
+          h('div', { class: 'codex-sl-progress__bar', 'aria-hidden': 'true' }, [
+            h('i', { style: `width:${Math.round((revealedCount / SECOND_LISTEN_LAYERS_TOTAL) * 100)}%` }),
+          ]),
+          openSl,
+        ]),
+      );
+      const notableLabels: Record<string, [string, string]> = {
+        n0_c01: ['Le poste 04 — nuit 0', 'Desk 04 — Night 0'],
+        n1_c01: ['Le souffle avant Berthe', 'The breath before Berthe'],
+        n3_line0: ['La ligne 0 respire', 'Line 0 breathes'],
+        n4_c01: ['L’hésitation sur le nom', 'The hesitation over the name'],
+        n7_c05: ['Minuit blanc', 'White midnight'],
+        n9_c02: ['Le mot à l’envers', 'The backward word'],
+        n10_c08: ['La dernière onde', 'The last wave'],
+        n11_c10: ['La dernière page', 'The last page'],
+      };
+      SECOND_LISTEN_NOTABLE_CALLS.forEach((callId, i) => {
+        const layer = SECOND_LAYERS[callId];
+        if (!layer) return;
+        const found = secondStore.revealed.includes(callId);
+        const label = notableLabels[callId] ?? [callId, callId];
+        const kind = SECOND_LAYER_KIND_LABELS[layer.kind];
+        grid.appendChild(
+          card({
+            id: callId,
+            found,
+            no: i,
+            title: t(label[0], label[1]),
+            sub: `${t('NUIT', 'NIGHT')} ${layer.night} — ${t(kind.fr, kind.en)}`,
+            body: found ? (getLocale() === 'en' ? layer.en : layer.fr) : undefined,
+            tags: found && layer.clueId ? ['SECRET'] : [],
+            hint: t('Réécoutez cet appel une deuxième fois en Écoute libre pour révéler sa couche cachée.', 'Replay this call a second time in Free listen to reveal its hidden layer.'),
+            night: layer.night,
+          }),
+        );
+      });
+      const registry = h('div', { class: 'sl-registry', 'data-sl-registry': '1' });
+      for (let n = 0; n <= 11; n++) {
+        const entries = catalog.filter((c) => c.night === n);
+        if (!entries.length) continue;
+        const rev = entries.filter((c) => secondStore.revealed.includes(c.id)).length;
+        const nightBox = h('section', { class: 'sl-registry__night', 'data-sl-night': String(n) }, [
+          h('div', { class: 'sl-registry__head mono' }, [
+            h('span', { text: `${n === 0 ? t('Nuit 0', 'Night 0') : `${t('Nuit', 'Night')} ${n}`}` }),
+            h('span', { text: `${rev} / ${entries.length} ${t('couches', 'layers')}` }),
+          ]),
+        ]);
+        entries.forEach((call) => {
+          const layer = SECOND_LAYERS[call.id];
+          const isRev = secondStore.revealed.includes(call.id);
+          const kindLabel = layer ? SECOND_LAYER_KIND_LABELS[layer.kind] : null;
+          const layerText = isRev && layer ? (getLocale() === 'en' ? layer.en : layer.fr) : t('Couche cachée — réécoutez cet appel une deuxième fois pour la révéler.', 'Hidden layer — replay this call a second time to reveal it.');
+          nightBox.appendChild(
+            h('div', { class: `sl-registry__row${isRev ? ' is-revealed' : ' is-locked'}`, 'data-sl-registry-call': call.id, 'data-sl-registry-revealed': isRev ? '1' : '0' }, [
+              h('b', { text: call.title }),
+              h('span', { text: `${isRev && kindLabel ? `[${t(kindLabel.fr, kindLabel.en)}] ` : ''}${layerText}` }),
+            ]),
+          );
+        });
+        registry.appendChild(nightBox);
+      }
+      grid.appendChild(registry);
+      grid.appendChild(
+        h('div', { class: 'notice codex-sl-note', 'data-codex-secondlisten-note': '1' }, [
+          h('strong', { text: t('Deuxième écoute. ', 'Second listen. ') }),
+          h('span', {
+            text: t(
+              'Chaque appel des 12 nuits cache une couche que la première écoute ne donne pas. Rouvrez un appel dans l’Écoute libre : à la 2e écoute, la couche se révèle ici et à l’écran. Trois couches portent un indice caché utilisable dans le plateau d’enquête (§ Tableau) et ouvrent les 21e et 22e fins.',
+              'Every call of the 12 nights hides a layer the first listen does not give. Open a call again in Free listen: on the 2nd listen, the layer is revealed here and on screen. Three layers carry a hidden clue usable on the investigation board (§ Board) and open the 21st and 22nd endings.',
+            ),
+          }),
+        ]),
+      );
     } else if (section === 'anomalies') {
       // v5.3 — journal des anomalies : 3 par nuit, 21 au total, propre au profil.
       grid.classList.add('codex-grid--anomalies');
@@ -1707,13 +1811,18 @@ export class Menus {
             h('strong', { text: `${t('Appels sortants', 'Outgoing calls')} : ${foundSets.outgoing.size} / ${outgoingTab.total} ${t('numéros contactés', 'numbers called')}. ` }),
             h('span', { text: t('Chaque appel coûte du temps sur l’horloge de la nuit. Depuis le menu, le journal s’enrichit sans toucher à vos sauvegardes ; en pleine nuit (bouton « Appels » du HUD), le temps s’écoule sur l’horloge et l’effet rejoint la partie en cours.', 'Each call costs time on the night clock. From the menu, the log fills without touching your saves; during a night (HUD “Calls” button), time runs on the clock and the effect joins the current run.') }),
           ]
+        : section === 'secondlisten'
+        ? [
+            h('strong', { text: `${t('Deuxième écoute', 'Second listen')} : ${secondStore.revealed.length} / ${SECOND_LISTEN_LAYERS_TOTAL} ${t('couches révélées', 'layers revealed')}, ${secondListenClueCount(secondStore)} / 3 ${t('indices cachés', 'hidden clues')}. ` }),
+            h('span', { text: t('Chaque réécoute complète d’un appel révèle sa couche. Les indices cachés rejoignent le Dossier et le plateau d’enquête ; les fins 21 et 22 exigent les trois.', 'Each complete replay of a call reveals its layer. Hidden clues join the Dossier and the investigation board; endings 21 and 22 require all three.') }),
+          ]
         : section === 'plan'
         ? [
             h('strong', { text: `${t('Plan de l’immeuble', 'Building map')} : ${foundSets.plan.size} / ${planTab.total} ${t('pièces découvertes', 'rooms discovered')}. ` }),
             h('span', { text: t('Chaque pièce montre ses appels, indices, documents et bandes déjà trouvés. Cliquez une entrée pour ouvrir sa fiche, ou un document pour le lire ici. Le plan se remplit à mesure que vous explorez le centre.', 'Each room shows its discovered calls, clues, documents and tapes. Click an entry to open its dossier card, or a document to read it here. The map fills up as you explore the centre.') }),
           ]
         : [
-            h('strong', { text: `${sectionLabel} : ${foundSets[section as 'characters' | 'places' | 'calls' | 'clues' | 'recordings'].size} / ${entryTabs.find((tb) => tb.key === section)?.total ?? 0} ${t('découverts', 'discovered')}. ` }),
+            h('strong', { text: `${sectionLabel} : ${foundSets[section as 'characters' | 'places' | 'calls' | 'clues' | 'recordings' | 'secondlisten'].size} / ${entryTabs.find((tb) => tb.key === section)?.total ?? 0} ${t('découverts', 'discovered')}. ` }),
             h('span', { text: t('Le dossier est conservé dans ce navigateur et se met à jour à chaque partie, à chaque indice et à chaque bande découverts.', 'The dossier is kept in this browser and updates with every run, clue and tape discovered.') }),
           ]),
     );
@@ -1746,6 +1855,10 @@ export class Menus {
     const form = h('div', { class: 'settings' });
     const unlockAudio = (): void => {
       for (const id of audioV62AchievementIds(loadAudioV62Store())) this.actions.onAchievement?.(id);
+    };
+    const syncA11y = (): void => {
+      recordA11ySettings(this.settings);
+      for (const id of a11yV63AchievementIds(loadA11yV63Store())) this.actions.onAchievement?.(id);
     };
 
     // v6.2 — voix, ambiance et effets séparés, avec sourdine dédiée.
@@ -1784,6 +1897,7 @@ export class Menus {
         | 'autoQuality'
         | 'dyslexiaFont'
         | 'reduceEffects'
+        | 'reduceShake'
         | 'reduceFlashing'
         | 'untimedMode'
         | 'timeTrial'
@@ -1801,6 +1915,7 @@ export class Menus {
           markAudioMuted();
           unlockAudio();
         }
+        if (key === 'dyslexiaFont' || key === 'reduceShake') syncA11y();
       });
       return h('div', { class: 'setting-row', 'data-setting': key }, [
         h('div', { class: 'label' }, [label, h('small', { text: hint })]),
@@ -1903,12 +2018,22 @@ export class Menus {
     motion.addEventListener('change', () => {
       this.settings.reduceMotion = motion.checked;
       this.actions.onSettings(this.settings);
+      syncA11y();
     });
+    motion.dataset.setting = 'reduceMotion';
     form.appendChild(
-      h('div', { class: 'setting-row' }, [
+      h('div', { class: 'setting-row', 'data-setting': 'reduceMotion' }, [
         h('div', { class: 'label' }, ['Réduire les animations', h('small', { text: 'Diminue les mouvements de caméra et les transitions.' })]),
         h('label', { class: 'check' }, [motion, h('span', { text: 'Activé' })]),
       ]),
+    );
+    form.appendChild(
+      toggleRow(
+        'Réduire les tremblements d’écran',
+        'Supprime les secousses de l’écran (dialogues, cinématiques, menu) sans retirer le jeu.',
+        'reduceShake',
+        'Activé',
+      ),
     );
 
     // v5.0 — accessibilité : police dyslexie, effets réduits, sans minutage, sous-titres sonores.
@@ -1997,22 +2122,28 @@ export class Menus {
 
     const size = h('div', { class: 'seg', 'data-arrow-nav': '1', role: 'group', 'aria-label': 'Taille du texte' });
     ([
-      { v: 'm', l: 'Normal' },
-      { v: 'l', l: 'Grand' },
-      { v: 'xl', l: 'Très grand' },
+      { v: 'xs', l: t('Petit', 'Small') },
+      { v: 'm', l: t('Normal', 'Normal') },
+      { v: 'l', l: t('Grand', 'Large') },
+      { v: 'xl', l: t('Très grand', 'Extra large') },
     ] as const).forEach((s) => {
       const b = h('button', { class: this.settings.textSize === s.v ? 'on' : '', type: 'button', text: s.l, 'data-set-text-size': s.v, 'aria-pressed': this.settings.textSize === s.v ? 'true' : 'false' });
       b.addEventListener('click', () => {
         this.settings.textSize = s.v;
         this.actions.onSettings(this.settings);
-        Array.from(size.children).forEach((c) => c.classList.remove('on'));
+        Array.from(size.children).forEach((c) => {
+          c.classList.remove('on');
+          c.setAttribute('aria-pressed', 'false');
+        });
         b.classList.add('on');
+        b.setAttribute('aria-pressed', 'true');
+        syncA11y();
       });
       size.appendChild(b);
     });
     form.appendChild(
       h('div', { class: 'setting-row setting-row--size' }, [
-        h('div', { class: 'label' }, ['Taille du texte', h('small', { text: 'Normal, grand ou très grand : agrandit toute l’interface, les appels et les dialogues, sans changer le monde.' })]),
+        h('div', { class: 'label' }, ['Taille du texte', h('small', { text: 'Quatre tailles — petit, normal, grand, très grand : agrandit toute l’interface, les appels et les dialogues, sans changer le monde.' })]),
         size,
       ]),
     );
@@ -2045,9 +2176,11 @@ export class Menus {
 
     const contrast = h('input', { type: 'checkbox' }) as HTMLInputElement;
     contrast.checked = this.settings.highContrast;
+    contrast.dataset.setting = 'highContrast';
     contrast.addEventListener('change', () => {
       this.settings.highContrast = contrast.checked;
       this.actions.onSettings(this.settings);
+      syncA11y();
     });
     form.appendChild(
       h('div', { class: 'setting-row' }, [
@@ -2089,10 +2222,10 @@ export class Menus {
     );
     const page = h('div', { class: 'page credits' });
     page.append(
-      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v6.2 Le confort et le son · Nightmare Cut' })]),
+      h('div', {}, [h('h2', { class: 'display', style: 'font-size:2.2rem', text: 'THE LAST CALL' }), h('p', { class: 'mono small', text: 'Un jeu d’horreur psychologique 3D à la première personne — v6.3 La deuxième écoute · Nightmare Cut' })]),
       h('div', {}, [
         h('h3', { text: 'Conception & écriture' }),
-        h('p', { text: 'Scénario original, personnages, douze nuits (de la nuit 0 à la nuit 11) et vingt fins écrits pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),
+        h('p', { text: 'Scénario original, personnages, douze nuits (de la nuit 0 à la nuit 11), vingt-deux fins et 105 couches cachées de la Deuxième écoute écrites pour ce jeu. Toute ressemblance avec un centre 911 existant serait une coïncidence regrettable.' }),
       ]),
       h('div', {}, [
         h('h3', { text: 'Programmation' }),
@@ -2108,7 +2241,7 @@ export class Menus {
       ]),
       h('div', {}, [
         h('h3', { text: 'Accessibilité' }),
-        h('p', { text: 'Trois tailles de texte (normal, grand, très grand), police lisible pour la dyslexie, contraste élevé, réduction du grain, des secousses et des flashs, mode sans minutage où les appels attendent le joueur, sous-titres sonores des sons importants, navigation complète au clavier (Tab, Entrée, Échap, flèches) et annonces lecteur d’écran des écrans et des appels entrants. Commandes tactiles complètes (joystick, regard, rotation des objets au doigt, plan de présence), qualité automatique, vitesse de texte et volumes séparés. Le jeu ne bloque jamais l’orientation de l’appareil et reste lisible en portrait comme en paysage.' }),
+        h('p', { text: 'Quatre tailles de texte (petit, normal, grand, très grand), police lisible pour la dyslexie, contraste élevé, réduction du grain, des secousses, des tremblements d’écran et des flashs, mode sans minutage où les appels attendent le joueur, sous-titres sonores des sons importants, navigation complète au clavier (Tab, Entrée, Échap, flèches) dans les menus, le Dossier et le lecteur de la Deuxième écoute, et annonces lecteur d’écran des écrans et des appels entrants. Commandes tactiles complètes (joystick, regard, rotation des objets au doigt, plan de présence), qualité automatique, vitesse de texte et volumes séparés. Le jeu ne bloque jamais l’orientation de l’appareil et reste lisible en portrait comme en paysage.' }),
       ]),
       h('div', {}, [
         h('h3', { text: 'Avertissement' }),

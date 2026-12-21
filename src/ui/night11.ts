@@ -11,7 +11,8 @@ import '../v5_8_night9.css';
 import '../v5_9_night11.css';
 import { Audio } from '../core/audio';
 import { ensureContentDictionary, getLocale, t, tr } from '../core/i18n';
-import { emptyNight11State, loadNight11State, night10Flawless, redThreadComplete11, saveNight11State, type Night11State } from '../core/night11';
+import { emptyNight11State, loadNight11State, night10Flawless, night11DecisiveOk, redThreadComplete11, saveNight11State, type Night11State } from '../core/night11';
+import { secondListenEndingReady, secondListenPerfectCoreReady } from '../core/second-listen';
 import { profileGet } from '../core/profile';
 import { recordProjectionSeen } from '../core/projection';
 import type { Settings } from '../core/types';
@@ -66,6 +67,8 @@ const TAGS: Record<string, [string, string]> = {
   oublier: ['OUBLI', 'ERASE'],
   page: ['PAGE', 'PAGE'],
   aube: ['AUBE', 'DAWN'],
+  ecoute: ['ÉCOUTE', 'LISTEN'],
+  double: ['DOUBLE AUBE', 'DOUBLE DAWN'],
 };
 
 function pad2(n: number): string {
@@ -105,6 +108,10 @@ export async function renderNight11(host: HTMLElement, opts: Night11Options): Pr
     if (choice.requiresN10Flawless && !night10Flawless()) return false;
     // Le 8e indice (n11_derniere_page) est remis à la fin de l'appel 10 : au moment du choix, il faut les 7 précédents et aucune erreur.
     if (choice.requiresPerfect && !(st.errors === 0 && st.clues.length >= NIGHT11_CLUE_COUNT - 1)) return false;
+    // v6.3 — Deuxième écoute : indices cachés et hypothèses cachées du plateau.
+    if (choice.requiresHiddenClues && !secondListenEndingReady()) return false;
+    if (choice.requiresHiddenBoard && !secondListenPerfectCoreReady()) return false;
+    if (choice.final === 'double' && !night11DecisiveOk(st)) return false;
     return true;
   };
 
@@ -190,14 +197,14 @@ export async function renderNight11(host: HTMLElement, opts: Night11Options): Pr
             h('span', { class: 'n0-fact' }, [h('b', { text: '10' }), h('small', { text: t('APPELS', 'CALLS') })]),
             h('span', { class: 'n0-fact' }, [h('b', { text: '8' }), h('small', { text: t('INDICES', 'CLUES') })]),
             h('span', { class: 'n0-fact' }, [h('b', { text: '3' }), h('small', { text: t('CINÉMATIQUES', 'CUTSCENES') })]),
-            h('span', { class: 'n0-fact' }, [h('b', { text: '2' }), h('small', { text: t('FINS', 'ENDINGS') })]),
+            h('span', { class: 'n0-fact' }, [h('b', { text: '4' }), h('small', { text: t('FINS', 'ENDINGS') })]),
             h('span', { class: 'n0-fact' }, [h('b', { text: pick(NIGHT11_META.duration) }), h('small', { text: t('DE JEU', 'PLAY TIME') })]),
           ]),
           h('p', {
             class: 'n0-note',
             text: t(
-              'Débloquée après la nuit 10. La 19e fin « La dernière nuit » couronne la nuit 11 ; la 20e fin « Aube claire » exige la nuit 10 et la nuit 11 sans erreur, le Fil rouge complet et le choix de l’aube. Votre progression est enregistrée à part : elle ne touche pas aux sauvegardes tlc.night0.v1 à tlc.night10.v1 ni à celles des autres profils.',
-              'Unlocked after Night 10. The 19th ending “The Last Night” crowns Night 11; the 20th ending “Clear Dawn” requires Nights 10 and 11 without a mistake, the complete Red Thread and the dawn choice. Your progress is saved separately: it does not touch saves tlc.night0.v1 to tlc.night10.v1 or those of other profiles.',
+              'Débloquée après la nuit 10. La 19e fin « La dernière nuit » couronne la nuit 11 ; la 20e fin « Aube claire » exige la nuit 10 et la nuit 11 sans erreur, le Fil rouge complet et le choix de l’aube. Les 21e et 22e fins, « La deuxième écoute » et « Double aube », s’ouvrent uniquement avec les trois indices cachés révélés à la 2e écoute des appels. Votre progression est enregistrée à part : elle ne touche pas aux sauvegardes tlc.night0.v1 à tlc.night10.v1 ni à celles des autres profils.',
+              'Unlocked after Night 10. The 19th ending “The Last Night” crowns Night 11; the 20th ending “Clear Dawn” requires Nights 10 and 11 without a mistake, the complete Red Thread and the dawn choice. The 21st and 22nd endings, “The Second Listen” and “Double Dawn”, only open with the three hidden clues revealed on each call’s 2nd listen. Your progress is saved separately: it does not touch saves tlc.night0.v1 to tlc.night10.v1 or those of other profiles.',
             ),
           }),
           h('div', { class: 'n0-actions' }, [
@@ -614,38 +621,80 @@ export async function renderNight11(host: HTMLElement, opts: Night11Options): Pr
 
   // ── Fin de la nuit 10 ──────────────────────────────────────────────────────
   const renderDone = (secretMsg = ''): void => {
+    const isDouble = st.choices.n11_final === 'double' && st.errors === 0 && st.finished;
+    const isSecond = st.choices.n11_final === 'ecoute' && st.finished;
     const isPerfect = st.choices.n11_final === 'aube' && st.errors === 0;
     const isLast = st.finished;
-    const endingId = isPerfect ? 'aube_claire' : isLast ? 'la_derniere_nuit' : '';
-    const bgArt = isPerfect ? 'art/scenes/n11-dawn.svg' : 'art/scenes/n11-thread.svg';
+    const endingId = isDouble ? 'aube_double' : isSecond ? 'seconde_ecoute' : isPerfect ? 'aube_claire' : isLast ? 'la_derniere_nuit' : '';
+    const bgArt = isDouble || isPerfect ? 'art/scenes/n11-dawn.svg' : 'art/scenes/n11-thread.svg';
     const wrap = h('div', {
-      class: `night0-done n11-done${isPerfect ? ' n11-ending--perfect' : ''}${isLast ? ' n11-ending--last' : ''}`,
+      class: `night0-done n11-done${isDouble ? ' n11-ending--double' : ''}${isSecond ? ' n11-ending--second' : ''}${isPerfect ? ' n11-ending--perfect' : ''}${isLast ? ' n11-ending--last' : ''}`,
       'data-night11-done': '1',
       'data-n11-ending': endingId,
-      'data-n11-perfect': isPerfect ? '1' : '0',
+      'data-n11-perfect': isDouble || isPerfect ? '1' : '0',
+      'data-n11-double': isDouble ? '1' : '0',
+      'data-n11-second': isSecond ? '1' : '0',
     }, [
       h('div', { class: 'night0-welcome__bg n11-done__bg', style: `background-image:url('${import.meta.env.BASE_URL}${bgArt}')`, 'aria-hidden': 'true' }),
       h('div', { class: 'night0-welcome__scrim', 'aria-hidden': 'true' }),
-      isPerfect ? h('div', { class: 'n11-done__rays', 'aria-hidden': 'true' }) : null,
+      isDouble || isPerfect ? h('div', { class: 'n11-done__rays', 'aria-hidden': 'true' }) : null,
       h('div', { class: 'night0-welcome__inner' }, [
         topbar(),
         h('div', { class: 'night0-welcome__main' }, [
-          h('div', { class: 'n0-eyebrow mono', text: isPerfect ? t('FIN PARFAITE — 20 / 20', 'PERFECT ENDING — 20 / 20') : t('NUIT 11 TERMINÉE — 19 / 20', 'NIGHT 11 COMPLETE — 19 / 20') }),
-          h('h1', { class: 'n0-title', text: isPerfect ? t('AUBE CLAIRE', 'CLEAR DAWN') : t('LA DERNIÈRE NUIT', 'THE LAST NIGHT') }),
-          h('div', { class: 'n0-subtitle mono', text: isPerfect ? t('Fin parfaite — la saison 1 se referme sans dette', 'Perfect ending — season 1 closes debt-free') : t('Fin secrète — la dernière ligne se coupe', 'Secret ending — the last line cuts out') }),
-          isPerfect
-            ? h('div', { class: 'n11-perfect', 'data-n11-perfect-stage': '1' }, [
-                h('p', { class: 'n11-perfect__line', text: t('Vous avez rendu la voix de Nora, relié les sept fils justes, dit votre nom et tenu l’aube. Aucune erreur dans la nuit 10, aucune dans la nuit 11.', 'You gave Nora’s voice back, linked the seven true threads, said your name and held the dawn. No mistake in Night 10, none in Night 11.') }),
-                h('p', { class: 'n11-perfect__line', text: t('Le registre rouge se referme sur sept pages justes. La porteuse 04,4 MHz ne tourne plus. Le relais de Mireval est froid avant le lever du jour.', 'The red register closes on seven true pages. The 04.4 MHz carrier no longer turns. The Mireval repeater is cold before sunrise.') }),
-                h('p', { class: 'n11-perfect__line', text: t('Maëlle Voss écoute la voix de Nora une dernière fois, puis la rend à sa mère. Léo Vasseur sort du centre 911 au matin, sans badge et sans ligne ouverte. La saison 1 est finie.', 'Maëlle Voss hears Nora’s voice one last time, then gives it back to her mother. Léo Vasseur leaves the 911 centre in the morning, with no badge and no open line. Season 1 is over.') }),
+          h('div', {
+            class: 'n0-eyebrow mono',
+            text: isDouble
+              ? t('FIN PARFAITE — 22 / 22', 'PERFECT ENDING — 22 / 22')
+              : isSecond
+                ? t('FIN SECRÈTE — 21 / 22', 'SECRET ENDING — 21 / 22')
+                : isPerfect
+                  ? t('FIN PARFAITE — 20 / 22', 'PERFECT ENDING — 20 / 22')
+                  : t('NUIT 11 TERMINÉE — 19 / 22', 'NIGHT 11 COMPLETE — 19 / 22'),
+          }),
+          h('h1', {
+            class: 'n0-title',
+            text: isDouble
+              ? t('DOUBLE AUBE', 'DOUBLE DAWN')
+              : isSecond
+                ? t('LA DEUXIÈME ÉCOUTE', 'THE SECOND LISTEN')
+                : isPerfect
+                  ? t('AUBE CLAIRE', 'CLEAR DAWN')
+                  : t('LA DERNIÈRE NUIT', 'THE LAST NIGHT'),
+          }),
+          h('div', {
+            class: 'n0-subtitle mono',
+            text: isDouble
+              ? t('Fin parfaite exigeante — la ligne a parlé deux fois, la saison se referme deux fois', 'Demanding perfect ending — the line spoke twice, the season closes twice')
+              : isSecond
+                ? t('Fin secrète — ce que la ligne taisait à la première écoute', 'Secret ending — what the line kept from the first listen')
+                : isPerfect
+                  ? t('Fin parfaite — la saison 1 se referme sans dette', 'Perfect ending — season 1 closes debt-free')
+                  : t('Fin secrète — la dernière ligne se coupe', 'Secret ending — the last line cuts out'),
+          }),
+          isDouble
+            ? h('div', { class: 'n11-perfect', 'data-n11-double-stage': '1' }, [
+                h('p', { class: 'n11-perfect__line', text: t('Vous avez réuni les trois indices cachés, validé leurs trois hypothèses au plateau, puis réussi la nuit 10 et la nuit 11 sans aucune erreur. Au dernier appel, vous avez tenu la double aube.', 'You gathered the three hidden clues, validated their three hypotheses on the board, then cleared Nights 10 and 11 without a single mistake. At the last call, you held the double dawn.') }),
+                h('p', { class: 'n11-perfect__line', text: t('Le registre rouge se referme sur sept pages justes et trois recoupements cachés. La porteuse 04,4 MHz se tait deux fois : une fois pour Nora, une fois pour ceux qui ont su réécouter.', 'The red register closes on seven true pages and three hidden links. The 04.4 MHz carrier falls silent twice: once for Nora, once for those who listened again.') }),
+                h('p', { class: 'n11-perfect__line', text: t('Vingt-deux fins, vingt-deux pages : la saison 1 est refermée sans dette, et la deuxième écoute appartient enfin au jour.', 'Twenty-two endings, twenty-two pages: Season 1 is closed debt-free, and the second listen finally belongs to daylight.') }),
               ])
-            : h('p', {
-                class: 'n0-lead',
-                text: t(
-                  'La dernière ligne se coupe. Le registre rouge se referme avec ses noms et ses dettes ; Bellgrave garde la trace de ce que vous avez répondu. La saison 1 s’arrête ici.',
-                  'The last line cuts out. The red register closes with its names and debts; Bellgrave keeps the trace of what you answered. Season 1 stops here.',
-                ),
-              }),
+            : isSecond
+              ? h('div', { class: 'n11-second', 'data-n11-second-stage': '1' }, [
+                  h('p', { class: 'n11-perfect__line', text: t('Vous avez écouté chaque appel deux fois et retrouvé les trois indices cachés : le souffle avant Berthe, l’hésitation sur le prénom de Nora, le mot à l’envers dans le registre.', 'You listened to every call twice and found the three hidden clues: the breath before Berthe, the hesitation over Nora’s name, the backward word in the register.') }),
+                  h('p', { class: 'n11-perfect__line', text: t('Au dernier appel, vous avez laissé la page ouverte et vous avez écouté la seconde ligne. Le standard noir a parlé deux fois : la saison 1 s’arrête sur une voix qui ne cache plus rien.', 'At the last call, you left the page open and listened to the second line. The black switchboard spoke twice: Season 1 ends on a voice that hides nothing anymore.') }),
+                ])
+              : isPerfect
+                ? h('div', { class: 'n11-perfect', 'data-n11-perfect-stage': '1' }, [
+                    h('p', { class: 'n11-perfect__line', text: t('Vous avez rendu la voix de Nora, relié les sept fils justes, dit votre nom et tenu l’aube. Aucune erreur dans la nuit 10, aucune dans la nuit 11.', 'You gave Nora’s voice back, linked the seven true threads, said your name and held the dawn. No mistake in Night 10, none in Night 11.') }),
+                    h('p', { class: 'n11-perfect__line', text: t('Le registre rouge se referme sur sept pages justes. La porteuse 04,4 MHz ne tourne plus. Le relais de Mireval est froid avant le lever du jour.', 'The red register closes on seven true pages. The 04.4 MHz carrier no longer turns. The Mireval repeater is cold before sunrise.') }),
+                    h('p', { class: 'n11-perfect__line', text: t('Maëlle Voss écoute la voix de Nora une dernière fois, puis la rend à sa mère. Léo Vasseur sort du centre 911 au matin, sans badge et sans ligne ouverte. La saison 1 est finie.', 'Maëlle Voss hears Nora’s voice one last time, then gives it back to her mother. Léo Vasseur leaves the 911 centre in the morning, with no badge and no open line. Season 1 is over.') }),
+                  ])
+                : h('p', {
+                    class: 'n0-lead',
+                    text: t(
+                      'La dernière ligne se coupe. Le registre rouge se referme avec ses noms et ses dettes ; Bellgrave garde la trace de ce que vous avez répondu. La saison 1 s’arrête ici.',
+                      'The last line cuts out. The red register closes with its names and debts; Bellgrave keeps the trace of what you answered. Season 1 stops here.',
+                    ),
+                  }),
           h('div', { class: 'n0-done__grid' }, [
             h('div', { class: 'n0-done__stat' }, [h('b', { text: String(st.callsDone.length) }), h('span', { text: t('appels classés', 'calls filed') })]),
             h('div', { class: 'n0-done__stat' }, [h('b', { text: `${st.clues.length} / ${NIGHT11_CLUE_COUNT}` }), h('span', { text: t('indices au carnet', 'clues in the notebook') })]),
@@ -653,9 +702,13 @@ export async function renderNight11(host: HTMLElement, opts: Night11Options): Pr
             h('div', { class: 'n0-done__stat' }, [h('b', { text: String(st.errors) }), h('span', { text: t('erreurs', 'mistakes') })]),
           ]),
           secretMsg ? h('div', { class: 'n0-secret', 'data-n11-secret': '1', text: secretMsg }) : null,
-          isPerfect
-            ? h('div', { class: 'n11-perfect__seal mono', 'data-n11-perfect-seal': '1', text: t('20 / 20 FINS — COMPLÉTION DE LA GALERIE 100 %', '20 / 20 ENDINGS — GALLERY COMPLETION 100%') })
-            : null,
+          isDouble
+            ? h('div', { class: 'n11-perfect__seal mono', 'data-n11-double-seal': '1', text: t('22 / 22 FINS — COMPLÉTION DE LA GALERIE 100 %', '22 / 22 ENDINGS — GALLERY COMPLETION 100%') })
+            : isSecond
+              ? h('div', { class: 'n11-perfect__seal mono', 'data-n11-second-seal': '1', text: t('21 / 22 FINS — ÉCOUTE LIBRE ET ACCESSIBILITÉ', '21 / 22 ENDINGS — FREE LISTEN AND ACCESSIBILITY') })
+              : isPerfect
+                ? h('div', { class: 'n11-perfect__seal mono', 'data-n11-perfect-seal': '1', text: t('20 / 22 FINS — DEUX FINS CACHÉES À DÉCOUVRIR', '20 / 22 ENDINGS — TWO HIDDEN ENDINGS TO FIND') })
+                : null,
           h('p', {
             class: 'n0-note',
             text: t(
@@ -682,9 +735,11 @@ export async function renderNight11(host: HTMLElement, opts: Night11Options): Pr
       ]),
     ]);
     root.appendChild(wrap);
-    if (isPerfect) {
+    if (isDouble || isPerfect) {
       Audio.ambience_('aube');
       Audio.sfx('dawn');
+    } else if (isSecond) {
+      Audio.sfx('chime');
     }
     window.setTimeout(() => (root.querySelector('.n0-replay, .n0-exit') as HTMLElement | null)?.focus({ preventScroll: true }), 0);
   };

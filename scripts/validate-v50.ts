@@ -1,8 +1,8 @@
 /**
- * v5.0 — LE CONFORT ET LE SON checks (Node).
+ * v5.0 — LA DEUXIÈME ÉCOUTE checks (Node).
  *
  * 1. Sept épilogues jouables : structure, textes, sons, choix, durée, cohérence, déblocage.
- * 2. Dossier Bellgrave : 104 entrées, découvertes cumulées, flou des inconnues, mobile.
+ * 2. Dossier Bellgrave : 112 entrées, découvertes cumulées, flou des inconnues, mobile.
  * 3. Accessibilité : options et effet réel (classes/rendu), sous-titres, sans minutage,
  *    clavier (flèches, Échap, Tab), lecteur d'écran (rôles, annonces, audit).
  * 4. Qualité : compteurs intacts, fins ni impossibles ni triviales, durée estimée,
@@ -41,6 +41,7 @@ import { saveNight10State, emptyNight10State } from '../src/core/night10';
 import { NIGHT11_CALLS, NIGHT11_CLUES, NIGHT11_CINEMATICS } from '../src/data/night11';
 import { emptyNight11State, saveNight11State } from '../src/core/night11';
 import { emptyNight9State, saveNight9State } from '../src/core/night9';
+import { saveSecondListenStore, emptySecondListenStore, SECOND_LISTEN_NOTABLE_CALLS } from '../src/core/second-listen';
 import { makeRecord, restoreState, validateState, verifyRecord } from '../src/core/save';
 import { arrowNeighbor, SOUND_CAPTIONS, captionFor } from '../src/core/a11y';
 import {
@@ -81,11 +82,11 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 {
   const endingIds = Object.keys(ENDINGS);
   const postIds = Object.keys(POSTLUDES);
-  expect(ENDING_COUNT === 20 && endingIds.length === 20, 'seventeen endings expected (7 v5.0 + echo_zero v5.1 + rekindle v5.2 + 4 Inès v5.3-v5.4 + loop_echo v5.5 + premier_appel v5.6 + dernier_operateur v5.7 + le_fil v6.0)');
+  expect(ENDING_COUNT === 22 && endingIds.length === 22, 'seventeen endings expected (7 v5.0 + echo_zero v5.1 + rekindle v5.2 + 4 Inès v5.3-v5.4 + loop_echo v5.5 + premier_appel v5.6 + dernier_operateur v5.7 + le_fil v6.0)');
   expect(endingIds[8] === 'rekindle', 'the ninth ending (rekindle) must be listed last');
   expect(postIds.length === 8, `expected 8 playable epilogues, got ${postIds.length}`);
   const inesEndingIds = ['ines_relais', 'ines_echo', 'ines_manques', 'ines_temoins'];
-  expect(endingIds.filter((id) => id !== 'rekindle' && id !== 'loop_echo' && id !== 'premier_appel' && id !== 'dernier_operateur' && id !== 'le_fil' && id !== 'l_emetteur' && id !== 'la_derniere_nuit' && id !== 'aube_claire' && !inesEndingIds.includes(id)).every((id) => postIds.includes(id)) && postIds.every((id) => endingIds.includes(id)) && postIds.length === 8, 'epilogues must map 1:1 to the 8 classic endings (rekindle, Inès, La Boucle, Night 0/8/9 endings have no epilogue)');
+  expect(endingIds.filter((id) => id !== 'rekindle' && id !== 'loop_echo' && id !== 'premier_appel' && id !== 'dernier_operateur' && id !== 'le_fil' && id !== 'l_emetteur' && id !== 'la_derniere_nuit' && id !== 'aube_claire' && id !== 'seconde_ecoute' && id !== 'aube_double' && !inesEndingIds.includes(id)).every((id) => postIds.includes(id)) && postIds.every((id) => endingIds.includes(id)) && postIds.length === 8, 'epilogues must map 1:1 to the 8 classic endings (rekindle, Inès, La Boucle, Night 0/8/9 endings have no epilogue)');
   for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil']) expect(!!ENDINGS[id] && !!POSTLUDES[id], `historical ending/postlude ${id} missing`);
   expect(ENDINGS.echo_zero?.title === 'LE DERNIER APPEL' && POSTLUDES.echo_zero?.ending === 'echo_zero', 'v5.1 echo_zero ending/postlude missing');
   const allowedSfx = new Set<string>(POSTLUDE_SFX);
@@ -177,10 +178,10 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   expect(CODEX_PLACES.length === 25, `expected 23 places, got ${CODEX_PLACES.length}`);
   expect(CODEX_CALLS.length === 27, `expected 22 notable calls, got ${CODEX_CALLS.length}`);
   const newPlaceIds = ['commissariat', 'parking', 'standard_1974', 'archives_municipales', 'depot_suture', 'salle_fil', 'antenne_bellgrave', 'studio_044', 'relais_mireval', 'hall_derniere_nuit', 'cage_tilleuls_2011'];
-  expect(Object.keys(CLUES).length === 74 && Object.keys(RECORDINGS).length === 17, '66 clues and 15 recordings must feed the codex');
-  expect(CODEX_COUNTS.clues === 74 && CODEX_COUNTS.recordings === 17 && CODEX_COUNTS.places === 25 && CODEX_COUNTS.characters === 26 && CODEX_COUNTS.calls === 27 && CODEX_TOTAL === 169, `codex total must be 150, got ${CODEX_TOTAL}`);
+  expect(Object.keys(CLUES).length === 77 && Object.keys(RECORDINGS).length === 17, '66 clues and 15 recordings must feed the codex');
+  expect(CODEX_COUNTS.clues === 77 && CODEX_COUNTS.recordings === 17 && CODEX_COUNTS.places === 25 && CODEX_COUNTS.characters === 26 && CODEX_COUNTS.calls === 27 && CODEX_TOTAL === 180, `codex total must be 150, got ${CODEX_TOTAL}`);
   const newOptionalClues = ['opt_cafe_minuit', 'opt_neige_comptait', 'opt_orage_2011', 'opt_bande_zero', 'opt_derniere_sonnerie'];
-  expect(Object.keys(CLUES).filter((id) => !newOptionalClues.includes(id) && !id.startsWith('mf_') && id !== 'out_ines_pause' && id !== 'out_helene_depot' && !id.startsWith('n11_')).length === 53, 'the 53 historical non-optional clues (49 historical + 4 night 7) must stay intact');
+  expect(Object.keys(CLUES).filter((id) => !newOptionalClues.includes(id) && !id.startsWith('mf_') && id !== 'out_ines_pause' && id !== 'out_helene_depot' && !id.startsWith('n11_') && !id.startsWith('sl_')).length === 53, 'the 53 historical non-optional clues (49 historical + 4 night 7) must stay intact');
   expect(newOptionalClues.every((id) => CLUES[id]?.optional === true && CLUES[id]?.secret === true), 'the 5 v5.1 optional clues must be tagged optional+secret');
   expect(new Set(CODEX_CHARACTERS.map((c) => c.id)).size === 26, 'character ids must be unique');
   expect(new Set(CODEX_PLACES.map((p) => p.id)).size === 25, 'place ids must be unique');
@@ -267,8 +268,11 @@ const read = (p: string): string => readFileSync(p, 'utf8');
   saveNight9State({ ...emptyNight9State(), callsDone: ['n9_c01', 'n9_c02', 'n9_c03', 'n9_c04', 'n9_c06', 'n9_c08'] });
   saveNight10State({ ...emptyNight10State(), started: true, finished: true, callsDone: ['n10_c01', 'n10_c03', 'n10_c05', 'n10_c06', 'n10_c07', 'n10_c08'], clues: ['n10_nora_emission', 'n10_verite_suture', 'n10_antenne_relais'] });
   saveNight11State({ ...emptyNight11State(), started: true, finished: true, callsDone: NIGHT11_CALLS.map((c) => c.id), clues: Object.keys(NIGHT11_CLUES), cinematics: Object.keys(NIGHT11_CINEMATICS) });
+  const slFull = emptySecondListenStore();
+  slFull.revealed = [...SECOND_LISTEN_NOTABLE_CALLS];
+  saveSecondListenStore(slFull);
   const full = collectCodexDiscovery({ states: [max], seenEndings: ['firstword', 'vigil', 'taken', 'la_derniere_nuit', 'aube_claire'] });
-  expect(full.total === CODEX_TOTAL && full.characters.length === 26 && full.places.length === 25 && full.calls.length === 27 && full.clues.length === 74 && full.recordings.length === 17, `codex: max profile must reach ${CODEX_TOTAL}, got ${full.total}`);
+  expect(full.total === CODEX_TOTAL && full.characters.length === 26 && full.places.length === 25 && full.calls.length === 27 && full.clues.length === 77 && full.recordings.length === 17, `codex: max profile must reach ${CODEX_TOTAL}, got ${full.total}`);
 
   const menuSrc = read('src/ui/menu.ts');
   const codexSrc = read('src/core/codex.ts');
@@ -358,9 +362,9 @@ const read = (p: string): string => readFileSync(p, 'utf8');
     "'reduceEffects'",
     "'untimedMode'",
     "'soundSubtitles'",
-    "{ v: 'm', l: 'Normal' }",
-    "{ v: 'l', l: 'Grand' }",
-    "{ v: 'xl', l: 'Très grand' }",
+    "v: 'm', l: t('Normal', 'Normal')",
+    "v: 'l', l: t('Grand', 'Large')",
+    "v: 'xl', l: t('Très grand', 'Extra large')",
     'Contraste élevé',
     'highContrast',
   ]) expect(menuSrc.includes(token), `menu.ts: accessibility option missing (${token})`);
@@ -416,11 +420,11 @@ function SETTINGS_CLASS_KEYS_OK(): boolean {
 {
   expect(Object.keys(CALLS).length === 64 && Object.values(CALLS).filter((c) => c.missed === true).length === 6, `64 calls expected (58 historical + 6 missed), got ${Object.keys(CALLS).length}`);
   expect(Object.values(CALLS).filter((c) => !c.optional).length === 53, '47 historical calls + 6 night 7 calls must stay intact');
-  expect(Object.keys(CLUES).length === 74, `66 clues expected (60 historical + 6 missed), got ${Object.keys(CLUES).length}`);
-  expect(Object.keys(CLUES).filter((id) => !['opt_cafe_minuit', 'opt_neige_comptait', 'opt_orage_2011', 'opt_bande_zero', 'opt_derniere_sonnerie'].includes(id) && !id.startsWith('mf_') && id !== 'out_ines_pause' && id !== 'out_helene_depot' && !id.startsWith('n11_')).length === 53, '49 historical clues + 4 night 7 clues must stay intact');
-  expect(Object.keys(ENDINGS).length === 20 && ENDING_COUNT === 20 && !!ENDINGS.l_emetteur && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins && !!ENDINGS.loop_echo && !!ENDINGS.premier_appel && !!ENDINGS.dernier_operateur && !!ENDINGS.le_fil, '18 endings expected (7 historical + echo_zero + rekindle + 4 Inès + loop_echo + premier_appel + dernier_operateur + le_fil)');
+  expect(Object.keys(CLUES).length === 77, `66 clues expected (60 historical + 6 missed), got ${Object.keys(CLUES).length}`);
+  expect(Object.keys(CLUES).filter((id) => !['opt_cafe_minuit', 'opt_neige_comptait', 'opt_orage_2011', 'opt_bande_zero', 'opt_derniere_sonnerie'].includes(id) && !id.startsWith('mf_') && id !== 'out_ines_pause' && id !== 'out_helene_depot' && !id.startsWith('n11_') && !id.startsWith('sl_')).length === 53, '49 historical clues + 4 night 7 clues must stay intact');
+  expect(Object.keys(ENDINGS).length === 22 && ENDING_COUNT === 22 && !!ENDINGS.l_emetteur && !!ENDINGS.ines_manques && !!ENDINGS.ines_temoins && !!ENDINGS.loop_echo && !!ENDINGS.premier_appel && !!ENDINGS.dernier_operateur && !!ENDINGS.le_fil, '18 endings expected (7 historical + echo_zero + rekindle + 4 Inès + loop_echo + premier_appel + dernier_operateur + le_fil)');
   for (const id of ['disconnect', 'wrongline', 'lastmessage', 'relay', 'firstword', 'taken', 'vigil']) expect(!!ENDINGS[id], `historical ending ${id} missing`);
-  expect(ACHIEVEMENTS.length === 104 && ACHIEVEMENTS.filter((a) => ['missed_first', 'missed_three', 'missed_all', 'board_link', 'board_hypothesis', 'board_stars'].includes(a.id)).length === 6, `80 achievements expected (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v6.0), got ${ACHIEVEMENTS.length}`);
+  expect(ACHIEVEMENTS.length === 112 && ACHIEVEMENTS.filter((a) => ['missed_first', 'missed_three', 'missed_all', 'board_link', 'board_hypothesis', 'board_stars'].includes(a.id)).length === 6, `80 achievements expected (historiques + 6 v5.4 + 6 v5.5 + 6 v5.6 + 8 v5.7 + 8 v6.0), got ${ACHIEVEMENTS.length}`);
   expect(Object.keys(RECORDINGS).length === 17, `15 recordings must stay intact, got ${Object.keys(RECORDINGS).length}`);
   expect(Object.keys(DOCS).length === 20, `20 documents expected, got ${Object.keys(DOCS).length}`);
   expect(SAVE_VERSION_CHECK === 1, 'save version must stay 1');
@@ -557,15 +561,15 @@ function SETTINGS_CLASS_KEYS_OK(): boolean {
     [codexSrc.includes('readLocalSaveStates') && codexSrc.includes('persistCodexDiscovery') && codexSrc.includes('codexCardModel'), 'codex.ts: persistence/display helpers missing'],
     [a11ySrc.includes('exposeA11yTestApi') && a11ySrc.includes('__TLC_A11Y__') && a11ySrc.includes('auditA11y'), 'a11y.ts: browser test API missing'],
     [v5Css.includes('.postlude__spot') && v5Css.includes('.ending-card__postlude') && v5Css.includes('.ending__postlude'), 'v5.css: epilogue styles missing'],
-    [swSrc.includes("const CACHE = 'tlc-shell-v6-2-0'"), 'sw.js: cache not bumped to v6.2.0'],
-    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v6-2-0'"), 'pwa.ts: cache version not bumped to v6.2.0'],
-    [pkg.version === '6.2.0', `package.json version is ${pkg.version}, expected 5.8.0`],
+    [swSrc.includes("const CACHE = 'tlc-shell-v6-3-0'"), 'sw.js: cache not bumped to v6.3.0'],
+    [pwaSrc.includes("CACHE_VERSION = 'tlc-shell-v6-3-0'"), 'pwa.ts: cache version not bumped to v6.3.0'],
+    [pkg.version === '6.3.0', `package.json version is ${pkg.version}, expected 5.8.0`],
     [(pkg.scripts.validate ?? '').includes('validate-v50.ts'), 'package.json: validate script must run validate-v50.ts'],
-    [htmlSrc.includes('v6.2') && htmlSrc.includes("LE CONFORT ET LE SON") && htmlSrc.includes('74 appels') && htmlSrc.includes('74 indices') && htmlSrc.includes('20 fins') && htmlSrc.includes('104 succès') && htmlSrc.includes('8 épilogues jouables') && htmlSrc.includes('Dossier Bellgrave') && htmlSrc.includes('169 entrées'), 'index.html: v6.0 meta/counters missing'],
+    [htmlSrc.includes('v6.3') && htmlSrc.includes("LA DEUXIÈME ÉCOUTE") && htmlSrc.includes('74 appels') && htmlSrc.includes('77 indices') && htmlSrc.includes('22 fins') && htmlSrc.includes('112 succès') && htmlSrc.includes('8 épilogues jouables') && htmlSrc.includes('Dossier Bellgrave') && htmlSrc.includes('180 entrées'), 'index.html: v6.0 meta/counters missing'],
     [readme.includes('## Nouveautés v5.1') && readme.includes('tlc-shell-v5-1-0') && readme.includes('5.1.0') && readme.includes('validate-v51.ts') && readme.includes('52 appels') && readme.includes('54 indices') && readme.includes('8 fins') && readme.includes('109 entrées'), 'README.md: v5.1 section incomplete'],
     [bible.includes('## 17. v5.1') && bible.includes('PLUS BEAU, PLUS VIVANT') && bible.includes('echo_zero') && bible.includes('6 interludes') && bible.includes('52 appels') && bible.includes('54 indices') && bible.includes('8 fins'), 'docs/bible-narrative.md: section 17 v5.1 missing or incomplete'],
-    [readme.includes('v5.0') && readme.includes('LE CONFORT ET LE SON') && readme.includes('épilogues jouables') && readme.includes('Dossier Bellgrave') && readme.includes('tlc-shell-v5-1-0') && readme.includes('5.1.0') && readme.includes('validate-v50.ts') && readme.includes('Police lisible') && /sans minutage/i.test(readme) && /sous-titres sonores/i.test(readme) && readme.includes('47 appels') && readme.includes('49 indices') && readme.includes('7 fins') && readme.includes('26 succès'), 'README.md: v5.0 section/documentation incomplete'],
-    [bible.includes('## 16. v5.0') && bible.includes('LE CONFORT ET LE SON') && bible.includes('épilogues jouables') && bible.includes('Dossier Bellgrave') && /sans minutage/i.test(bible) && /sous-titres sonores/i.test(bible) && /limites/i.test(bible) && bible.includes('47 appels') && bible.includes('49 indices') && bible.includes('7 fins') && bible.includes('26 succès'), 'docs/bible-narrative.md: section 16 v5.0 missing or incomplete'],
+    [readme.includes('v5.0') && readme.includes('LA DEUXIÈME ÉCOUTE') && readme.includes('épilogues jouables') && readme.includes('Dossier Bellgrave') && readme.includes('tlc-shell-v5-1-0') && readme.includes('5.1.0') && readme.includes('validate-v50.ts') && readme.includes('Police lisible') && /sans minutage/i.test(readme) && /sous-titres sonores/i.test(readme) && readme.includes('47 appels') && readme.includes('49 indices') && readme.includes('7 fins') && readme.includes('26 succès'), 'README.md: v5.0 section/documentation incomplete'],
+    [bible.includes('## 16. v5.0') && bible.includes('LA DEUXIÈME ÉCOUTE') && bible.includes('épilogues jouables') && bible.includes('Dossier Bellgrave') && /sans minutage/i.test(bible) && /sous-titres sonores/i.test(bible) && /limites/i.test(bible) && bible.includes('47 appels') && bible.includes('49 indices') && bible.includes('7 fins') && bible.includes('26 succès'), 'docs/bible-narrative.md: section 16 v5.0 missing or incomplete'],
     [existsSync('src/data/postludes.ts') && existsSync('src/data/codex.ts') && existsSync('src/core/codex.ts') && existsSync('src/core/postlude.ts') && existsSync('src/core/a11y.ts') && existsSync('src/ui/postlude.ts') && existsSync('src/v5.css'), 'v5.0 source files missing'],
   ];
   for (const [cond, msg] of wiring) expect(cond, msg);

@@ -21,13 +21,17 @@ export interface Night11Choice {
   value?: string;
   /** Option erronée : incrémente le compteur d'erreurs (interdit la fin parfaite). */
   wrong?: boolean;
-  /** Choix final : page simple (19e fin) ou aube parfaite (20e fin). */
-  final?: 'page' | 'aube';
+  /** Choix final : page simple (19e), aube (20e), seconde écoute (21e) ou double aube (22e). */
+  final?: 'page' | 'aube' | 'ecoute' | 'double';
   /** Conditions d'affichage du choix (hypothèses du Fil rouge, fin déjà atteinte, sans erreur). */
   requiresThread?: boolean;
   requiresEnding?: string;
   requiresN10Flawless?: boolean;
   requiresPerfect?: boolean;
+  /** v6.3 — les 3 indices cachés de la Deuxième écoute sont réunis. */
+  requiresHiddenClues?: boolean;
+  /** v6.3 — les 3 hypothèses cachées sont validées au plateau d'enquête. */
+  requiresHiddenBoard?: boolean;
 }
 export interface Night11Node {
   id: string;
@@ -65,8 +69,8 @@ export const NIGHT11_BRIEFING: Night11Text[] = [
     en: 'Three decisions matter: what you do with the transmitter’s voice, what you do with the red register, and the name you give your own story. Available options depend on the true Red Thread hypotheses and the ending you have already reached.',
   },
   {
-    fr: "La 19e fin « La dernière nuit » couronne la nuit 11. La 20e fin « Aube claire » est la fin parfaite : elle exige la nuit 10 et la nuit 11 réussies sans aucune erreur, les sept hypothèses justes et le choix de l'aube.",
-    en: 'The 19th ending “The Last Night” crowns Night 11. The 20th ending “Clear Dawn” is the perfect ending: it requires Nights 10 and 11 cleared without a single mistake, all seven true hypotheses and the dawn choice.',
+    fr: "La 19e fin « La dernière nuit » couronne la nuit 11. La 20e fin « Aube claire » est la fin parfaite : elle exige la nuit 10 et la nuit 11 réussies sans aucune erreur, les sept hypothèses justes et le choix de l'aube. La 21e fin « La deuxième écoute » et la 22e fin « Double aube », encore plus exigeante, s'ouvrent uniquement avec les trois indices cachés révélés à la 2e écoute des appels.",
+    en: 'The 19th ending “The Last Night” crowns Night 11. The 20th ending “Clear Dawn” is the perfect ending: it requires Nights 10 and 11 cleared without a single mistake, all seven true hypotheses and the dawn choice. The 21st ending “The Second Listen” and the even harder 22nd ending “Double Dawn” only open with the three hidden clues revealed on each call’s 2nd listen.',
   },
   {
     fr: "Sauvegarde séparée `tlc.night11.v1`, par profil. Les sauvegardes tlc.night0.v1 à tlc.night10.v1, les profils, les Archives, La Boucle, la Nuit blanche, les sous-titres et l'accessibilité ne sont pas modifiés.",
@@ -402,10 +406,33 @@ export const NIGHT11_CALLS: Night11Call[] = [
             requiresPerfect: true,
             note: { fr: 'Vous tenez l’aube : la saison se referme sans dette.', en: 'You hold the dawn: the season closes debt-free.' },
           },
+          {
+            label: { fr: 'Écouter la seconde ligne — entendre ce que la ligne taisait', en: 'Listen to the second line — hear what the line kept hidden' },
+            tag: 'ecoute',
+            final: 'ecoute',
+            next: 'b3',
+            requiresHiddenClues: true,
+            note: { fr: 'Vous écoutez la seconde fois : les trois indices cachés se remettent à l’endroit.', en: 'You listen a second time: the three hidden clues turn the right way round.' },
+          },
+          {
+            label: { fr: 'Tenir la double aube — refermer les deux lignes', en: 'Hold the double dawn — close both lines' },
+            tag: 'aube',
+            final: 'double',
+            next: 'b4',
+            requiresThread: true,
+            requiresEnding: 'l_emetteur',
+            requiresN10Flawless: true,
+            requiresPerfect: true,
+            requiresHiddenClues: true,
+            requiresHiddenBoard: true,
+            note: { fr: 'Vous tenez la double aube : la ligne a été écoutée deux fois, la saison se referme deux fois sans dette.', en: 'You hold the double dawn: the line was heard twice, the season closes twice debt-free.' },
+          },
         ],
       },
       { id: 'b1', lines: [{ who: 'standard', text: { fr: "La page se tourne. Le standard noir s'éteint doucement. Au matin, Bellgrave gardera la trace de ce que vous avez répondu.", en: 'The page turns. The black switchboard goes dark gently. In the morning, Bellgrave will keep the trace of what you answered.' } }], next: 'end' },
       { id: 'b2', lines: [{ who: 'standard', text: { fr: "Vous tenez l'aube. La porteuse se tait, le registre se ferme, et pour la première fois la lumière entre dans la salle du fil.", en: 'You hold the dawn. The carrier falls silent, the register closes, and for the first time light enters the thread room.' } }], next: 'end' },
+      { id: 'b3', lines: [{ who: 'standard', text: { fr: "Vous laissez la page ouverte et vous dites : « J’écoute la seconde fois. » Le souffle qui précédait Berthe revient avec la voix de Nora ; le mot à l’envers se remet à l’endroit. La ligne a parlé deux fois.", en: 'You leave the page open and say: “I am listening a second time.” The breath that preceded Berthe returns in Nora’s voice; the backward word turns the right way round. The line has spoken twice.' } }], next: 'end' },
+      { id: 'b4', lines: [{ who: 'standard', text: { fr: "Vous tenez le combiné et le registre rouge. Les trois indices cachés et leurs trois hypothèses se croisent sans brûler aucune fiche. « Léo Vasseur. Fils de Nora. Deuxième écoute terminée. » Le standard s’éteint sans un souffle de trop.", en: 'You hold the handset and the red register. The three hidden clues and their three hypotheses cross without burning any card. “Léo Vasseur. Son of Nora. Second listen complete.” The switchboard goes dark without one breath too many.' } }], next: 'end' },
       { id: 'end', lines: [{ who: 'systeme', text: { fr: "02 h 40. La dernière ligne se coupe. Fin de la saison 1.", en: '02:40. The last line cuts out. End of season 1.' } }] },
     ],
   },

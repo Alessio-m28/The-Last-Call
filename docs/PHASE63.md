@@ -1,0 +1,35 @@
+# PHASE 6.3 — LA DEUXIÈME ÉCOUTE
+
+Date : 21 décembre 2026. Version : **6.3.0**. Cache : **`tlc-shell-v6-3-0`**.
+
+## 1. Périmètre livré
+
+1. **Deuxième écoute** : `src/data/second-listen.ts` définit **105 couches cachées** bilingues FR/EN pour les **105 appels** des 12 nuits : souffle, hésitation, mot à l'envers, silence, écho, bruit de ligne). `src/core/second-listen.ts` gère le stockage dédié **`tlc.secondeecoute.v1`** par profil (compteur d'écoutes par appel, `revealed`, `clues`, `nights`, `last`, `updatedAt`). Dans `src/ui/free-listen.ts`, la 1re écoute d'un appel affiche la couche cachée verrouillée ; à la **2e écoute du même appel**, la couche est révélée à l'écran (`[data-sl-layer]`, `data-sl-reveal="1"`, `[data-sl-text]`) et annoncée au lecteur d'écran. Trois appels portent un indice caché (`n1_c01` → `sl_souffle`, `n4_c01` → `sl_hesitation`, `n9_c02` → `sl_mot_inverse`). Le lecteur, les cartes et l'en-tête affichent la progression (`X / 105`). Tout le module de données est différé et précaché : disponible hors ligne.
+2. **Dossier dédié et 180 entrées** : nouvel onglet **« 2e écoute »** dans `src/ui/menu.ts` (`data-codex-tab="secondlisten"`), avec jauge `X / 105 couches révélées`, `Y / 3 indices cachés`, **8 fiches classées** (`SECOND_LISTEN_NOTABLE_CALLS`) et le **registre complet des 105 couches** par nuit (`[data-sl-registry]`, lignes verrouillées/révélées). `CODEX_COUNTS` ajoute `secondlisten: 8` : **180 entrées** (26 personnages, 25 lieux, 27 appels, 77 indices, 17 bandes, 8 fiches 2e écoute). Les indices cachés et les couches révélées sont fusionnés dans `collectCodexDiscovery`. La complétion du profil inclut les indices cachés (22 fins / 77 indices / 112 succès).
+3. **Indices cachés et plateau** : `src/data/clues.ts` ajoute les **3 indices cachés** (77 indices), `src/data/deductions.ts` ajoute **3 recoupements** entre ces indices (`sl_souffle_hesitation`, `sl_hesitation_mot`, `sl_mot_souffle`) : `BOARD_HYPOTHESES` passe à **24 hypothèses**. Les indices cachés découverts dans l'Écoute libre rejoignent `foundSets.clues` dans le Dossier et sont donc utilisables dans le plateau d'enquête (`owned`).
+4. **Deux nouvelles fins** :
+   - **21e « La deuxième écoute »** (`seconde_ecoute`) : nuit 11 terminée avec 8 indices, 3 cinématiques, choix final « Écouter la seconde ligne » et les **3 indices cachés** dans le profil.
+   - **22e « Double aube »** (`aube_double`), fin parfaite exigeante : mêmes prérequis avec le choix final « Tenir la double aube », **3 indices cachés + 3 hypothèses cachées validées au plateau**, fin `l_emetteur`, nuit 10 et nuit 11 sans erreur, 7 hypothèses justes du Fil rouge et 3 choix décisifs justes.
+   Les deux choix n'apparaissent au dernier appel de la nuit 11 que si `secondListenEndingReady()` (resp. `secondListenPerfectCoreReady()` + conditions parfaites) est vrai. `src/data/endings.ts`, `src/core/ending-rules.ts` (`ENDING_COUNT = 22`), `src/data/night11.ts`, `src/core/night11.ts` et `src/ui/night11.ts` sont mis à jour ; l'écran de fin affiche 21 / 22 ou 22 / 22.
+5. **Accessibilité** : `TextSize = 'xs' | 'm' | 'l' | 'xl'` (**4 tailles** : petit 14 px, normal, grand 18 px, très grand 21 px ; l'ancienne valeur `s` reste migrée vers `m`). Nouveau réglage **`reduceShake`** (tremblements d'écran) dans `Settings`, `DEFAULT_SETTINGS`, `normalizeSettings`, `settingsDomState` et `applySettings`. Les contrôles sont dans `showSettings` (`data-set-text-size="xs|m|l|xl"`, `data-setting="reduceShake"`), avec `aria-pressed`, navigation aux flèches et persistance dans `tlc.settings.v1`. CSS : `text-xs`, `body.reduce-shake` dans `src/v5.css`. Navigation clavier complète : menus (`data-arrow-nav` sur les actions principales, les segments et le Dossier), onglets du Dossier (flèches, Tab, Entrée), lecteur de la Deuxième écoute (Échap, Espace, flèches, Début/Fin, `aria-keyshortcuts`). Le stockage `tlc.a11y.v1` mémorise les tailles essayées et les combinaisons de confort pour les succès.
+6. **8 nouveaux succès (112 au total)** : `sl_first`, `sl_ten`, `sl_night`, `sl_all`, `sl_clues`, `sl_ending` (Deuxième écoute et fins 21/22) et `a11y_text4`, `a11y_comfort` (accessibilité), FR/EN, testés avant/après. `META.achievements = 112`, `META.clues = 77`, `META.endings = 22`, `META.boardHypotheses = 24`, `META.codexTotal = 180`.
+7. **Fluidité et hors ligne** : premier écran mesuré au build **sous 114 Ko gzip (116 736 octets)** ; les modules `second-listen`, `a11y-v63`, `free-listen` et `v6_3_sl.css` sont différés et précachés (`224` fichiers précachés), 43 SVG de cinématiques + titre/fin, cache `tlc-shell-v6-3-0`.
+
+## 2. Fichiers créés / modifiés
+
+- Créés : `src/core/second-listen.ts`, `src/data/second-listen.ts`, `src/core/a11y-v63.ts`, `src/v6_3_sl.css`, `scripts/validate-v63.ts`, `docs/PHASE63.md`.
+- Modifiés : `src/data/clues.ts` (3 indices cachés), `src/data/deductions.ts` (3 recoupements), `src/data/endings.ts` (fins 21/22), `src/core/ending-rules.ts` (22 fins, IDs 21/22), `src/data/night11.ts` + `src/core/night11.ts` + `src/ui/night11.ts` (choix et fins 21/22), `src/core/codex.ts` (couches, 180 entrées), `src/core/completion.ts` + `src/core/profile.ts` (22/77/112), `src/data/achievements.ts` (8 succès), `src/core/types.ts` + `src/core/state.ts` (4 tailles, `reduceShake`), `src/core/audio.ts` (valeur par défaut), `src/ui/menu.ts` (onglet 2e écoute, réglages accessibilité, textes v6.3), `src/ui/free-listen.ts` (révélation 2e écoute, clavier), `src/ui/app.ts` (classes accessibilité, message nuit 11 déporté), `src/v5.css` (text-xs, reduce-shake), `src/data/meta.ts`, `src/core/pwa.ts`, `public/sw.js`, `package.json`, `package-lock.json`, `index.html`, `src/i18n/parts/en-night11.ts`, `README.md`, `docs/bible-narrative.md`, validateurs historiques retokenisés.
+
+## 3. Vérifications
+
+- `npx tsc --noEmit` : succès.
+- `npm run build` : succès, **224 fichiers précachés**, cache `tlc-shell-v6-3-0`, premier écran **116 375 octets gzip (113,65 Ko)**, marge **361 octets** sous 116 736 octets.
+- `npm run validate` : validate-data + v42 → v63 verts (v63 : 8 groupes de contrôles).
+- **Playwright local** : **60 / 60 contrôles OK**, 0 échec, **0 erreur JS** (menu, réglages accessibilité, clavier menus/Dossier/lecteur, Écoute libre 1re/2e/3e écoute, 3 indices cachés, plateau 3/3, Dossier 180 + onglet 2e écoute, galerie 22 fins, fins 21 et 22 par déblocage réel, hors ligne service worker, 360x640, 390x844, 844x390).
+- **Smoke local v6.3** : **17 / 17 OK**, 0 erreur JS (sauvegardes `tlc.*.v1` intactes, 12 nuits, Cauchemar, Nouvelle partie +, La Boucle, 112 succès, crédits v6.3).
+- **Captures** : 6 PNG dans `docs/captures-v6.3/` (menu, Dossier 2e écoute, lecteur couche révélée + indice, plateau 3 hypothèses cachées, réglages accessibilité, mobile 360x640), 0 erreur JS.
+- **Playwright site déployé** : à compléter (contrôles v6.3 + smoke de non-régression + 0 erreur JS).
+
+## 4. Limites non vérifiées
+
+Son à l'oreille, GPU réel (Chromium headless logiciel), téléphone réel et safe areas physiques iPhone, relecture EN par un natif, durée réelle de jeu, rendu regardé à l'œil.

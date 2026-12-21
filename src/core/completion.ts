@@ -52,6 +52,7 @@ export function profileCompletion(id: ProfileId = getActiveProfileId()): Complet
   const career = json(id, 'tlc.career.v1');
   const codex = json(id, 'tlc.codex.v1');
   const missed = json(id, 'tlc.missed.v1');
+  const second = json(id, 'tlc.secondeecoute.v1');
   const endings = new Set<string>();
   try {
     const raw = profileGetFor(id, 'tlc.endings');
@@ -62,7 +63,7 @@ export function profileCompletion(id: ProfileId = getActiveProfileId()): Complet
   for (const rec of Array.isArray(career.endingRecords) ? career.endingRecords : []) {
     if (rec && typeof rec === 'object' && typeof (rec as { id?: unknown }).id === 'string') endings.add((rec as { id: string }).id);
   }
-  const clues = new Set([...strList(career.uniqueClues), ...strList(codex.clues), ...strList(missed.clues)]);
+  const clues = new Set([...strList(career.uniqueClues), ...strList(codex.clues), ...strList(missed.clues), ...strList(second.clues)]);
   const docs = new Set(strList(codex.docs));
   const anomaliesRaw = (() => {
     try {

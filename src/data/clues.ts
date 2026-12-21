@@ -441,7 +441,25 @@ export const CLUES: Record<string, ClueDef> = {
     text: 'La dernière page du registre rouge n’est pas écrite. Elle se remplit au choix : tourner la page pour clore la nuit, ou tenir l’aube pour refermer la saison sans dette.',
     secret: true,
   },
-
+  // ── v6.3 — trois indices cachés révélés à la deuxième écoute ───────────────
+  sl_souffle: {
+    id: 'sl_souffle',
+    title: 'Le souffle avant la réponse',
+    text: 'Sur l’appel de Berthe Lemoine, un souffle court et trop régulier précède sa première phrase. Il ne vient pas de son combiné : la ligne 0 était déjà ouverte, et quelqu’un écoutait avant le décroché.',
+    secret: true,
+  },
+  sl_hesitation: {
+    id: 'sl_hesitation',
+    title: 'L’hésitation sur le nom',
+    text: 'La voix de femme du numéro résilié commence un nom, s’interrompt, puis dit « personne ». Deux syllabes retenues affleurent dans le souffle : « No… ra ». La ligne a effacé un prénom sans pouvoir l’oublier.',
+    secret: true,
+  },
+  sl_mot_inverse: {
+    id: 'sl_mot_inverse',
+    title: 'Le mot à l’envers',
+    text: 'À la fin de l’appel de Claire Delcourt, le grésillement joue un mot à l’envers : « SLEULLIT ». Remis à l’endroit, c’est « TILLEULS » — et sous la buée du registre, deux lettres se lisent : « LIEZ ».',
+    secret: true,
+  },
 };
 
 export const CLUE_ORDER = Object.keys(CLUES);

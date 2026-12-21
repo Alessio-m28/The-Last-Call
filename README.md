@@ -2,6 +2,19 @@
 
 Jeu d'horreur psychologique 3D à la première personne en six nuits. Vous êtes opérateur 911 de nuit au centre 911 de Bellgrave. Vous remplacez quelqu'un qui n'est jamais parti.
 
+## Nouveautés v6.3 — LA DEUXIÈME ÉCOUTE
+
+La v6.3 ajoute la **Deuxième écoute**, l'accessibilité complète et deux nouvelles fins, sans casser aucune sauvegarde `tlc.*.v1` ni aucun mode historique (12 nuits, Cauchemar, Nouvelle partie +, Écoute libre, Dossier, réglages audio, FR/EN).
+
+- **Deuxième écoute** : chacun des **105 appels** des 12 nuits possède une **couche cachée** (souffle, hésitation, mot à l'envers, silence, écho, bruit de ligne) qui n'apparaît qu'à partir de la **2e écoute du même appel** dans l'Écoute libre. Révélation à l'écran (`[data-sl-reveal]`, annonce lecteur d'écran), entrée de Dossier dédiée « 2e écoute » (8 fiches classées + registre des 105 couches), progression `tlc.secondeecoute.v1` par profil, hors ligne (module `second-listen` précaché).
+- **Indices cachés et plateau** : **3 indices cachés** (`sl_souffle` sur `n1_c01`, `sl_hesitation` sur `n4_c01`, `sl_mot_inverse` sur `n9_c02`) rejoignent le Dossier et le **plateau d'enquête**, avec **3 nouvelles hypothèses** (24 au total). Ils alimentent les deux nouvelles fins.
+- **Deux nouvelles fins (21e et 22e)** : **21e « La deuxième écoute »** (`seconde_ecoute`) et **22e « Double aube »** (`aube_double`), fin parfaite exigeante. Toutes deux s'ouvrent uniquement au dernier appel de la nuit 11, uniquement avec les **3 indices cachés** ; « Double aube » exige en plus les **3 hypothèses cachées validées au plateau**, la fin « L'émetteur », et les nuits 10 et 11 sans aucune erreur. La galerie compte **22 fins**.
+- **Accessibilité** : **4 tailles de texte** (petit `xs`, normal `m`, grand `l`, très grand `xl`), contraste élevé, police lisible pour la dyslexie, **navigation clavier complète** (menus, Dossier, lecteur : Tab, Entrée, Échap, flèches, Espace, Début/Fin), **réduction des animations** et nouvelle option **réduction des tremblements d'écran** (`reduceShake`), tout persisté dans `tlc.settings.v1`.
+- **Succès et Dossier** : **8 nouveaux succès FR/EN** (total **112 succès**) : 6 pour la Deuxième écoute et ses fins (`sl_first`, `sl_ten`, `sl_night`, `sl_all`, `sl_clues`, `sl_ending`) et 2 pour l'accessibilité (`a11y_text4`, `a11y_comfort`). Dossier Bellgrave à **180 entrées** (26 personnages, 25 lieux, 27 appels, 77 indices, 17 bandes, 8 fiches 2e écoute) + registre des 105 couches. 22 fins, 77 indices, 24 hypothèses au plateau (24 déductions). 12 nuits, Cauchemar, Nouvelle partie +, Écoute libre, Dossier, réglages audio, FR/EN conservés.
+- **Fluidité** : premier écran mesuré sous **114 Ko gzip** (116 736 octets), modules `second-listen`, `a11y-v63` et `free-listen` différés et précachés, **224 fichiers précachés**, cache **`tlc-shell-v6-3-0`**, hors ligne intact, 43 illustrations vectorielles de cinématiques (43 SVG) + écrans titre/fin.
+- **Technique** : version `6.3.0`, cache `tlc-shell-v6-3-0`, `scripts/validate-v63.ts` + les validateurs historiques verts, `docs/PHASE63.md`, bible §29. Playwright local et site déployé : Deuxième écoute, indices, plateau, fins, accessibilité clavier et réglages, 360x640, 390x844, 844x390, 0 erreur JS, anciennes sauvegardes `tlc.*.v1` intactes.
+- **Limites non vérifiées** : son à l'oreille, GPU réel, téléphone réel (safe areas physiques), relecture EN par un natif, durée réelle de jeu, rendu regardé à l'œil.
+
 
 ## Nouveautés v6.2 — LE CONFORT ET LE SON
 

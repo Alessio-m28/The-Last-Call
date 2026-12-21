@@ -206,3 +206,23 @@ Object.assign(EN_NIGHT11, {
   'La voix rendue': 'The voice returned',
   'Nouvelle partie + — Maîtrise': 'New Game + — Mastery',
 });
+
+// v6.3 — Deuxième écoute : nouveaux indices cachés, 21e et 22e fins.
+Object.assign(EN_NIGHT11, {
+  'Le souffle avant la réponse': 'The breath before the answer',
+  'Sur l’appel de Berthe Lemoine, un souffle court et trop régulier précède sa première phrase. Il ne vient pas de son combiné : la ligne 0 était déjà ouverte, et quelqu’un écoutait avant le décroché.': 'On Berthe Lemoine’s call, a short, too-steady breath precedes her first sentence. It does not come from her handset: line 0 was already open, and someone was listening before pickup.',
+  'L’hésitation sur le nom': 'The hesitation over the name',
+  'La voix de femme du numéro résilié commence un nom, s’interrompt, puis dit « personne ». Deux syllabes retenues affleurent dans le souffle : « No… ra ». La ligne a effacé un prénom sans pouvoir l’oublier.': 'The woman’s voice on the disconnected number starts a name, stops, then says “nobody”. Two held-back syllables surface in the breath: “No… ra”. The line erased a first name without being able to forget it.',
+  'Le mot à l’envers': 'The backward word',
+  'À la fin de l’appel de Claire Delcourt, le grésillement joue un mot à l’envers : « SLEULLIT ». Remis à l’endroit, c’est « TILLEULS » — et sous la buée du registre, deux lettres se lisent : « LIEZ ».': 'At the end of Claire Delcourt’s call, the static plays a backward word: “SLUEILLIT”. Right way round, it is “TILLEULS” — and under the fog on the register, two letters can be read: “LINK”.',
+  'LA DEUXIÈME ÉCOUTE': 'THE SECOND LISTEN',
+  'Fin secrète — ce que la ligne taisait à la première écoute.': 'Secret ending — what the line kept from the first listen.',
+  'Fin parfaite exigeante — indices cachés, hypothèses cachées, nuits 10 et 11 sans faute.': 'Demanding perfect ending — hidden clues, hidden hypotheses, flawless Nights 10 and 11.',
+  'DOUBLE AUBE': 'DOUBLE DAWN',
+  'La voix étouffée avant le nom': 'The voice held back before the name',
+  'Nora relie les Tilleuls': 'Nora links Les Tilleuls',
+  'La ligne respire deux fois': 'The line breathes twice',
+  'Contraste élevé': 'High contrast',
+  'Réduire les tremblements d’écran': 'Reduce screen shake',
+  'Quatre tailles — petit, normal, grand, très grand : agrandit toute l’interface, les appels et les dialogues, sans changer le monde.': 'Four sizes — small, normal, large, extra large: enlarges the whole interface, calls and dialogues, without changing the world.',
+});

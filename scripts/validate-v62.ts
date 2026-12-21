@@ -1,5 +1,5 @@
 /**
- * v6.2 — LE CONFORT ET LE SON (Node).
+ * v6.3 — LA DEUXIÈME ÉCOUTE (Node).
  *
  * 1. Son : 11 nappes harmoniques dédiées (accord, timbre, LFO, panoramique), sons d'appel
  *    (décrocher, raccrocher, tonalités, grésillement, respiration, souffle de ligne),
@@ -10,9 +10,9 @@
  * 3. Téléphone : 360x640, 390x844, 844x390, cibles ≥ 44 px, safe areas, aucun débordement.
  * 4. Fluidité : premier écran < 114 Ko gzip, illustrations de cinématiques paresseuses,
  *    restauration rapide (bfcache / retour arrière).
- * 5. 104 succès (8 nouveaux, dont 3 liés à l'écoute libre), Dossier à jour.
- * 6. Non-régression : 12 nuits, 20 fins, modes historiques, sauvegardes tlc.*.v1.
- * 7. Version 6.2.0, cache tlc-shell-v6-2-0, README v6.2, docs/PHASE62.md, bible §28.
+ * 5. 112 succès (8 nouveaux, dont 3 liés à l'écoute libre), Dossier à jour.
+ * 6. Non-régression : 12 nuits, 22 fins, modes historiques, sauvegardes tlc.*.v1.
+ * 7. Version 6.3.0, cache tlc-shell-v6-3-0, README v6.3, docs/PHASE63.md, bible §29.
  * 8. Build : premier écran < 114 Ko gzip, chunks différés précachés, 43 SVG.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -96,7 +96,7 @@ const ok = (msg: string): void => { checks.push(msg); };
 setLocale('fr');
 setActiveProfile(1);
 
-// ── 1. Audio v6.2 : nappes, sons d'appel, réverbération, panoramique, réglages ──
+// ── 1. Audio v6.3 : nappes, sons d'appel, réverbération, panoramique, réglages ──
 {
   expect(NIGHT_PAD_COUNT === 11, '11 nappes harmoniques attendues');
   const labels = new Set<string>();
@@ -124,7 +124,7 @@ setActiveProfile(1);
   expect(VOICE_PAN.vous < 0 && VOICE_PAN.sonia > 0 && VOICE_PAN.ines < 0 && VOICE_PAN.ilya > 0, 'panoramique stéréo des voix par personnage');
   expect(voicePanFor('vous') === VOICE_PAN.vous && voicePanFor('sonia') === VOICE_PAN.sonia && voicePanFor('inconnu_x') >= -0.4 && voicePanFor('inconnu_x') <= 0.4, 'voicePanFor');
 
-  expect(CALL_SFX_IDS.length === 7 && new Set(CALL_SFX_IDS).size === 7, '7 sons d’appel v6.2 attendus');
+  expect(CALL_SFX_IDS.length === 7 && new Set(CALL_SFX_IDS).size === 7, '7 sons d’appel v6.3 attendus');
   for (const key of ['pickup_call', 'hangup_call', 'dialtone', 'busytone', 'crackle', 'breath_call', 'linehiss']) {
     expect(CALL_SFX_IDS.includes(key as (typeof CALL_SFX_IDS)[number]), `son d’appel manquant : ${key}`);
     expect(!!AUDIO_V62_CAPTIONS_FR[key] && !!AUDIO_V62_CAPTIONS_EN[key], `sous-titre FR/EN manquant : ${key}`);
@@ -133,7 +133,7 @@ setActiveProfile(1);
     const key = `${NIGHT_PAD_CAPTION_PREFIX}${n}`;
     expect(!!AUDIO_V62_CAPTIONS_FR[key] && !!AUDIO_V62_CAPTIONS_EN[key], `sous-titre FR/EN de nappe manquant : ${key}`);
   }
-  expect(Object.keys(AUDIO_V62_CAPTIONS_FR).length === Object.keys(AUDIO_V62_CAPTIONS_EN).length, 'sous-titres FR/EN v6.2 désynchronisés');
+  expect(Object.keys(AUDIO_V62_CAPTIONS_FR).length === Object.keys(AUDIO_V62_CAPTIONS_EN).length, 'sous-titres FR/EN v6.3 désynchronisés');
   registerSoundCaptions(AUDIO_V62_CAPTIONS_FR, AUDIO_V62_CAPTIONS_EN);
   expect(Object.keys(SOUND_CAPTIONS).length === Object.keys(SOUND_CAPTIONS_EN).length, 'sous-titres globaux FR/EN désynchronisés');
   for (const key of [...CALL_SFX_IDS, 'nappe_1', 'nappe_11', 'room_reverb']) {
@@ -149,13 +149,13 @@ setActiveProfile(1);
   // Moteur : réverbération de pièce, panoramique, nappe par nuit, sons d'appel.
   const engine = read('src/core/audio-engine-v62.ts');
   for (const token of ['voiceRoom', 'sfxRoom', 'reverb', 'createStereoPanner', 'lfoRate', 'padMidi', 'markAudioNight', 'markAudioSfx', 'emitSoundCaption', 'pickup_call', 'hangup_call', 'dialtone', 'busytone', 'crackle', 'breath_call', 'linehiss']) {
-    expect(engine.includes(token), `moteur audio v6.2 : ${token} manquant`);
+    expect(engine.includes(token), `moteur audio v6.3 : ${token} manquant`);
   }
   const audio = read('src/core/audio.ts');
-  expect(audio.includes("import('./audio-engine-v62')") && audio.includes('attachAudioV62'), 'audio.ts : moteur v6.2 différé non câblé');
+  expect(audio.includes("import('./audio-engine-v62')") && audio.includes('attachAudioV62'), 'audio.ts : moteur v6.3 différé non câblé');
   expect(audio.includes('createStereoPanner') && audio.includes('panFor(speaker)'), 'audio.ts : panoramique des voix non câblé');
-  expect(audio.includes('this.v62?.sfx(name)'), 'audio.ts : sons d’appel v6.2 non routés');
-  expect(audio.includes('v62: this.v62?.debug()'), 'audio.ts : diagnostic v6.2 absent');
+  expect(audio.includes('this.v62?.sfx(name)'), 'audio.ts : sons d’appel v6.3 non routés');
+  expect(audio.includes('v62: this.v62?.debug()'), 'audio.ts : diagnostic v6.3 absent');
 
   // Réglages séparés voix / ambiance / effets + sourdine.
   const menu = read('src/ui/menu.ts');
@@ -188,7 +188,7 @@ setActiveProfile(1);
   const normAudio = normalizeAudioV62Store({ tweaks: ['voice', 'voice', 'x'], nights: [0, 1, 12, 5], sfx: ['click'], mutedOnce: 'yes' });
   expect(normAudio.tweaks.join(',') === 'voice' && normAudio.nights.join(',') === '1,5' && normAudio.mutedOnce === false, 'normalisation du stockage audio');
   saveAudioV62Store(emptyAudioV62Store());
-  ok('audio v6.2 : 11 nappes distinctes avec LFO, 7 sons d’appel sous-titrés FR/EN, réverbération de pièce, panoramique des voix, réglages voix/ambiance/effets + sourdine, 5 succès testés');
+  ok('audio v6.3 : 11 nappes distinctes avec LFO, 7 sons d’appel sous-titrés FR/EN, réverbération de pièce, panoramique des voix, réglages voix/ambiance/effets + sourdine, 5 succès testés');
 }
 
 // ── 2. Écoute libre : 105 appels des 12 nuits, progression par nuit, hors ligne ──
@@ -298,7 +298,7 @@ setActiveProfile(1);
   for (const token of ['min-height: 46px', 'min-height: 52px', 'min-height: calc(100dvh', 'position: sticky', 'var(--safe-b', 'repeat(3, minmax(0, 1fr))', 'repeat(7, minmax(0, 1fr))']) {
     expect(freeCss.includes(token), `CSS écoute libre : ${token} manquant`);
   }
-  ok('téléphone : CSS v6.2 importé, cibles ≥ 44 px, safe areas iPhone, portrait/landscape 844x390, lecture d’une main, aucun débordement horizontal');
+  ok('téléphone : CSS v6.3 importé, cibles ≥ 44 px, safe areas iPhone, portrait/landscape 844x390, lecture d’une main, aucun débordement horizontal');
 }
 
 // ── 4. Fluidité : illustrations paresseuses et retour arrière rapide ──────────
@@ -320,10 +320,10 @@ setActiveProfile(1);
   ok('fluidité : illustrations de cinématiques chargées par IntersectionObserver (et chapitre suivant seulement), boot ignoré au retour arrière / bfcache');
 }
 
-// ── 5. Succès 104, dont 8 nouveaux (3 écoute libre), Dossier à jour ───────────
+// ── 5. Succès 112, dont 8 nouveaux (3 écoute libre), Dossier à jour ───────────
 {
-  expect(ACHIEVEMENTS.length === 104, `104 succès attendus (${ACHIEVEMENTS.length})`);
-  expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size === 104, 'identifiants de succès dupliqués');
+  expect(ACHIEVEMENTS.length === 112, `112 succès attendus (${ACHIEVEMENTS.length})`);
+  expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size === 112, 'identifiants de succès dupliqués');
   expect(ACHIEVEMENTS.every((a) => a.title.length > 0 && a.description.length > 0), 'succès : textes FR incomplets');
   const newIds = ['fl_first', 'fl_night', 'fl_all', 'aud_mix', 'aud_mute', 'aud_nappes', 'aud_call_sfx', 'aud_subs'];
   for (const id of newIds) {
@@ -333,11 +333,11 @@ setActiveProfile(1);
   }
   const flCount = newIds.filter((id) => id.startsWith('fl_')).length;
   expect(flCount === 3 && FREE_LISTEN_ACHIEVEMENT_IDS.length === 3 && AUDIO_V62_ACHIEVEMENT_IDS.length === 5, '3 succès écoute libre + 5 succès confort audio');
-  expect(META.achievements === 104, 'META.achievements doit valoir 104');
-  expect(COMPLETION_TOTALS.achievements === 104 && completionPercent({ endings: 20, clues: 74, docs: 20, anomalies: 21, achievements: 104 }) === 100, 'complétion 100 % avec 104 succès');
-  expect(completionPercent({ endings: 20, clues: 74, docs: 20, anomalies: 21, achievements: 80 }) < 100, 'complétion : 80/104 succès < 100 %');
-  expect(read('src/core/profile.ts').includes('104'), 'plafond de profil non mis à jour pour 104 succès');
-  expect(CODEX_TOTAL === 169 && CODEX_COUNTS.characters === 26 && CODEX_COUNTS.places === 25 && CODEX_COUNTS.calls === 27 && CODEX_COUNTS.clues === 74 && CODEX_COUNTS.recordings === 17, 'Dossier : 169 entrées attendues');
+  expect(META.achievements === 112, 'META.achievements doit valoir 112');
+  expect(COMPLETION_TOTALS.achievements === 112 && completionPercent({ endings: 22, clues: 77, docs: 20, anomalies: 21, achievements: 112 }) === 100, 'complétion 100 % avec 112 succès');
+  expect(completionPercent({ endings: 22, clues: 77, docs: 20, anomalies: 21, achievements: 80 }) < 100, 'complétion : 80/112 succès < 100 %');
+  expect(read('src/core/profile.ts').includes('112'), 'plafond de profil non mis à jour pour 112 succès');
+  expect(CODEX_TOTAL === 180 && CODEX_COUNTS.characters === 26 && CODEX_COUNTS.places === 25 && CODEX_COUNTS.calls === 27 && CODEX_COUNTS.clues === 77 && CODEX_COUNTS.recordings === 17, 'Dossier : 180 entrées attendues');
 
   // Conditions des 8 nouveaux succès : fausses avant, vraies après.
   mem.clear();
@@ -360,11 +360,11 @@ setActiveProfile(1);
   saveFreeListenStore(emptyFreeListenStore());
   saveAudioV62Store(emptyAudioV62Store());
   const menu = read('src/ui/menu.ts');
-  for (const token of ['Écoute libre', '104 SUCCÈS', 'data-codex-freelisten-note', 'codexFreelisten', 'showFreeListen']) expect(menu.includes(token), `Dossier/menu v6.2 : ${token} manquant`);
-  ok('104 succès (8 nouveaux FR/EN : 3 écoute libre fl_*, 5 confort audio aud_*), conditions testées avant/après, complétion 100 %, profil plafonné à 104, Dossier 169 entrées + accès écoute libre');
+  for (const token of ['Écoute libre', '112 SUCCÈS', 'data-codex-freelisten-note', 'codexFreelisten', 'showFreeListen']) expect(menu.includes(token), `Dossier/menu v6.3 : ${token} manquant`);
+  ok('112 succès (8 nouveaux FR/EN : 3 écoute libre fl_*, 5 confort audio aud_*), conditions testées avant/après, complétion 100 %, profil plafonné à 112, Dossier 180 entrées + accès écoute libre');
 }
 
-// ── 6. Non-régression : 12 nuits, 20 fins, modes, sauvegardes tlc.*.v1 ────────
+// ── 6. Non-régression : 12 nuits, 22 fins, modes, sauvegardes tlc.*.v1 ────────
 {
   mem.clear();
   setActiveProfile(1);
@@ -391,47 +391,47 @@ setActiveProfile(1);
   markAudioSfx('pickup_call');
   markAudioCaption();
   saveAudioV62Store(loadAudioV62Store());
-  for (const [k, v] of Object.entries(sentinels)) expect(mem.getItem(k) === v, `sauvegarde historique modifiée par la v6.2 : ${k}`);
-  expect(mem.getItem('tlc.freelisten.v1') !== null && mem.getItem('tlc.audio.v1') !== null, 'stockages v6.2 dédiés non écrits');
-  expect(Object.keys(ENDINGS).length === 20 && Object.keys(CLUES).length === 74 && Object.keys(RECORDINGS).length === 17 && Object.keys(CINEMATICS).length === 43, 'contenu historique 20 fins / 74 indices / 17 bandes / 43 cinématiques');
+  for (const [k, v] of Object.entries(sentinels)) expect(mem.getItem(k) === v, `sauvegarde historique modifiée par la v6.3 : ${k}`);
+  expect(mem.getItem('tlc.freelisten.v1') !== null && mem.getItem('tlc.audio.v1') !== null, 'stockages v6.3 dédiés non écrits');
+  expect(Object.keys(ENDINGS).length === 22 && Object.keys(CLUES).length === 77 && Object.keys(RECORDINGS).length === 17 && Object.keys(CINEMATICS).length === 43, 'contenu historique 22 fins / 77 indices / 17 bandes / 43 cinématiques');
   expect(Object.keys(CALLS).length === 64 && META.calls === 74 && META.nights === 7, 'contenu historique 74 appels / 7 nuits');
   for (const f of ['src/ui/nuit-blanche.ts', 'src/ui/listen-line.ts', 'src/ui/cauchemar.ts', 'src/ui/loop.ts', 'src/ui/archives.ts', 'src/ui/ngplus.ts', 'src/ui/profiles-screen.ts', 'src/ui/night0.ts', 'src/ui/night8.ts', 'src/ui/night9.ts', 'src/ui/night10.ts', 'src/ui/night11.ts', 'src/i18n/en-content.ts']) {
     expect(existsSync(f), `fichier historique manquant : ${f}`);
   }
   expect(Object.keys(EN_CONTENT).length > 1000, 'contenu EN historique présent');
-  ok('non-régression : 12 nuits (0–11), 20 fins, 74 indices, 43 cinématiques, Nuit blanche/Cauchemar/Ligne d’écoute/La Boucle/Archives/NG+/profils/EN, toutes les sauvegardes tlc.*.v1 intactes');
+  ok('non-régression : 12 nuits (0–11), 22 fins, 77 indices, 43 cinématiques, Nuit blanche/Cauchemar/Ligne d’écoute/La Boucle/Archives/NG+/profils/EN, toutes les sauvegardes tlc.*.v1 intactes');
 }
 
-// ── 7. Version 6.2.0, cache, documentation ────────────────────────────────────
+// ── 7. Version 6.3.0, cache, documentation ────────────────────────────────────
 {
   const pkg = JSON.parse(read('package.json')) as { version: string; scripts: { validate: string } };
   const lock = JSON.parse(read('package-lock.json')) as { version: string; packages?: Record<string, { version?: string }> };
-  expect(pkg.version === '6.2.0' && lock.version === '6.2.0' && lock.packages?.['']?.version === '6.2.0', 'package.json/package-lock.json 6.2.0');
-  expect(pkg.version === '6.2.0' && pkg.scripts.validate.includes('validate-v62.ts'), 'validate-v62.ts non câblé dans npm run validate');
-  expect(META.version === '6.2.0' && GAME_VERSION === '6.2.0' && META.achievements === 104 && GAME_CODENAME === 'LE CONFORT ET LE SON', 'META 6.2.0 / 104 succès / LE CONFORT ET LE SON');
-  expect(read('public/sw.js').includes("tlc-shell-v6-2-0") && read('src/core/pwa.ts').includes("tlc-shell-v6-2-0"), 'cache tlc-shell-v6-2-0');
-  if (existsSync('dist/sw.js')) expect(read('dist/sw.js').includes("const CACHE = 'tlc-shell-v6-2-0'"), 'dist/sw.js : cache tlc-shell-v6-2-0');
+  expect(pkg.version === '6.3.0' && lock.version === '6.3.0' && lock.packages?.['']?.version === '6.3.0', 'package.json/package-lock.json 6.3.0');
+  expect(pkg.version === '6.3.0' && pkg.scripts.validate.includes('validate-v62.ts'), 'validate-v62.ts non câblé dans npm run validate');
+  expect(META.version === '6.3.0' && GAME_VERSION === '6.3.0' && META.achievements === 112 && GAME_CODENAME === 'LA DEUXIÈME ÉCOUTE', 'META 6.3.0 / 112 succès / LA DEUXIÈME ÉCOUTE');
+  expect(read('public/sw.js').includes("tlc-shell-v6-3-0") && read('src/core/pwa.ts').includes("tlc-shell-v6-3-0"), 'cache tlc-shell-v6-3-0');
+  if (existsSync('dist/sw.js')) expect(read('dist/sw.js').includes("const CACHE = 'tlc-shell-v6-3-0'"), 'dist/sw.js : cache tlc-shell-v6-3-0');
   const html = read('index.html');
-  for (const token of ['v6.2', 'LE CONFORT ET LE SON', '104 succès', 'Écoute libre', '360x640', '390x844', '844x390', 'tlc-shell-v6-2-0', 'tlc.cauchemar.v1', '43 illustrations', '169 entrées', '20 fins', 'La dernière nuit', 'Aube claire']) {
+  for (const token of ['v6.3', 'LA DEUXIÈME ÉCOUTE', '112 succès', 'Écoute libre', '360x640', '390x844', '844x390', 'tlc-shell-v6-3-0', 'tlc.cauchemar.v1', '43 illustrations', '180 entrées', '22 fins', 'La dernière nuit', 'Aube claire']) {
     expect(html.includes(token), `index.html : « ${token} » manquant`);
   }
   const readme = read('README.md');
-  for (const token of ['Nouveautés v6.2', 'LE CONFORT ET LE SON', 'tlc-shell-v6-2-0', '104 succès', 'validate-v62.ts', 'Écoute libre', '114 Ko gzip', 'limites', '360x640', '390x844', '844x390']) {
+  for (const token of ['Nouveautés v6.3', 'LA DEUXIÈME ÉCOUTE', 'tlc-shell-v6-3-0', '112 succès', 'validate-v63.ts', 'Écoute libre', '114 Ko gzip', 'limites', '360x640', '390x844', '844x390']) {
     expect(readme.toLowerCase().includes(token.toLowerCase()), `README.md : « ${token} » manquant`);
   }
-  expect(existsSync('docs/PHASE62.md'), 'docs/PHASE62.md manquant');
-  if (existsSync('docs/PHASE62.md')) {
-    const phase = read('docs/PHASE62.md');
-    for (const token of ['6.2.0', 'tlc-shell-v6-2-0', 'validate-v62.ts', '105 appels', '104 succès', 'Écoute libre', '114 Ko gzip', 'limites']) {
-      expect(phase.toLowerCase().includes(token.toLowerCase()), `docs/PHASE62.md : « ${token} » manquant`);
+  expect(existsSync('docs/PHASE63.md'), 'docs/PHASE63.md manquant');
+  if (existsSync('docs/PHASE63.md')) {
+    const phase = read('docs/PHASE63.md');
+    for (const token of ['6.3.0', 'tlc-shell-v6-3-0', 'validate-v63.ts', '105 appels', '112 succès', 'Écoute libre', '114 Ko gzip', 'limites']) {
+      expect(phase.toLowerCase().includes(token.toLowerCase()), `docs/PHASE63.md : « ${token} » manquant`);
     }
   }
   const bible = read('docs/bible-narrative.md');
-  expect(bible.includes('## 28.') && bible.includes('v6.2'), 'bible §28 v6.2 manquant');
-  for (const token of ['6.2.0', 'tlc-shell-v6-2-0', 'validate-v62.ts', '104 succès', 'Écoute libre', '105 appels', 'limites']) {
+  expect(bible.includes('## 29.') && bible.includes('v6.3'), 'bible §29 v6.3 manquant');
+  for (const token of ['6.3.0', 'tlc-shell-v6-3-0', 'validate-v62.ts', '112 succès', 'Écoute libre', '105 appels', 'limites']) {
     expect(bible.toLowerCase().includes(token.toLowerCase()), `docs/bible-narrative.md : « ${token} » manquant`);
   }
-  ok('version 6.2.0, cache tlc-shell-v6-2-0, index.html, README v6.2, docs/PHASE62.md, bible §28');
+  ok('version 6.3.0, cache tlc-shell-v6-3-0, index.html, README v6.3, docs/PHASE63.md, bible §29');
 }
 
 // ── 8. Build : premier écran < 114 Ko gzip, chunks différés, précache ─────────
@@ -446,17 +446,17 @@ if (existsSync('dist/index.html')) {
   const freeCss = assets.find((f) => /^free-listen-.*\.css$/.test(f));
   const storeChunk = assets.find((f) => /^audio-v62-store-.*\.js$/.test(f));
   expect(!!indexMatch && !!appFile && !!profilesFile, 'chunks du premier écran manquants');
-  expect(!!audioLazy && !!freeLazy && !!freeCss, 'chunks différés v6.2 (audio-engine-v62, free-listen JS/CSS) manquants');
+  expect(!!audioLazy && !!freeLazy && !!freeCss, 'chunks différés v6.3 (audio-engine-v62, free-listen JS/CSS) manquants');
   expect(!!storeChunk, 'chunk partagé audio-v62-store manquant');
   const gz = (f: string): number => gzipSync(readFileSync(`dist/assets/${f}`)).length;
   const raw = (f: string): number => readFileSync(`dist/assets/${f}`).length;
   const firstFiles = [indexMatch?.[1], appFile, profilesFile].filter(Boolean) as string[];
   expect(firstFiles.length === 3, 'fichiers du premier écran introuvables');
-  expect(!firstFiles.includes(audioLazy ?? '') && !firstFiles.includes(freeLazy ?? ''), 'les modules v6.2 ne doivent pas être dans le premier écran');
+  expect(!firstFiles.includes(audioLazy ?? '') && !firstFiles.includes(freeLazy ?? ''), 'les modules v6.3 ne doivent pas être dans le premier écran');
   const firstGzip = firstFiles.reduce((s, f) => s + gz(f), 0);
   const firstRaw = firstFiles.reduce((s, f) => s + raw(f), 0);
   expect(firstGzip < 114 * 1024, `premier chargement ${firstGzip} octets gzip ≥ 114 Ko (${114 * 1024})`);
-  expect(!html.includes(audioLazy ?? '\u0000') && !html.includes(freeLazy ?? '\u0000'), 'index.html ne doit pas précharger les modules v6.2');
+  expect(!html.includes(audioLazy ?? '\u0000') && !html.includes(freeLazy ?? '\u0000'), 'index.html ne doit pas précharger les modules v6.3');
   const swDist = existsSync('dist/sw.js') ? read('dist/sw.js') : '';
   let precacheCount = 0;
   const pm = swDist.match(/PRECACHE\s*=\s*(\[[^\]]*\])/);
