@@ -24,8 +24,11 @@ Rapport de livraison — mesures locales vérifiées, puis mesures du site dépl
 
 ## Vérifications sur le site déployé
 
-À compléter après le déploiement GitHub Pages.
+- Déploiement GitHub Pages (commit `507cf3b`, `main`) : `sw.js` distant en cache `tlc-shell-v6-4-0`, **230 entrées précachées**, SHA-256 tronqué identique au build local pour `sw.js` (`112858217d090268`) et `index.html` (`4b7ee6e41e6e398d`).
+- Playwright site déployé (`https://alessio-m28.github.io/The-Last-Call/`) : **47 / 47 contrôles OK**, 0 échec, **0 erreur JS** (plateau zoomable/déplaçable, ficelle, thèmes, disposition `tlc.plateau.v1`, clavier, souris, tactile, doute + correction, nuit 13 avec et sans indices cachés, fins 23 et 24, Dossier 190, galerie 24 fins, persistance, 360×640, sauvegardes `tlc.*.v1` intactes).
+- Smoke site déployé : **20 / 20 OK**, 0 erreur JS (sauvegarde sentinelle intacte, 12 nuits + nuit 13 verrouillée, Dossier 190, 120 succès, modes, réglages, crédits v6.4).
+- Hors ligne site déployé : **5 / 5 OK** (service worker `tlc-shell-v6-4-0`, 230 entrées, rechargement hors ligne, plateau et nuit 13 chargés depuis le cache, sentinelle intacte), 0 erreur JS.
 
 ## Limites non vérifiées
 
-Son à l'oreille, GPU réel, téléphone réel, relecture EN par un natif, durée réelle de jeu, rendu à l'œil.
+Son à l'oreille, GPU réel (Chromium headless logiciel), téléphone réel et safe areas physiques, relecture EN par un natif, durée réelle de jeu, rendu regardé à l'œil.
